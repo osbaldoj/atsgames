@@ -80,7 +80,10 @@ class LocalizationTests(unittest.TestCase):
     def test_language_switch_preserves_every_page_and_navigation_stays_local(self):
         manifest = read_json(ROOT/'build-manifest.json')
         locales = {l['code']: l for l in self.config['locales']}
-        expected_per_locale = 2 + sum(1 + len(read_json(ROOT/'content'/app['legalFile'])['documents']) for app in self.config['apps'])
+        expected_per_locale = 2 + sum(
+            1 + len(read_json(ROOT / 'content' / app['legalFile'])['documents'])
+            for app in self.config['apps'] if not app.get('catalogOnly', False)
+        )
         self.assertEqual(len(manifest['localizedPages']), expected_per_locale * len(locales))
         for entry in manifest['localizedPages']:
             with self.subTest(path=entry['path']):
@@ -113,17 +116,35 @@ class LocalizationTests(unittest.TestCase):
     def test_app_display_name_is_rendered_on_existing_public_routes(self):
         for app in self.config['apps']:
             for locale in self.config['locales']:
-                legal, _ = localized_legal(app, locale['code'])
-                routes = ['index.html', f'{app["id"]}/index.html']
-                routes.extend(f'{app["id"]}/{doc["id"]}.html' for doc in legal['documents'])
+                routes = ['index.html']
+                if not app.get('catalogOnly', False):
+                    legal, _ = localized_legal(app, locale['code'])
+                    routes.append(f'{app["id"]}/index.html')
+                    routes.extend(f'{app["id"]}/{doc["id"]}.html' for doc in legal['documents'])
                 for route_path in routes:
                     with self.subTest(app=app['id'], locale=locale['code'], path=route_path):
-                        path = ROOT / 'dist' / localization.output_path(locale, route_path)
-                        self.assertIn(app['name'], path.read_text())
-                        self.assertNotIn('{{appName}}', path.read_text())
+                        text = (ROOT / 'dist' / localization.output_path(locale, route_path)).read_text()
+                        self.assertIn(app['name'], text)
+                        self.assertNotIn('{{appName}}', text)
+
+    def test_catalogue_only_app_has_a_localized_card_without_detail_pages(self):
+        for app in self.config['apps']:
+            if not app.get('catalogOnly', False):
+                continue
+            for locale in self.config['locales']:
+                with self.subTest(app=app['id'], locale=locale['code']):
+                    path = ROOT / 'dist' / localization.output_path(locale, 'index.html')
+                    text = path.read_text()
+                    copy = read_json(ROOT / 'content' / locale['catalog'])['apps'][app['id']]
+                    self.assertIn(f'id="{app["id"]}"', text)
+                    self.assertIn(copy['status'], text)
+                    self.assertIn(copy['description'], text)
+                    self.assertFalse((path.parent / app['id']).exists())
 
     def test_landing_uses_localized_media_with_user_controlled_playback(self):
         for app in self.config['apps']:
+            if app.get('catalogOnly', False):
+                continue
             for locale in self.config['locales']:
                 with self.subTest(app=app['id'], locale=locale['code']):
                     path = localization.output_path(locale, f'{app["id"]}/index.html')

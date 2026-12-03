@@ -4,7 +4,7 @@ Static website for **After The Singularity Games Limited**, built for Cloudflare
 
 ## Content and generation
 
-- `content/site.json`: company identity, product catalogue and locale configuration. The catalogue controls public app names independently of their stable route IDs. Set a game’s `published` flag to control whether its listing and navigation appear.
+- `content/site.json`: company identity, product catalogue and locale configuration. The catalogue controls public app names independently of their stable route IDs. Set `catalogOnly` on an app to show its card without product or legal pages. Set a game’s `published` flag to control whether its listing and navigation appear.
 - `content/apps/*-legal.json`: imported snapshots of each app's canonical legal content. Do not maintain a separate policy by hand.
 - `templates/page.html`: shared HTML shell.
 - `assets/site.css`: responsive design and shared tokens. Local assets include the studio artwork and app artwork.

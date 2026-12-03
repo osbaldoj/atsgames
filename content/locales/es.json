@@ -94,6 +94,10 @@
           "text": "La revisión y la comparación se procesan localmente. La app no envía tu biblioteca a un servidor del desarrollador."
         }
       ]
+    },
+    "finance101": {
+      "status": "En desarrollo para iPhone y iPad",
+      "description": "Registra tus ingresos y gastos, organiza tus cuentas y consulta cuánto llevas gastado de cada presupuesto."
     }
   }
 }

@@ -66,6 +66,19 @@ class SiteBuilder:
         image = f'<img src="{esc(game["image"], quote=True)}" alt="{name}" width="460" height="215" loading="lazy">'
         return f'''<article class="game"><a class="game-image" href="{esc(game['url'])}" rel="noreferrer" aria-label="{esc(ui['onSteam'].format(name=game['name']))}">{image}<span class="image-arrow" aria-hidden="true">↗</span></a><div class="game-body"><div class="project-meta"><span>{index:02d} / {esc(ui['game'])}</span><span class="badge">{esc(copy['status'])}</span></div><h3>{name}</h3><p>{esc(copy['description'])}</p><div class="tags">{' / '.join(map(esc, copy['tags']))}</div>{link(game['url'], ui['exploreSteam'] + ' ↗', 'text-link', 'rel="noreferrer"')}</div></article>'''
 
+    def app_card(self, app, copy, ui, details_link=''):
+        return f'''<article class="app-feature" id="{esc(app['id'])}">
+          <div>
+            <p class="eyebrow">{esc(ui['app'])} / {esc(copy['status'])}</p>
+            <h3>{esc(app['name'])}</h3>
+            <p>{esc(copy['description'])}</p>
+            {details_link}
+          </div>
+          <div class="app-art" aria-hidden="true">
+            <img src="{esc(app['icon'])}" alt="" width="256" height="256" loading="lazy">
+          </div>
+        </article>'''
+
     def app_landing(self, app, locale, copy, ui, support_url, policy_link):
         media = app['media'][locale['code']]
         headline = '\n'.join(f'<span>{esc(line)}</span>' for line in copy['summary'])
@@ -90,6 +103,8 @@ class SiteBuilder:
         if not re.fullmatch(r'[a-z0-9-]+', slug):
             raise ValueError('Invalid app identifier')
         copy, ui = text['apps'][slug], text['ui']
+        if app.get('catalogOnly', False):
+            return self.app_card(app, copy, ui)
         data, digest = localized_legal(app, locale['code'])
 
         def legal_text(template):
@@ -100,7 +115,6 @@ class SiteBuilder:
 
         ready = legal_ready(data)
         self.manifests.append({'app': slug, 'locale': locale['code'], 'legalSourceSHA256': digest, 'legalComplete': ready})
-        art = f'<div class="app-art" aria-hidden="true"><img src="{esc(app["icon"])}" alt="" width="256" height="256"></div>'
         support_url = route(locale, f'{slug}/support.html')
         policy_link = link(route(locale, f'{slug}/privacy.html'), ui['privacy'], 'button') if ready or self.preview else ''
         body = self.app_landing(app, locale, copy, ui, support_url, policy_link)
@@ -120,7 +134,8 @@ class SiteBuilder:
             if doc['id'] == 'terms':
                 body += '<p>' + link(data['eulaURL'], ui['appleEula']) + '</p>'
             self.page(locale, text, f'{slug}/{doc["id"]}.html', title + ' · ' + name, title, '<article class="document">'+body+'</article>', app)
-        return f'''<article class="app-feature"><div><p class="eyebrow">{esc(ui['app'])} / {esc(copy['status'])}</p><h3>{esc(name)}</h3><p>{esc(copy['description'])}</p>{link(route(locale, slug+'/index.html'), ui['learnApp'].format(name=name)+' ↗', 'button')}</div>{art}</article>'''
+        details_link = link(route(locale, f'{slug}/index.html'), ui['learnApp'].format(name=name) + ' ↗', 'button')
+        return self.app_card(app, copy, ui, details_link)
 
     def locale(self, locale):
         text = read_json(ROOT / 'content' / locale['catalog'])
@@ -138,7 +153,7 @@ class SiteBuilder:
           </div>
           <img class="studio-art" src="/assets/ats-singularity.jpg" alt="" width="1120" height="1120" fetchpriority="high">
         </section>'''
-        body = f'''{hero}<section class="work-intro" id="work"><p class="eyebrow">{esc(home['workLabel'])}</p><h2>{esc(home['workTitle'])}</h2></section>{games_section}<section id="apps">{apps}</section><section class="about-section"><div class="about"><p class="eyebrow">{esc(ui['studio'])}</p><h2>{esc(home['aboutTitle']).replace(chr(10), '<br>')}</h2><p>{esc(home['aboutText'])}</p></div></section><section id="contact"><div class="contact-strip"><div><p class="eyebrow">{esc(ui['conversation'])}</p><h2>{esc(home['contactTitle'])}</h2><p>{esc(home['contactText'])}</p></div>{link('mailto:'+self.config['email'], ui['getInTouch']+' ↗', 'button primary')}</div></section>'''
+        body = f'''{hero}<section class="work-intro" id="work"><p class="eyebrow">{esc(home['workLabel'])}</p><h2>{esc(home['workTitle'])}</h2></section>{games_section}<section id="apps" class="app-catalog">{apps}</section><section class="about-section"><div class="about"><p class="eyebrow">{esc(ui['studio'])}</p><h2>{esc(home['aboutTitle']).replace(chr(10), '<br>')}</h2><p>{esc(home['aboutText'])}</p></div></section><section id="contact"><div class="contact-strip"><div><p class="eyebrow">{esc(ui['conversation'])}</p><h2>{esc(home['contactTitle'])}</h2><p>{esc(home['contactText'])}</p></div>{link('mailto:'+self.config['email'], ui['getInTouch']+' ↗', 'button primary')}</div></section>'''
         self.page(locale, text, 'index.html', self.config['brand'] + ' · ' + ui['siteTitle'], text['intro'], body)
         body = f'<section class="not-found"><p class="eyebrow">404</p><h1>{esc(ui["notFoundHeading"])}</h1><p>{esc(ui["notFoundText"])}</p>{link(route(locale), ui["backHome"], "button primary")}</section>'
         self.page(locale, text, '404.html', ui['notFoundTitle']+' · ATS', ui['notFoundText'], body)
@@ -147,7 +162,8 @@ class SiteBuilder:
         # Validate all legal translations before replacing the previous generated output.
         for locale in self.config['locales']:
             for app in self.config['apps']:
-                localized_legal(app, locale['code'])
+                if not app.get('catalogOnly', False):
+                    localized_legal(app, locale['code'])
         if self.output.exists():
             shutil.rmtree(self.output)
         self.output.mkdir()

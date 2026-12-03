@@ -307,6 +307,10 @@ nav a[aria-current="true"] {
   color: var(--bg);
   border-color: transparent;
 }
+.app-catalog {
+  display: grid;
+  gap: 24px;
+}
 .app-feature {
   display: grid;
   grid-template-columns: 1fr 1fr;

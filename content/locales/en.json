@@ -94,6 +94,10 @@
           "text": "Review and comparison are processed locally. The app does not send your library to a developer server."
         }
       ]
+    },
+    "finance101": {
+      "status": "In development for iPhone and iPad",
+      "description": "Track income and expenses, organize your accounts, and see how much of each budget you’ve used."
     }
   }
 }

@@ -44,6 +44,12 @@
       "legalTranslations": {
         "en": "apps/fotoswipe-legal.en.json"
       }
+    },
+    {
+      "id": "finance101",
+      "name": "Finance101",
+      "icon": "/assets/finance101.png",
+      "catalogOnly": true
     }
   ],
   "defaultLocale": "en",

@@ -38,6 +38,10 @@ def check(directory):
             errors.append(f'{clip}: video exceeds the {MAX_VIDEO_BYTES}-byte web asset budget')
     for locale in config['locales']:
         for app in config['apps']:
+            if app.get('catalogOnly', False):
+                if (directory / output_path(locale, app['id'])).exists():
+                    errors.append(f'Unexpected detail pages for catalogue-only app: {app["id"]} ({locale["code"]})')
+                continue
             legal, _ = localized_legal(app, locale['code'])
             if not legal_ready(legal):
                 for name in ('privacy.html','terms.html'):
