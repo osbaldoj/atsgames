@@ -1,6 +1,6 @@
 # ATS Games & Apps
 
-New static website for **After The Singularity Games Ltd**, built for Cloudflare Workers Static Assets. Game listings are retained in the catalogue but hidden from the published site; the former layout, tracking counter, embeds and placeholder biography are replaced. FotoSwipe is labelled as preparing for launch.
+New static website for **After The Singularity Games Limited**, built for Cloudflare Workers Static Assets. Game listings are retained in the catalogue but hidden from the published site; the former layout, tracking counter, embeds and placeholder biography are replaced. FotoSwipe is labelled as preparing for launch.
 
 ## Content and generation
 
@@ -82,3 +82,17 @@ Updated 2026-10-23 on `codex/cloudflare-fotoswipe`:
 - Privacy, support and terms are published at `/fotoswipe/privacy`, `/fotoswipe/support` and `/fotoswipe/terms`. Public responses match the generated files. This does not mean the app is submitted or approved by Apple.
 
 Official references: [static assets setup](https://developers.cloudflare.com/workers/static-assets/get-started/), [pricing](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/), [custom domains](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/).
+
+## Release verification · 2026-10-25
+
+The corporate contact is now `support@atsgames.com`, and the legal name is **After The Singularity Games Limited**. The reviewed Spanish legal source and English translation were updated together and deployed to the existing Worker (dashboard version `bc7b987f`).
+
+A public response check found an automatically injected Cloudflare Web Analytics beacon despite clean local output. RUM had been enabled excluding EU visitors; it is now **Disabled** in Web Analytics → Manage site. The existing CSP also disallows scripts, but we do not rely on CSP alone as proof of clean public HTML. All ten public content pages were subsequently verified byte-for-byte against `dist`, with zero script tags. No claim is made about historical beacon execution or historical visitor data.
+
+After each deployment, verify CDN output as well as the local build:
+
+```sh
+python3 scripts/verify_public.py --output /path/to/new-public-verification.json
+```
+
+The read-only check derives URLs from the configured domain and generated pages. It fails on missing pages, changed content, injected scripts, or network errors; it does not modify Cloudflare. Keep Web Analytics/RUM disabled unless the owner deliberately chooses a new measurement setup and reviews the privacy policy.
