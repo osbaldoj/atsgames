@@ -12,9 +12,7 @@ New static website for **After The Singularity Games Limited**, built for Cloudf
 - `scripts/check.py`: verifies local links, absence of scripts/placeholders and the unfinished-policy publication boundary.
 
 ```sh
-python3 scripts/build.py
-python3 scripts/check.py dist
-python3 -m unittest discover -s tests -v
+npm run validate
 python3 -m http.server 4177 --bind 127.0.0.1 --directory dist
 ```
 
@@ -51,12 +49,22 @@ python3 scripts/sync_legal.py fotoswipe /absolute/path/to/LegalContent.json
 
 The published website uses only local assets. Hidden game listings do not emit images or links into the output. Re-enabling those Steam-hosted images requires reviewing the website privacy disclosure first. There are no third-party fonts, counters, analytics scripts, forms or Steam iframes. Outbound links open the relevant external service only when selected.
 
-## Cloudflare (Free)
+## Publish through GitHub and Cloudflare
 
-1. Create/sign into the ATS owner's Cloudflare account and verify the email.
-2. Add `atsgames.com` to Cloudflare's Free zone; review imported DNS records before changing nameservers at GoDaddy. Preserve mail, verification and DNSSEC settings as appropriate.
-3. In Workers & Pages create a Worker from this repository. Build command: `python3 scripts/build.py && python3 scripts/check.py dist`. Deploy command: `npx wrangler deploy`. Install dependencies with the checked-in lockfile (`npm ci`). Configure the intended branch explicitly; default production is `main`.
-4. Or deploy from a trusted local session:
+The production Worker is `atsgames`, with `atsgames.com` and `www.atsgames.com` as custom domains. Configure its Git connection in **Workers & Pages → atsgames → Settings → Build**.
+
+| Setting | Value |
+| --- | --- |
+| GitHub repository | `osbaldoj/atsgames` |
+| Production branch | `main` |
+| Root directory | Repository root |
+| Build command | Leave blank |
+| Deploy command | `npm run deploy` |
+| Preview branches | Off |
+
+The deploy command rebuilds the site, checks the generated pages and runs the locale tests before publishing. Once connected, merge a reviewed pull request or push to `main` to trigger a production deployment. Check the Worker build status, then run the public verification command below. [Cloudflare Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/)
+
+For a manual deploy from an authenticated workstation:
 
 ```sh
 npm ci --ignore-scripts
@@ -64,10 +72,7 @@ npx wrangler login
 npm run deploy
 ```
 
-5. Validate the returned `workers.dev` URL, then add `atsgames.com` and `www.atsgames.com` as custom domains in the Cloudflare dashboard. Both verified custom domains are declared in `wrangler.jsonc` so future deployments retain them. Redirect www to the primary domain if desired.
-6. Verify public HTTPS, navigation, images, support, missing-policy 404 and mobile layout. Add actual privacy URL only after its content is complete.
-
-No account IDs or credentials belong in Git. No paid plan, database, server script or mail service is required for these static pages. Static asset requests are free; optional dynamic services have separate limits/pricing. The public build has been deployed through the dashboard; custom-domain setup is tracked below. A dry run by itself is not a deployment.
+Both custom domains are declared in `wrangler.jsonc`. To roll back a production release, revert its Git commit and let the resulting push to `main` deploy the prior content again.
 
 ## Migration state
 
@@ -78,7 +83,7 @@ Updated 2026-10-23 on `codex/cloudflare-fotoswipe`:
 - With the owner's explicit confirmation, the two imported parking A records and `www` CNAME were replaced by Worker custom domains. `_domainconnect` remains DNS-only and `_dmarc` is preserved. No mail service was configured.
 - Public HTTPS checks for both homepages, FotoSwipe, support and CSS match the local build. The platform canonicalizes `/fotoswipe/support.html` to `/fotoswipe/support` (307, then 200). Unknown paths return 404. Always Use HTTPS is enabled on the zone.
 - The fallback https://atsgames.jorgere-1.workers.dev/ remains available (dashboard asset version `2493c531`). No paid plan, dynamic worker code or analytics script was enabled.
-- PR #1 records the replacement design. The old GitHub Pages deployment has not been removed; DNS now serves Cloudflare. Builds validate/package in GitHub Actions; publishing is currently manual through Cloudflare or Wrangler.
+- PR #1 records the move to Cloudflare. GitHub Actions validates and packages the site. Workers Builds handles publication after the Git connection is configured.
 - Privacy, support and terms are published at `/fotoswipe/privacy`, `/fotoswipe/support` and `/fotoswipe/terms`. Public responses match the generated files. This does not mean the app is submitted or approved by Apple.
 
 Official references: [static assets setup](https://developers.cloudflare.com/workers/static-assets/get-started/), [pricing](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/), [custom domains](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/).

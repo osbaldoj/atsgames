@@ -6,7 +6,9 @@
     "build": "python3 scripts/build.py",
     "preview:build": "python3 scripts/build.py --preview",
     "check": "python3 scripts/check.py dist",
-    "deploy": "npm run build && npm run check && wrangler deploy",
+    "test": "python3 -m unittest discover -s tests -v",
+    "validate": "npm run build && npm run check && npm test",
+    "deploy": "npm run validate && wrangler deploy",
     "dev": "npm run build && wrangler dev"
   },
   "devDependencies": {

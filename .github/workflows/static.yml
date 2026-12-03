@@ -11,12 +11,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Build public pages
-        run: python3 scripts/build.py
-      - name: Check public output
-        run: python3 scripts/check.py dist
-      - name: Check locale routing and legal translations
-        run: python3 -m unittest discover -s tests -v
+      - name: Build and validate the public site
+        run: npm run validate
       - uses: actions/upload-artifact@v4
         with:
           name: atsgames-static
