@@ -67,6 +67,7 @@ def localized_legal(app, code):
     source_path = ROOT / 'content' / app['legalFile']
     data = read_json(source_path)
     digest = hashlib.sha256(source_path.read_bytes()).hexdigest()
+    data['appName'] = app['name']
     if code == app['legalSourceLocale']:
         return data, digest
     translation = read_json(ROOT / 'content' / app['legalTranslations'][code])
@@ -77,10 +78,13 @@ def localized_legal(app, code):
     if [d['id'] for d in translation['documents']] != [d['id'] for d in data['documents']]:
         raise ValueError('Legal document identities differ')
     for original, translated in zip(data['documents'], translation['documents']):
+        text_pairs = [(original['title'], translated['title'])]
         for source_section, translated_section in zip(original['sections'], translated['sections']):
-            for source_text, translated_text in zip(source_section['paragraphs'], translated_section['paragraphs']):
-                if sorted(re.findall(r'{{\w+}}', source_text)) != sorted(re.findall(r'{{\w+}}', translated_text)):
-                    raise ValueError('Legal translation placeholders differ')
+            text_pairs.append((source_section['title'], translated_section['title']))
+            text_pairs.extend(zip(source_section['paragraphs'], translated_section['paragraphs']))
+        for source_text, translated_text in text_pairs:
+            if sorted(re.findall(r'{{\w+}}', source_text)) != sorted(re.findall(r'{{\w+}}', translated_text)):
+                raise ValueError('Legal translation placeholders differ')
     result = copy.deepcopy(data)
     for key in ('hostingProvider', 'supportRetention', 'documents'):
         result[key] = translation[key]

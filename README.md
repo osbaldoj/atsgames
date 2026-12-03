@@ -1,13 +1,13 @@
 # ATS Games & Apps
 
-New static website for **After The Singularity Games Limited**, built for Cloudflare Workers Static Assets. Game listings are retained in the catalogue but hidden from the published site; the former layout, tracking counter, embeds and placeholder biography are replaced. FotoSwipe is labelled as preparing for launch.
+Static website for **After The Singularity Games Limited**, built for Cloudflare Workers Static Assets. Game listings are retained in the catalogue and are currently hidden. **Swipe to Clean Up Photos** is listed as preparing for launch.
 
 ## Content and generation
 
-- `content/site.json`: company identity, product catalogue and locale configuration. Set a game’s `published` flag to control whether its listing and navigation appear.
+- `content/site.json`: company identity, product catalogue and locale configuration. The catalogue controls public app names independently of their stable route IDs. Set a game’s `published` flag to control whether its listing and navigation appear.
 - `content/apps/*-legal.json`: imported snapshots of each app's canonical legal content. Do not maintain a separate policy by hand.
 - `templates/page.html`: shared HTML shell.
-- `assets/site.css`: responsive design and shared tokens; local assets contain the approved FotoSwipe mark.
+- `assets/site.css`: responsive design and shared tokens. Local assets include the studio artwork and app artwork.
 - `scripts/build.py`: generates complete static HTML, sitemap, robots and Cloudflare headers. No browser JavaScript or application server.
 - `scripts/check.py`: verifies local links, absence of scripts/placeholders and the unfinished-policy publication boundary.
 
@@ -37,13 +37,15 @@ English is the default at `/`; Spanish is available at `/es/`. Every page includ
 - Builds reject incomplete catalogs, missing legal paragraphs, changed placeholders and translations tied to an old source. The native app’s language is unaffected.
 - Canonical links, reciprocal `hreflang`, English `x-default` and the sitemap are generated from locale configuration.
 
-## FotoSwipe legal source
+## Swipe to Clean Up Photos legal source
 
 Sync from the native application's `FotoSwipe/Resources/LegalContent.json`:
 
 ```sh
 python3 scripts/sync_legal.py fotoswipe /absolute/path/to/LegalContent.json
 ```
+
+The existing `/fotoswipe/` URLs use the stable app ID. Legal templates take their public app name from the catalogue.
 
 `build-manifest.json` records the source checksum and which pages were generated. Privacy, support and terms are now complete and publicly available. The owner selected up to 12 months after case closure for support email retention, with early deletion of unnecessary attachments and limited exceptions. Public URLs and provider details match the native canonical JSON. Future changes must still be imported from that source.
 

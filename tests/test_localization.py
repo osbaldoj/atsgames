@@ -107,6 +107,18 @@ class LocalizationTests(unittest.TestCase):
         self.assertIn('12 months after the request is closed', en['supportRetention'])
         self.assertIn('12 meses desde el cierre', es['supportRetention'])
 
+    def test_app_display_name_is_rendered_on_existing_public_routes(self):
+        for app in self.config['apps']:
+            for locale in self.config['locales']:
+                legal, _ = localized_legal(app, locale['code'])
+                routes = ['index.html', f'{app["id"]}/index.html']
+                routes.extend(f'{app["id"]}/{doc["id"]}.html' for doc in legal['documents'])
+                for route_path in routes:
+                    with self.subTest(app=app['id'], locale=locale['code'], path=route_path):
+                        path = ROOT / 'dist' / localization.output_path(locale, route_path)
+                        self.assertIn(app['name'], path.read_text())
+                        self.assertNotIn('{{appName}}', path.read_text())
+
 
 if __name__ == '__main__':
     unittest.main()

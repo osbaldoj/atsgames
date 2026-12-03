@@ -71,6 +71,13 @@ class SiteBuilder:
             raise ValueError('Invalid app identifier')
         copy, ui = text['apps'][slug], text['ui']
         data, digest = localized_legal(app, locale['code'])
+
+        def legal_text(template):
+            rendered = re.sub(r'{{(\w+)}}', lambda match: data.get(match[1]) or ui['pending'], template)
+            if not self.preview and ui['pending'] in rendered:
+                raise ValueError('Unfinished document reached public build')
+            return rendered
+
         ready = legal_ready(data)
         self.manifests.append({'app': slug, 'locale': locale['code'], 'legalSourceSHA256': digest, 'legalComplete': ready})
         art = f'<div class="app-art" aria-hidden="true"><img src="{esc(app["icon"])}" alt="" width="256" height="256"></div>'
@@ -81,21 +88,19 @@ class SiteBuilder:
         self.page(locale, text, f'{slug}/index.html', name + ' · ATS', copy['description'], body, app)
         docs = [d for d in data['documents'] if d['id'] == 'support' or ready or self.preview]
         for doc in docs:
-            navigation = ''.join(link(route(locale, f'{slug}/{d["id"]}.html'), d['title'], attrs='aria-current="page"' if d['id'] == doc['id'] else '') for d in docs)
+            title = legal_text(doc['title'])
+            navigation = ''.join(link(route(locale, f'{slug}/{d["id"]}.html'), legal_text(d['title']), attrs='aria-current="page"' if d['id'] == doc['id'] else '') for d in docs)
             body = f'<p class="draft">{esc(ui["draft"])}</p>' if self.preview and not ready else ''
-            body += f'<nav class="document-nav" aria-label="{esc(ui["documents"])}">{navigation}</nav><h1>{esc(doc["title"])}</h1><p class="meta">{esc(name)} · {esc(data["version"])}</p><p>{esc(ui["operator"])}: {esc(data["operatorName"])}</p><p>{link("mailto:" + quote(data["supportEmail"], safe="@"), data["supportEmail"])}</p>'
+            body += f'<nav class="document-nav" aria-label="{esc(ui["documents"])}">{navigation}</nav><h1>{esc(title)}</h1><p class="meta">{esc(name)} · {esc(data["version"])}</p><p>{esc(ui["operator"])}: {esc(data["operatorName"])}</p><p>{link("mailto:" + quote(data["supportEmail"], safe="@"), data["supportEmail"])}</p>'
             for section in doc['sections']:
-                body += f'<h2>{esc(section["title"])}</h2>'
+                body += f'<h2>{esc(legal_text(section["title"]))}</h2>'
                 for paragraph in section['paragraphs']:
-                    rendered = re.sub(r'{{(\w+)}}', lambda m: data.get(m[1]) or ui['pending'], paragraph)
-                    if not self.preview and ui['pending'] in rendered:
-                        raise ValueError('Unfinished document reached public build')
-                    body += '<p>' + esc(rendered) + '</p>'
+                    body += '<p>' + esc(legal_text(paragraph)) + '</p>'
             if doc['id'] == 'support':
                 body += '<p>' + link(data['refundURL'], ui['appleRefunds']) + '</p>'
             if doc['id'] == 'terms':
                 body += '<p>' + link(data['eulaURL'], ui['appleEula']) + '</p>'
-            self.page(locale, text, f'{slug}/{doc["id"]}.html', doc['title'] + ' · ' + name, doc['title'], '<article class="document">'+body+'</article>', app)
+            self.page(locale, text, f'{slug}/{doc["id"]}.html', title + ' · ' + name, title, '<article class="document">'+body+'</article>', app)
         return f'''<article class="app-feature"><div><p class="eyebrow">{esc(ui['app'])} / {esc(copy['status'])}</p><h3>{esc(name)}</h3><p>{esc(copy['description'])}</p>{link(route(locale, slug+'/index.html'), ui['learnApp'].format(name=name)+' ↗', 'button')}</div>{art}</article>'''
 
     def locale(self, locale):

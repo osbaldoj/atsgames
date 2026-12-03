@@ -84,7 +84,7 @@
         },
         {
           "title": "Tus fotos, en tu dispositivo",
-          "text": "La revisión y la comparación se procesan localmente. FotoSwipe no envía tu biblioteca a un servidor del desarrollador."
+          "text": "La revisión y la comparación se procesan localmente. La app no envía tu biblioteca a un servidor del desarrollador."
         }
       ]
     }

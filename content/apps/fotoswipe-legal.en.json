@@ -1,5 +1,5 @@
 {
-  "sourceSHA256": "184178fd591bb71daf1af646580f4996d72117c53f052e2af1938f499da1de20",
+  "sourceSHA256": "7e0882a2e51fc322dd24f973d1ea7dedaf4974729b1d0a70dde304b69d5c0570",
   "hostingProvider": "Cloudflare (static hosting, content delivery and website protection)",
   "supportRetention": "Up to 12 months after the request is closed, to handle related follow-ups. We delete attachments that are no longer needed sooner. If a request remains open or there is a legal retention obligation, we keep only the necessary information for as long as justified and delete it when that need ends",
   "documents": [
@@ -10,21 +10,21 @@
         {
           "title": "Data controller and scope",
           "paragraphs": [
-            "After The Singularity Games Limited, based in Hong Kong, is responsible for the processing described in this policy. You can contact us using the email address shown on this page. This policy covers FotoSwipe, its support service and its pages at atsgames.com/fotoswipe/, including their translated versions."
+            "After The Singularity Games Limited, based in Hong Kong, is responsible for the processing described in this policy. You can contact us using the email address shown on this page. This policy covers {{appName}}, its support service and its pages at atsgames.com/fotoswipe/, including their translated versions."
           ]
         },
         {
-          "title": "What FotoSwipe does",
+          "title": "What {{appName}} does",
           "paragraphs": [
-            "FotoSwipe lets you review, edit and organize your Photos library. It does not require its own account or include advertising, tracking or third-party analytics. We do not send photos or videos to a developer server."
+            "{{appName}} lets you review, edit and organize your Photos library. It does not require its own account or include advertising, tracking or third-party analytics. We do not send photos or videos to a developer server."
           ]
         },
         {
           "title": "Photos and permissions",
           "paragraphs": [
-            "You choose full or limited access in iOS. FotoSwipe accesses images, videos, dates, favorites, formats and albums through PhotoKit to display, filter and organize the items you authorize. Visual comparison takes place on your device.",
+            "You choose full or limited access in iOS. {{appName}} accesses images, videos, dates, favorites, formats and albums through PhotoKit to display, filter and organize the items you authorize. Visual comparison takes place on your device.",
             "Changes to favorites and albums, and deletion requests, are sent to Photos when you use those actions. Discarding with a gesture only prepares a local review: deletion requires confirmation in the tray and in the Photos dialog. You can withdraw or limit permission in Settings.",
-            "When you save an edit, FotoSwipe provides Photos with the processed image and the adjustment data needed to edit it again. Processing takes place on your device, and Photos preserves the original. Syncing these edits depends on your Photos and iCloud settings."
+            "When you save an edit, {{appName}} provides Photos with the processed image and the adjustment data needed to edit it again. Processing takes place on your device, and Photos preserves the original. Syncing these edits depends on your Photos and iCloud settings."
           ]
         },
         {
@@ -37,7 +37,7 @@
         {
           "title": "Apple services",
           "paragraphs": [
-            "Photos may download resources from iCloud and sync changes between devices according to your settings. Apple manages payments and provides transactions to verify and restore Pro; FotoSwipe does not receive card details. These services are subject to Apple's terms and policies.",
+            "Photos may download resources from iCloud and sync changes between devices according to your settings. Apple manages payments and provides transactions to verify and restore Pro; {{appName}} does not receive card details. These services are subject to Apple's terms and policies.",
             "We do not integrate our own diagnostics service. Apple may handle diagnostics and reports according to your device permissions and settings, or through TestFlight testing mechanisms."
           ]
         },
@@ -53,8 +53,8 @@
           "title": "Website visits",
           "paragraphs": [
             "Hosting provider: {{hostingProvider}}. When you open a web page, Cloudflare processes technical request data, such as your IP address and traffic data, to deliver content and maintain the service's security and availability. This is separate from the local processing of your photos in the app.",
-            "We do not add advertising, forms, analytics tools or our own cookies to FotoSwipe's pages. We have not enabled Workers Logs or Workers Traces. This does not mean that Cloudflare does not process technical logs or security information: that processing and retention depend on the service and Cloudflare's applicable policies.",
-            "The ATS website and FotoSwipe's pages use local assets. External links take you to the relevant service when you select them."
+            "We do not add advertising, forms, analytics tools or our own cookies to {{appName}}'s pages. We have not enabled Workers Logs or Workers Traces. This does not mean that Cloudflare does not process technical logs or security information: that processing and retention depend on the service and Cloudflare's applicable policies.",
+            "The ATS website and {{appName}}'s pages use local assets. External links take you to the relevant service when you select them."
           ]
         },
         {
@@ -68,7 +68,7 @@
         {
           "title": "Your choices and contact",
           "paragraphs": [
-            "You can change Photos permissions in Settings and delete local data by deleting the app. FotoSwipe has no accounts of its own for you to close. The developer cannot remotely access your library to view or delete your photos.",
+            "You can change Photos permissions in Settings and delete local data by deleting the app. {{appName}} has no accounts of its own for you to close. The developer cannot remotely access your library to view or delete your photos.",
             "To request access, correction or deletion of data you have sent us, or exercise other rights available to you under applicable law, write to the email address shown on this page. We may ask for the minimum information needed to verify that the request is yours. You can also complain to the competent data protection authority, including Hong Kong's Office of the Privacy Commissioner for Personal Data.",
             "The date of this policy identifies its version. We will update the text when features, providers or data processing change."
           ]
@@ -88,7 +88,7 @@
         {
           "title": "Discarding, deleting and undoing",
           "paragraphs": [
-            "Swiping left adds an item to the tray. Review the tray to request deletion, then confirm in Photos. FotoSwipe does not empty Recently Deleted or guarantee immediate free space.",
+            "Swiping left adds an item to the tray. Review the tray to request deletion, then confirm in Photos. {{appName}} does not empty Recently Deleted or guarantee immediate free space.",
             "Undo reverses review decisions; it does not reverse album changes or an already confirmed deletion. To recover a deleted original, check Recently Deleted in Photos while it remains available."
           ]
         },
@@ -115,7 +115,7 @@
         {
           "title": "Asking for help",
           "paragraphs": [
-            "Include your FotoSwipe version, iOS version and the steps that led to the problem. You can copy the version from the app. We do not need your original photos or Apple credentials."
+            "Include your {{appName}} version, iOS version and the steps that led to the problem. You can copy the version from the app. We do not need your original photos or Apple credentials."
           ]
         }
       ]
@@ -127,7 +127,7 @@
         {
           "title": "App license",
           "paragraphs": [
-            "FotoSwipe's App Store distribution uses Apple's standard End User License Agreement (EULA), linked below. This information about how the app works does not replace that agreement or limit your legal rights."
+            "{{appName}}'s App Store distribution uses Apple's standard End User License Agreement (EULA), linked below. This information about how the app works does not replace that agreement or limit your legal rights."
           ]
         },
         {

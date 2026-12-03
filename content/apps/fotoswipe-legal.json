@@ -14,21 +14,21 @@
         {
           "title": "Responsable y alcance",
           "paragraphs": [
-            "After The Singularity Games Limited, con sede en Hong Kong, es responsable del tratamiento descrito en esta política. Puedes contactar con nosotros en el correo indicado en esta página. Esta política cubre FotoSwipe, su soporte y sus páginas en atsgames.com/fotoswipe/."
+            "After The Singularity Games Limited, con sede en Hong Kong, es responsable del tratamiento descrito en esta política. Puedes contactar con nosotros en el correo indicado en esta página. Esta política cubre {{appName}}, su soporte y sus páginas en atsgames.com/fotoswipe/."
           ]
         },
         {
-          "title": "Qué hace FotoSwipe",
+          "title": "Qué hace {{appName}}",
           "paragraphs": [
-            "FotoSwipe permite revisar, editar y organizar la biblioteca de Fotos. No requiere una cuenta propia ni integra publicidad, seguimiento o analítica de terceros. No enviamos fotos ni vídeos a un servidor del desarrollador."
+            "{{appName}} permite revisar, editar y organizar la biblioteca de Fotos. No requiere una cuenta propia ni integra publicidad, seguimiento o analítica de terceros. No enviamos fotos ni vídeos a un servidor del desarrollador."
           ]
         },
         {
           "title": "Fotos y permisos",
           "paragraphs": [
-            "Tú eliges el acceso completo o limitado en iOS. FotoSwipe consulta imágenes, vídeos, fechas, favoritos, formatos y álbumes mediante PhotoKit para mostrar, filtrar y organizar los elementos autorizados. La comparación visual se realiza en el dispositivo.",
+            "Tú eliges el acceso completo o limitado en iOS. {{appName}} consulta imágenes, vídeos, fechas, favoritos, formatos y álbumes mediante PhotoKit para mostrar, filtrar y organizar los elementos autorizados. La comparación visual se realiza en el dispositivo.",
             "Los cambios de favoritos, álbumes y borrados se solicitan a Fotos al usar esas acciones. Descartar con un gesto solo prepara una revisión local: el borrado requiere confirmar la bandeja y el diálogo de Fotos. Puedes retirar o limitar el permiso desde Ajustes.",
-            "Al guardar una edición, FotoSwipe entrega a Fotos la imagen procesada y los ajustes necesarios para volver a editarla. El procesamiento ocurre en el dispositivo y Fotos conserva el original. La sincronización de estas ediciones depende de tu configuración de Fotos e iCloud."
+            "Al guardar una edición, {{appName}} entrega a Fotos la imagen procesada y los ajustes necesarios para volver a editarla. El procesamiento ocurre en el dispositivo y Fotos conserva el original. La sincronización de estas ediciones depende de tu configuración de Fotos e iCloud."
           ]
         },
         {
@@ -41,7 +41,7 @@
         {
           "title": "Servicios de Apple",
           "paragraphs": [
-            "Fotos puede descargar recursos desde iCloud y sincronizar cambios entre dispositivos según tu configuración. Apple gestiona los pagos y facilita transacciones para verificar y restaurar Pro; FotoSwipe no recibe datos de tarjeta. Estos servicios están sujetos a las condiciones y políticas de Apple.",
+            "Fotos puede descargar recursos desde iCloud y sincronizar cambios entre dispositivos según tu configuración. Apple gestiona los pagos y facilita transacciones para verificar y restaurar Pro; {{appName}} no recibe datos de tarjeta. Estos servicios están sujetos a las condiciones y políticas de Apple.",
             "No integramos un servicio propio de diagnósticos. Apple puede gestionar diagnósticos y reportes según los permisos y ajustes de tu dispositivo, o los mecanismos de prueba de TestFlight."
           ]
         },
@@ -57,8 +57,8 @@
           "title": "Visitas al sitio web",
           "paragraphs": [
             "Proveedor de alojamiento: {{hostingProvider}}. Al abrir una página web, Cloudflare procesa datos técnicos de la solicitud, como la dirección IP y datos del tráfico, para entregar el contenido y mantener la seguridad y disponibilidad del servicio. Esto es independiente del procesamiento local de tus fotos en la app.",
-            "No incorporamos publicidad, formularios, herramientas de analítica ni cookies propias en las páginas de FotoSwipe. No activamos Workers Logs ni Workers Traces. Esto no significa que Cloudflare no procese registros técnicos o información de seguridad: ese tratamiento y su conservación dependen del servicio y de las políticas aplicables de Cloudflare.",
-            "La web de ATS y las páginas de FotoSwipe utilizan recursos locales. Los enlaces externos te llevan al servicio correspondiente cuando los seleccionas."
+            "No incorporamos publicidad, formularios, herramientas de analítica ni cookies propias en las páginas de {{appName}}. No activamos Workers Logs ni Workers Traces. Esto no significa que Cloudflare no procese registros técnicos o información de seguridad: ese tratamiento y su conservación dependen del servicio y de las políticas aplicables de Cloudflare.",
+            "La web de ATS y las páginas de {{appName}} utilizan recursos locales. Los enlaces externos te llevan al servicio correspondiente cuando los seleccionas."
           ]
         },
         {
@@ -72,7 +72,7 @@
         {
           "title": "Tus opciones y contacto",
           "paragraphs": [
-            "Puedes modificar los permisos de Fotos en Ajustes y borrar los datos locales eliminando la app. FotoSwipe no tiene cuentas propias que debas cancelar. El desarrollador no tiene acceso remoto a tu biblioteca para consultar o borrar tus fotos.",
+            "Puedes modificar los permisos de Fotos en Ajustes y borrar los datos locales eliminando la app. {{appName}} no tiene cuentas propias que debas cancelar. El desarrollador no tiene acceso remoto a tu biblioteca para consultar o borrar tus fotos.",
             "Para solicitar acceso, corrección o eliminación de los datos que nos hayas enviado, o ejercer otros derechos que te correspondan según la legislación aplicable, escribe al correo indicado en esta página. Podemos pedir la información mínima necesaria para verificar que la solicitud es tuya. También puedes presentar una reclamación ante la autoridad de protección de datos competente, incluida la Oficina del Comisionado de Privacidad para los Datos Personales de Hong Kong.",
             "La fecha de esta política identifica su versión. Actualizaremos el texto cuando cambien las funciones, los proveedores o el tratamiento de datos."
           ]
@@ -92,7 +92,7 @@
         {
           "title": "Descartar, borrar y deshacer",
           "paragraphs": [
-            "Deslizar a la izquierda añade un elemento a la bandeja. Revisa esa bandeja para solicitar el borrado y confirma en Fotos. FotoSwipe no vacía Eliminado recientemente ni garantiza espacio libre inmediato.",
+            "Deslizar a la izquierda añade un elemento a la bandeja. Revisa esa bandeja para solicitar el borrado y confirma en Fotos. {{appName}} no vacía Eliminado recientemente ni garantiza espacio libre inmediato.",
             "Deshacer revierte decisiones de revisión; no revierte cambios de álbumes ni un borrado ya confirmado. Para recuperar un original borrado consulta Eliminado recientemente en Fotos, mientras siga disponible."
           ]
         },
@@ -119,7 +119,7 @@
         {
           "title": "Pedir ayuda",
           "paragraphs": [
-            "Indica la versión de FotoSwipe, tu versión de iOS y los pasos del problema. Puedes copiar la versión desde la app. No necesitamos tus fotos originales ni credenciales de Apple."
+            "Indica la versión de {{appName}}, tu versión de iOS y los pasos del problema. Puedes copiar la versión desde la app. No necesitamos tus fotos originales ni credenciales de Apple."
           ]
         }
       ]
@@ -131,7 +131,7 @@
         {
           "title": "Licencia de la app",
           "paragraphs": [
-            "La distribución de FotoSwipe en App Store usa el contrato de licencia estándar de Apple (EULA), enlazado a continuación. Esta información de funcionamiento no sustituye ese contrato ni limita derechos legales que te correspondan."
+            "La distribución de {{appName}} en App Store usa el contrato de licencia estándar de Apple (EULA), enlazado a continuación. Esta información de funcionamiento no sustituye ese contrato ni limita derechos legales que te correspondan."
           ]
         },
         {
