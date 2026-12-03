@@ -25,6 +25,20 @@
       "id": "fotoswipe",
       "name": "Swipe to Clean Up Photos",
       "icon": "/assets/swipe-to-clean-up-photos.png",
+      "media": {
+        "en": {
+          "video": "/assets/video/swipe-photos-en.mp4",
+          "poster": "/assets/swipe-photos/poster-en.jpg",
+          "captions": "/assets/swipe-photos/captions-en.vtt",
+          "screenshot": "/assets/swipe-photos/review-en.jpg"
+        },
+        "es": {
+          "video": "/assets/video/swipe-photos-es.mp4",
+          "poster": "/assets/swipe-photos/poster-es.jpg",
+          "captions": "/assets/swipe-photos/captions-es.vtt",
+          "screenshot": "/assets/swipe-photos/review-es.jpg"
+        }
+      },
       "legalFile": "apps/fotoswipe-legal.json",
       "legalSourceLocale": "es",
       "legalTranslations": {

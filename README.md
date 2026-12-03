@@ -76,6 +76,8 @@ npm run deploy
 
 Both custom domains are declared in `wrangler.jsonc`. To roll back a production release, revert its Git commit and let the resulting push to `main` deploy the prior content again.
 
+The product teaser uses local MP4 clips under `assets/video/` and captions, posters and screenshots under `assets/swipe-photos/`. `content/site.json` maps these assets to each locale. Visitors initiate playback from the browser’s video controls. The Worker handles byte ranges for video paths so Safari can start and seek; other paths continue to use static assets. Use `npm run dev` to preview this behavior locally and keep each clip under the budget enforced by the build check.
+
 ## Migration state
 
 Updated 2026-10-23 on `codex/cloudflare-fotoswipe`:

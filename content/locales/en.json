@@ -70,14 +70,21 @@
   },
   "apps": {
     "fotoswipe": {
-      "status": "In preparation for iPhone and iPad",
-      "summary": "Make room for your best memories.",
-      "description": "Review, edit and organize your Photos library, one image at a time.",
+      "status": "Coming to iPhone and iPad",
+      "summary": ["Keep the", "good stuff."],
+      "description": "Swipe through your Photos library to keep the shots you love. Review what’s in the discard tray before you delete anything.",
+      "videoTitle": "Teaser",
+      "videoLength": "15 seconds",
+      "openVideo": "Open the video",
+      "workflowTitle": "How it works",
+      "screenshotAlt": "The app’s review screen shows a photo of a coastal village and controls for keeping or discarding it.",
+      "steps": [
+        {"title": "Swipe right to keep", "text": "Keep the photos you want as you work through your library."},
+        {"title": "Swipe left to set aside", "text": "Photos you discard go into a tray for review."},
+        {"title": "Review, then confirm", "text": "Look through the tray, restore anything you want to keep, and confirm the deletion in Photos."}
+      ],
+      "benefitsTitle": "More ways to organize your photos",
       "features": [
-        {
-          "title": "Review at your own pace",
-          "text": "Keep what matters and gather what you want to discard. Deletion is requested only after you review and confirm the tray."
-        },
         {
           "title": "Organize and edit",
           "text": "Use albums, favorites and image adjustments. When you save an edit in Photos, the original is preserved."

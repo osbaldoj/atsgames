@@ -15,6 +15,7 @@ class Page(HTMLParser):
         super().__init__()
         self.language = None
         self.links = []
+        self.media = []
         self.feed(path.read_text())
 
     def handle_starttag(self, tag, attrs):
@@ -23,6 +24,8 @@ class Page(HTMLParser):
             self.language = attrs['lang']
         if tag in ('a', 'link'):
             self.links.append((tag, attrs))
+        if tag in ('video', 'source', 'track'):
+            self.media.append((tag, attrs))
 
 
 class LocalizationTests(unittest.TestCase):
@@ -93,7 +96,7 @@ class LocalizationTests(unittest.TestCase):
                 self.assertEqual({a['hreflang'] for a in alternates}, {*locales, 'x-default'})
                 for tag,a in page.links:
                     url = urlsplit(a.get('href', ''))
-                    if tag != 'a' or url.scheme or 'hreflang' in a or not url.path:
+                    if tag != 'a' or url.scheme or 'hreflang' in a or not url.path or url.path.startswith('/assets/'):
                         continue
                     self.assertEqual(url.path.startswith('/es/'), entry['locale'] == 'es', a)
 
@@ -118,6 +121,21 @@ class LocalizationTests(unittest.TestCase):
                         path = ROOT / 'dist' / localization.output_path(locale, route_path)
                         self.assertIn(app['name'], path.read_text())
                         self.assertNotIn('{{appName}}', path.read_text())
+
+    def test_landing_uses_localized_media_with_user_controlled_playback(self):
+        for app in self.config['apps']:
+            for locale in self.config['locales']:
+                with self.subTest(app=app['id'], locale=locale['code']):
+                    path = localization.output_path(locale, f'{app["id"]}/index.html')
+                    media = dict(Page(ROOT / 'dist' / path).media)
+                    expected = app['media'][locale['code']]
+                    self.assertEqual(media['video']['poster'], expected['poster'])
+                    self.assertEqual(media['video']['preload'], 'metadata')
+                    self.assertIn('controls', media['video'])
+                    self.assertNotIn('autoplay', media['video'])
+                    self.assertEqual(media['source']['src'], expected['video'])
+                    self.assertEqual(media['track']['src'], expected['captions'])
+                    self.assertEqual(media['track']['srclang'], locale['code'])
 
 
 if __name__ == '__main__':

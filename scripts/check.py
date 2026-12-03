@@ -7,13 +7,15 @@ from pathlib import Path
 from urllib.parse import urlsplit, unquote
 from localization import ROOT, legal_ready, localized_legal, output_path, validate_locales
 
+MAX_VIDEO_BYTES = 8 * 1024 * 1024
+
 class Links(HTMLParser):
     def __init__(self):
         super().__init__(); self.urls=[]; self.scripts=0
     def handle_starttag(self, tag, attrs):
         if tag == 'script': self.scripts += 1
         for key,value in attrs:
-            if key in ('href','src') and value: self.urls.append(value)
+            if key in ('href','src','poster') and value: self.urls.append(value)
 
 def check(directory):
     errors=[]; pages=list(directory.rglob('*.html'))
@@ -31,6 +33,9 @@ def check(directory):
             if not target.exists(): errors.append(f'{page}: broken local link {url}')
     config=json.loads((ROOT/'content/site.json').read_text())
     validate_locales(config)
+    for clip in (directory/'assets/video').glob('*.mp4'):
+        if not 0 < clip.stat().st_size <= MAX_VIDEO_BYTES:
+            errors.append(f'{clip}: video exceeds the {MAX_VIDEO_BYTES}-byte web asset budget')
     for locale in config['locales']:
         for app in config['apps']:
             legal, _ = localized_legal(app, locale['code'])

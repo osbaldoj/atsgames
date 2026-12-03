@@ -1,0 +1,52 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import worker from "../worker/media.mjs";
+
+const body = "0123456789";
+const url = "https://atsgames.com/assets/video/teaser.mp4";
+const env = {
+  ASSETS: {
+    fetch(request) {
+      assert.equal(request.headers.has("Range"), false);
+      return new Response(request.method === "HEAD" ? null : body, {
+        headers: { "Content-Type": "video/mp4", "Content-Length": "10", ETag: '"preview"' },
+      });
+    },
+  },
+};
+
+test("handles Safari's initial probe and supports open-ended and suffix seeks", async () => {
+  const cases = [
+    ["bytes=0-1", "bytes 0-1/10", "01"],
+    ["bytes=7-", "bytes 7-9/10", "789"],
+    ["bytes=-3", "bytes 7-9/10", "789"],
+  ];
+  for (const [Range, contentRange, expected] of cases) {
+    const response = await worker.fetch(new Request(url, { headers: { Range } }), env);
+    assert.equal(response.status, 206);
+    assert.equal(response.headers.get("Content-Range"), contentRange);
+    assert.equal(response.headers.get("Content-Length"), String(expected.length));
+    assert.equal(response.headers.get("Accept-Ranges"), "bytes");
+    assert.equal(await response.text(), expected);
+  }
+});
+
+test("returns the media length for an unsatisfiable range", async () => {
+  const response = await worker.fetch(new Request(url, { headers: { Range: "bytes=10-" } }), env);
+  assert.equal(response.status, 416);
+  assert.equal(response.headers.get("Content-Range"), "bytes */10");
+});
+
+test("serves the full file when If-Range is stale", async () => {
+  const headers = { Range: "bytes=0-1", "If-Range": '"older"' };
+  const response = await worker.fetch(new Request(url, { headers }), env);
+  assert.equal(response.status, 200);
+  assert.equal(await response.text(), body);
+});
+
+test("handles HEAD without a response body", async () => {
+  const response = await worker.fetch(new Request(url, { method: "HEAD" }), env);
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("Accept-Ranges"), "bytes");
+  assert.equal(await response.text(), "");
+});

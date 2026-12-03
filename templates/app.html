@@ -1,0 +1,40 @@
+<section class="product-hero" aria-labelledby="product-title">
+  <div class="product-copy">
+    <div class="product-identity">
+      <img src="$icon" width="48" height="48" alt="">
+      <span>$name</span>
+    </div>
+    <h1 id="product-title">$headline</h1>
+    <p class="product-intro">$description</p>
+    <p class="product-status">$status</p>
+  </div>
+  <figure class="product-film">
+    <video id="teaser" aria-label="$video_title" width="720" height="1280" poster="$poster" controls playsinline preload="metadata">
+      <source src="$video" type="video/mp4">
+      <track src="$captions" kind="captions" srclang="$lang" label="$language">
+      <a href="$video">$open_video</a>
+    </video>
+    <figcaption>$video_title <span aria-hidden="true">·</span> $video_length</figcaption>
+  </figure>
+</section>
+<section class="product-workflow" id="how-it-works" aria-labelledby="workflow-title">
+  <div class="workflow-layout">
+    <div class="workflow-copy">
+      <h2 id="workflow-title">$workflow_title</h2>
+      <ol class="workflow-steps" role="list">$steps</ol>
+    </div>
+    <div class="workflow-screen">
+      <img src="$screenshot" alt="$screenshot_alt" width="620" height="1348" loading="lazy">
+    </div>
+  </div>
+</section>
+<section class="product-benefits" aria-label="$benefits_title">
+  $benefits
+</section>
+<section class="product-help" aria-labelledby="product-help-title">
+  <div>
+    <h2 id="product-help-title">$need_help</h2>
+    <p>$help_intro</p>
+  </div>
+  <div class="product-help-links">$support_link$policy_link</div>
+</section>

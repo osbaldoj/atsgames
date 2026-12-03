@@ -24,6 +24,7 @@ class SiteBuilder:
         self.preview = preview
         self.output = ROOT / ('dist-preview' if preview else 'dist')
         self.template = Template((ROOT / 'templates/page.html').read_text())
+        self.app_template = Template((ROOT / 'templates/app.html').read_text())
         self.pages = []
         self.manifests = []
 
@@ -65,6 +66,25 @@ class SiteBuilder:
         image = f'<img src="{esc(game["image"], quote=True)}" alt="{name}" width="460" height="215" loading="lazy">'
         return f'''<article class="game"><a class="game-image" href="{esc(game['url'])}" rel="noreferrer" aria-label="{esc(ui['onSteam'].format(name=game['name']))}">{image}<span class="image-arrow" aria-hidden="true">↗</span></a><div class="game-body"><div class="project-meta"><span>{index:02d} / {esc(ui['game'])}</span><span class="badge">{esc(copy['status'])}</span></div><h3>{name}</h3><p>{esc(copy['description'])}</p><div class="tags">{' / '.join(map(esc, copy['tags']))}</div>{link(game['url'], ui['exploreSteam'] + ' ↗', 'text-link', 'rel="noreferrer"')}</div></article>'''
 
+    def app_landing(self, app, locale, copy, ui, support_url, policy_link):
+        media = app['media'][locale['code']]
+        headline = '\n'.join(f'<span>{esc(line)}</span>' for line in copy['summary'])
+        steps = ''.join(f'<li><h3>{esc(item["title"])}</h3><p>{esc(item["text"])}</p></li>'
+                        for item in copy['steps'])
+        benefits = ''.join(f'<article><h2>{esc(item["title"])}</h2><p>{esc(item["text"])}</p></article>'
+                           for item in copy['features'])
+        return self.app_template.substitute(
+            icon=esc(app['icon']), name=esc(app['name']), headline=headline,
+            description=esc(copy['description']), status=esc(copy['status']),
+            workflow_title=esc(copy['workflowTitle']), video_title=esc(copy['videoTitle']),
+            video_length=esc(copy['videoLength']), open_video=esc(copy['openVideo']),
+            lang=esc(locale['code']), language=esc(locale['label']),
+            steps=steps, screenshot_alt=esc(copy['screenshotAlt']),
+            benefits_title=esc(copy['benefitsTitle']), benefits=benefits,
+            need_help=esc(ui['needHelp'].format(name=app['name'])), help_intro=esc(ui['helpIntro']),
+            support_link=link(support_url, ui['viewHelp'], 'button'), policy_link=policy_link,
+            **{key: esc(media[key]) for key in ('video', 'poster', 'captions', 'screenshot')})
+
     def app(self, app, locale, text):
         slug, name = app['id'], app['name']
         if not re.fullmatch(r'[a-z0-9-]+', slug):
@@ -82,9 +102,8 @@ class SiteBuilder:
         self.manifests.append({'app': slug, 'locale': locale['code'], 'legalSourceSHA256': digest, 'legalComplete': ready})
         art = f'<div class="app-art" aria-hidden="true"><img src="{esc(app["icon"])}" alt="" width="256" height="256"></div>'
         support_url = route(locale, f'{slug}/support.html')
-        features = ''.join(f'<article><p class="feature-number">{i+1:02d}</p><h2>{esc(f["title"])}</h2><p>{esc(f["text"])}</p></article>' for i, f in enumerate(copy['features']))
         policy_link = link(route(locale, f'{slug}/privacy.html'), ui['privacy'], 'button') if ready or self.preview else ''
-        body = f'''<section class="app-hero"><div><p class="eyebrow">{esc(copy['status'])}</p><h1>{esc(copy['summary'])}</h1><p class="intro">{esc(copy['description'])}</p>{link(support_url, ui['helpSupport'], 'button')}</div>{art}</section><section><div class="features">{features}</div><div class="contact-strip"><div><h2>{esc(ui['needHelp'].format(name=name))}</h2><p>{esc(ui['helpIntro'])}</p></div>{policy_link}{link(support_url, ui['viewHelp'], 'button primary')}</div></section>'''
+        body = self.app_landing(app, locale, copy, ui, support_url, policy_link)
         self.page(locale, text, f'{slug}/index.html', name + ' · ATS', copy['description'], body, app)
         docs = [d for d in data['documents'] if d['id'] == 'support' or ready or self.preview]
         for doc in docs:
