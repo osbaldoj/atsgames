@@ -24,7 +24,7 @@
     {
       "id": "fotoswipe",
       "name": "Swipe to Clean Up Photos",
-      "icon": "/assets/fotoswipe.svg",
+      "icon": "/assets/swipe-to-clean-up-photos.png",
       "legalFile": "apps/fotoswipe-legal.json",
       "legalSourceLocale": "es",
       "legalTranslations": {

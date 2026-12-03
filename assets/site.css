@@ -333,7 +333,6 @@ nav a[aria-current="true"] {
   max-width: 360px;
 }
 .app-art {
-  position: relative;
   display: grid;
   place-items: center;
   min-height: 320px;
@@ -341,24 +340,9 @@ nav a[aria-current="true"] {
 }
 .app-art img {
   width: 180px;
-  filter: drop-shadow(0 24px 24px rgb(0 0 0 / 35%));
-  transform: rotate(-9deg);
-  z-index: 1;
-}
-.app-art:before,
-.app-art:after {
-  content: "";
-  position: absolute;
-  width: 185px;
-  height: 245px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  transform: rotate(15deg);
-}
-.app-art:after {
-  transform: rotate(-18deg);
-  width: 220px;
-  height: 285px;
+  height: auto;
+  border-radius: 22%;
+  box-shadow: 0 20px 42px rgb(0 0 0 / 35%);
 }
 .about-section {
   padding-top: 70px;
@@ -594,14 +578,6 @@ footer a {
   }
   .app-art img {
     width: 150px;
-  }
-  .app-art:after {
-    height: 250px;
-    width: 200px;
-  }
-  .app-art:before {
-    height: 215px;
-    width: 165px;
   }
   .app-hero {
     gap: 32px;
