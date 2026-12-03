@@ -24,7 +24,7 @@
     "appleEula": "Apple standard EULA",
     "draft": "LOCAL DRAFT · Privacy and terms are not ready for publication.",
     "pending": "TO BE COMPLETED",
-    "siteTitle": "Apps",
+    "siteTitle": "Independent studio",
     "explore": "Explore our work",
     "studio": "The studio",
     "conversation": "Start a conversation",
@@ -35,18 +35,18 @@
     "backHome": "Back to ATS",
     "location": "Hong Kong"
   },
-  "intro": "Independent apps and thoughtful tools for everyday life.",
+  "intro": "Independent studio making apps for iPhone and games for iOS and Steam.",
   "home": {
     "eyebrow": "Independent studio / Hong Kong",
     "headline": [
-      "Thoughtful apps.",
-      "Everyday tools."
+      "After the",
+      "Singularity Games"
     ],
-    "description": "We make useful apps that make everyday life a little simpler.",
+    "description": "iPhone apps / iOS & Steam games",
     "workTitle": "A few things we’re making.",
     "workLabel": "Our apps",
     "aboutTitle": "Small studio.\nRoom to explore.",
-    "aboutText": "After The Singularity Games Limited is an independent company based in Hong Kong. We create useful apps with care for everyday details.",
+    "aboutText": "After The Singularity Games Limited is an independent studio based in Hong Kong. We make useful apps and develop games for iOS and Steam.",
     "contactTitle": "Let’s talk.",
     "contactText": "Questions about our apps? We’d like to hear from you."
   },

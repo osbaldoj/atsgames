@@ -105,7 +105,16 @@ class SiteBuilder:
         apps = ''.join(self.app(a, locale, text) for a in self.config['apps'])
         games_section = f'<section id="games" class="work-section"><div class="games">{games}</div></section>' if self.games else ''
         headline = '<br>'.join('<span>'+esc(line)+'</span>' for line in home['headline'])
-        body = f'''<section class="hero"><div class="hero-copy"><p class="eyebrow">{esc(home['eyebrow'])}</p><h1>{headline}</h1><div class="hero-bottom"><p class="intro">{esc(home['description'])}</p><a class="round-link" href="#work" aria-label="{esc(ui['explore'])}">↓</a></div></div><div class="studio-art" aria-hidden="true"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="orbit orbit-three"></div><div class="orbit-core">a<span>t</span>s</div><div class="art-label">AFTER THE SINGULARITY<br>{esc(ui['siteTitle'])}</div><div class="art-corner">↗</div></div></section><section class="work-intro" id="work"><p class="eyebrow">{esc(home['workLabel'])}</p><h2>{esc(home['workTitle'])}</h2><span class="section-index">01 — {len(self.games) + len(self.config['apps']):02d}</span></section>{games_section}<section id="apps">{apps}</section><section class="about-section"><div class="about"><p class="eyebrow">{esc(ui['studio'])}</p><h2>{esc(home['aboutTitle']).replace(chr(10), '<br>')}</h2><p>{esc(home['aboutText'])}</p></div></section><section id="contact"><div class="contact-strip"><div><p class="eyebrow">{esc(ui['conversation'])}</p><h2>{esc(home['contactTitle'])}</h2><p>{esc(home['contactText'])}</p></div>{link('mailto:'+self.config['email'], ui['getInTouch']+' ↗', 'button primary')}</div></section>'''
+        hero = f'''<section class="hero">
+          <div class="hero-copy">
+            <p class="eyebrow">{esc(home['eyebrow'])}</p>
+            <h1>{headline}<span class="brand-dot" aria-hidden="true">.</span></h1>
+            <p class="intro">{esc(home['description'])}</p>
+            {link('#work', ui['explore'] + ' ↗', 'button')}
+          </div>
+          <img class="studio-art" src="/assets/ats-singularity.jpg" alt="" width="1120" height="1120" fetchpriority="high">
+        </section>'''
+        body = f'''{hero}<section class="work-intro" id="work"><p class="eyebrow">{esc(home['workLabel'])}</p><h2>{esc(home['workTitle'])}</h2></section>{games_section}<section id="apps">{apps}</section><section class="about-section"><div class="about"><p class="eyebrow">{esc(ui['studio'])}</p><h2>{esc(home['aboutTitle']).replace(chr(10), '<br>')}</h2><p>{esc(home['aboutText'])}</p></div></section><section id="contact"><div class="contact-strip"><div><p class="eyebrow">{esc(ui['conversation'])}</p><h2>{esc(home['contactTitle'])}</h2><p>{esc(home['contactText'])}</p></div>{link('mailto:'+self.config['email'], ui['getInTouch']+' ↗', 'button primary')}</div></section>'''
         self.page(locale, text, 'index.html', self.config['brand'] + ' · ' + ui['siteTitle'], text['intro'], body)
         body = f'<section class="not-found"><p class="eyebrow">404</p><h1>{esc(ui["notFoundHeading"])}</h1><p>{esc(ui["notFoundText"])}</p>{link(route(locale), ui["backHome"], "button primary")}</section>'
         self.page(locale, text, '404.html', ui['notFoundTitle']+' · ATS', ui['notFoundText'], body)
