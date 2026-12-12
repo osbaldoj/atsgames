@@ -7,6 +7,24 @@ const root = process.argv[2] + "/games";
 const games = JSON.parse(await read("arcade/catalog.json")).filter(
   (g) => g.status === "live",
 );
+const seen = new Set(["main", "bin", "art"]);
+for (const g of games) {
+  if (
+    seen.has(g.id) ||
+    ![g.id, g.source].every((x) => /^[a-z][a-z0-9-]+$/.test(x))
+  )
+    throw Error("Invalid or duplicate game ID");
+  seen.add(g.id);
+  if (
+    !g.shots.length ||
+    ![g.title, ...g.genre, ...g.description].every(
+      (x) => x && !/[<>]/.test(x),
+    ) ||
+    g.description.length !== 2 ||
+    g.genre.length !== 2
+  )
+    throw Error("Missing bilingual listing or captures: " + g.id);
+}
 const output = await build({
   entryPoints: {
     main: "arcade/main.ts",
@@ -71,7 +89,11 @@ for (const size of [180, 192, 512]) {
   });
 }
 await save("app.webmanifest", manifest);
-await fs.cp("arcade/art", root + "/art", { recursive: true });
+await fs.mkdir(root + "/art", { recursive: true });
+for (const file of new Set(games.flatMap((g) => [g.cover, ...g.shots]))) {
+  if (!/^[a-z0-9-]+[.]webp$/.test(file)) throw Error("Unapproved artwork path");
+  await fs.copyFile("arcade/art/" + file, root + "/art/" + file);
+}
 for (const [family, file, local] of [
   [
     "@fontsource/barlow-condensed",
@@ -113,6 +135,8 @@ for (const g of games) {
   g.url = url(path);
   g.assets = ["/games/" + g.id + "/", ...group.map(url)];
   g.bytes = group.reduce((n, p) => n + files[p].bytes, 0);
+  if (g.bytes > 15 * 1024 * 1024)
+    throw Error("Game exceeds initial size target: " + g.id);
   shell.push(...[g.cover, ...g.shots].map((n) => "/games/art/" + n));
   delete g.source;
 }
@@ -132,6 +156,21 @@ for (const g of [null, ...games]) {
       ),
   );
 }
+const sitemap = process.argv[2] + "/sitemap.xml";
+const site = JSON.parse(await read("content/site.json"));
+const paths = ["", ...games.map((g) => g.id + "/")];
+await fs.writeFile(
+  sitemap,
+  (await read(sitemap)).replace(
+    "</urlset>",
+    paths
+      .map(
+        (path) =>
+          "<url><loc>" + site.domain + "/games/" + path + "</loc></url>",
+      )
+      .join("") + "</urlset>",
+  ),
+);
 const sw = await read("arcade/sw.js");
 const digest = createHash("sha256").update(sw);
 for (const file of shell)

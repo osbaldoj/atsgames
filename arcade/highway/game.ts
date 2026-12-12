@@ -153,6 +153,7 @@ export async function create(ctx: GameContext): Promise<Game> {
       r.destroy();
       view.destroy();
       renderer.dispose();
+      renderer.forceContextLoss();
     },
     snapshot: () => ({
       x: r.x,

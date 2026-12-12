@@ -717,3 +717,154 @@ progress {
     bottom: max(6px, env(safe-area-inset-bottom));
   }
 }
+.island-tycoon {
+  --accent: #ffd25f;
+  background-color: #072129;
+}
+@media (max-width: 760px) {
+  .island-tycoon:before {
+    background: linear-gradient(transparent 55%, #072129);
+  }
+}
+.islandBar {
+  top: var(--top);
+  left: var(--x);
+  display: flex;
+  gap: 14px;
+  text-align: center;
+  font-size: 12px;
+}
+.islandBar b {
+  display: block;
+  color: #ffe093;
+  font-size: 19px;
+}
+.islandActions {
+  width: min(390px, 94%);
+  padding: 12px;
+  display: grid;
+  gap: 10px;
+}
+#mission {
+  color: #ffda87;
+  font-size: 13px;
+}
+#plan {
+  display: grid;
+  gap: 3px;
+}
+#plan small {
+  color: #d0e6ef;
+  font-size: 12px;
+}
+.choices {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  justify-content: space-between;
+}
+.choices button {
+  background: #2c5263;
+  padding: 0 12px;
+}
+.choices button:disabled {
+  opacity: 0.48;
+}
+.choices #build {
+  background: #ffd25f;
+  color: #101728;
+  flex: 1;
+}
+#gather {
+  background: #157964;
+}
+#earned:not(:empty) {
+  background: #103245de;
+  border-radius: 9px;
+  position: absolute;
+  top: calc(var(--top) + 86px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 92%;
+  text-align: center;
+  font-weight: bold;
+  padding: 9px 14px;
+}
+@media (max-width: 470px) {
+  .islandBar {
+    font-size: 10px;
+    gap: 6px;
+    padding: 8px;
+  }
+  .islandBar b {
+    font-size: 15px;
+  }
+  .choices {
+    font-size: 14px;
+  }
+}
+@media (min-aspect-ratio: 5/4) {
+  .islandActions {
+    left: auto;
+    right: var(--x);
+    transform: none;
+    width: 29%;
+    max-width: 335px;
+    font-size: 14px;
+  }
+  .choices {
+    flex-wrap: wrap;
+  }
+  #plan {
+    flex: 1;
+  }
+  .choices button {
+    padding: 0 10px;
+  }
+}
+@media (max-height: 500px) {
+  .islandActions {
+    width: 30%;
+    gap: 4px;
+    padding: 6px;
+  }
+  .islandActions button {
+    font-size: 12px;
+    padding: 0 7px;
+  }
+  #plan,
+  #plan small {
+    font-size: 11px;
+  }
+  #earned:not(:empty) {
+    left: var(--x);
+    transform: none;
+    max-width: 23%;
+    font-size: 13px;
+  }
+}
+@media (max-width: 760px) {
+  #library .shots {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    padding: 4px;
+    overflow: visible;
+  }
+  #library a {
+    font-size: clamp(13px, 3.3vw, 16px);
+    line-height: 1.22;
+  }
+  #library a img {
+    aspect-ratio: 1.08;
+    object-position: 73% center;
+  }
+  #library nav {
+    gap: 14px;
+    scrollbar-width: none;
+  }
+  #library button {
+    font-size: 14px;
+  }
+}

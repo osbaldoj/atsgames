@@ -7,7 +7,7 @@
     "preview:build": "python3 scripts/build.py --preview && node arcade/build.mjs dist-preview",
     "check": "python3 scripts/check.py dist",
     "test": "python3 -m unittest discover -s tests -v && node --test tests/test_media.mjs",
-    "validate": "npm run build && npm run check && tsc --noEmit && npm test && npm run test:physics && npm run test:golf",
+    "validate": "npm run build && npm run check && tsc --noEmit && npm test && npm run test:physics && npm run test:golf && npm run test:economy",
     "deploy": "npm run validate && wrangler deploy",
     "dev": "npm run build && wrangler dev",
     "test:physics": "tsx arcade/qa/physics.ts",
@@ -15,7 +15,11 @@
     "capture:gameplay": "node arcade/qa/capture.mjs",
     "test:balance": "tsx arcade/qa/balance.ts",
     "test:golf": "tsx arcade/qa/golf.ts",
-    "test:greens": "node arcade/qa/greens.mjs"
+    "test:greens": "node arcade/qa/greens.mjs",
+    "test:port": "node arcade/qa/port.mjs",
+    "test:economy": "tsx arcade/qa/economy.ts",
+    "test:sessions": "node arcade/qa/sessions.mjs",
+    "test:games": "npm run test:e2e && npm run test:greens && npm run test:port && npm run test:sessions"
   },
   "devDependencies": {
     "@types/node": "22.20.8",
@@ -24,9 +28,9 @@
     "playwright": "1.58.2",
     "prettier": "3.8.1",
     "sharp": "0.35.6",
-    "tsx": "4.21.0",
+    "tsx": "4.23.15",
     "typescript": "5.9.3",
-    "wrangler": "4.152.0"
+    "wrangler": "4.173.1"
   },
   "dependencies": {
     "@dimforge/rapier2d-compat": "0.19.3",

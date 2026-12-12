@@ -1,4 +1,5 @@
 export class Sound {
+  tones = new Set<OscillatorNode>();
   ctx?: AudioContext;
   master?: GainNode;
   motor?: OscillatorNode;
@@ -35,6 +36,8 @@ export class Sound {
     gain.gain.setValueAtTime(volume, t);
     gain.gain.exponentialRampToValueAtTime(0.0001, t + duration);
     osc.connect(gain).connect(this.master);
+    this.tones.add(osc);
+    osc.onended = () => this.tones.delete(osc);
     osc.start(t);
     osc.stop(t + duration);
   }
@@ -56,6 +59,8 @@ export class Sound {
     );
   }
   stop() {
+    this.tones.forEach((o) => o.stop());
+    this.tones.clear();
     this.motor?.stop();
     this.motor = undefined;
     void this.ctx?.suspend().catch(() => {});

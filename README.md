@@ -8,8 +8,8 @@ Static website for **After The Singularity Games Limited**, built for Cloudflare
 - `content/apps/*-legal.json`: imported snapshots of each app's canonical legal content. Do not maintain a separate policy by hand.
 - `templates/page.html`: shared HTML shell.
 - `assets/site.css`: responsive design and shared tokens. Local assets include the studio artwork and app artwork.
-- `scripts/build.py`: generates complete static HTML, sitemap, robots and Cloudflare headers. No browser JavaScript or application server.
-- `scripts/check.py`: verifies local links, absence of scripts/placeholders and the unfinished-policy publication boundary.
+- `scripts/build.py`: generates the static corporate pages, sitemap, robots and Cloudflare headers. Only the arcade uses JavaScript in the browser.
+- `scripts/check.py`: verifies local links, scoped script policy and placeholders and the unfinished-policy publication boundary.
 
 ```sh
 npm run validate
@@ -21,7 +21,7 @@ The public output is `dist/`, never the repository root. GitHub Actions validate
 For a **local-only** view of unfinished documents:
 
 ```sh
-python3 scripts/build.py --preview
+npm run preview:build
 python3 -m http.server 4178 --bind 127.0.0.1 --directory dist-preview
 ```
 
@@ -49,7 +49,7 @@ The existing `/fotoswipe/` URLs use the stable app ID. Legal templates take thei
 
 `build-manifest.json` records the source checksum and which pages were generated. Privacy, support and terms are now complete and publicly available. The owner selected up to 12 months after case closure for support email retention, with early deletion of unnecessary attachments and limited exceptions. Public URLs and provider details match the native canonical JSON. Future changes must still be imported from that source.
 
-The published website uses only local assets. Hidden game listings do not emit images or links into the output. Re-enabling those Steam-hosted images requires reviewing the website privacy disclosure first. There are no third-party fonts, counters, analytics scripts, forms or Steam iframes. Outbound links open the relevant external service only when selected.
+The published website uses only local assets. Hidden game listings do not emit images or links into the output. Re-enabling those Steam-hosted images requires reviewing the website privacy disclosure first. The arcade bundles its fonts and licenses locally. There are no remote font requests, counters, analytics scripts, forms or Steam iframes. Outbound links open the relevant external service only when selected.
 
 ## Publish through GitHub and Cloudflare
 

@@ -195,7 +195,8 @@ function list(g: Listing) {
  <div id="library"></div>
  ${g.shots.length ? `<section><h2>${t("Gameplay", "En partida")}</h2><div class="shots">${g.shots.map((s, j) => `<button><img src="${art(s)}" alt="${g.title} · ${j + 1}"></button>`).join("")}</div></section>` : ""}
  `;
-  document.title = g.title + " · ATS Arcade";
+  document.title =
+    location.pathname === root ? "ATS Arcade" : g.title + " · ATS Arcade";
   q("#settings").onclick = settings;
   if (q("#install")) q("#install").onclick = install;
   const heart = q("#favorite");
@@ -205,6 +206,7 @@ function list(g: Listing) {
     state.favorites = on
       ? state.favorites.filter((x) => x !== g.id)
       : [...state.favorites, g.id];
+    if (!on) event("favorite_added", { id: g.id });
     store();
     heart.setAttribute("aria-pressed", String(!on));
     library();
@@ -275,6 +277,7 @@ function stop() {
   generation++;
   input.playing = false;
   input.reset();
+  if (game) event("game_exit");
   game?.destroy();
   game = undefined;
   audio.stop();
@@ -324,6 +327,7 @@ function panel(title: string, body: string, mode: "end" | "paused" | "error") {
 }
 function pause() {
   if (phase !== "running") return;
+  event("game_pause");
   game?.pause();
   panel(t("Paused", "En pausa"), selected!.title, "paused");
 }
@@ -331,6 +335,7 @@ function resume() {
   if (phase !== "paused") return;
   q("#panel").innerHTML = "";
   audio.unlock();
+  event("game_resume");
   game?.resume();
   run();
 }
@@ -363,6 +368,7 @@ async function start(g: Listing) {
   document.body.classList.add("playing");
   const canvas = q<HTMLCanvasElement>("canvas");
   canvas.addEventListener("webglcontextlost", (e) => {
+    if (token !== generation) return;
     e.preventDefault();
     pause();
   });
@@ -375,8 +381,9 @@ async function start(g: Listing) {
           ? document.exitFullscreen()
           : document.documentElement.requestFullscreen()
       ).catch(() => {});
+  const priorVolume = state.volume || 0.48;
   q("#audio").onclick = () => {
-    state.volume = state.volume ? 0 : 0.48;
+    state.volume = state.volume ? 0 : priorVolume;
     audio.set(state.volume);
     store();
     q("#audio").innerHTML = svg(state.volume ? "sound" : "mute");
@@ -387,6 +394,7 @@ async function start(g: Listing) {
     store();
   }
   function finish(score: number, details: string) {
+    event("game_end", { score });
     const record = score > (saved.best ?? 0);
     if (record) save({ best: score });
     panel(
@@ -402,6 +410,22 @@ async function start(g: Listing) {
     );
   }
   try {
+    if (
+      !navigator.onLine &&
+      "caches" in window &&
+      !(await caches.match(g.url))
+    ) {
+      if (token === generation)
+        panel(
+          t("Offline", "Sin conexión"),
+          t(
+            "Reconnect and save this game for offline play.",
+            "Conéctate y guarda el juego para jugar sin conexión.",
+          ),
+          "error",
+        );
+      return;
+    }
     const module: Module = await import(g.url);
     if (token !== generation) return;
     const next = await module.create({

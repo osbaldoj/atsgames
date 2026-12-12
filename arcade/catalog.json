@@ -34,5 +34,23 @@
     "version": "1.0",
     "status": "live",
     "shots": ["green-1.webp", "green-2.webp", "green-3.webp"]
+  },
+  {
+    "id": "island-tycoon",
+    "source": "tycoon",
+    "title": "Island Tycoon",
+    "cover": "tycoon.webp",
+    "genre": ["Idle builder", "Construcción"],
+    "description": [
+      "Grow a tiny trading port. Hire a crew, export planks and light the lighthouse.",
+      "Levanta un puerto en tu isla. Contrata trabajadores, exporta tablas y enciende el faro."
+    ],
+    "inputs": ["touch", "keyboard", "gamepad"],
+    "orientations": ["portrait", "landscape"],
+    "players": 1,
+    "offline": true,
+    "version": "1.0",
+    "status": "live",
+    "shots": ["bay-1.webp", "bay-2.webp", "bay-3.webp"]
   }
 ]
