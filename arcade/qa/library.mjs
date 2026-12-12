@@ -1,9 +1,13 @@
 import { chromium, webkit, firefox } from "playwright";
 import assert from "node:assert/strict";
 const base = process.env.BASE || "http://localhost:8792";
-for (const engine of [chromium, webkit, firefox]) {
+for (const engine of process.env.FIREFOX ? [firefox] : [chromium, webkit]) {
   const b = await engine.launch(
-    engine === chromium ? { channel: "chromium" } : {},
+    engine === chromium
+      ? { channel: "chromium" }
+      : engine === firefox
+        ? { timeout: 25000, headless: false }
+        : {},
   );
   try {
     const p = await b.newPage({

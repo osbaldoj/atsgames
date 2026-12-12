@@ -1,0 +1,64 @@
+#mining > * {
+  position: absolute;
+  padding: 12px;
+  background: #100f29d9;
+  border-radius: 12px;
+  color: #dfefff;
+}
+#mining button {
+  pointer-events: auto;
+}
+#mining button:disabled {
+  opacity: 0.65;
+}
+#cargo {
+  left: var(--x);
+  top: var(--top);
+  font-size: 13px;
+}
+#cargo b {
+  color: #64faff;
+}
+#mining #tip {
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(var(--bottom) + 90px);
+  white-space: nowrap;
+}
+#tip:empty {
+  display: none;
+}
+#mining .dock {
+  display: flex;
+  gap: 8px;
+  bottom: var(--bottom);
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+}
+#mining .dock button {
+  padding: 0 12px;
+}
+#mining #return-base {
+  bottom: var(--bottom);
+  right: var(--x);
+  background: #6cffe9;
+  color: #081526;
+}
+#mining {
+  position: absolute;
+  inset: 0;
+}
+@media (max-width: 420px), (max-height: 450px) {
+  #mining #cargo {
+    padding: 8px;
+    font-size: 12px;
+  }
+  #mining .dock {
+    padding: 5px;
+    gap: 5px;
+  }
+  #mining .dock button {
+    font-size: 14px;
+  }
+}

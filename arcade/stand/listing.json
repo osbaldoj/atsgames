@@ -1,0 +1,24 @@
+{
+  "id": "last-stand",
+  "source": "stand",
+  "title": "Last Stand",
+  "description": [
+    "Guard the grove with elemental magic. Build a spell deck and survive three guardian duels.",
+    "Protege el bosque con magia elemental. Combina hechizos y vence a tres guardianes."
+  ],
+  "genre": ["Survival roguelite", "Supervivencia"],
+  "category": "action",
+  "players": 1,
+  "offline": true,
+  "inputs": ["touch", "keyboard", "gamepad"],
+  "controls": [
+    "Drag, use WASD or the left stick to move. Spells fire automatically. Choose upgrades with arrows and Space or A.",
+    "Arrastra, usa WASD o el stick izquierdo para moverte. Los hechizos son automáticos. Elige mejoras con flechas y Espacio o A."
+  ],
+  "orientations": ["portrait", "landscape"],
+  "status": "live",
+  "version": "1.0",
+  "readySelector": "#gs-begin",
+  "cover": "cover.webp",
+  "shots": ["shot1.webp", "shot2.webp", "shot3.webp"]
+}

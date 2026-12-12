@@ -1,0 +1,67 @@
+#stand {
+  position: absolute;
+  inset: 0;
+}
+.gs-stat,
+.gs-toast:not(:empty),
+.gs-panel:not(:empty) {
+  position: absolute;
+  max-width: 92%;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #18142cef;
+  font-weight: bold;
+}
+.gs-stat {
+  top: var(--top);
+  left: var(--x);
+  font-size: 14px;
+}
+.gs-panel,
+.gs-toast {
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: var(--bottom);
+  width: max-content;
+  display: flex;
+  gap: 8px;
+  pointer-events: auto;
+  text-align: center;
+  font-size: 14px;
+}
+.gs-panel button {
+  background: #34304d;
+  padding: 0 12px;
+}
+#gs-begin,
+.gs-panel [aria-pressed="true"] {
+  background: #ffd666;
+  color: #1c132b;
+}
+.gs-panel button:disabled {
+  opacity: 0.5;
+}
+.gs-toast {
+  bottom: auto;
+  top: calc(var(--top) + 80px);
+}
+@media (max-width: 640px) {
+  .gs-panel {
+    display: grid;
+    width: 84%;
+  }
+}
+
+.gs-panel strong {
+  align-self: center;
+}
+.gs-stat progress {
+  display: block;
+  width: 100%;
+  height: 8px;
+  accent-color: #50ffcc;
+}
+.gs-stat small {
+  font-weight: 600;
+  color: #bdf6ff;
+}

@@ -1,16 +1,19 @@
 import * as T from "three";
-const max = 90;
+
 export class Skid {
-  marks = new T.InstancedMesh(
-    new T.PlaneGeometry(0.21, 1).rotateX(-Math.PI / 2),
-    new T.MeshBasicMaterial({
-      color: 0x110e18,
-      transparent: true,
-      opacity: 0.57,
-      depthWrite: false,
-    }),
-    max,
-  );
+  marks: T.InstancedMesh;
+  private makeMarks(max: number) {
+    return new T.InstancedMesh(
+      new T.PlaneGeometry(0.21, 1).rotateX(-Math.PI / 2),
+      new T.MeshBasicMaterial({
+        color: 0x110e18,
+        transparent: true,
+        opacity: 0.57,
+        depthWrite: false,
+      }),
+      max,
+    );
+  }
   dust = new T.Points(
     new T.BufferGeometry(),
     new T.PointsMaterial({
@@ -22,16 +25,25 @@ export class Skid {
     }),
   );
   private matrix = new T.Matrix4();
-  private dots = new T.BufferAttribute(new Float32Array(max * 3), 3);
+  private dots: T.BufferAttribute;
   private index = 0;
   private previous: [number, number, number][] = [];
   private elapsed = 0;
   private dirty = false;
-  constructor(scene: T.Scene) {
+  constructor(
+    scene: T.Scene,
+    private capacity = 90,
+  ) {
+    const max = this.capacity;
+    this.marks = this.makeMarks(max);
+    this.dots = new T.BufferAttribute(
+      new Float32Array(Math.min(90, max) * 3),
+      3,
+    );
     scene.add(this.marks, this.dust);
     this.marks.count = 0;
     this.dust.geometry.setAttribute("position", this.dots);
-    for (let i = 0; i < max; i++) this.dots.setXYZ(i, 0, -200, 0);
+    for (let i = 0; i < this.dots.count; i++) this.dots.setXYZ(i, 0, -200, 0);
     this.marks.frustumCulled = this.dust.frustumCulled = false;
   }
   update(
@@ -57,14 +69,14 @@ export class Skid {
             dz = pz - lz;
           const d = Math.hypot(dx, dz);
           if (d > 0.013 && d < 5) {
-            const index = this.index++ % max;
+            const index = this.index++ % this.capacity;
             this.matrix
               .makeScale(1, 1, d + 0.05)
               .premultiply(this.rotation.makeRotationY(Math.atan2(dx, dz)))
               .setPosition((px + lx) / 2, (ly + y) / 2 + 0.038, (pz + lz) / 2);
             this.marks.setMatrixAt(index, this.matrix);
-            this.marks.count = Math.min(this.index, max);
-            this.dots.setXYZ(index, px, y + 0.23, pz);
+            this.marks.count = Math.min(this.index, this.capacity);
+            this.dots.setXYZ(index % this.dots.count, px, y + 0.23, pz);
             this.dirty = true;
           }
         }
@@ -74,7 +86,7 @@ export class Skid {
     this.elapsed += dt;
     if (this.dirty) {
       let show = false;
-      for (let i = 0; i < max; i++)
+      for (let i = 0; i < this.dots.count; i++)
         if (this.dots.getY(i) > -100) {
           const dy = this.dots.getY(i) + dt * 1.55;
           this.dots.setXYZ(

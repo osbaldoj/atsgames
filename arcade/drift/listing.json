@@ -1,0 +1,23 @@
+{
+  "id": "drift-king",
+  "title": "Drift King",
+  "source": "drift",
+  "genre": ["Time attack", "Contrarreloj"],
+  "description": [
+    "Chain drifts around five circuits. Brush the gold apex lines for extra points and keep the tires off the rails.",
+    "Encadena derrapes en cinco circuitos. Roza las líneas doradas para sumar puntos y evita las barreras."
+  ],
+  "category": "racing",
+  "cover": "cover.webp",
+  "shots": ["shot1.webp", "shot2.webp", "shot3.webp"],
+  "players": 1,
+  "inputs": ["touch", "keyboard", "gamepad"],
+  "orientations": ["portrait", "landscape"],
+  "version": "1.0",
+  "status": "live",
+  "readySelector": "#launch",
+  "controls": [
+    "Steer with arrows. Brake with S and hold Space for handbrake. Release to bank.",
+    "Gira con las flechas. Frena con S y mantén Espacio para derrapar. Suelta para cobrar."
+  ]
+}

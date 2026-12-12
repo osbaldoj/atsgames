@@ -2,15 +2,15 @@ import type { Input } from "./input";
 import type { Sound } from "./sound";
 export type Copy = (en: string, es: string) => string;
 export type GameRoom = {
-  seat:0|1;
-  send:(data:Record<string,unknown>)=>void;
-  on:(handle:(data:Record<string,unknown>)=>void)=>()=>void;
-  seed:number
-}
+  seat: 0 | 1;
+  send: (data: Record<string, unknown>) => void;
+  on: (handle: (data: Record<string, unknown>) => void) => () => void;
+  seed: number;
+};
 export interface GameContext {
-  room?:GameRoom
-  reducedMotion:boolean
-  sensitivity:number
+  room?: GameRoom;
+  reducedMotion: boolean;
+  sensitivity: number;
   canvas: HTMLCanvasElement;
   hud: HTMLElement;
   input: Input;
@@ -19,7 +19,7 @@ export interface GameContext {
   seed: number;
   saved: Record<string, number>;
   save: (values: Record<string, number>) => void;
-  finish: (score: number, details: string,victory?:boolean) => void;
+  finish: (score: number, details: string, victory?: boolean) => void;
 }
 export interface Game {
   start(): void;

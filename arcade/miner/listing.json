@@ -1,0 +1,24 @@
+{
+  "id": "space-miner",
+  "source": "miner",
+  "title": "Space Miner",
+  "genre": ["Orbital exploration", "Exploración orbital"],
+  "description": [
+    "Crack open crystal asteroids, bring the cargo home and outfit a new ship for the outer belts.",
+    "Extrae cristales, vende tu carga en la base y prepara una nave para los cinturones exteriores."
+  ],
+  "category": "adventure",
+  "inputs": ["touch", "keyboard", "mouse", "gamepad"],
+  "players": 1,
+  "offline": true,
+  "version": "1.0",
+  "status": "live",
+  "orientations": ["portrait", "landscape"],
+  "controls": [
+    "Drag to fly or use WASD or the stick. Mine automatically nearby. Space or A steers home. At base cycle with E or Y, upgrade with Enter or X.",
+    "Arrastra, usa WASD o el stick para volar. La extracción es automática. Espacio o A vuelve a la base. En la base elige con E o Y y mejora con Enter o X."
+  ],
+  "readySelector": "#mining",
+  "cover": "cover.webp",
+  "shots": ["shot1.webp", "shot2.webp", "shot3.webp"]
+}

@@ -1,0 +1,23 @@
+{
+  "id": "tower-builder",
+  "source": "tower",
+  "title": "Tower Builder",
+  "cover": "cover.webp",
+  "genre": ["Precision", "Precisión"],
+  "description": [
+    "Build a skyline one floor at a time. Read the wind and keep the weight over the foundation.",
+    "Construye piso a piso. Compensa el viento y mantén el peso sobre los cimientos."
+  ],
+  "controls": [
+    "Tap or press Space / A to drop. Align the guide with the roof.",
+    "Toca o pulsa Espacio / A para soltar. Alinea la guía con el techo."
+  ],
+  "category": "casual",
+  "readySelector": "#dropFloor",
+  "inputs": ["touch", "keyboard", "gamepad"],
+  "orientations": ["portrait", "landscape"],
+  "players": 1,
+  "offline": true,
+  "version": "1.0",
+  "shots": ["shot1.webp", "shot2.webp", "shot3.webp"]
+}
