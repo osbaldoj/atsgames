@@ -12,6 +12,9 @@ export type Hole = {
   par: number;
   barriers: Obstacle[];
   ramp?: number;
+  portal?: [Point, Point];
+  fan?: [x: number, z: number, width: number, depth: number, wind: number];
+  ferry?: [z: number, depth: number, width: number];
 };
 export const holes: Hole[] = [
   { start: [0, 5], goal: [0, -4.8], par: 2, barriers: [] },
@@ -81,7 +84,112 @@ export const holes: Hole[] = [
       [3, 0, 2, 2, "water"],
     ],
   },
+
+  {
+    start: [-2, 5],
+    goal: [2, -5],
+    par: 3,
+    barriers: [[0, 0, 8, 1, "water"]],
+    ferry: [0, 1, 3.2],
+  },
+  {
+    start: [3, 4.8],
+    goal: [-2, -5],
+    par: 3,
+    barriers: [[-2, 2.5, 4, 0.6]],
+    fan: [0, 0, 8, 3, -10],
+  },
+  {
+    start: [0, 5],
+    goal: [0, -5],
+    par: 3,
+    barriers: [
+      [0, 0, 8, 2, "water"],
+      [2, -3, 1.3, 0.6],
+    ],
+    ferry: [0, 2, 2.7],
+    fan: [0, 3, 8, 1.5, 8],
+  },
+  {
+    start: [-2, 5],
+    goal: [2, -5],
+    par: 2,
+    barriers: [[0, 0, 8, 1]],
+    portal: [
+      [-2, 2],
+      [2, -2],
+    ],
+  },
+  {
+    start: [0, 5],
+    goal: [-3, -5],
+    par: 3,
+    barriers: [
+      [0, 0, 8, 1, "water"],
+      [0, 3, 2, 0.7, "slide"],
+      [-3, -3, 2, 0.38],
+    ],
+    portal: [
+      [2, 1.5],
+      [-3, -2],
+    ],
+  },
+  {
+    start: [2.5, 5],
+    goal: [0, -5],
+    par: 4,
+    barriers: [
+      [-1, 0, 6, 0.75],
+      [0, -3, 2.4, 0.54, "spin"],
+    ],
+    portal: [
+      [0, 1],
+      [-2.5, -1.5],
+    ],
+  },
+  {
+    start: [-2, 5],
+    goal: [2, -5],
+    par: 4,
+    barriers: [
+      [0, -1, 8, 1, "water"],
+      [-1, 2, 4, 0.6],
+    ],
+    ferry: [-1, 1, 3.5],
+    fan: [0, 1, 8, 1, -9],
+  },
+  {
+    start: [0, 5],
+    goal: [-2.4, -5],
+    par: 4,
+    barriers: [
+      [0, 0.2, 8, 0.5],
+      [-2, -3, 2, 0.46, "slide"],
+    ],
+    portal: [
+      [-2, 1.4],
+      [-2, -1.3],
+    ],
+    fan: [0, 3, 8, 2.7, -8],
+  },
+  {
+    start: [-2.4, 5],
+    goal: [1.5, -5.24],
+    par: 5,
+    barriers: [
+      [0, 2, 8, 1, "water"],
+      [0, -2, 8, 0.5],
+      [0, 0, 3, 0.48, "spin"],
+      [1.6, -3.9, 3.5, 0.42],
+    ],
+    portal: [
+      [2.5, -0.5],
+      [2.4, -2.98],
+    ],
+    ferry: [2, 1, 3],
+  },
 ];
+export const ferryX = (t: number) => 2.1 * Math.sin(t * 1.22);
 const radius = 0.225;
 export const limit = (v: number, min: number, max: number) =>
   Math.min(max, Math.max(min, v));
@@ -98,7 +206,7 @@ export function position([x, z, w, d, type]: Obstacle, t: number) {
   };
 }
 export function ball([x, z]: Point) {
-  return { x, z, vx: 0, vz: 0 };
+  return { x, z, vx: 0, vz: 0, warp: 0 };
 }
 export type Ball = ReturnType<typeof ball>;
 export function hit(b: Ball, angle: number, power: number) {
@@ -109,6 +217,19 @@ export function advance(h: Hole, b: Ball, time: number) {
   let bounced = false;
   const dt = 1 / 180;
   for (let n = 0; n < 3; n++) {
+    if (h.fan) {
+      const [x, z, w, d, a] = h.fan;
+      if (Math.abs(b.x - x) < w * 0.5 && Math.abs(b.z - z) < d * 0.5)
+        b.vx += a * dt;
+    }
+    if (h.portal) {
+      const [from, to] = h.portal;
+      if (Math.hypot(b.x - from[0], b.z - from[1]) < 0.56) {
+        b.x = to[0];
+        b.z = to[1];
+        b.warp++;
+      }
+    }
     const slope = height(h, b.z);
     if (slope > 0 && slope < 0.65) b.vz += 5.8 * dt;
     const speed = Math.hypot(b.vx, b.vz);
@@ -138,7 +259,13 @@ export function advance(h: Hole, b: Ball, time: number) {
       const u = (b.x - x) * c - (b.z - z) * s,
         v = (b.x - x) * s + (b.z - z) * c;
       if (ob[4] === "water") {
-        if (Math.abs(u) < w / 2 && Math.abs(v) < d / 2) return "water";
+        if (Math.abs(u) < w / 2 && Math.abs(v) < d / 2) {
+          if (
+            !h.ferry ||
+            Math.abs(b.x - ferryX(time + n * dt)) > h.ferry[2] / 2
+          )
+            return "water";
+        }
         continue;
       }
       const dx = u - limit(u, -w / 2, w / 2),
@@ -171,4 +298,12 @@ export function advance(h: Hole, b: Ball, time: number) {
     }
   }
   return bounced ? "bounce" : "moving";
+}
+export function turnRate(seconds: number, limitRate = 1.88) {
+  return (
+    0.46 + (limitRate - 0.46) * (1 - Math.exp(-Math.max(0, seconds - 0.06) * 4))
+  );
+}
+export function shotPower(distance: number, full: number) {
+  return distance < 5 ? 0 : 15 * limit(distance / full, 0, 1);
 }

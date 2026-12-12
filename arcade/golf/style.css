@@ -1,0 +1,92 @@
+.course .tag {
+  font-size: 13px;
+}
+.course .courseName {
+  position: absolute;
+  left: 50%;
+  top: var(--top);
+  transform: translateX(-50%);
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: #0b253bdc;
+  color: #fff8e0;
+  text-align: center;
+  max-width: 40%;
+  font-size: 14px;
+  font-weight: bold;
+}
+.course .courseName small {
+  display: block;
+  color: #ffda77;
+}
+.course #swing {
+  font-size: 13px;
+  white-space: nowrap;
+}
+@media (max-width: 820px) and (orientation: portrait) {
+  .course .courseName {
+    top: calc(var(--top) + 71px);
+    right: var(--x);
+    left: auto;
+    transform: none;
+    max-width: 52%;
+    font-size: 12px;
+  }
+}
+@media (max-height: 510px) {
+  .course .courseName {
+    top: auto;
+    bottom: var(--bottom);
+    left: var(--x);
+    transform: none;
+    font-size: 11px;
+    max-width: 23%;
+  }
+}
+.tee {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  position: absolute;
+  top: calc(var(--top) + 68px);
+  left: var(--x);
+  pointer-events: auto;
+}
+.course .tee button,
+.course .tee #players {
+  position: static;
+  background: #0b253bdc;
+  padding: 8px 10px;
+  font-size: 12px;
+  min-height: 44px;
+}
+@media (max-height: 740px) and (orientation: portrait) {
+  .course .tee {
+    flex-direction: row;
+    gap: 4px;
+  }
+  .course .courseName {
+    top: auto;
+    bottom: calc(var(--bottom) + 77px);
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    max-width: 94%;
+    width: max-content;
+    padding: 5px 8px;
+  }
+  .course .tee button,
+  .course .tee #players {
+    font-size: 11px;
+    padding: 4px 8px;
+  }
+}
+@media (max-height: 515px) {
+  .course .tee {
+    max-width: 23%;
+  }
+  .course .tee button,
+  .course .tee #players {
+    min-height: 43px;
+  }
+}

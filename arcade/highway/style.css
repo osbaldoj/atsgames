@@ -1,0 +1,49 @@
+.drive #garage,
+.drive #shop {
+  position: absolute;
+  pointer-events: auto;
+  background: #101422e8;
+}
+.drive #garage {
+  right: var(--x);
+  top: calc(var(--top) + 53px);
+  width: 46px;
+  padding: 0;
+  border: 1px solid #ffffff55;
+}
+.drive #shop {
+  left: 50%;
+  top: 26%;
+  transform: translate(-50%, -50%);
+  width: min(280px, 80%);
+  padding: 14px;
+  border-radius: 14px;
+  text-align: center;
+}
+.drive #shop p {
+  margin: 6px 0;
+  font-size: 14px;
+}
+.drive #shop button {
+  width: 100%;
+  margin-top: 5px;
+}
+.drive #goDrive {
+  background: #ff773a;
+  color: #111;
+}
+@media (max-height: 540px) {
+  .drive #shop {
+    top: 47%;
+    left: 24%;
+    width: 35%;
+    padding: 8px;
+  }
+}
+.drive:has(#shop:not([hidden])) :is(.controls, .hint, .notice, #alert) {
+  visibility: hidden;
+}
+.drive #swap:disabled {
+  color: #b3bfd0;
+  cursor: default;
+}

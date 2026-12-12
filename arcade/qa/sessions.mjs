@@ -20,7 +20,7 @@ try {
   const games = await page.evaluate(() =>
     JSON.parse(document.body.dataset.games),
   );
-  const methods = ["#score", "#stroke", "#gather"];
+
   const results = [];
   for (const [i, g] of games.entries()) {
     await page.goto(base + "/games/" + g.id + "/");
@@ -32,7 +32,7 @@ try {
     await page.context().setOffline(true);
     await page.reload();
     await page.tap("#play");
-    await page.waitForSelector(methods[i]);
+    await page.waitForSelector(g.readySelector);
     const sample = await page.evaluate(async () => {
       let frames = [];
       for (let i = 0; i < 90; i++)
@@ -42,15 +42,22 @@ try {
     for (let pass = 0; pass < 6; pass++) {
       await page.tap("#pause");
       await page.tap("#restart");
-      await page.waitForSelector(methods[i]);
+      await page.waitForSelector(g.readySelector);
       await page.waitForTimeout(150);
       assert.equal(await page.locator("canvas").count(), 1);
     }
-    await page.evaluate(() => {
+    const renderer = await page.evaluate(() => {
       const gl = document.querySelector("canvas").getContext("webgl2");
+      if (!gl) {
+        if (!document.querySelector("canvas").getContext("2d"))
+          throw Error("No active renderer");
+        window.dispatchEvent(new Event("blur"));
+        return "2d";
+      }
       const ext = gl.getExtension("WEBGL_lose_context");
       ext.loseContext();
       setTimeout(() => ext.restoreContext(), 280);
+      return "webgl2";
     });
     await page.waitForSelector("#resume");
     await page.waitForTimeout(500);
@@ -59,7 +66,13 @@ try {
     await page.tap("#pause");
     await page.tap("#exit");
     await page.context().setOffline(false);
-    results.push({ id: g.id, fps: sample, offline: true, restarts: 6 });
+    results.push({
+      id: g.id,
+      renderer,
+      fps: sample,
+      offline: true,
+      restarts: 6,
+    });
   }
   console.log(results, errors);
   assert.deepEqual(errors, []);

@@ -1,0 +1,72 @@
+import { chromium, webkit, firefox } from "playwright";
+import assert from "node:assert/strict";
+const base = process.env.BASE || "http://localhost:8792";
+for (const engine of [chromium, webkit, firefox]) {
+  const b = await engine.launch(
+    engine === chromium ? { channel: "chromium" } : {},
+  );
+  try {
+    const p = await b.newPage({
+      locale: "es-MX",
+      viewport: { width: 390, height: 844 },
+      hasTouch: true,
+    });
+    p.setDefaultTimeout(8000);
+    const errors = [];
+    p.on("pageerror", (e) => errors.push(e.message));
+    p.on("console", (m) => {
+      if (m.type() === "error") errors.push(m.text());
+    });
+    await p.goto(base + "/games/");
+    await p.waitForSelector("#profile");
+    await p.evaluate(() =>
+      localStorage.setItem(
+        "ats.arcade.v1",
+        JSON.stringify({
+          version: 1,
+          language: "es",
+          games: { "voxel-golf": { best: 256 } },
+          favorites: ["voxel-golf"],
+        }),
+      ),
+    );
+    await p.reload();
+    await p.click("#profile");
+    await p.fill("#nick", "J");
+    await p.click('[data-face="1"]');
+    await p.click("#close");
+    await p.fill("#search", "golf");
+    assert.equal(await p.locator(".tile").count(), 1);
+    assert.match(await p.innerText(".tile"), /256/);
+    await p.selectOption("#genre", "racing");
+    assert.equal(await p.locator(".tile").count(), 0);
+    await p.click("#library nav button:first-child");
+    const tiles = await p.locator(".tile").count();
+    assert(tiles >= 4);
+    await p.setViewportSize({ width: 2560, height: 1440 });
+    await p.click('a.tile[href*="honey-dash"]');
+    await p.click("#game-options");
+    await p.click("#game-music");
+    await p.click("#close");
+    await p.click("#play");
+    await p.waitForSelector("#honey");
+    await p.keyboard.down("Space");
+    await p.waitForTimeout(300);
+    await p.keyboard.up("Space");
+    await p.click("#pause");
+    await p.click("#exit");
+    await p.reload();
+    await p.waitForSelector("#profile");
+    const data = await p.evaluate(() =>
+      JSON.parse(localStorage.getItem("ats.arcade.v1")),
+    );
+    assert.equal(data.avatar, 1);
+    assert.equal(data.nickname, "J");
+    assert.equal(data.recent[0], "honey-dash");
+    assert.equal(data.options["honey-dash"].music, false);
+    console.log(engine.name(), tiles, "titles", errors);
+    assert.deepEqual(errors, []);
+  } finally {
+    await b.close();
+  }
+}

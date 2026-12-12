@@ -11,6 +11,10 @@ export const mappings: Record<string, string> = {
   Enter: "ok",
   Escape: "pause",
   KeyP: "pause",
+  KeyX:"secondary",
+  ShiftLeft:"drift",
+  ShiftRight:"drift",
+  KeyE:"use",
 };
 const buttons: Record<number, string> = {
   0: "boost",
@@ -35,6 +39,7 @@ export class Input {
   trigger = 0;
   brake = 0;
   deadzone = 0.42;
+  sensitivity=1;
   method =
     navigator.maxTouchPoints > 0 || matchMedia("(pointer:coarse)").matches
       ? "touch"
@@ -98,7 +103,7 @@ export class Input {
         if (!start) return;
         const dx = e.clientX - start.x;
         if (
-          Math.abs(dx) > Math.min(48, innerWidth * 0.09) &&
+          Math.abs(dx) > Math.min(48, innerWidth * 0.09)/this.sensitivity &&
           Math.abs(dx) > Math.abs(e.clientY - start.y)
         ) {
           this.edges.add(dx > 0 ? "right" : "left");
@@ -130,7 +135,7 @@ export class Input {
         up: -y,
         down: y,
       }))
-        this.change(prefix + name, name, value > this.deadzone);
+        this.change(prefix + name, name, value > this.deadzone/this.sensitivity);
     }
   }
   down(action: string) {

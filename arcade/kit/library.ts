@@ -1,0 +1,74 @@
+import {q,svg,btn,type Copy} from './core'
+import {avatars,badges,tier,type Profile} from './profile'
+export type Listing={id:string;title:string;genre:string[];description:string[];url:string;cover:string;shots:string[];bytes:number;offline:boolean;players:number;category:string;controls:string[];inputs:string[];css?:string;readySelector:string}
+export const url=(g:Listing)=>'/games/'+g.id+'/'
+export const art=(src:string)=>'/games/art/'+src
+export const action=(id:string,label:string,primary=false)=>`<button id="${id}" class="${primary?'primary':''}">${primary?svg('play'):''}${label}</button>`
+const card=(g:Listing,p:Profile)=>`<a class="tile" href="${url(g)}"><img loading="lazy" src="${art(g.cover)}" alt=""><span>${g.title}${p.favorites.includes(g.id)?svg('heart'):''}</span><small>${g.genre[+(p.language==='es')]}${p.games[g.id]?.best?' · '+p.games[g.id].best:''}</small></a>`
+const genres:Record<string,string[]>={
+ racing:['Racing','Carreras'],action:['Action','Acción'],strategy:['Strategy','Estrategia'],casual:['Casual','Casual'],adventure:['Adventure','Aventura'],sports:['Sports','Deportes']
+}
+export function library(catalog:Listing[],selected:Listing,state:Profile,t:Copy){
+ const section=q('#library')
+ const i=+(state.language==='es')
+ const detail=location.pathname!=="/games/"
+ if(catalog.length<2)return
+ const byId=(ids:string[])=>ids.map(id=>catalog.find(g=>g.id===id)).filter(Boolean) as Listing[]
+ const interests=byId([...state.favorites,...state.recent]).map(g=>g.category)
+ const rank=(g:Listing)=>interests.filter(x=>x===g.category).length+(selected.category===g.category?1:0)
+ const related=catalog.filter(g=>g.id!==selected.id).sort((a,b)=>rank(b)-rank(a))
+ const groups:[string,Listing[]][]=[
+ [t('All games','Todos los juegos'),catalog],
+ [t('Favorites','Favoritos'),byId(state.favorites)],
+ [t('Recently played','Recientes'),byId(state.recent)],
+ [t('New','Novedades'),[...catalog].reverse().slice(0,4)],
+ [t('For you','Para ti'),interests.length?related.filter(g=>!state.recent.includes(g.id)).slice(0,4):[]]
+ ]
+ const controls=`<div class="browse"><input maxlength="56" type="search" id="search" aria-label="${t('Search','Buscar')}" placeholder="${t('Search games','Buscar juegos')}"><select id="genre" aria-label="${t('Genre','Género')}"><option value="">${t('Genres','Géneros')}</option>${[...new Set(catalog.map(g=>g.category))].map(k=>`<option value="${k}">${genres[k]?.[i]??k}</option>`).join('')}</select></div>`
+ section.innerHTML=detail?`<h2>${t('More to play','Otros juegos')}</h2><div class="tiles">${related.slice(0,4).map(g=>card(g,state)).join('')}</div>`:`<div class="shelf"><nav></nav>${controls}</div><div class="tiles"></div>`
+ if(detail)return
+ const nav=q('#library nav'),grid=q('#library .tiles'),search=q<HTMLInputElement>('#search'),genre=q<HTMLSelectElement>('#genre')
+ let list=catalog
+ const apply=()=>{
+ const needle=search.value.trim().toLowerCase()
+ const visible=list.filter(g=>(!genre.value||genre.value===g.category)&&[g.title,...g.genre].join(' ').toLowerCase().includes(needle))
+ grid.innerHTML=visible.map(g=>card(g,state)).join('')||`<p role="status">${t('No matches. Try another title or genre.','Prueba otro título o género.')}</p>`
+ }
+ search.oninput=genre.onchange=apply
+ for(const [title,games] of groups){
+ if(!games.length)continue
+ const button=document.createElement('button')
+ button.textContent=title;nav.append(button)
+ button.onclick=()=>{
+ for(const other of nav.children)other.setAttribute('aria-pressed',String(other===button))
+ list=games;search.value='';genre.value='';apply()
+ }
+ if(nav.children.length===1)button.click()
+ }
+}
+export function avatar(n:number){
+ const glyphs=['M3 14Q11 3 21 10Q13 22 3 14ZM9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0','M3 19l9-9m-8 5 8-9m3 1a4 4 0 1 0 5 5 4 4 0 0 0-5-5','M12 2l3 7 7 3-7 3-3 7-3-7-7-3 7-3z','M17 4a9 9 0 1 0 3 13A10 10 0 0 1 17 4','M3 15l4-7 5 8 5-10 4 8','M3 12h18M12 3v18M5 5l14 14M5 19L19 5']
+ return `<svg class="portrait art${n}" viewBox="0 0 24 24" aria-hidden="true"><path d="${glyphs[n]}"/></svg>`
+}
+export function profile(p:Profile,t:Copy,modal:(s:string)=>void,save:()=>void){
+ const level=tier(p.xp),i=+(p.language==='es')
+ const objectives=[[t('Daily · Play 2 games','Diario · Juega 2 títulos'),p.daily.ids.length,2],[t('Weekly · Play 4 games','Semanal · Juega 4 títulos'),p.weekly.ids.length,4]]
+ modal(`<h2>${t('Player','Jugador')}</h2><div class="identity">${avatar(p.avatar)}<input id="nick" aria-label="${t('Nickname','Apodo')}" maxlength="18" placeholder="${t('Guest','Invitado')}"></div><div id="avatars">${avatars.map((name,n)=>`<button class="icon" data-face="${n}" title="${name}" aria-label="${name}" aria-pressed="${n===p.avatar}" ${n>2&&level<n-1?'disabled':''}>${avatar(n)}</button>`).join('')}</div>
+ <p>${t('Level','Nivel')} ${level} · ${p.xp} XP · ${Math.floor(p.seconds/60)} min · ${p.played} ${t('plays','partidas')}</p>
+ <small>${t('New icons at levels 2, 3 and 4.','Nuevos iconos en los niveles 2, 3 y 4.')}</small>
+ <h3>${t('Challenges','Retos')}</h3>
+ ${objectives.map(([label,n,max])=>`<div class="challenge">${label} <b>${Math.min(+n,+max)}/${max}</b></div>`).join('')}
+ <small>${t('20 seconds per distinct title. Resets at midnight UTC.','20 segundos por título distinto. Reinicio a medianoche UTC.')}</small>
+ <h3>${t('Achievements','Logros')}</h3>
+ ${badges.map(([id,en,es])=>`<div class="challenge">${[en,es][i]}${p.unlocks.includes(id)?svg('check'):''}</div>`).join('')}
+ <p>${t('Saved in this browser.','Guardado en este navegador.')}</p>`)
+ const nick=q<HTMLInputElement>('#nick')
+ nick.value=p.nickname
+ nick.oninput=()=>{p.nickname=nick.value.trim().slice(0,18);save()}
+ document.querySelectorAll<HTMLButtonElement>('[data-face]').forEach(b=>b.onclick=()=>{
+ p.avatar=Number(b.dataset.face)
+ q('#profile').innerHTML=q('.identity').firstElementChild!.outerHTML=avatar(p.avatar)
+ document.querySelectorAll('[data-face]').forEach(el=>el.setAttribute('aria-pressed',String(el===b)))
+ save()
+ })
+}

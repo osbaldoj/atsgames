@@ -7,6 +7,12 @@ const root = process.argv[2] + "/games";
 const games = JSON.parse(await read("arcade/catalog.json")).filter(
   (g) => g.status === "live",
 );
+const sources=JSON.parse(await read("arcade/releases.json"))
+for(const source of sources){
+ if(!/^[a-z0-9-]+$/.test(source))throw Error("Invalid game folder")
+ const g=JSON.parse(await read("arcade/"+source+"/listing.json"))
+ games.push({...g,source,status:"live"})
+}
 const seen = new Set(["main", "bin", "art"]);
 for (const g of games) {
   if (
@@ -90,9 +96,23 @@ for (const size of [180, 192, 512]) {
 }
 await save("app.webmanifest", manifest);
 await fs.mkdir(root + "/art", { recursive: true });
-for (const file of new Set(games.flatMap((g) => [g.cover, ...g.shots]))) {
+for (const g of games){
+ const local=sources.includes(g.source)
+ const copy=async file=>{
   if (!/^[a-z0-9-]+[.]webp$/.test(file)) throw Error("Unapproved artwork path");
-  await fs.copyFile("arcade/art/" + file, root + "/art/" + file);
+  const unique=local?g.id+"-"+file:file
+  await fs.copyFile("arcade/"+(local?g.source:'art')+"/" + file, root + "/art/" + unique);
+  return unique
+ }
+ g.cover=await copy(g.cover)
+ g.shots=await Promise.all(g.shots.map(copy))
+ const css=await read("arcade/"+g.source+"/style.css").catch(e=>{if(e.code!=='ENOENT')throw e})
+ if(css){
+ const name=g.id+"-"+createHash("sha256").update(css).digest("hex").slice(0,10)+".css"
+ await save("bin/"+name,css)
+ g.css="/games/bin/"+name
+ }
+
 }
 for (const [family, file, local] of [
   [
@@ -137,7 +157,9 @@ for (const g of games) {
   g.bytes = group.reduce((n, p) => n + files[p].bytes, 0);
   if (g.bytes > 15 * 1024 * 1024)
     throw Error("Game exceeds initial size target: " + g.id);
-  shell.push(...[g.cover, ...g.shots].map((n) => "/games/art/" + n));
+  if(g.css)g.assets.push(g.css)
+  g.assets.push(...g.shots.map(n=>"/games/art/"+n))
+  shell.push("/games/art/"+g.cover)
   delete g.source;
 }
 const template = await read("arcade/page.html");

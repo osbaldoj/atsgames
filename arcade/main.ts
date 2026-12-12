@@ -2,39 +2,19 @@ import { Input } from "./kit/input";
 import { Sound } from "./kit/sound";
 import { q, svg, btn, type Copy, type Game, type Module } from "./kit/core";
 declare const __QA__: boolean;
-type Listing = {
-  id: string;
-  title: string;
-  genre: string[];
-  description: string[];
-  url: string;
-  cover: string;
-  shots: string[];
-  bytes: number;
-  offline: boolean;
-  players: number;
-};
+import {library as drawLibrary,profile,avatar,action,url,art,type Listing} from "./kit/library"
+import {migrate,Session,key,periods,badges} from "./kit/profile"
+import {telemetry} from "./kit/telemetry"
+import {notify} from "./kit/feedback"
 const catalog: Listing[] = JSON.parse(document.body.dataset.games!);
 const main = q("main"),
   dialog = q<HTMLDialogElement>("dialog");
-const key = "ats.arcade.v1";
-const initial = {
-  version: 1,
-  language: navigator.language.startsWith("es") ? "es" : "en",
-  volume: 0.48,
-  graphics: "auto",
-  favorites: [] as string[],
-  recent: [] as string[],
-  games: {} as Record<string, Record<string, number>>,
-};
-function load(): typeof initial {
-  try {
-    const stored = JSON.parse(localStorage.getItem(key) || "null");
-    if (stored?.version === 1) return { ...initial, ...stored };
-  } catch {}
-  return initial;
-}
-const state = load();
+let raw:string|null=null
+try{raw=localStorage.getItem(key)}catch{}
+const state=migrate(raw,navigator.language.startsWith('es')?'es':'en')
+periods(state,Date.now())
+let session:Session|undefined,ended=false,clock=0,lastMethod=""
+const reduce=()=>state.motion==='reduce'||state.motion==='system'&&matchMedia('(prefers-reduced-motion:reduce)').matches
 function store() {
   try {
     localStorage.setItem(key, JSON.stringify(state));
@@ -53,7 +33,7 @@ const es = state.language === "es",
   t: Copy = (a, b) => (es ? b : a);
 document.documentElement.lang = state.language;
 const input = new Input(),
-  audio = new Sound(state.volume);
+  audio = new Sound(state.volume,state.music,state.sfx);
 const root = "/games/";
 let selected = catalog.find((g) => location.pathname.split("/")[2] === g.id);
 let game: Game | undefined,
@@ -65,14 +45,17 @@ let generation = 0,
   acc = 0,
   frames = 0,
   sample = 0;
-const event = (name: string, details = {}) => {
-  if (__QA__) console.debug("ATS", name, details);
-};
-if (__QA__) Object.assign(window, { atsSnapshot: () => game?.snapshot() });
-const url = (g: Listing) => root + g.id + "/";
-const art = (src: string) => root + "art/" + src;
-const action = (id: string, label: string, primary = false) =>
-  `<button id="${id}" class="${primary ? "primary" : ""}">${primary ? svg("play") : ""}${label}</button>`;
+const event=telemetry()
+if(__QA__)Object.assign(window,{atsSnapshot:()=>game?.snapshot()})
+const preference=(g:Listing)=>state.options[g.id]??={music:true,sensitivity:1}
+function gameSettings(g:Listing){
+ const pref=preference(g)
+ modal(`<h2>${g.title}</h2><p>${g.controls?.[i]??g.genre[i]}</p>
+ <label>${t("Music","Música")}<input type="checkbox" id="game-music" ${pref.music?'checked':''}></label>
+ <label>${t("Sensitivity","Sensibilidad")}<input type="range" min="50" max="150" value="${pref.sensitivity*100}" id="sense"></label>`)
+ q<HTMLInputElement>('#game-music').onchange=e=>{pref.music=(e.target as HTMLInputElement).checked;store()}
+ q<HTMLInputElement>('#sense').oninput=e=>{pref.sensitivity=+(e.target as HTMLInputElement).value/100;store()}
+}
 function modal(body: string) {
   dialog.innerHTML = btn("close", "close", t("Close", "Cerrar")) + body;
   q("#close").onclick = () => dialog.close();
@@ -81,9 +64,13 @@ function modal(body: string) {
 function settings() {
   modal(`<h2>${t("Settings", "Ajustes")}</h2>
  <label>${t("Volume", "Volumen")}<input type="range" id="volume" min="0" max="100" value="${state.volume * 100}"></label>
+ ${(['music','sfx'] as const).map((k,j)=>`<label>${j?t("Effects","Efectos"):t("Music","Música")}<input type="range" id="${k}" min="0" max="100" value="${state[k]*100}"></label>`).join('')}
+ <label>${t("Motion","Movimiento")}<select id="motion">${["system","reduce","full"].map((v,j)=>`<option value="${v}" ${state.motion===v?'selected':''}>${(es?["Sistema","Reducir","Completo"]:["System","Reduced","Full"])[j]}</option>`).join('')}</select></label>
  <label>${t("Graphics", "Gráficos")}<select id="quality">${["auto", "low", "medium", "high"].map((v, j) => `<option value="${v}" ${v === state.graphics ? "selected" : ""}>${(es ? ["Auto", "Bajos", "Medios", "Altos"] : ["Auto", "Low", "Medium", "High"])[j]}</option>`).join("")}</select></label>
  <label>${t("Language", "Idioma")}<select id="lang"><option value="en">English</option><option value="es" ${es ? "selected" : ""}>Español</option></select></label>
  <p>${t("Scores and settings are saved on this device.", "Las marcas y los ajustes se guardan en este dispositivo.")}</p>`);
+  for(const k of ['sfx','music'] as const)q<HTMLInputElement>('#'+k).oninput=e=>{state[k]=+(e.target as HTMLInputElement).value/100;audio.set(state.volume,state.music,state.sfx);store()}
+  q<HTMLSelectElement>('#motion').onchange=e=>{state.motion=(e.target as HTMLSelectElement).value;store()}
   q<HTMLInputElement>("#volume").oninput = (e) => {
     state.volume = +(e.target as HTMLInputElement).value / 100;
     audio.unlock();
@@ -182,22 +169,37 @@ function list(g: Listing) {
   selected = g;
   const fav = state.favorites.includes(g.id),
     best = state.games[g.id]?.best ?? 0;
+  const detail=location.pathname!==root
+  event("game_open",{id:g.id})
   main.innerHTML = `<header><a class="brand" href="${es ? "/es/" : "/"}">ats<b>.</b><span>Arcade</span></a><nav>
  ${!standalone() ? action("install", svg("download") + t("Install", "Instalar")) : ""}
+ <button id="profile" class="icon" aria-label="${t('Player','Jugador')}">${avatar(state.avatar)}</button>
  ${btn("settings", "settings", t("Settings", "Ajustes"))}</nav></header>
+ ${detail?`<a class="return" href="/games/">${svg("back")}${t("All games","Todos los juegos")}</a>`:''}
  <section class="hero ${g.id}"><img src="${art(g.cover)}" alt="">
  <div class="info"><div class="eyebrow"><i></i>${g.genre[i]}</div>
  <h1>${g.title.split(" ").join("<br>")}</h1>
  <p>${g.description[i]}</p><div class="row">${action("play", t("Play now", "Jugar ahora"), true)}${btn("favorite", "heart", t("Favorite", "Favorito"))}</div>
  </div></section>
  <div class="below"><span>${svg("pad")}${g.players === 1 ? t("1 player", "1 jugador") : t("1–2 players", "1–2 jugadores")}${best ? " · " + t("Best ", "Récord ") + best : ""}</span>${"serviceWorker" in navigator && g.offline ? '<button id="offline" disabled hidden></button>' : ""}</div>
+ ${detail?`<div class="game-meta"><div><b>${t("Controls","Controles")}</b> · ${(g.inputs??[]).map(k=>es?({keyboard:'Teclado',touch:'Táctil',gamepad:'Mando',mouse:'Ratón'} as Record<string,string>)[k]??k:k).join(" / ")}<p>${g.controls?.[i]??g.genre[i]}</p></div><div class="row">${btn('game-options','settings',t('Game settings','Ajustes del juego'))}${action("share",t("Share","Compartir"))}</div></div>`:''}
  <span id="update" role="status"></span>
  <div id="library"></div>
- ${g.shots.length ? `<section><h2>${t("Gameplay", "En partida")}</h2><div class="shots">${g.shots.map((s, j) => `<button><img src="${art(s)}" alt="${g.title} · ${j + 1}"></button>`).join("")}</div></section>` : ""}
+ ${g.shots.length ? `<section><h2>${t("Gameplay", "En partida")}</h2><div class="shots">${g.shots.map((s, j) => `<button><img loading="lazy" src="${art(s)}" alt="${g.title} · ${j + 1}"></button>`).join("")}</div></section>` : ""}
  `;
   document.title =
     location.pathname === root ? "ATS Arcade" : g.title + " · ATS Arcade";
   q("#settings").onclick = settings;
+  q("#profile").onclick=()=>profile(state,t,modal,store)
+  if(detail){
+  q('#game-options').onclick=()=>gameSettings(g)
+  q('#share').onclick=async()=>{
+    const link=location.origin+url(g)
+    try{if(navigator.share)await navigator.share({title:g.title,url:link})
+    else{await navigator.clipboard.writeText(link);notify(t('Link copied','Enlace copiado'))}}
+    catch(err){if((err as Error).name!=='AbortError')modal('<p>'+link+'</p>')}
+  }
+  }
   if (q("#install")) q("#install").onclick = install;
   const heart = q("#favorite");
   heart.setAttribute("aria-pressed", String(fav));
@@ -209,7 +211,7 @@ function list(g: Listing) {
     if (!on) event("favorite_added", { id: g.id });
     store();
     heart.setAttribute("aria-pressed", String(!on));
-    library();
+    drawLibrary(catalog,g,state,t);
   };
   q("#play").onclick = () => {
     if (location.pathname !== url(g)) history.pushState(null, "", url(g));
@@ -224,46 +226,7 @@ function list(g: Listing) {
       offline.hidden = false;
       void storage(g, offline);
     });
-  library();
-}
-function library() {
-  const section = q("#library");
-  section.innerHTML = "";
-  if (catalog.length < 2) return;
-  const groups = [
-    [t("All games", "Todos los juegos"), catalog],
-    [
-      t("Favorites", "Favoritos"),
-      catalog.filter((g) => state.favorites.includes(g.id)),
-    ],
-    [
-      t("Recently played", "Jugados recientemente"),
-      state.recent
-        .map((id) => catalog.find((g) => g.id === id))
-        .filter(Boolean),
-    ],
-  ] as [string, Listing[]][];
-  const tabs = document.createElement("nav");
-  const grid = document.createElement("div");
-  grid.className = "shots";
-  section.append(tabs, grid);
-  for (const [title, games] of groups) {
-    if (!games.length) continue;
-    const button = document.createElement("button");
-    button.textContent = title;
-    tabs.append(button);
-    button.onclick = () => {
-      for (const other of tabs.children)
-        other.setAttribute("aria-pressed", String(other === button));
-      grid.innerHTML = games
-        .map(
-          (g) =>
-            `<a href="${url(g)}"><img src="${art(g.cover)}" alt="">${g.title}</a>`,
-        )
-        .join("");
-    };
-    if (tabs.children.length === 1) button.click();
-  }
+  drawLibrary(catalog,g,state,t)
 }
 function size() {
   dpr =
@@ -277,7 +240,13 @@ function stop() {
   generation++;
   input.playing = false;
   input.reset();
-  if (game) event("game_exit");
+  if(game&&session){
+    if(!ended)event("game_abandoned",{id:session.id})
+    event("session_duration",{id:session.id,seconds:session.seconds})
+    event("game_exit");store()
+  }
+  session=undefined
+  q("#game-css")?.remove()
   game?.destroy();
   game = undefined;
   audio.stop();
@@ -321,7 +290,7 @@ function panel(title: string, body: string, mode: "end" | "paused" | "error") {
   q("#panel").innerHTML =
     `<section><h2>${title}</h2><p>${body}</p>${paused ? action("resume", t("Resume", "Continuar"), true) : ""}${action("restart", t("Restart", "Reiniciar"), !paused)}${action("exit", t("Exit to Arcade", "Salir al catálogo"))}</section>`;
   q("#exit").onclick = home;
-  q("#restart").onclick = () => void start(selected!);
+  q("#restart").onclick = () => {event("game_restart");void start(selected!)};
   if (paused) q("#resume").onclick = resume;
   q("#panel button").focus({ preventScroll: true });
 }
@@ -334,7 +303,7 @@ function pause() {
 function resume() {
   if (phase !== "paused") return;
   q("#panel").innerHTML = "";
-  audio.unlock();
+  audio.unlock();audio.play(selected!.id);
   event("game_resume");
   game?.resume();
   run();
@@ -348,7 +317,7 @@ function run() {
   sample = last = performance.now();
 }
 function error(err: unknown) {
-  console.error(err);
+  event("game_error");console.error(err);
   panel(
     t("Unable to start", "No se pudo iniciar"),
     t(
@@ -363,6 +332,14 @@ async function start(g: Listing) {
   const token = generation;
   selected = g;
   phase = "loading";
+  const pref=preference(g)
+  audio.set(state.volume,pref.music?state.music:0,state.sfx)
+  input.sensitivity=pref.sensitivity
+  document.body.classList.toggle('reduce',reduce())
+  ended=false
+  const css=g.css?new Promise<void>((resolve,reject)=>{
+  const style=document.createElement('link');style.rel='stylesheet';style.id='game-css';style.href=g.css!;style.onload=()=>resolve();style.onerror=reject;document.head.append(style)
+  }):Promise.resolve()
   audio.unlock();
   main.innerHTML = `<canvas></canvas><div id="hud"></div><div id="tools">${btn("audio", state.volume ? "sound" : "mute", t("Sound", "Sonido"))}${document.fullscreenEnabled ? btn("full", "full", t("Fullscreen", "Pantalla completa")) : ""}${btn("pause", "pause", t("Pause", "Pausa"))}</div><div id="panel"><section>${t("Loading", "Cargando")}… ${g.title}</section></div>`;
   document.body.classList.add("playing");
@@ -393,12 +370,16 @@ async function start(g: Listing) {
     Object.assign(saved, data);
     store();
   }
-  function finish(score: number, details: string) {
+  function finish(score:number,details:string,victory=false){
+    if(token!==generation||ended)return
+    ended=true;event(victory?'game_completed':'player_death',{id:g.id})
+    event('score',{score})
     event("game_end", { score });
     const record = score > (saved.best ?? 0);
-    if (record) save({ best: score });
+    session?.finish(record,victory);
+    if(record)save({best:score});else store();
     panel(
-      record ? t("New best", "Nuevo récord") : t("Game over", "Fin de partida"),
+      victory?t("Victory","Victoria"):record ? t("New best", "Nuevo récord") : t("Game over", "Fin de partida"),
       score +
         " · " +
         details +
@@ -426,10 +407,11 @@ async function start(g: Listing) {
         );
       return;
     }
-    const module: Module = await import(g.url);
+    const [module]:[Module,void]=await Promise.all([import(g.url),css]);
     if (token !== generation) return;
     const next = await module.create({
-      seed: __QA__ ? 1701 : Date.now(),
+      seed: __QA__ ? Number(new URLSearchParams(location.search).get('seed')||1701) : Date.now(),
+      reducedMotion:reduce(),sensitivity:pref.sensitivity,
       hud: q("#hud"),
       canvas,
       input,
@@ -452,7 +434,11 @@ async function start(g: Listing) {
     );
     store();
     event("game_start", { id: g.id });
-    game.start();
+    session=new Session(g.id,state,id=>{
+      event('achievement_unlocked',{id});store()
+      notify(badges.find(b=>b[0]===id)?.[i+1]??t("Challenge complete","Reto completado"))
+    })
+    audio.play(g.id);game.start();
     run();
     if (document.hidden) pause();
   } catch (err) {
@@ -508,6 +494,10 @@ function frame(now: number) {
     }
     if (phase !== "running") return;
     game.draw(dt);
+    session?.advance(dt)
+    audio.tick(session?.seconds??0)
+    if(input.method!==lastMethod){lastMethod=input.method;event("control_method",{method:lastMethod})}
+    clock+=dt;if(clock>10){store();clock=0}
     frames++;
     if (now - sample > 2500) {
       const fps = (frames * 1000) / (now - sample);
@@ -515,7 +505,7 @@ function frame(now: number) {
         dpr = Math.max(1, dpr - 0.25);
         game.resize(dpr);
       }
-      event("fps", { fps });
+      event("fps", { fps });event("performance_category",{tier:fps<28?"slow":fps<50?"balanced":"smooth"})
       frames = 0;
       sample = now;
     }

@@ -1,3 +1,5 @@
+import { district, districts } from "./districts";
+import { cars } from "./garage";
 import R from "@dimforge/rapier2d-compat";
 export const ready = R.init();
 export const tune = {
@@ -70,10 +72,15 @@ export class Race {
   charge = 55;
   shield = 0;
   boost = 0;
+  boostBuffer = 0;
   chain = 1;
   combo = 0;
   coins = 0;
   bonus = 0;
+  overtakes = 0;
+  rush = 0;
+  model = cars[0];
+  braking = false;
   near = 0;
   patrol = tune.patrolStart;
   warning = 0;
@@ -84,7 +91,7 @@ export class Race {
   next = tune.waveStart;
   safe = 0;
   get score() {
-    return Math.floor(this.distance) + this.bonus;
+    return Math.floor(this.distance + this.rush) + this.bonus;
   }
   get heat() {
     return Math.min(5, 1 + Math.floor(this.distance / 800));
@@ -148,8 +155,9 @@ export class Race {
       this.safe = lanes[Math.floor(this.rng() * lanes.length)];
       const blocked = [-1, 0, 1].filter((l) => l !== this.safe);
       if (this.rng() < 0.5) blocked.reverse();
-      const works = this.rng() < 0.22;
-      const count = this.rng() < 0.25 + this.heat * 0.08 ? 2 : 1;
+      const sector = districts[district(this.next)];
+      const works = this.rng() < sector.work;
+      const count = this.rng() < 0.25 + this.heat * 0.08 + sector.pairs ? 2 : 1;
       const speed = works ? 0 : 12 + this.rng() * 4;
       // Keep a moving convoy from catching the next slower row.
       const last = this.actors
@@ -173,9 +181,9 @@ export class Race {
           this.next,
           speed,
         );
-      if (this.rng() < 0.62)
+      if (this.rng() < sector.coins)
         for (let j = 0; j < 3; j++)
-          this.spawn("coin", this.safe, this.next - 17 + j * 5, 0);
+          this.spawn("coin", this.safe, this.next - 17 + j * 5, speed);
       this.next += Math.max(48, 68 - this.heat * 4) + this.rng() * 18;
     }
   }
@@ -234,24 +242,35 @@ export class Race {
     if (this.combo <= 0) this.chain = 1;
     this.boost = Math.max(0, this.boost - dt);
     this.lane = clamp(this.lane + input.move, -1, 1);
-    if (input.boost && this.charge >= 50 && this.boost === 0) {
+    if (input.boost && this.charge >= 48) this.boostBuffer = 0.2;
+    this.boostBuffer = Math.max(0, this.boostBuffer - dt);
+    if (this.boostBuffer > 0 && this.charge >= 50 && this.boost === 0) {
+      this.boostBuffer = 0;
       this.charge -= 50;
       this.boost = tune.duration;
       this.notify("nitro");
     }
+    this.braking = input.brake > 0.2;
+    this.rush += Math.max(0, this.speed - tune.base) * dt * 1.32;
     const target =
       input.brake > 0
         ? tune.brake + (1 - input.brake) * (tune.base - tune.brake)
         : Math.min(tune.max, tune.base + this.distance * 0.005) +
           input.gas * 5 +
-          (this.boost ? tune.nitro : 0);
+          (this.boost ? this.model.boost : 0);
     const vel = p.linvel();
+    // Critical damping scales with sqrt(stiffness), including vehicle-specific grip.
     const ax = clamp(
-      (this.lane * width - this.x) * 115 - vel.x * 18,
+      (this.lane * width - this.x) * 115 * this.model.grip -
+        vel.x * 18 * Math.sqrt(this.model.grip),
       -140,
       140,
     );
-    const ay = clamp((target - vel.y) * 2, -26, this.boost ? 27 : 13);
+    const ay = clamp(
+      (target - vel.y) * 2,
+      -26,
+      this.boost ? 27 : this.model.push,
+    );
     p.applyImpulse(v(ax * p.mass() * dt, ay * p.mass() * dt), true);
     const torque = -97 * p.rotation() - 17 * p.angvel();
     p.applyTorqueImpulse(torque * p.principalInertia() * dt, true);
@@ -281,8 +300,12 @@ export class Race {
         gap = pos.y - this.distance;
       if (!a.passed && !a.hit && gap < -2 && a.kind !== "cop") {
         a.passed = true;
+        if (a.speed > 0 && a.kind !== "coin") {
+          this.overtakes++;
+          this.bonus += Math.ceil(this.speed / 3);
+        }
         const diff = Math.abs(pos.x - this.x);
-        if (a.speed > 0 && diff < 4.05 && diff > 1.82) {
+        if (a.kind !== "coin" && a.speed > 0 && diff < 4.05 && diff > 1.82) {
           this.near++;
           this.chain = Math.min(5, this.chain + 1);
           this.combo = 5;

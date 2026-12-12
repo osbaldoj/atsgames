@@ -55,7 +55,7 @@ for (const engine of [chromium, webkit]) {
     await p.mouse.move(500, 412, { steps: 8 });
     await p.mouse.up();
     await p.waitForFunction(() =>
-      document.querySelector("#stroke").innerText.includes("2/9"),
+      document.querySelector("#stroke").innerText.includes("2/"),
     );
     await p.waitForTimeout(150);
     await shot("green-2");

@@ -4,53 +4,113 @@
     "source": "highway",
     "title": "Highway Outlaws",
     "cover": "highway.webp",
-    "genre": ["Arcade racing", "Carreras arcade"],
+    "genre": [
+      "Arcade racing",
+      "Carreras arcade"
+    ],
     "description": [
       "Outrun the patrol. Thread the traffic and skim past cars to charge your nitro.",
       "Escapa de la patrulla. Pasa rozando el tráfico para recargar el nitro."
     ],
-    "inputs": ["touch", "keyboard", "gamepad"],
-    "orientations": ["portrait", "landscape"],
+    "inputs": [
+      "touch",
+      "keyboard",
+      "gamepad"
+    ],
+    "orientations": [
+      "portrait",
+      "landscape"
+    ],
     "players": 1,
     "offline": true,
-    "version": "1.1",
+    "version": "2.0",
     "status": "live",
-    "shots": ["drive-8.webp", "drive-4.webp", "drive-6.webp"]
+    "shots": [
+      "drive-8.webp",
+      "drive-4.webp",
+      "drive-6.webp"
+    ],
+    "category": "racing",
+    "readySelector": "#score",
+    "controls": [
+      "Swipe or tap to steer. Arrows or stick to move, Space or A for nitro, S or LT to brake.",
+      "Desliza o toca para girar. Flechas o stick para moverte, espacio o A para el nitro, S o LT para frenar."
+    ]
   },
   {
     "id": "voxel-golf",
     "source": "golf",
     "title": "Voxel Golf",
     "cover": "golf.webp",
-    "genre": ["Mini golf", "Minigolf"],
-    "description": [
-      "Read the slopes, bank off the rails and beat par on nine island greens. Play solo or take turns.",
-      "Calcula los rebotes y supera el par en nueve hoyos. Juega solo o por turnos."
+    "genre": [
+      "Mini golf",
+      "Minigolf"
     ],
-    "inputs": ["touch", "keyboard", "gamepad"],
-    "orientations": ["portrait", "landscape"],
+    "description": [
+      "Read the slopes and bank off the rails on 18 holes across three worlds. Play solo or take turns.",
+      "Calcula los rebotes y supera el par en 18 hoyos repartidos en tres mundos. Juega solo o por turnos."
+    ],
+    "inputs": [
+      "touch",
+      "keyboard",
+      "gamepad"
+    ],
+    "orientations": [
+      "portrait",
+      "landscape"
+    ],
     "players": 2,
     "offline": true,
-    "version": "1.0",
+    "version": "2.0",
     "status": "live",
-    "shots": ["green-1.webp", "green-2.webp", "green-3.webp"]
+    "shots": [
+      "green-1.webp",
+      "green-2.webp",
+      "green-3.webp"
+    ],
+    "category": "sports",
+    "readySelector": "#stroke",
+    "controls": [
+      "Pull back and release. Arrows or stick to aim and adjust power, Space or A to putt.",
+      "Arrastra hacia atrás y suelta. Flechas o stick para apuntar y ajustar la fuerza, espacio o A para tirar."
+    ]
   },
   {
     "id": "island-tycoon",
     "source": "tycoon",
     "title": "Island Tycoon",
     "cover": "tycoon.webp",
-    "genre": ["Idle builder", "Construcción"],
+    "genre": [
+      "Idle builder",
+      "Construcción"
+    ],
     "description": [
       "Grow a tiny trading port. Hire a crew, export planks and light the lighthouse.",
       "Levanta un puerto en tu isla. Contrata trabajadores, exporta tablas y enciende el faro."
     ],
-    "inputs": ["touch", "keyboard", "gamepad"],
-    "orientations": ["portrait", "landscape"],
+    "inputs": [
+      "touch",
+      "keyboard",
+      "gamepad"
+    ],
+    "orientations": [
+      "portrait",
+      "landscape"
+    ],
     "players": 1,
     "offline": true,
     "version": "1.0",
     "status": "live",
-    "shots": ["bay-1.webp", "bay-2.webp", "bay-3.webp"]
+    "shots": [
+      "bay-1.webp",
+      "bay-2.webp",
+      "bay-3.webp"
+    ],
+    "category": "strategy",
+    "readySelector": "#gather",
+    "controls": [
+      "Tap to gather. Arrows to select a building. Space or A to gather, Enter or X to build.",
+      "Toca para recolectar. Flechas para elegir un proyecto, espacio o A para recolectar, Enter o X para construir."
+    ]
   }
 ]

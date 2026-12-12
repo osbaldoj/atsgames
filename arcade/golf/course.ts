@@ -1,38 +1,45 @@
+import { theme as world } from "./worlds";
 import * as T from "three";
 import { Model, ink } from "../kit/scene";
 import { pine } from "../kit/island";
 import { height, type Hole } from "./sim";
 export function course(h: Hole, index: number) {
-  const theme = Math.floor(index / 3);
+  const theme = world(index);
   const m = new Model(),
     border = 0xffebbc;
   const colors = [
     [0x60bc35, 0x8acd37],
     [0x22ac76, 0x4ec58a],
-    [0x6eacda, 0xa5d7f3],
+    [0x3677b5, 0x5796d1],
   ][theme];
   m.box(0x964737, 0, -1.45, 0, 9.1, 1.1, 13.1);
   m.box(0xe1874e, 0, -0.65, 0, 8.8, 0.77, 12.8);
-  for (let j = 0; j < 60; j++) {
-    const z = j * 0.2 - 5.9,
+  const step = h.ramp ? 0.2 : 1;
+  for (let j = 0; j < Math.round(12 / step); j++) {
+    const z = (j + 0.5) * step - 6,
       base = height(h, z);
     for (let i = 0; i < 8; i++) {
       const x = i - 3.5;
-      const water = h.barriers.some(
-        ([cx, cz, w, d, k]) =>
-          k === "water" && Math.abs(x - cx) < w / 2 && Math.abs(z - cz) < d / 2,
-      );
       m.box(
-        water ? 0x0994de : colors[(i + Math.floor(j / 5)) % 2],
+        colors[(i + Math.floor(j * step)) % 2],
         x,
         base - 0.24,
         z,
         1,
         0.48,
-        0.2,
+        step,
       );
     }
-    for (const s of [-1, 1]) m.box(border, 4.17 * s, base, z, 0.34, 0.62, 0.2);
+    m.box(
+      [0x4fa52d, 0x147859, 0x2f6592][theme],
+      -3.88,
+      base + 0.004,
+      z,
+      0.24,
+      0.005,
+      step,
+    );
+    for (const s of [-1, 1]) m.box(border, 4.17 * s, base, z, 0.34, 0.62, step);
   }
   for (const s of [-1, 1]) {
     m.box(border, 0, height(h, s * 6), s * 6.17, 8.68, 0.62, 0.34);
@@ -54,16 +61,73 @@ export function course(h: Hole, index: number) {
               ? [0x974538, 0xf1813d, 0xffbf42]
               : undefined,
         );
-      m.box(0xff4d34, x + 0.54, 0.016, z + 0.81, 0.24, 0.39, 0.23);
+      for (let k = 0; k < 3; k++) {
+        const dx = x + 0.44 * Math.cos(k * 3.6);
+        m.box(0x427836, dx, -0.035, z + 0.83, 0.045, 0.4, 0.08);
+        m.box(
+          [0xff4d34, 0xffd229, 0xfffaff][k],
+          dx,
+          0.18,
+          z + 0.83,
+          0.15,
+          0.17,
+          0.17,
+        );
+      }
+      m.box(
+        theme === 2 ? 0xd1efff : 0x35612e,
+        x - 0.18,
+        -0.192,
+        z + 0.13,
+        1.15,
+        0.015,
+        0.78,
+      );
+      m.box(0xffc35b, s * 4.17, height(h, z) + 0.42, z, 0.38, 0.28, 0.36);
+      m.box(0xfff4ca, s * 4.17, height(h, z) + 0.59, z, 0.23, 0.14, 0.22);
     }
   }
-  // A tiny mill and its moving sails mark the far end.
-  m.box(0xef9751, -5.15, -0.8, -6.35, 2.9, 1.45, 3);
-  m.box(0x74b643, -5.15, 0, -6.35, 2.94, 0.25, 3);
-  m.box(0xffdfa3, -5.15, 1.05, -6.45, 1.65, 2, 1.52);
-  m.box(0x663735, -5.15, 0.71, -5.67, 0.52, 1.19, 0.1);
-  for (let i = 0; i < 4; i++)
-    m.box(0xe34227, -5.15, 2.15 + i * 0.24, -6.45, 2.12 - i * 0.51, 0.29, 1.92);
+  if (theme === 0) {
+    // A tiny mill and its moving sails mark the far end.
+    m.box(0xef9751, -5.15, -0.8, -6.35, 2.9, 1.45, 3);
+    m.box(0x74b643, -5.15, 0, -6.35, 2.94, 0.25, 3);
+    m.box(0xffdfa3, -5.15, 1.05, -6.45, 1.65, 2, 1.52);
+    m.box(0x663735, -5.15, 0.71, -5.67, 0.52, 1.19, 0.1);
+    for (let i = 0; i < 4; i++)
+      m.box(
+        0xe34227,
+        -5.15,
+        2.15 + i * 0.24,
+        -6.45,
+        2.12 - i * 0.51,
+        0.29,
+        1.92,
+      );
+  } else if (theme === 1) {
+    for (const side of [-1, 1]) {
+      m.box(0xb03725, side * 5.27, 0.92, -6.3, 1.65, 2.22, 1.53);
+      for (let j = 0; j < 3; j++)
+        m.box(
+          0xffb837,
+          side * 5.27,
+          2 + j * 0.34,
+          -6.3,
+          2.28 - j * 0.43,
+          0.31,
+          1.8 - j * 0.28,
+        );
+      m.box(0x31b398, side * 5.27, 1.32, -5.5, 0.87, 0.76, 0.08);
+    }
+  } else {
+    for (const side of [-1, 1])
+      for (let j = 0; j < 3; j++) {
+        const x = side * (4.97 + j * 0.54),
+          y = 2.6 + (j % 2) * 1.24;
+        m.box(0x7096c9, x, y * 0.48, -6.3, 0.6, y, 0.94);
+        m.box(0xe1fcff, x, y, -6.3, 0.73, 0.31, 1.1);
+        m.box(0x154584, x, y - 0.6, -5.79, 0.25, 0.39, 0.09);
+      }
+  }
   const sails = new Model();
   for (let i = 0; i < 4; i++) {
     const a = (i * Math.PI) / 2;
@@ -95,12 +159,24 @@ export function course(h: Hole, index: number) {
   sails.box(0xff9323, 0, 0, 0.18, 0.32, 0.32, 0.2);
   const rotor = sails.mesh();
   rotor.position.set(-5.15, 2.07, -5.4);
+  rotor.scale.setScalar(theme === 0 ? 1 : 0.58);
   for (let j = 0; j < 12; j++) {
     const x = (j % 2 === 0 ? -1 : 1) * (8.6 + Math.sin(j * 11) * 1.4),
       z = Math.floor(j / 2) * 4 - 10;
     m.box(0x4e7087, x, -1.46, z, 1.9, 0.96, 1.65);
     m.box(0x84be39, x, -0.84, z, 1.9, 0.4, 1.65);
-    pine(m, x, -0.64, z, 2 + (j % 3) * 0.4);
+    pine(
+      m,
+      x,
+      -0.64,
+      z,
+      2 + (j % 3) * 0.4,
+      theme === 2
+        ? [0x4672a4, 0x8ebbd2, 0xdffdff]
+        : theme === 1
+          ? [0xb54127, 0xf6883a, 0xffd46a]
+          : undefined,
+    );
   }
   const [x, z] = h.goal,
     y = height(h, z);
@@ -127,10 +203,65 @@ export function course(h: Hole, index: number) {
       for (let i = 0.25; i < w; i += 0.46)
         model.box(border, i - w / 2, 0.68, 0, 0.18, 0.05, d);
     } else model.box(0x008dde, 0, 0.02, 0, w, 0.04, d);
+    if (k === "water") {
+      for (let n = 1; n < 17; n++)
+        model.box(
+          0x55dfe9,
+          Math.sin(n * 4.87) * w * 0.42,
+          0.047,
+          Math.cos(n * 2.89) * d * 0.41,
+          0.08 * w,
+          0.009,
+          0.038,
+        );
+    } else model.box(0x294251, -0.12, 0.02, 0.1, w + 0.1, 0.035, d + 0.08);
     const wall = model.mesh();
     wall.position.set(x, height(h, z), z);
     root.add(wall);
     return wall;
   });
-  return { root, walls, rotor };
+  const extra = new Model(),
+    deck = new Model();
+  if (h.ferry) {
+    const [z, d, w] = h.ferry;
+    for (let i = 0; i < 6; i++)
+      deck.box(
+        i % 2 ? 0xb75a22 : 0xf39b45,
+        0,
+        0.039,
+        z + ((i - 2.5) * d) / 6,
+        w,
+        0.08,
+        d / 6,
+      );
+    for (const s of [-1, 1])
+      deck.box(border, s * (w / 2 - 0.05), 0.09, z, 0.09, 0.04, d);
+  }
+  if (h.portal)
+    h.portal.forEach(([x, z], i) => {
+      extra.cylinder(i ? 0xf6c231 : 0x9221de, x, 0.06, z, 0.63, 0.63, 0.09, 16);
+      extra.cylinder(0x201032, x, 0.12, z, 0.49, 0.49, 0.05, 16);
+    });
+  if (h.fan) {
+    const [x, z, w, d, a] = h.fan;
+    for (let s of [-1, 1])
+      extra.box(0xd9f9ff, x, 0.025, z + s * d * 0.47, w, 0.019, 0.034);
+    for (let k = 0; k < 5; k++)
+      for (const s of [-1, 1])
+        extra.box(
+          0xf3fbff,
+          x + ((k - 2) * w) / 5,
+          0.045,
+          z + s * 0.15,
+          0.48,
+          0.04,
+          0.093,
+          0,
+          Math.sign(a) * s * 0.69,
+        );
+  }
+  if (h.portal || h.fan) root.add(extra.mesh());
+  const ferry = h.ferry ? deck.mesh() : undefined;
+  if (ferry) root.add(ferry);
+  return { root, walls, rotor, ferry };
 }

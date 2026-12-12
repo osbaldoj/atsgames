@@ -1,0 +1,84 @@
+#honey {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.bee-points,
+.bee-intro,
+.bee-meter {
+  position: absolute;
+  background: #431b31ed;
+  border-radius: 18px;
+  color: #fff4be;
+  text-align: center;
+  padding: 10px 18px;
+}
+.bee-points {
+  left: var(--x);
+  top: var(--top);
+}
+.bee-points b {
+  font:
+    italic 900 30px/1 Race,
+    system-ui;
+  display: block;
+  color: #ffdf64;
+}
+.bee-points span {
+  font-size: 13px;
+  font-weight: 700;
+}
+.bee-intro,
+.bee-meter {
+  bottom: calc(var(--bottom) + 55px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 94%;
+}
+.bee-intro:empty {
+  display: none;
+}
+.bee-meter {
+  bottom: var(--bottom);
+}
+.bee-meter progress {
+  margin: 0;
+  width: 124px;
+  accent-color: #ffdb32;
+  height: 11px;
+}
+
+.bee-meter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  font-size: 13px;
+}
+.bee-meter button {
+  pointer-events: auto;
+  background: #ffcf59;
+  color: #431b31;
+  font-size: 13px;
+}
+.bee-meter:has(button:not([hidden])) progress {
+  display: none;
+}
+.bee-meter:has(button:not([hidden])) {
+  padding: 5px 13px;
+}
+.bee-intro {
+  bottom: calc(var(--bottom) + 65px);
+  font-size: 15px;
+  font-weight: 700;
+}
+@media (max-height: 500px) {
+  .bee-intro {
+    bottom: calc(var(--bottom) + 58px);
+    left: 32%;
+  }
+  .bee-meter {
+    left: 71%;
+  }
+}

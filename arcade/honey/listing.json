@@ -1,0 +1,24 @@
+{
+  "id": "honey-dash",
+  "source": "honey",
+  "title": "Honey Dash",
+  "description": [
+    "Ride the pollen trail, weave between thistles and turn into a golden comet.",
+    "Sigue el polen, esquiva los cardos y conviértete en un cometa dorado."
+  ],
+  "genre": ["Flying runner", "Vuelo sin fin"],
+  "category": "action",
+  "players": 1,
+  "offline": true,
+  "inputs": ["touch", "keyboard", "gamepad"],
+  "controls": [
+    "Hold to climb. Release to descend. Space or A also works.",
+    "Mantén pulsado para subir. Suelta para bajar. También puedes usar Espacio o A."
+  ],
+  "orientations": ["portrait", "landscape"],
+  "status": "live",
+  "version": "1.0",
+  "readySelector": "#honey",
+  "cover": "cover.webp",
+  "shots": ["shot1.webp", "shot2.webp", "shot3.webp"]
+}

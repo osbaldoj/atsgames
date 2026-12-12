@@ -1,16 +1,19 @@
+import { Skid } from "./trail";
+import { segment, district, districts, span } from "./districts";
 import * as T from "three";
 import { Race, random, clamp, type Actor } from "./sim";
-import { road, segment, vehicle } from "./models";
+import { road, vehicle } from "./models";
 import { light, dispose, resize, Model } from "../kit/scene";
 function sky() {
   return new T.Mesh(
     new T.SphereGeometry(360, 24, 20),
     new T.ShaderMaterial({
       side: T.BackSide,
+      uniforms: { night: { value: 0 } },
       depthWrite: false,
       vertexShader:
         "varying vec3 dir; void main(){dir=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
-      fragmentShader: `varying vec3 dir;
+      fragmentShader: `varying vec3 dir;uniform float night;
  void main(){
  vec3 p=normalize(dir);
  float h=p.y;
@@ -19,6 +22,8 @@ function sky() {
  float d=length(p.xy-vec2(.093,.124));
  c+=vec3(.6,.28,.04)*exp(-d*7.);
  if(d<.098 && (h>.115 || mod(h,.017)>.003)) c=vec3(1.,.91,.48);
+ float star=step(.996,fract(sin(dot(floor(p.xy*175.),vec2(73.15,98.87)))*7492.));
+ c=mix(c,star>.5?vec3(.89,.92,.95):d<.05?vec3(.71,.89,1.):mix(vec3(.17,.055,.32),vec3(.006,.014,.064),smoothstep(.04,.32,h)),night);
  gl_FragColor=vec4(c,1.);
  #include <colorspace_fragment>
  }`,
@@ -28,8 +33,23 @@ function sky() {
 export class DriveView {
   scene = new T.Scene();
   camera = new T.PerspectiveCamera(60, 1, 0.12, 410);
+  trail = new Skid(this.scene);
+  stopGlow = new T.MeshBasicMaterial({ color: 0xff170c });
+  head = new T.Mesh(
+    new T.CircleGeometry(1, 18),
+    new T.MeshBasicMaterial({
+      opacity: 0.3,
+      color: 0xffed96,
+      transparent: true,
+      depthWrite: false,
+    }),
+  );
+  brakes = new T.Group();
   hero = vehicle("hero");
-  road = Array.from({ length: 8 }, (_, i) => road(i));
+  dome = sky();
+  night = 0;
+  fogTint = districts.map((d) => new T.Color(d.sky));
+  road = Array.from({ length: districts.length * span }, (_, i) => road(i));
   models = new Map<string, T.Group[]>();
   sparks = new T.Points(
     new T.BufferGeometry(),
@@ -42,11 +62,26 @@ export class DriveView {
   acceleration = 0;
   previousSpeed = 24;
   elapsed = 0;
-  constructor(public renderer: T.WebGLRenderer) {
+  constructor(
+    public renderer: T.WebGLRenderer,
+    public reduced = false,
+  ) {
+    for (const side of [-1, 1]) {
+      const stop = new T.Mesh(
+        new T.BoxGeometry(0.62, 0.23, 0.045),
+        this.stopGlow,
+      );
+      stop.position.set(side * 0.632, 0.75, 2.14);
+      this.brakes.add(stop);
+    }
+    this.head.scale.set(2.33, 4, 1);
+    this.head.rotation.x = -Math.PI / 2;
+    this.head.position.set(0, 0.021, -5);
+    this.hero.add(this.head, this.brakes);
     const { scene } = this;
     scene.fog = new T.Fog(0xffa384, 35, 193);
     light(scene, 0xfff3fc, 0xffe3b7);
-    scene.add(sky(), this.hero, ...this.road, this.sparks);
+    scene.add(this.dome, this.hero, ...this.road, this.sparks);
     for (const side of [-1, 1]) {
       const plume = new T.Mesh(
         new T.ConeGeometry(0.16, 1.8, 8),
@@ -64,10 +99,10 @@ export class DriveView {
       city.box(
         0x684d75,
         (rng() - 0.5) * 260,
-        h / 2,
+        h / 2 - 2,
         -142 - rng() * 16,
         8,
-        h,
+        h + 4,
         7,
       );
     }
@@ -78,6 +113,14 @@ export class DriveView {
       new T.BufferAttribute(new Float32Array(72), 3),
     );
     this.sparks.frustumCulled = false;
+  }
+  customize(paint: number, car: number) {
+    this.hero.remove(this.jets, this.head, this.brakes);
+    this.scene.remove(this.hero);
+    dispose(this.hero);
+    this.hero = vehicle("hero", paint, car);
+    this.hero.add(this.jets, this.head, this.brakes);
+    this.scene.add(this.hero);
   }
   resize(dpr: number) {
     resize(this.renderer, this.camera, dpr);
@@ -117,6 +160,33 @@ export class DriveView {
     group.position.set(pos.x, 0, z);
     group.rotation.y =
       a.kind === "coin" ? this.elapsed * 3.5 : a.body.rotation();
+    if (a.kind === "barrier") {
+      group.getObjectByName("body")!.visible = !a.hit;
+      let fragments = group.getObjectByName("pieces");
+      if (a.hit && !fragments) {
+        fragments = new T.Group();
+        fragments.name = "pieces";
+        group.add(fragments);
+        const piece = new T.Mesh(
+          new T.BoxGeometry(0.59, 0.48, 0.32),
+          new T.MeshLambertMaterial({ color: 0xff8c41 }),
+        );
+        for (let i = 0; i < 5; i++) fragments.add(piece.clone());
+      }
+      if (fragments) {
+        fragments.visible = a.hit;
+        const spread = 1 - this.flash;
+        fragments.children.forEach((o, i) => {
+          o.position.set(
+            (i - 2) * (0.55 + spread),
+            0.34 +
+              Math.abs(Math.sin(i * 11)) * Math.sin(spread * Math.PI) * 1.8,
+            Math.cos(i) * spread,
+          );
+          o.rotation.z = spread * (i + 1) * 2;
+        });
+      }
+    }
     this.drawCar(group, pos.y, 0);
   }
   draw(r: Race, dt: number) {
@@ -129,6 +199,19 @@ export class DriveView {
     const steer = r.player.linvel().x / 46;
     this.hero.position.set(r.x, 0, 0);
     this.hero.rotation.y = r.player.rotation() - steer;
+    this.brakes.visible = r.braking || this.shake > 0.5;
+    this.stopGlow.color.setHex(r.time % 0.16 < 0.08 ? 0xff6947 : 0xff5623);
+    this.head.material.opacity = 0.016 + 0.24 * this.night;
+    if (dt > 0 && !this.reduced)
+      this.trail.update(
+        r.x,
+        0,
+        -r.distance,
+        this.hero.rotation.y,
+        r.braking || Math.abs(steer) > 0.259,
+        dt,
+        r.distance,
+      );
     this.jets.visible = boost;
     this.jets.scale.z = 1 + 0.06 * Math.sin(r.time * 73);
     this.acceleration +=
@@ -142,14 +225,24 @@ export class DriveView {
     for (const pool of this.models.values())
       for (const item of pool) item.visible = false;
     for (const a of r.actors) this.actor(a, r);
-    this.road.forEach(
-      (mesh, i) =>
-        (mesh.position.z =
-          ((r.distance - i * segment + segment * 14) % (segment * 8)) -
-          segment * 6),
-    );
+    const loop = segment * this.road.length,
+      zone = district(r.distance);
+    this.road.forEach((mesh, i) => {
+      mesh.position.z =
+        ((r.distance - i * segment + loop * 2 - 2 * segment) % loop) -
+        loop +
+        segment * 2;
+      mesh.visible = mesh.position.z >= -240 && mesh.position.z < 64;
+    });
+    const fade = 1 - Math.exp(-dt * 2.1);
+    this.night += ((zone === 4 ? 1 : 0) - this.night) * fade;
+    this.dome.material.uniforms.night.value = this.night;
+
+    this.scene.fog?.color.lerp(this.fogTint[zone], fade);
     this.camX += (r.x * 0.75 - this.camX) * (1 - Math.exp(-dt * 7));
-    const sway = Math.sin(this.elapsed * 87) * this.shake * 0.12;
+    const sway = this.reduced
+      ? 0
+      : Math.sin(this.elapsed * 87) * this.shake * 0.12;
     cam.position.set(
       this.camX + sway,
       (portrait ? 5.75 : 4.9) + sway,
@@ -157,10 +250,14 @@ export class DriveView {
     );
     cam.rotation.order = "YXZ";
     cam.rotation.x = portrait ? -0.274 : -0.224;
-    cam.rotation.z = steer * 0.043 + sway * 0.07;
+    cam.rotation.z = this.reduced ? 0 : steer * 0.043 + sway * 0.07;
     const base = portrait ? 69 : 57;
     cam.fov +=
-      (base + clamp((r.speed - 36) / 4, -3, 6) + (boost ? 5 : 0) - cam.fov) *
+      (base +
+        (this.reduced
+          ? 0
+          : clamp((r.speed - 36) / 4, -3, 6) + (boost ? 5 : 0)) -
+        cam.fov) *
       (1 - Math.exp(-dt * 4));
     cam.updateProjectionMatrix();
     this.sparks.visible = this.flash > 0;
@@ -178,6 +275,7 @@ export class DriveView {
     this.renderer.render(this.scene, cam);
   }
   destroy() {
+    this.trail.destroy();
     dispose(this.scene);
   }
 }

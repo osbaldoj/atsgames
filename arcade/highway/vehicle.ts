@@ -1,0 +1,157 @@
+import * as T from "three";
+import { Model, ink } from "../kit/scene";
+import type { Kind } from "./sim";
+import { paints } from "./garage";
+const orange = 0xff480c,
+  cream = 0xffeaca;
+const traffic = [0x2dbdb7, 0xffae19, 0xc7d7f1, 0x6945bc, 0xe4517d];
+export function vehicle(kind: Kind | "hero", index = 0, variant = 0) {
+  const m = new Model(),
+    root = new T.Group();
+  const hero = kind === "hero",
+    van = kind === "van",
+    cop = kind === "cop";
+  const paint = hero ? paints[index] : cop ? 0xf9f4ea : traffic[index],
+    glass = 0x222844;
+  if (kind === "coin") {
+    m.cylinder(0xff9d00, 0, 0.97, 0, 0.47, 0.47, 0.16, 10, 0, Math.PI / 2);
+    m.cylinder(0xffea58, 0, 0.97, 0, 0.38, 0.38, 0.18, 10, 0, Math.PI / 2);
+    m.box(0xff8c00, 0, 0.97, 0, 0.25, 0.25, 0.21, 0, 0, 0.785);
+  } else if (kind === "cone") {
+    m.box(ink, 0, 0.07, 0, 0.66, 0.14, 0.66);
+    m.cylinder(orange, 0, 0.56, 0, 0.06, 0.32, 0.94);
+    m.cylinder(cream, 0, 0.61, 0, 0.15, 0.2, 0.18);
+  } else if (kind === "barrier") {
+    m.box(cream, 0, 0.65, 0, 2.6, 0.68, 0.42);
+    for (const x of [-1, 1]) m.box(ink, x, 0.19, 0, 0.22, 0.38, 0.8);
+    for (let i = -2; i <= 2; i++)
+      m.box(orange, i * 0.47, 0.65, 0, 0.26, 0.73, 0.44, 0, 0, -0.41);
+  } else {
+    const wide = hero ? 2.08 : 1.94;
+    m.box(ink, 0, 0.34, 0, wide - 0.09, 0.32, 4.03);
+    m.box(paint, 0, 0.64, 0.04, wide, 0.51, 3.98);
+    if (hero && !index) {
+      for (const s of [-1, 1]) {
+        m.box(0xff8642, s * 0.955, 0.954, 0.08, 0.055, 0.036, 3.61);
+        m.box(0xff995d, s * 0.77, 1.49, 0.05, 0.035, 0.02, 1.3);
+        m.box(0xb52012, s * 1.045, 0.54, 0, 0.03, 0.12, 1.5);
+        m.box(0x363852, s * 0.71, 1.1, 1.61, 0.18, 0.08, 0.62, -0.45);
+      }
+      m.box(0x232035, 0, 1.11, 1.85, 1.48, 0.05, 0.28);
+    }
+    m.box(
+      hero && !index ? 0xff7021 : paint,
+      0,
+      0.91,
+      0.07,
+      wide - 0.09,
+      0.11,
+      3.74,
+    );
+    m.box(glass, 0, 1.11, 0.1, 1.78, 0.48, 1.72);
+    m.box(glass, 0, 1.14, -0.92, 1.78, 0.13, 0.95, -0.56);
+    m.box(glass, 0, 1.15, 1.0, 1.78, 0.13, 0.97, 0.56);
+    m.box(paint, 0, 1.42, 0.05, 1.81, 0.12, 1.43);
+    m.box(ink, 0, 0.71, 2.044, wide - 0.12, 0.37, 0.065);
+    m.box(cream, 0, 0.65, 2.09, 0.43, 0.17, 0.04);
+    for (const s of [-1, 1]) {
+      m.box(paint, s * 0.9, 1.15, 1.03, 0.11, 0.14, 1, 0.56);
+      m.box(paint, s * 0.9, 1.15, -0.95, 0.11, 0.14, 1, -0.56);
+      m.box(paint, s * 1.045, 1.011, -0.61, 0.28, 0.12, 0.21);
+      m.box(ink, s * 0.91, 1.13, 0.31, 0.05, 0.45, 0.12);
+      m.box(cream, s * 0.67, 0.7, -1.969, 0.54, 0.22, 0.07);
+      for (const x of [0.48, 0.795]) {
+        m.box(0xfc0711, x * s, 0.74, 2.098, 0.27, 0.215, 0.06);
+        m.box(0xff9576, x * s, 0.78, 2.13, 0.21, 0.055, 0.01);
+      }
+      if (hero) {
+        m.box(ink, s * 0.75, 1.09, 1.8, 0.08, 0.32, 0.15);
+        m.box(0x424055, s * 0.62, 0.335, 2, 0.35, 0.19, 0.25);
+        m.box(ink, s * 0.62, 0.335, 2.14, 0.26, 0.13, 0.05);
+      }
+    }
+    if (hero) {
+      m.box(ink, 0, 1.27, 1.82, 2.2, 0.11, 0.35);
+      for (let j = 0; j < 5; j++)
+        m.box(
+          ink,
+          0,
+          1.41 - 0.089 * j,
+          0.73 + j * 0.148,
+          1.7,
+          0.055,
+          0.145,
+          0.24,
+        );
+    }
+    if (hero && variant === 1) {
+      m.box(paint, 0, 1.54, 1.84, 2.24, 0.08, 0.32);
+      for (const s of [-1, 1]) {
+        m.box(ink, s * 0.89, 1.4, 1.85, 0.09, 0.3, 0.26);
+        m.box(cream, s * 0.33, 1.49, 0, 0.19, 0.02, 1.42);
+        m.box(ink, s * 1.075, 0.45, 0, 0.13, 0.16, 1.77);
+      }
+    }
+    if (hero && variant === 2) {
+      m.box(paint, 0, 1.21, 0.93, 1.97, 0.77, 1.9);
+      m.box(glass, 0, 1.33, 1.9, 1.76, 0.42, 0.12);
+      m.box(ink, 0, 1.71, 0.39, 2.04, 0.15, 2.85);
+      m.box(paint, 0, 1.84, 0.35, 1.76, 0.15, 2.3);
+      for (const s of [-1, 1])
+        m.box(ink, s * 0.72, 1.95, 0.35, 0.14, 0.15, 2.4);
+    }
+    if (van) {
+      m.box(paint, 0, 1.54, 0.76, 1.99, 1.45, 2.72);
+      m.box(ink, 0, 1.55, 2.13, 1.75, 0.57, 0.06);
+    }
+    if (cop) {
+      m.box(ink, 0, 0.95, -1.55, 1.92, 0.12, 0.76);
+      for (const s of [-1, 1]) {
+        const bar = new T.Mesh(
+          new T.BoxGeometry(0.73, 0.21, 0.27),
+          new T.MeshBasicMaterial({ color: s > 0 ? 0x097eff : 0xff162c }),
+        );
+        bar.name = s > 0 ? "blue" : "red";
+        bar.position.set(0.38 * s, 1.6, 0);
+        root.add(bar);
+      }
+    }
+    const rim = new Model();
+    rim.cylinder(0x101222, 0, 0, 0, 0.365, 0.365, 0.34, 12, Math.PI / 2);
+    rim.cylinder(0xafadbf, 0, 0, 0, 0.237, 0.237, 0.36, 12, Math.PI / 2);
+    for (let i = 0; i < 3; i++)
+      rim.box(ink, 0, 0, 0, 0.37, 0.075, 0.431, (i * Math.PI) / 3);
+    const wheel = rim.mesh();
+    for (const s of [-1, 1])
+      for (const z of [-1.26, 1.29]) {
+        const tire = wheel.clone();
+        tire.name = "wheel";
+        tire.position.set(s * (wide * 0.5 - 0.12), 0.37, z);
+        root.add(tire);
+      }
+  }
+  const body = m.mesh();
+  body.name = "body";
+  root.add(body);
+  const shadow = new T.Mesh(
+    new T.CircleGeometry(1, 14),
+    new T.MeshBasicMaterial({
+      color: 0x101125,
+      transparent: true,
+      opacity: 0.56,
+    }),
+  );
+  shadow.rotation.x = -Math.PI / 2;
+  shadow.scale.set(
+    kind === "barrier"
+      ? 1.62
+      : kind === "cone" || kind === "coin"
+        ? 0.43
+        : 1.42,
+    kind === "barrier" || kind === "cone" || kind === "coin" ? 0.52 : 2.59,
+    1,
+  );
+  shadow.position.set(-0.13, 0.021, 0.16);
+  root.add(shadow);
+  return root;
+}

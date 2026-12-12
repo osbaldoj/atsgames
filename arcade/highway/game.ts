@@ -1,3 +1,4 @@
+import { cars, available, paints } from "./garage";
 import { WebGLRenderer } from "three";
 import { Race, ready, type Signal } from "./sim";
 import { DriveView } from "./render";
@@ -10,13 +11,15 @@ export async function create(ctx: GameContext): Promise<Game> {
     antialias: true,
     powerPreference: "high-performance",
   });
-  const view = new DriveView(renderer);
+  const view = new DriveView(renderer, ctx.reducedMotion);
   hud.innerHTML = `<div class="drive"><div class="score"><small>${t("SCORE", "PUNTOS")}</small><strong id="score">000000</strong><b id="chain"></b><div id="health"></div></div>
  <div class="speed"><strong id="speed"></strong> km/h <span id="dist"></span></div>
  <div class="notice" aria-live="polite"></div><div id="alert"></div>
  <div class="controls"><div><button data-act="left" aria-label="${t("Left", "Izquierda")}">${svg("left")}</button><button data-act="right" aria-label="${t("Right", "Derecha")}">${svg("right")}</button></div>
  <div><button data-act="brake">${t("Brake", "Freno")}</button><button data-act="boost">${svg("boost")}Nitro<progress max="100"></progress></button></div></div>
- <div class="hint"></div></div>`;
+ <div class="hint"></div>
+ <button id="garage" aria-label="${t("Garage", "Taller")}"><svg viewBox="0 0 24 24"><path d="M2 11L5 5H19L22 11V18H2ZM3 11H21M6 14H8M16 14H18M5 18V20M19 18V20"/></svg></button>
+ <div id="shop" hidden><p></p><button id="swap"></button><button id="respray"></button><button id="goDrive">${t("Drive", "Conducir")}</button></div></div>`;
   let msg = 2.9,
     repeat = 0;
   const notice = q(".notice"),
@@ -44,14 +47,17 @@ export async function create(ctx: GameContext): Promise<Game> {
   const emit = (s: Signal) => {
     switch (s) {
       case "coin":
-        audio.tone(890, 1510, 0.14);
+        audio.tone(890 + (r.coins % 3) * 130, 1510, 0.14);
+        audio.tone(1350, 1840, 0.21, 0.06, "triangle", 0.06);
         break;
       case "near":
         show(t("Close call!", "¡Por poco!") + " ×" + r.chain);
+        audio.noise(0.29, 0.22, 1800, r.x / 5);
         audio.tone(380, 890, 0.29);
         break;
       case "nitro":
         show("Nitro!");
+        audio.noise(0.89, 0.24, 990);
         audio.tone(93, 632, 0.71, 0.16, "sawtooth");
         break;
       case "siren":
@@ -63,13 +69,59 @@ export async function create(ctx: GameContext): Promise<Game> {
         audio.tone(420, 940);
         break;
       default:
-        view.shake = s === "hit" ? 1 : 0.44;
+        view.shake = ctx.reducedMotion ? 0 : s === "hit" ? 1 : 0.44;
         view.flash = 1;
+        audio.noise(0.53, 0.35, 720);
+        audio.noise(0.23, 0.18, 3500, -0.4);
         audio.tone(112, 26, 0.42, 0.42, "sawtooth");
         if (s === "hit") show(t("Impact", "Choque") + " −1");
     }
   };
   const r = new Race(seed, emit);
+  const shop = q("#shop"),
+    garage = q("#garage");
+  const lineup = available(ctx.saved.distance || 0);
+  const startCoins = ctx.saved.coins || 0;
+  let car = (ctx.saved.car || 0) % lineup.length,
+    paint = (ctx.saved.paint || 0) % paints.length;
+  function updateCar() {
+    view.customize(paint, car);
+    r.model = lineup[car];
+    q<HTMLButtonElement>("#swap").disabled = lineup.length === 1;
+    q("#swap").textContent =
+      lineup.length > 1 ? "‹  " + r.model.name + "  ›" : r.model.name;
+    q("#respray").textContent = t("Paint", "Pintura") + " · " + (paint + 1);
+    q("#shop p").textContent =
+      t("Best", "Récord") +
+      " " +
+      (ctx.saved.distance || 0) +
+      " m · " +
+      (lineup.length < cars.length
+        ? t("Next", "Siguiente") + " " + cars[lineup.length].record + " m"
+        : t("All unlocked", "Todos disponibles"));
+  }
+  updateCar();
+  garage.onclick = () => {
+    shop.hidden = !shop.hidden;
+    if (shop.hidden) ctx.save({ car, paint });
+  };
+  q("#goDrive").onclick = () => garage.click();
+  q("#swap").onclick = () => {
+    car = (car + 1) % lineup.length;
+    updateCar();
+  };
+  q("#respray").onclick = () => {
+    paint = (paint + 1) % paints.length;
+    updateCar();
+  };
+  function checkpoint() {
+    ctx.save({
+      coins: startCoins + r.coins,
+      distance: Math.max(ctx.saved.distance || 0, Math.floor(r.distance)),
+      car,
+      paint,
+    });
+  }
   let ended = 0,
     lastArmor = -1;
   return {
@@ -87,27 +139,39 @@ export async function create(ctx: GameContext): Promise<Game> {
           );
         return;
       }
+      if (input.tap("ok") || input.tap("secondary")) garage.click();
+      if (!shop.hidden) {
+        if (input.tap("left")) q("#swap").click();
+        if (input.tap("right")) q("#respray").click();
+        if (input.tap("boost")) garage.click();
+        return;
+      }
       repeat -= dt;
       const press = Number(input.tap("right")) - Number(input.tap("left"));
       const held = Number(input.down("right")) - Number(input.down("left"));
       const move = press || (repeat <= 0 ? held : 0);
-      if (move) repeat = 0.42;
+      if (move && Math.abs(r.lane + move) <= 1)
+        audio.noise(0.3, 0.145, 1900, move * 0.52);
+      if (move)
+        repeat = 0.43 / Math.sqrt(r.model.grip * (ctx.sensitivity || 1));
       r.step({
         move,
         brake: input.brake || +input.down("brake"),
         boost: input.tap("boost"),
         gas: input.trigger || +input.down("gas"),
       });
+      if (r.distance > (ctx.saved.distance || 0) + 100) checkpoint();
       if (r.armor <= 0) {
         ended = 0.45;
-        ctx.save({ coins: (ctx.saved.coins || 0) + r.coins });
+        checkpoint();
+        garage.hidden = true;
       }
       msg -= dt;
       if (msg <= 0) notice.textContent = "";
     },
     draw(dt) {
-      view.draw(r, dt);
-      audio.engine(r.speed);
+      view.draw(r, shop.hidden ? dt : 0);
+      audio.engine(shop.hidden ? r.speed : 0);
       speed.textContent = String(Math.round(r.speed * 3.6));
       score.textContent = String(r.score).padStart(6, "0");
       chain.textContent = r.chain > 1 ? " ×" + r.chain : "";
@@ -146,16 +210,31 @@ export async function create(ctx: GameContext): Promise<Game> {
       view.resize(dpr);
     },
     pause() {
+      checkpoint();
       repeat = 0;
     },
     resume() {},
     destroy() {
+      if (!garage.hidden) checkpoint();
       r.destroy();
       view.destroy();
       renderer.dispose();
       renderer.forceContextLoss();
     },
     snapshot: () => ({
+      distance: r.distance,
+      car,
+      paint,
+      lane: r.lane,
+      copLane: r.copLane,
+      alert: r.warning,
+      actors: r.actors.map((a) => ({
+        lane: a.lane,
+        speed: a.speed,
+        kind: a.kind,
+        hit: a.hit,
+        gap: a.body.translation().y - r.distance,
+      })),
       x: r.x,
       speed: r.speed,
       armor: r.armor,
