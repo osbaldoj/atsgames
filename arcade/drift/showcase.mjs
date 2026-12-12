@@ -42,6 +42,13 @@ try {
       .webp({ quality: 85 })
       .toFile(dir + "test-results/" + label + "-" + track + ".webp");
     if (label === "final") {
+      await page
+        .locator("#hud, #tools")
+        .evaluateAll((els) => els.forEach((el) => (el.hidden = true)));
+      assert(
+        (await page.locator("#hud").isHidden()) &&
+          (await page.locator("#tools").isHidden()),
+      );
       const cover = await page.locator("canvas").screenshot();
       if (track === (kart ? 0 : 2))
         await sharp(cover)

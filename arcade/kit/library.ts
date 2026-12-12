@@ -7,6 +7,7 @@ export type Listing = {
   description: string[];
   url: string;
   cover: string;
+  thumbnail?: string;
   shots: string[];
   bytes: number;
   downloadBytes?: number;
@@ -23,7 +24,7 @@ export const art = (src: string) => "/games/art/" + src;
 export const action = (id: string, label: string, primary = false) =>
   `<button id="${id}" class="${primary ? "primary" : ""}">${primary ? svg("play") : ""}${label}</button>`;
 const card = (g: Listing, p: Profile) =>
-  `<a class="tile" href="${url(g)}"><img loading="lazy" src="${art(g.cover)}" alt=""><span>${g.title}${p.favorites.includes(g.id) ? svg("heart") : ""}</span><small>${g.genre[+(p.language === "es")]}${p.games[g.id]?.best ? " · " + p.games[g.id].best : ""}</small></a>`;
+  `<a class="tile" href="${url(g)}"><img loading="lazy" src="${art(g.thumbnail ?? g.cover)}" alt=""><span>${g.title}${p.favorites.includes(g.id) ? svg("heart") : ""}</span><small>${g.genre[+(p.language === "es")]}${p.games[g.id]?.best ? " · " + p.games[g.id].best : ""}</small></a>`;
 const genres: Record<string, string[]> = {
   racing: ["Racing", "Carreras"],
   action: ["Action", "Acción"],
@@ -144,7 +145,7 @@ export function profile(
  <small>${t("New icons at levels 2, 3 and 4.", "Nuevos iconos en los niveles 2, 3 y 4.")}</small>
  <h3>${t("Challenges", "Retos")}</h3>
  ${objectives.map(([label, n, max]) => `<div class="challenge">${label} <b>${Math.min(+n, +max)}/${max}</b></div>`).join("")}
- <small>${t("20 seconds per distinct title. Resets at midnight UTC.", "20 segundos por título distinto. Reinicio a medianoche UTC.")}</small>
+ <small>${t("20 active seconds per title. Daily reset at 00:00 UTC. Weekly reset on Monday.", "20 segundos activos por título. Reinicio diario a las 00:00 UTC y semanal los lunes.")}</small>
  <h3>${t("Achievements", "Logros")}</h3>
  ${badges.map(([id, en, es]) => `<div class="challenge">${[en, es][i]}${p.unlocks.includes(id) ? svg("check") : ""}</div>`).join("")}
  <p>${t("Saved in this browser.", "Guardado en este navegador.")}</p>`);

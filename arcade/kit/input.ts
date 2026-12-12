@@ -46,11 +46,13 @@ export class Input {
       ? "touch"
       : "keyboard";
   playing = false;
+  interactedAt = -Infinity;
   change = (source: string, name: string, down: boolean) => {
     if (!down) this.suppressed.delete(source);
     if (down && !this.suppressed.has(source)) {
       if (!this.held.has(source)) {
         this.method = source.split(":")[0];
+        this.interactedAt = performance.now();
         this.held.set(source, name);
         this.edges.add(name);
       }
@@ -79,6 +81,7 @@ export class Input {
       (e) => {
         if (e.pointerType === "touch") this.method = "touch";
         if (!this.playing) return;
+        this.interactedAt = performance.now();
         const el = e.target as HTMLElement;
         const act = el.closest<HTMLElement>("[data-act]")?.dataset.act;
         if (act) {
@@ -122,6 +125,8 @@ export class Input {
       const x = pad.axes[0],
         y = pad.axes[1];
       if (Math.abs(x) > 0.12 || Math.abs(y) > 0.12) {
+        this.method = "pad";
+        this.interactedAt = performance.now();
         this.axisX = x;
         this.axisY = y;
       }

@@ -71,7 +71,9 @@ try {
     await p.tap("#play");
     await p.waitForSelector(game.readySelector);
     const ms = Date.now() - start;
-    const launch = p.locator("#launch:visible,#gs-begin:visible").first();
+    const launch = p
+      .locator("#launch:visible,#gs-begin:visible,#sk-start:visible")
+      .first();
     if (await launch.count()) await launch.tap();
     await p.waitForTimeout(190);
     const audio = await p.evaluate(async () => {

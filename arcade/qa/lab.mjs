@@ -56,7 +56,7 @@ createServer(async (req, res) => {
             entryPoints: [entry],
             format: "esm",
             write: false,
-            define: { __QA__: "true" },
+            define: { __QA__: "true", __ROOMS__: "false" },
           })
         ).outputFiles[0].contents;
       }
@@ -82,7 +82,9 @@ createServer(async (req, res) => {
       };
       return (await text("arcade/page.html"))
         .replaceAll("$title", g.title)
-        .replace("$path", "")
+        .replaceAll("$canonical", "/games/")
+        .replaceAll("$summary", g.title)
+        .replace("$image", "/games/art/" + g.cover)
         .replace("$main", "/games/index.js")
         .replace("$catalog", JSON.stringify([g]).replaceAll("'", "&#39;"));
     };

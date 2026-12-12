@@ -1,3 +1,5 @@
+import { footprints } from "./collision";
+declare const __QA__: boolean;
 import { cars, available, paints } from "./garage";
 import { WebGLRenderer } from "three";
 import { Race, ready, type Signal } from "./sim";
@@ -12,6 +14,12 @@ export async function create(ctx: GameContext): Promise<Game> {
     powerPreference: "high-performance",
   });
   const view = new DriveView(renderer, ctx.reducedMotion);
+  const debug =
+    typeof __QA__ !== "undefined" &&
+    __QA__ &&
+    new URLSearchParams(location.search).has("collisions")
+      ? footprints(view.scene)
+      : null;
   hud.innerHTML = `<div class="drive"><div class="score"><small>${t("SCORE", "PUNTOS")}</small><strong id="score">000000</strong><b id="chain"></b><div id="health"></div></div>
  <div class="speed"><strong id="speed"></strong> km/h <span id="dist"></span></div>
  <div class="notice" aria-live="polite"></div><div id="alert"></div>
@@ -170,6 +178,7 @@ export async function create(ctx: GameContext): Promise<Game> {
       if (msg <= 0) notice.textContent = "";
     },
     draw(dt) {
+      debug?.draw(r);
       view.draw(r, shop.hidden ? dt : 0);
       audio.engine(shop.hidden ? r.speed : 0);
       speed.textContent = String(Math.round(r.speed * 3.6));
@@ -217,6 +226,7 @@ export async function create(ctx: GameContext): Promise<Game> {
     destroy() {
       if (!garage.hidden) checkpoint();
       r.destroy();
+      debug?.destroy();
       view.destroy();
       renderer.dispose();
       renderer.forceContextLoss();

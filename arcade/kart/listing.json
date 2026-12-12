@@ -1,0 +1,23 @@
+{
+  "id": "kart-racing",
+  "title": "Kart Racing",
+  "source": "kart",
+  "genre": ["Grand Prix", "Gran Premio"],
+  "description": [
+    "Race eight pilots on six island circuits. Catch a lift off a ramp, take the inside route and chase the cup.",
+    "Compite con ocho pilotos por la copa en seis islas. Salta desde las rampas y busca el atajo en el interior de la curva."
+  ],
+  "category": "racing",
+  "cover": "cover.webp",
+  "shots": ["shot1.webp", "shot2.webp", "shot3.webp"],
+  "players": 2,
+  "inputs": ["touch", "keyboard", "gamepad"],
+  "orientations": ["portrait", "landscape"],
+  "version": "1.0",
+  "status": "live",
+  "readySelector": "#launch",
+  "controls": [
+    "Steer with arrows, W to accelerate, S to brake. Release Space after drifting to boost. Use items with E.",
+    "Gira con las flechas, acelera con W y frena con S. Suelta Espacio tras derrapar para impulsarte. Usa objetos con E."
+  ]
+}

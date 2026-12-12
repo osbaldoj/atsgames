@@ -51,6 +51,25 @@ export function migrate(raw: string | null, language: string): Profile {
     }
     for (const k of ["volume", "music", "sfx"] as const)
       data[k] = Math.min(1, Math.max(data[k], 0));
+    // Drop malformed nested records while preserving unrelated saves.
+    for (const [id, g] of Object.entries(data.games)) {
+      if (!g || typeof g !== "object" || Array.isArray(g)) {
+        delete data.games[id];
+        continue;
+      }
+      for (const [name, n] of Object.entries(g))
+        if (!Number.isFinite(n)) delete g[name];
+    }
+    for (const [id, pref] of Object.entries(data.options)) {
+      if (
+        !pref ||
+        typeof pref.music !== "boolean" ||
+        !Number.isFinite(pref.sensitivity)
+      )
+        delete data.options[id];
+      else pref.sensitivity = Math.min(1.5, Math.max(0.5, pref.sensitivity));
+    }
+    data.xp = Math.max(0, Math.floor(data.xp));
     data.version = 2;
     if (!avatars[data.avatar]) data.avatar = 0;
     if (data.language !== "es") data.language = "en";
@@ -70,11 +89,16 @@ export const badges = [
   ["five", "Play five minutes in one run", "Juega cinco minutos seguidos"],
   ["win", "First victory", "Primera victoria"],
   ["coins", "100 highway coins", "100 monedas en carretera"],
+  ["ace", "Hole in one", "Hoyo en uno"],
+  ["miner", "Find a lost orbital relay", "Encuentra una baliza perdida"],
+  ["sail", "Escape the archipelago", "Escapa del archipiélago"],
+  ["collection", "Play eight games", "Juega ocho títulos"],
   ["beacon", "Light the beacon", "Enciende el faro"],
 ];
 export class Session {
   seconds = 0;
   private paid = 0;
+  private active = 0;
   private qualified = false;
   private count = false;
   constructor(
@@ -89,16 +113,18 @@ export class Session {
     p.xp += points;
     this.announce(id);
   }
-  advance(dt: number, now = Date.now()) {
+  advance(dt: number, now = Date.now(), engaged = true) {
     const p = this.player,
       id = this.id;
     this.seconds += dt;
+    if (!engaged) return;
     p.seconds += dt;
-    if (!this.count && this.seconds >= 5) {
+    this.active += dt;
+    if (!this.count && this.active >= 5) {
       this.count = true;
       p.played++;
     }
-    if (this.seconds >= 20 && !this.qualified) {
+    if (this.active >= 20 && !this.qualified) {
       this.qualified = true;
       periods(p, now);
       p.activity[id] = (p.activity[id] || 0) + 1;
@@ -113,22 +139,34 @@ export class Session {
           this.announce(target === 2 ? "daily" : "weekly");
         }
       }
+      if (Object.keys(p.activity).length >= 8) this.award("collection", 90);
       if (Object.keys(p.activity).length >= 3) this.award("three", 45);
     }
+    if (
+      id === "voxel-golf" &&
+      this.active % 1 < dt &&
+      !p.unlocks.includes("ace") &&
+      Object.keys(p.games[id] ?? {}).some(
+        (k) => /^hole[0-9]+$/.test(k) && p.games[id][k] === 1,
+      )
+    )
+      this.award("ace", 55);
+    if (id === "space-miner" && p.games[id]?.ruins) this.award("miner", 60);
     if (p.seconds >= 60) this.award("first", 20);
-    if (this.seconds >= 300) this.award("five", 65);
+    if (this.active >= 300) this.award("five", 65);
     if ((p.games["highway-outlaws"]?.coins ?? 0) >= 100)
       this.award("coins", 80);
     if (p.games["island-tycoon"]?.beacon) this.award("beacon", 65);
     // At most five paid minutes per session. Pauses do not call advance.
-    if (this.seconds >= (this.paid + 1) * 60 && this.paid < 5) {
+    if (this.active >= (this.paid + 1) * 60 && this.paid < 5) {
       p.xp += 8;
       this.paid++;
     }
   }
   finish(record: boolean, victory: boolean) {
-    if (this.seconds < 5) return;
+    if (this.active < 5) return;
     if (record) this.award("record", 35);
+    if (victory && this.id === "island-survivor") this.award("sail", 60);
     if (victory) this.award("win", 45);
   }
 }

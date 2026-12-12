@@ -1113,3 +1113,41 @@ dialog {
     transition-duration: 0.01ms !important;
   }
 }
+#private {
+  margin-top: 14px;
+  background: #283348;
+  color: #fff;
+}
+#network {
+  overflow-wrap: anywhere;
+}
+#pin {
+  color: #ff986a;
+  letter-spacing: 0.05em;
+}
+#roster li {
+  padding: 10px;
+}
+#roomcode,
+#alias {
+  width: 56%;
+  background: #252734;
+  color: white;
+  padding: 12px;
+  font: inherit;
+  border-radius: 10px;
+  border: none;
+}
+#instrument {
+  position: fixed;
+  top: 30%;
+  left: 2%;
+  padding: 8px;
+  border-radius: 4px;
+  background: #070713d9;
+  color: #c4f194;
+  z-index: 100;
+  max-width: 90%;
+  pointer-events: none;
+  font: 11px monospace;
+}

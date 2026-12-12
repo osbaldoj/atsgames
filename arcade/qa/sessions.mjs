@@ -33,7 +33,9 @@ try {
     await page.reload();
     await page.tap("#play");
     await page.waitForSelector(g.readySelector);
-    const launch = page.locator("#launch:visible, #gs-begin:visible").first();
+    const launch = page
+      .locator("#launch:visible, #gs-begin:visible,#sk-start:visible")
+      .first();
     if (await launch.count()) await launch.tap();
     const sample = await page.evaluate(async () => {
       let frames = [];

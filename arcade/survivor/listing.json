@@ -1,0 +1,24 @@
+{
+  "id": "island-survivor",
+  "source": "survivor",
+  "title": "Island Survivor",
+  "description": [
+    "Chop palms, mine jade and fish for supper. Build bridges to three islands and sail home.",
+    "Tala palmeras, extrae jade y pesca la cena. Conecta tres islas y vuelve a casa en velero."
+  ],
+  "genre": ["Survival & crafting", "Supervivencia"],
+  "category": "adventure",
+  "players": 1,
+  "offline": true,
+  "inputs": ["touch", "keyboard", "gamepad"],
+  "controls": [
+    "Drag, use WASD or the left stick to move. Tap the action button, Space or A to gather and craft. Reel in on the bite. Tap your quest or press X to walk there.",
+    "Arrastra, usa WASD o el stick izquierdo para moverte. Pulsa el botón de acción, Espacio o A para recolectar y construir. Saca el pez cuando pique. Toca la misión o pulsa X para caminar hasta allí."
+  ],
+  "orientations": ["portrait", "landscape"],
+  "status": "live",
+  "version": "1.0",
+  "readySelector": "#castaway",
+  "cover": "cover.webp",
+  "shots": ["shot1.webp", "shot2.webp", "shot3.webp"]
+}

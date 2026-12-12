@@ -1,0 +1,82 @@
+#castaway {
+  position: absolute;
+  inset: 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+.cs-task,
+.cs-bag,
+#cs-use {
+  position: absolute;
+  padding: 11px 14px;
+  background: #072e40ec;
+  border-radius: 18px;
+}
+.cs-task {
+  left: 50%;
+  transform: translateX(-50%);
+  top: calc(var(--top) + 59px);
+  width: max-content;
+  max-width: 90%;
+}
+.cs-bag {
+  bottom: var(--bottom);
+  left: var(--x);
+}
+#cs-use {
+  pointer-events: auto;
+  right: var(--x);
+  bottom: calc(var(--bottom) + 58px);
+  background: #ffe368;
+  color: #132827;
+}
+.cs-task {
+  pointer-events: auto;
+  font-size: 13px;
+  white-space: normal;
+}
+.cs-status {
+  position: absolute;
+  top: var(--top);
+  left: var(--x);
+  background: #072e40ed;
+  padding: 11px 14px;
+  border-radius: 18px;
+}
+.cs-say:not(:empty) {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 29%;
+  background: #072e40e0;
+  color: #fff4b4;
+  border-radius: 14px;
+  padding: 8px 12px;
+  text-align: center;
+}
+#cs-use.cs-bite {
+  background: #a4ff99;
+  box-shadow: 0 0 0 6px #fff9;
+}
+#cs-use {
+  min-width: 112px;
+  min-height: 53px;
+}
+.cs-task {
+  line-height: 1.35;
+}
+@media (max-height: 510px) {
+  .cs-task {
+    top: var(--top);
+    max-width: calc(100% - 335px);
+  }
+  .cs-bag {
+    font-size: 12px;
+  }
+  #cs-use {
+    bottom: var(--bottom);
+  }
+  .cs-say:not(:empty) {
+    bottom: 19%;
+  }
+}

@@ -1,0 +1,102 @@
+#realm button {
+  pointer-events: auto;
+  color: #fff;
+  background: #283354;
+  padding: 8px 16px;
+  min-height: 44px;
+}
+#realm button[hidden] {
+  display: none;
+}
+#realm .keep {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  border-radius: 50px;
+  min-width: 49px;
+  font-weight: 900;
+  padding: 5px 11px;
+  min-height: 36px;
+  border: 2px solid #fff;
+  background: #645f55;
+}
+#realm .team1 {
+  background: #1058bb;
+}
+#realm .team2 {
+  background: #af2334;
+}
+#realm .chosen {
+  box-shadow: 0 0 0 5px #ffbe43;
+}
+#realm .focus {
+  border-color: #9effa1;
+}
+#realm #orders,
+#realm #council {
+  position: absolute;
+  background: #172943e8;
+  padding: 8px 14px;
+  border-radius: 15px;
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 1.4;
+}
+#realm #council {
+  top: var(--top);
+  left: var(--x);
+}
+#realm #orders {
+  bottom: var(--bottom);
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  white-space: nowrap;
+}
+#realm .row {
+  justify-content: center;
+}
+#realm .row:has(button:not([hidden])) {
+  margin-top: 7px;
+}
+#realm #improve {
+  color: #422b13;
+  background: #ffc366;
+}
+#realm #improve:disabled {
+  opacity: 0.7;
+}
+#realm {
+  position: absolute;
+  inset: 0;
+}
+#realm .near {
+  border-color: #ffcb6a;
+}
+#realm .focus {
+  outline: 3px solid #7df4c0;
+  outline-offset: 2px;
+}
+@media (max-height: 550px) {
+  #realm #orders {
+    left: var(--x);
+    transform: none;
+    max-width: 24vw;
+    white-space: normal;
+  }
+  #realm .row {
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  #realm #orders button {
+    font-size: 12px;
+    padding: 7px;
+  }
+}
+#realm .team2 {
+  border-radius: 8px;
+}
+@media (max-width: 390px) {
+  #realm #council {
+    font-size: 12px;
+  }
+}

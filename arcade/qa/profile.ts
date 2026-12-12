@@ -33,3 +33,18 @@ assert.equal(p.weekly.ids.length, 4);
 periods(p, now + 7 * 86400000);
 assert.deepEqual(p.weekly.ids, []);
 console.log("Migration, award caps, streaks, records and UTC rollovers passed");
+const guest = migrate(
+  JSON.stringify({
+    version: 2,
+    games: { bad: null, good: { best: 32, wrong: "NaN" } },
+    options: { bad: "text" },
+  }),
+  "es",
+);
+assert.deepEqual(guest.games, { good: { best: 32 } });
+assert.deepEqual(guest.options, {});
+const idle = new Session("a", guest, () => {});
+for (let i = 0; i < 600; i++) idle.advance(1, now, false);
+idle.finish(true, true);
+assert.equal(guest.xp, 0);
+assert.equal(guest.played, 0);

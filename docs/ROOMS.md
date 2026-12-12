@@ -1,0 +1,13 @@
+# Two-player private matches
+
+Run npm run rooms:dev, then npm run test:rooms in another shell. Use FULL=1 node arcade/qa/rooms.mjs kart-racing for a complete online simulation. Local endpoint http://localhost:8819/games/voxel-golf/ also supports two independent browser profiles. The normal distribution builds solo games and same-device golf without the online lobby.
+
+The worker under worker/rooms wraps the existing site worker, delegating all unrelated routes. An eight-character invitation code selects one ephemeral Durable Object under the game ID. Two clients identify by nickname and receive a private reconnection key via WebSocket. Invitations contain only the room code. The server controls seats, starts, countdowns, match generations and score exchange. Closing a tab reserves the seat for 45 seconds. A socket reconnect in the same page receives missing golf shots. Reloading the entire tab loses the key. Rooms have a 45-minute lifetime. A process eviction or deploy can end an in-memory match. No history or accounts.
+
+Golf validates each turn by replaying fixed simulation steps on the server. Kingdom validates orders at the host and sends snapshots about seven times per second. Kart transmits inputs and interpolates host states at 12 Hz. Guest actions require a matching game, seat, round and message type. Snapshots, result values and timing are suitable for trusted private play only. Do not use these for competitive rewards. For public scale, move gameplay authority fully server-side, add edge limits and monitoring, and test region latency, connection recovery during backgrounding and version skew.
+
+## Deployment configuration
+
+wrangler.rooms.jsonc contains the test binding and SQLite migration. The test worker uses dist-preview. Never deploy preview data. The normal GitHub-triggered deployment has no room binding. Before enabling public rooms verify the Workers plan and limits, confirm that no additional charges can accrue, and test an isolated preview on the actual account. Keep the current worker name, routes, ASSETS binding and dist directory in wrangler.jsonc. Merge only durable_objects and migrations from the example, switch main to worker/rooms/index.mjs and run ATS_ROOMS=1 npm run build without ATS_QA in the build pipeline. Run the game matrix, then two external clients per network title. Disable ATS_ROOMS first for rollback and preserve the registered namespace and migration until the binding is retired safely.
+
+See [Cloudflare usage and pricing](https://developers.cloudflare.com/durable-objects/platform/pricing/). The local configuration alone does not establish a live service or a particular plan.

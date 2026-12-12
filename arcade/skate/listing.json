@@ -1,0 +1,24 @@
+{
+  "id": "skate-rush",
+  "source": "skate",
+  "title": "Skate Rush",
+  "description": [
+    "Pop off ramps, grind rails and string tricks together in four city spots.",
+    "Salta rampas, deslízate sobre rieles y encadena trucos en cuatro pistas."
+  ],
+  "genre": ["Arcade skating", "Skate arcade"],
+  "category": "action",
+  "players": 1,
+  "offline": true,
+  "inputs": ["touch", "keyboard", "gamepad"],
+  "controls": [
+    "Space or A jumps. X flips in the air. Hold down to grind. Left and right adjust speed.",
+    "Espacio o A para saltar. X hace trucos en el aire. Mantén abajo para deslizarte. Ajusta la velocidad con izquierda y derecha."
+  ],
+  "orientations": ["portrait", "landscape"],
+  "status": "live",
+  "version": "1.0",
+  "readySelector": "#sk-start",
+  "cover": "cover.webp",
+  "shots": ["shot1.webp", "shot2.webp", "shot3.webp"]
+}

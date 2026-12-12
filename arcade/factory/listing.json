@@ -1,0 +1,23 @@
+{
+  "id": "factory-idle",
+  "source": "factory",
+  "title": "Factory Idle",
+  "cover": "cover.webp",
+  "genre": ["Automation", "Automatización"],
+  "description": [
+    "Turn ore into orders. Tune the conveyors, route power and grow a three-line workshop.",
+    "Transforma mineral en pedidos. Ajusta las bandas, dirige la energía y abre tres líneas de producción."
+  ],
+  "controls": [
+    "Tap machines or use arrows. Space or A upgrades, X routes power, E or pad Y expands.",
+    "Toca una máquina o usa las flechas. Espacio o A mejora, X dirige energía, E o Y amplía."
+  ],
+  "category": "strategy",
+  "readySelector": "#register",
+  "inputs": ["touch", "keyboard", "gamepad"],
+  "orientations": ["portrait", "landscape"],
+  "players": 1,
+  "offline": true,
+  "version": "1.0",
+  "shots": ["shot1.webp", "shot2.webp", "shot3.webp"]
+}

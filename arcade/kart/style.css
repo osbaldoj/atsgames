@@ -1,0 +1,156 @@
+#kart {
+  font: 700 14px Space;
+  color: white;
+}
+#kart button {
+  pointer-events: auto;
+}
+.krSetup,
+.krButtons,
+.krScore,
+.krCall,
+.krMap,
+.krItem {
+  position: absolute;
+}
+.krSetup {
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(325px, 85%);
+  background: #261149eb;
+  padding: 20px;
+  border-radius: 24px;
+  text-align: center;
+}
+.krSetup h2,
+.krCall,
+.krScore strong {
+  font: italic 900 38px Race;
+  color: #ffe551;
+  margin: 0;
+}
+.krSetup button {
+  background: #483283;
+  width: 100%;
+  margin-top: 8px;
+}
+.krSetup #launch,
+.krItem,
+.krButtons button[data-act="boost"] {
+  background: #ffe551;
+  color: #2c1638;
+}
+.krScore,
+.krCall {
+  background: #201039da;
+  border-radius: 14px;
+  padding: 7px 12px;
+}
+.krScore {
+  top: var(--top);
+  left: var(--x);
+}
+.krScore strong {
+  font-size: 27px;
+}
+.krCall {
+  top: calc(var(--top) + 69px);
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: 29px;
+}
+.krCall:empty {
+  display: none;
+}
+.krMap {
+  top: calc(var(--top) + 57px);
+  right: var(--x);
+}
+.krMap svg {
+  width: clamp(70px, 14vw, 128px);
+  height: auto;
+}
+.krButtons {
+  bottom: var(--bottom);
+  left: var(--x);
+  right: var(--x);
+  display: flex;
+  justify-content: space-between;
+}
+.krButtons div {
+  display: flex;
+  gap: 5px;
+}
+.krButtons button {
+  width: clamp(47px, 15.8vw, 74px);
+  height: clamp(53px, 16vw, 78px);
+  padding: 0 3px;
+  background: #201039ce;
+}
+.krItem {
+  bottom: calc(var(--bottom) + clamp(61px, 17vw, 88px));
+  right: var(--x);
+  min-width: 90px;
+}
+@media (max-height: 480px) {
+  .krSetup {
+    padding: 10px;
+  }
+  .krSetup button {
+    min-height: 40px;
+    margin-top: 5px;
+  }
+  .krSetup h2 {
+    font-size: 25px;
+  }
+  .krCall {
+    top: var(--top);
+  }
+  .krButtons button {
+    height: 50px;
+    width: 62px;
+  }
+  .krItem {
+    bottom: calc(var(--bottom) + 58px);
+  }
+}
+.krHint {
+  margin: 7px 0 13px;
+  color: #d9d5ff;
+  font-size: 14px;
+}
+.krSetup #selectTrack {
+  background: #176880;
+}
+.krSetup button:disabled {
+  cursor: default;
+  color: #d5e6ff;
+  opacity: 0.86;
+}
+.krItem {
+  background: #90fff1;
+  min-height: 54px;
+  border: 2px solid white;
+}
+@media (max-width: 480px) {
+  .krScore {
+    font-size: 12px;
+    padding: 5px 8px;
+  }
+  .krScore strong {
+    font-size: 23px;
+  }
+  .krCall {
+    font-size: 22px;
+  }
+  .krButtons button {
+    font-size: 12px;
+  }
+}
+@media (max-height: 490px) {
+  .krHint {
+    display: none;
+  }
+}

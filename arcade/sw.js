@@ -1,4 +1,4 @@
-// No skipWaiting. Active tabs keep their compatible modules until all close.
+// Only switch early on a request from the sole active Arcade tab in browse mode.
 const prefix = "ats-arcade-",
   core = prefix + version,
   local = (g) => core + "-" + g.id;
@@ -6,13 +6,19 @@ self.addEventListener("install", (e) =>
   e.waitUntil(
     (async () => {
       const keys = await caches.keys();
-      await (await caches.open(core)).addAll(shell);
+      await (
+        await caches.open(core)
+      ).addAll(shell.map((path) => new Request(path, { cache: "reload" })));
       // Upgrade only explicitly downloaded games. Keep the previous worker if the network drops.
       for (const game of games)
         if (
           keys.some((k) => k.startsWith(prefix) && k.endsWith("-" + game.id))
         ) {
-          await (await caches.open(local(game))).addAll(game.assets);
+          await (
+            await caches.open(local(game))
+          ).addAll(
+            game.assets.map((path) => new Request(path, { cache: "reload" })),
+          );
         }
     })(),
   ),
@@ -39,6 +45,11 @@ self.addEventListener("fetch", (e) => {
   e.respondWith(
     (async () => {
       const path = url.pathname;
+      // The shell includes the catalog. JS selects the correct route and updates its metadata.
+      if (req.mode === "navigate" && games.some((g) => g.assets[0] === path)) {
+        const shell = await caches.match("/games/", { cacheName: core });
+        if (shell) return shell;
+      }
       const cached = await caches.match(path, { cacheName: core });
       if (cached) return cached;
       for (const game of games.filter((g) => g.assets.includes(path))) {
@@ -48,6 +59,11 @@ self.addEventListener("fetch", (e) => {
       try {
         return await fetch(req);
       } catch (err) {
+        const game = games.find((g) => path === "/games/art/" + g.cover);
+        if (game)
+          return caches.match("/games/art/" + game.thumbnail, {
+            cacheName: core,
+          });
         if (req.mode === "navigate")
           return caches.match("/games/", { cacheName: core });
         return Response.error();
@@ -56,6 +72,24 @@ self.addEventListener("fetch", (e) => {
   );
 });
 self.addEventListener("message", (event) => {
+  if (event.data?.action === "apply") {
+    event.waitUntil(
+      (async () => {
+        const pages = (
+          await self.clients.matchAll({
+            type: "window",
+            includeUncontrolled: true,
+          })
+        ).filter((c) => new URL(c.url).pathname.startsWith("/games/"));
+        if (pages.some((p) => p.id !== event.source?.id)) {
+          event.ports[0]?.postMessage({ busy: true });
+          return;
+        }
+        await self.skipWaiting();
+      })(),
+    );
+    return;
+  }
   const g = games.find((g) => g.id === event.data?.id),
     port = event.ports[0];
   if (!g || !port) return;

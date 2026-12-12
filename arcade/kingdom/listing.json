@@ -1,0 +1,23 @@
+{
+  "id": "tiny-kingdom",
+  "source": "kingdom",
+  "title": "Tiny Kingdom",
+  "cover": "cover.webp",
+  "genre": ["Real-time strategy", "Estrategia en tiempo real"],
+  "description": [
+    "Capture island keeps, reinforce your bridges and lead the blue banner through fifteen battles.",
+    "Captura fortalezas, defiende tus puentes y dirige al reino azul en quince batallas."
+  ],
+  "controls": [
+    "Tap a friendly castle, then a neighbor. Arrows select, Space or A sends troops, X upgrades.",
+    "Toca tu castillo y luego un vecino. Selecciona con flechas, envía con Espacio o A y mejora con X."
+  ],
+  "category": "strategy",
+  "readySelector": "#council",
+  "inputs": ["touch", "keyboard", "gamepad"],
+  "orientations": ["portrait", "landscape"],
+  "players": 2,
+  "offline": true,
+  "version": "1.0",
+  "shots": ["shot1.webp", "shot2.webp", "shot3.webp"]
+}

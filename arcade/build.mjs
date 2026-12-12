@@ -51,6 +51,7 @@ const output = await build({
   metafile: true,
   legalComments: "eof",
   define: {
+    __ROOMS__: String(process.env.ATS_ROOMS === "1"),
     __QA__: String(
       process.env.ATS_QA === "1" && process.argv[2] === "dist-preview",
     ),
@@ -171,6 +172,12 @@ for (const g of games) {
     throw Error("Game exceeds initial size target: " + g.id);
   if (g.css) g.assets.push(g.css);
   g.assets.push(...g.shots.map((n) => "/games/art/" + n));
+  g.thumbnail = g.id + "-tile.webp";
+  await sharp(root + "/art/" + g.cover)
+    .resize({ width: 520, withoutEnlargement: true })
+    .webp({ quality: 80 })
+    .toFile(root + "/art/" + g.thumbnail);
+  if (g !== games[0]) g.assets.push("/games/art/" + g.cover);
   g.downloadBytes = (
     await Promise.all(
       g.assets
@@ -178,9 +185,13 @@ for (const g of games) {
         .map(async (file) => (await fs.stat(process.argv[2] + file)).size),
     )
   ).reduce((a, b) => a + b, 0);
-  shell.push("/games/art/" + g.cover);
+  shell.push("/games/art/" + g.thumbnail);
+  if (g === games[0]) shell.push("/games/art/" + g.cover);
   delete g.source;
 }
+const site = JSON.parse(await read("content/site.json"));
+const encode = (value) =>
+  value.replaceAll("&", "&amp;").replaceAll('"', "&quot;");
 const template = await read("arcade/page.html");
 for (const g of [null, ...games]) {
   const path = g ? g.id + "/" : "";
@@ -189,7 +200,15 @@ for (const g of [null, ...games]) {
     path + "index.html",
     template
       .replaceAll("$title", g ? g.title + " · ATS Arcade" : "ATS Arcade")
-      .replace("$path", path)
+      .replaceAll("$canonical", site.domain + "/games/" + path)
+      .replaceAll(
+        "$summary",
+        encode(
+          g?.description[0] ??
+            "Play original ATS Arcade games in your browser with touch, keyboard or controller.",
+        ),
+      )
+      .replace("$image", site.domain + "/games/art/" + (g ?? games[0]).cover)
       .replace("$main", url(entry("main")))
       .replace(
         "$catalog",
@@ -198,7 +217,7 @@ for (const g of [null, ...games]) {
   );
 }
 const sitemap = process.argv[2] + "/sitemap.xml";
-const site = JSON.parse(await read("content/site.json"));
+
 const paths = ["", ...games.map((g) => g.id + "/")];
 await fs.writeFile(
   sitemap,

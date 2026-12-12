@@ -39,7 +39,18 @@ export async function lab(folder, port, fn) {
       if (width) await p.setViewportSize({ width, height });
       await wait(190);
       if (engine === "webkit") return;
+      const noHUD = asset && name === "cover";
+      if (noHUD)
+        await p.evaluate(() => {
+          for (const el of document.querySelectorAll("#hud,#tools"))
+            el.style.visibility = "hidden";
+        });
       const src = await p.screenshot();
+      if (noHUD)
+        await p.evaluate(() => {
+          for (const el of document.querySelectorAll("#hud,#tools"))
+            el.style.removeProperty("visibility");
+        });
       if (asset)
         await sharp(src)
           .webp({ quality: 89 })

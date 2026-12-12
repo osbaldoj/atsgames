@@ -191,6 +191,7 @@ export async function create(ctx: GameContext): Promise<Game> {
   const mine = () => !ctx.room || ctx.room.seat === player;
   const leave = ctx.room?.on((data) => {
     if (data.type === "shot") remoteShots.push(data);
+    if (data.type === "reject") pending=false;
   });
   function launch() {
     if (!mine() || pending || rolling || wait || power < 0.6) return;

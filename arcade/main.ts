@@ -1,3 +1,7 @@
+import { monitor } from "./kit/diagnostics";
+import { Party } from "./kit/rooms";
+declare const __ROOMS__: boolean;
+let party: Party | undefined;
 import { Input } from "./kit/input";
 import { Sound } from "./kit/sound";
 import { q, svg, btn, type Copy, type Game, type Module } from "./kit/core";
@@ -42,7 +46,9 @@ const lang = new URLSearchParams(location.search).get("lang");
 if (lang === "es" || lang === "en") {
   state.language = lang;
   store();
-  history.replaceState(null, "", location.pathname);
+  const next = new URL(location.href);
+  next.searchParams.delete("lang");
+  history.replaceState(null, "", next);
 }
 const es = state.language === "es",
   i = +es,
@@ -51,6 +57,9 @@ document.documentElement.lang = state.language;
 const input = new Input(),
   audio = new Sound(state.volume, state.music, state.sfx);
 const root = "/games/";
+window.addEventListener("online", () => {
+  if (phase === "browse") void registration?.update().catch(() => {});
+});
 let selected = catalog.find((g) => location.pathname.split("/")[2] === g.id);
 let game: Game | undefined,
   phase = "browse",
@@ -62,6 +71,8 @@ let generation = 0,
   frames = 0,
   sample = 0;
 const event = telemetry();
+let diagnostics: ReturnType<typeof monitor> | undefined;
+
 if (__QA__) Object.assign(window, { atsSnapshot: () => game?.snapshot() });
 const preference = (g: Listing) =>
   (state.options[g.id] ??= { music: true, sensitivity: 1 });
@@ -141,25 +152,48 @@ function install() {
   );
 }
 let registration: ServiceWorkerRegistration | undefined;
+function offerUpdate() {
+  const slot = q("#update"),
+    worker = registration?.waiting;
+  if (
+    !slot ||
+    !worker ||
+    !navigator.serviceWorker.controller ||
+    phase !== "browse"
+  )
+    return;
+  const update = document.createElement("button");
+  update.textContent = t("Apply update", "Aplicar actualización");
+  update.onclick = () => {
+    const channel = new MessageChannel();
+    const reload = () => {
+      if (phase === "browse") location.reload();
+    };
+    navigator.serviceWorker.addEventListener("controllerchange", reload, {
+      once: true,
+    });
+    channel.port1.onmessage = () => {
+      navigator.serviceWorker.removeEventListener("controllerchange", reload);
+      slot.textContent = t(
+        "Close other Arcade tabs to update.",
+        "Cierra las otras pestañas de Arcade para actualizar.",
+      );
+    };
+    update.disabled = true;
+    worker.postMessage({ action: "apply" }, [channel.port2]);
+  };
+  slot.replaceChildren(update);
+}
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker
     .register("/games/sw.js", { scope: root })
     .then((r) => {
       registration = r;
-      function update() {
-        if (
-          r.waiting &&
-          navigator.serviceWorker.controller &&
-          phase === "browse"
-        )
-          q("#update").textContent = t(
-            "Update ready. Close all Arcade tabs to apply.",
-            "Actualización lista. Cierra todas las pestañas de Arcade para aplicarla.",
-          );
-      }
-      update();
+      offerUpdate();
       r.addEventListener("updatefound", () =>
-        r.installing?.addEventListener("statechange", update),
+        r.installing?.addEventListener("statechange", () =>
+          setTimeout(offerUpdate, 0),
+        ),
       );
     })
     .catch(() => {});
@@ -201,7 +235,7 @@ function list(g: Listing) {
   const fav = state.favorites.includes(g.id),
     best = state.games[g.id]?.best ?? 0;
   const detail = location.pathname !== root;
-  event("game_open", { id: g.id });
+  event(detail ? "game_open" : "game_impression", { id: g.id });
   main.innerHTML = `<header><a class="brand" href="${es ? "/es/" : "/"}">ats<b>.</b><span>Arcade</span></a><nav>
  ${!standalone() ? action("install", svg("download") + t("Install", "Instalar")) : ""}
  <button id="profile" class="icon" aria-label="${t("Player", "Jugador")}">${avatar(state.avatar)}</button>
@@ -212,17 +246,60 @@ function list(g: Listing) {
  <h1>${g.title.split(" ").join("<br>")}</h1>
  <p>${g.description[i]}</p><div class="row">${action("play", t("Play now", "Jugar ahora"), true)}${btn("favorite", "heart", t("Favorite", "Favorito"))}</div>
  </div></section>
- <div class="below"><span>${svg("pad")}${g.players === 1 ? t("1 player", "1 jugador") : t("1–2 players", "1–2 jugadores")}${best ? " · " + t("Best ", "Récord ") + best : ""}</span>${"serviceWorker" in navigator && g.offline ? '<button id="offline" disabled hidden></button>' : ""}</div>
+ <div class="below"><span>${svg("pad")}${g.players === 1 || ((typeof __ROOMS__ === "undefined" || !__ROOMS__) && g.id !== "voxel-golf") ? t("1 player", "1 jugador") : t("1–2 players", "1–2 jugadores")}${best ? " · " + t("Best ", "Récord ") + best : ""}</span>${"serviceWorker" in navigator && g.offline ? '<button id="offline" disabled hidden></button>' : ""}</div>
  ${detail ? `<div class="game-meta"><div><b>${t("Controls", "Controles")}</b> · ${(g.inputs ?? []).map((k) => (es ? (({ keyboard: "Teclado", touch: "Táctil", gamepad: "Mando", mouse: "Ratón" } as Record<string, string>)[k] ?? k) : k)).join(" / ")}<p>${g.controls?.[i] ?? g.genre[i]}</p></div><div class="row">${btn("game-options", "settings", t("Game settings", "Ajustes del juego"))}${action("share", t("Share", "Compartir"))}</div></div>` : ""}
  <span id="update" role="status"></span>
  <div id="library"></div>
  ${g.shots.length ? `<section><h2>${t("Gameplay", "En partida")}</h2><div class="shots">${g.shots.map((s, j) => `<button><img loading="lazy" src="${art(s)}" alt="${g.title} · ${j + 1}"></button>`).join("")}</div></section>` : ""}
  `;
+  offerUpdate();
+  q<HTMLLinkElement>('link[rel="canonical"]').href =
+    location.origin + (detail ? url(g) : root);
+  if (detail)
+    q<HTMLMetaElement>('meta[name="description"]').content = g.description[i];
   document.title =
     location.pathname === root ? "ATS Arcade" : g.title + " · ATS Arcade";
   q("#settings").onclick = settings;
   q("#profile").onclick = () => profile(state, t, modal, store);
   if (detail) {
+    if (
+      typeof __ROOMS__ !== "undefined" &&
+      __ROOMS__ &&
+      navigator.onLine &&
+      ["voxel-golf", "tiny-kingdom", "kart-racing"].includes(g.id)
+    ) {
+      const button = document.createElement("button");
+      button.id = "private";
+      button.textContent = t("Private match", "Partida privada");
+      q(".below").after(button);
+      button.onclick = () => {
+        audio.unlock();
+        party = new Party({
+          t,
+          dialog,
+          nickname: state.nickname,
+          game: g.id,
+          show: modal,
+          play: () => void start(g),
+          pause,
+          resume,
+          back: () => {
+            stop();
+            list(g);
+          },
+          leave: () => {
+            party = undefined;
+            if (phase !== "browse") {
+              stop();
+              list(g);
+            }
+          },
+          share: () => event("multiplayer_invitation", { id: g.id }),
+        });
+      };
+      if (!party && new URL(location.href).searchParams.has("room"))
+        button.click();
+    }
     q("#game-options").onclick = () => gameSettings(g);
     q("#share").onclick = async () => {
       const link = location.origin + url(g);
@@ -252,7 +329,10 @@ function list(g: Listing) {
     drawLibrary(catalog, g, state, t);
   };
   q("#play").onclick = () => {
-    if (location.pathname !== url(g)) history.pushState(null, "", url(g));
+    if (location.pathname !== url(g)) {
+      history.pushState(null, "", url(g));
+      event("game_open", { id: g.id });
+    }
     void start(g);
   };
   document
@@ -266,11 +346,14 @@ function list(g: Listing) {
     });
   drawLibrary(catalog, g, state, t);
 }
+const modestDevice =
+  (navigator.hardwareConcurrency || 8) <= 4 ||
+  ((navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8) <= 3;
 function size() {
   dpr =
     ({ low: 1, medium: 1.5, high: 2 } as Record<string, number>)[
       state.graphics
-    ] ?? 1.65;
+    ] ?? (modestDevice ? 1.15 : 1.65);
   game?.resize(dpr);
 }
 window.addEventListener("resize", size);
@@ -285,21 +368,30 @@ function stop() {
     store();
   }
   session = undefined;
+  if (__QA__) {
+    q("#instrument")?.remove();
+    diagnostics = undefined;
+  }
   q("#game-css")?.remove();
   game?.destroy();
   game = undefined;
   audio.stop();
   document.body.classList.remove("playing");
+  document.body.classList.toggle("reduce", reduce());
   dialog.close();
   phase = "browse";
 }
 function home() {
+  party?.dispose();
+  party = undefined;
   if (document.fullscreenElement) void document.exitFullscreen();
   stop();
   history.replaceState(null, "", root);
   list(catalog[0]);
 }
 window.onpopstate = () => {
+  party?.dispose();
+  party = undefined;
   stop();
   list(catalog.find((g) => url(g) === location.pathname) ?? catalog[0]);
 };
@@ -329,7 +421,13 @@ function panel(title: string, body: string, mode: "end" | "paused" | "error") {
   q("#panel").innerHTML =
     `<section><h2>${title}</h2><p>${body}</p>${paused ? action("resume", t("Resume", "Continuar"), true) : ""}${action("restart", t("Restart", "Reiniciar"), !paused)}${action("exit", t("Exit to Arcade", "Salir al catálogo"))}</section>`;
   q("#exit").onclick = home;
+  if (party)
+    q("#restart").textContent = t("Return to lobby", "Volver a la sala");
   q("#restart").onclick = () => {
+    if (party) {
+      party.lobby();
+      return;
+    }
     event("game_restart");
     void start(selected!);
   };
@@ -340,6 +438,7 @@ function pause() {
   if (phase !== "running") return;
   event("game_pause");
   game?.pause();
+  store();
   panel(t("Paused", "En pausa"), selected!.title, "paused");
 }
 function resume() {
@@ -373,7 +472,8 @@ function error(err: unknown) {
 }
 async function start(g: Listing) {
   stop();
-  const token = generation;
+  const token = generation,
+    loadingAt = performance.now();
   selected = g;
   phase = "loading";
   const pref = preference(g);
@@ -392,6 +492,8 @@ async function start(g: Listing) {
         document.head.append(style);
       })
     : Promise.resolve();
+  // Observe stylesheet failures immediately, including offline starts canceled before import.
+  void css.catch(() => {});
   audio.unlock();
   main.innerHTML = `<canvas></canvas><div id="hud"></div><div id="tools">${btn("audio", state.volume ? "sound" : "mute", t("Sound", "Sonido"))}${document.fullscreenEnabled ? btn("full", "full", t("Fullscreen", "Pantalla completa")) : ""}${btn("pause", "pause", t("Pause", "Pausa"))}</div><div id="panel"><section>${t("Loading", "Cargando")}… ${g.title}</section></div>`;
   document.body.classList.add("playing");
@@ -419,6 +521,9 @@ async function start(g: Listing) {
   };
   const saved = (state.games[g.id] ??= {});
   function save(data: Record<string, number>) {
+    for (const name of ["mission", "sector", "level", "resume"])
+      if (name in data && saved[name] !== data[name])
+        event("level_reached", { id: g.id, level: data[name] });
     Object.assign(saved, data);
     store();
   }
@@ -428,6 +533,10 @@ async function start(g: Listing) {
     event(victory ? "game_completed" : "player_death", { id: g.id });
     event("score", { score });
     event("game_end", { score });
+    if (party) {
+      party.finish(score);
+      event("multiplayer_match_completed", { id: g.id });
+    }
     const record = score > (saved.best ?? 0);
     session?.finish(record, victory);
     if (record) save({ best: score });
@@ -468,9 +577,12 @@ async function start(g: Listing) {
     const [module]: [Module, void] = await Promise.all([import(g.url), css]);
     if (token !== generation) return;
     const next = await module.create({
-      seed: __QA__
-        ? Number(new URLSearchParams(location.search).get("seed") || 1701)
-        : Date.now(),
+      room: party,
+      seed: party
+        ? party.seed
+        : __QA__
+          ? Number(new URLSearchParams(location.search).get("seed") || 1701)
+          : Date.now(),
       reducedMotion: reduce(),
       sensitivity: pref.sensitivity,
       hud: q("#hud"),
@@ -487,6 +599,9 @@ async function start(g: Listing) {
       return;
     }
     game = next;
+    input.interactedAt = -Infinity;
+    if (__QA__ && new URLSearchParams(location.search).has("stats"))
+      diagnostics = monitor();
     size();
     q("#panel").innerHTML = "";
     state.recent = [g.id, ...state.recent.filter((id) => id !== g.id)].slice(
@@ -494,7 +609,10 @@ async function start(g: Listing) {
       8,
     );
     store();
-    event("game_start", { id: g.id });
+    event("game_start", {
+      id: g.id,
+      loadMs: Math.round(performance.now() - loadingAt),
+    });
     session = new Session(g.id, state, (id) => {
       event("achievement_unlocked", { id });
       store();
@@ -560,7 +678,12 @@ function frame(now: number) {
     }
     if (phase !== "running") return;
     game.draw(dt);
-    session?.advance(dt);
+    if (__QA__) diagnostics?.(game, dt, dpr);
+    const engaged =
+      now - input.interactedAt < 30000 ||
+      input.held.size > 0 ||
+      input.pointers.size > 0;
+    session?.advance(dt, Date.now(), engaged);
     audio.tick(session?.seconds ?? 0);
     if (input.method !== lastMethod) {
       lastMethod = input.method;
