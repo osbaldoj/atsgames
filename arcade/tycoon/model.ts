@@ -6,22 +6,22 @@ const cream = 0xffebc1,
   red = 0xe54821,
   leaf = 0x339149,
   sea = 0x11d9cc;
-function palm(m: Model, x: number, z: number, h: number) {
-  m.cylinder(log, x, h / 2, z, 0.08, 0.15, h);
+function palm(m: Model, x: number, z: number, h: number, floor = 0) {
+  m.cylinder(log, x, floor + h / 2, z, 0.08, 0.15, h);
   for (let i = 0; i < 8; i++) {
     const a = (i * Math.PI) / 4 + x;
     m.add(
       new T.OctahedronGeometry().scale(0.38, 0.115, 0.98).translate(0, 0, 0.78),
       [leaf, 0x85c62d, 0x258149][i % 3],
       x,
-      h,
+      floor + h,
       z,
       (i % 3) * 0.23 - 0.1,
       a,
     );
   }
   for (let i = 0; i < 3; i++)
-    m.rock(0xcd872e, x + 0.16 * i, h - 0.19, z, 0.19, 0.24, 0.23);
+    m.rock(0xcd872e, x + 0.16 * i, floor + h - 0.19, z, 0.19, 0.24, 0.23);
 }
 function villa(m: Model, x: number, z: number, size: number, roof: number) {
   const w = size * 0.88;
@@ -164,6 +164,23 @@ export function land(t: Town) {
     [-0.4, -3.8, 2.56],
   ])
     palm(m, x, z, h);
+  // Low hedges, flower patches and fishing boxes bring life to an empty save.
+  for (let i = 0; i < 44; i++) {
+    const a = i * 2.399,
+      d = 2.45 + Math.sin(i * 0.39) ** 2 * 1.54;
+    const x = Math.cos(a) * d,
+      z = Math.sin(a) * d;
+    if (Math.abs(x) < 1) continue;
+    m.rock(i % 3 === 0 ? 0x469143 : 0xb2d348, x, 0.05, z, 0.22, 0.105, 0.17);
+    if (i % 4 === 0)
+      m.rock(i % 8 ? 0xff805b : 0xffebac, x, 0.21, z, 0.11, 0.1, 0.12);
+  }
+  for (let i = 0; i < 3; i++) {
+    const z = r - 0.82 - i * 0.42;
+    m.box(0x99501e, -0.91, 0.24, z, 0.58, 0.42, 0.4);
+    m.box(0xffcd71, -0.91, 0.46, z, 0.6, 0.048, 0.39);
+    m.box(0xfff0c4, -0.91, 0.49, z, 0.09, 0.028, 0.42);
+  }
   villa(m, -1.2, -0.8, 1.52, red);
   if (t.crew > 1) villa(m, 1.44, -2, 1.09, 0x267a9a);
   if (t.land > 0) {
@@ -236,4 +253,32 @@ export function boat() {
   const hull = m.mesh();
   hull.scale.x = 1.42;
   return hull;
+}
+
+// Keep the primary island distinct. These smaller reefs never block input.
+export function reefs() {
+  const m = new Model();
+  for (const [x, z, r] of [
+    [-10, -5, 1.8],
+    [-1, -14, 2.5],
+    [9, -7, 1.4],
+    [8, 9, 2.2],
+    [-11, 5, 1.1],
+  ]) {
+    m.cylinder(0x5ed8c0, x, -1.89, z, r + 1.15, r + 1.4, 0.14, 11);
+    m.cylinder(0xffda98, x, -1.66, z, r, r + 0.5, 0.5, 10);
+    m.cylinder(0x63b435, x, -1.41, z, r * 0.82, r, 0.34, 10);
+    if (r > 1.7) palm(m, x, z, 1.75, -1.28);
+    for (let i = 0; i < 3; i++)
+      m.rock(
+        i % 2 ? 0x497191 : 0x6a8796,
+        x + Math.cos(i * 4) * r,
+        -1.42,
+        z + Math.sin(i * 4) * r,
+        0.5,
+        0.38,
+        0.54,
+      );
+  }
+  return m.mesh();
 }

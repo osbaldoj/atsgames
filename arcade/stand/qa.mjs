@@ -33,6 +33,16 @@ try {
   await shot("start");
   await p.tap("#gs-hero");
   await p.tap("#gs-begin");
+  await p.waitForSelector(".gs-stick:visible");
+  await shot("teach");
+  await p.mouse.move(96, 520);
+  await p.mouse.down();
+  await p.mouse.move(149, 495, { steps: 5 });
+  await p.waitForTimeout(275);
+  await shot("stick");
+  assert((await snap()).x > 0.35);
+  await p.mouse.up();
+  await p.waitForSelector(".gs-stick", { state: "hidden" });
   await p.keyboard.down("d");
   await p.waitForTimeout(650);
   await p.keyboard.up("d");
@@ -50,9 +60,11 @@ try {
   await p.tap("#pause");
   await p.tap("#restart");
   await p.waitForSelector("#gs-map");
+  await p.setViewportSize({ width: 844, height: 390 });
   await p.tap("#gs-map");
   await p.tap("#gs-begin");
   await p.waitForTimeout(240);
+  await shot("landscape");
   console.log(await snap());
   await p.tap("#pause");
   await p.tap("#exit");

@@ -2,7 +2,7 @@ import { chromium, webkit } from "playwright";
 import assert from "node:assert/strict";
 import sharp from "sharp";
 import fs from "node:fs/promises";
-const dir = "arcade-results/";
+const dir = process.env.OUTPUT || "arcade-results/";
 await fs.mkdir(dir, { recursive: true });
 for (const engine of [chromium, webkit]) {
   const wk = engine === webkit,
@@ -104,7 +104,7 @@ for (const engine of [chromium, webkit]) {
     await snap("bay-wide", 844, 390);
     await p.tap("#pause");
     await p.tap("#exit");
-    await p.waitForSelector("#library");
+    await p.waitForSelector("#play");
     console.log(engine.name(), await state(), issues);
     assert.deepEqual(issues, []);
   } finally {

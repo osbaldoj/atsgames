@@ -30,6 +30,8 @@ export const maps = [
   ["Glacier", "Glaciar"],
   ["Ash crater", "Cráter"],
 ];
+const guardians = [50, 112, 180];
+const runeSequence = [13, 31, 42, 66, 84, 104, 128, 149, 172];
 const tau = Math.PI * 2;
 export type Spot = { x: number; z: number };
 type Foe = Spot & {
@@ -66,6 +68,44 @@ export class Grove {
   spawn = 0;
   next = 0;
   nextBoss = 0;
+  nextRune = 0;
+  runes = 0;
+  rune?: Spot & { expires: number };
+  get countdown() {
+    return Math.ceil((guardians[this.nextBoss] ?? Infinity) - this.time);
+  }
+  get warning() {
+    return this.countdown <= 8;
+  }
+  runeStep() {
+    if (this.time >= runeSequence[this.nextRune]) {
+      // Send players sideways relative to their current heading. The arc
+      // changes by stage so a single orbit cannot harvest every rune.
+      const phase = (this.nextRune + this.map) % 3;
+      const angle = Math.atan2(this.dz, this.dx) + [-1.42, 1.6, -2.4][phase];
+      this.rune = {
+        x: this.x + Math.cos(angle) * 4.85,
+        z: this.z + Math.sin(angle) * 4.85,
+        expires: this.time + 6.8,
+      };
+      this.nextRune++;
+      this.cue("rune", this.nextRune);
+    }
+    if (!this.rune) return;
+    if (this.time >= this.rune.expires) {
+      this.rune = undefined;
+      return;
+    }
+    if (distance(this, this.rune) < 1.2) {
+      this.runes++;
+      this.hp = Math.min(this.max, this.hp + 14);
+      this.score += 250;
+      this.shield = 3.2;
+      this.fx(this, this.rune, 4);
+      this.rune = undefined;
+      this.cue("ward", this.runes);
+    }
+  }
   zone = 0;
   foes: Foe[] = [];
   gems: Spot[] = [];
@@ -197,6 +237,19 @@ export class Grove {
   levelup() {
     this.xp -= this.threshold;
     this.level++;
+    // After the opening choices, alternate drafts with free rank-ups.
+    // Strengthen a spell already selected by the player.
+    if (this.level >= 5 && this.level % 2 === 1) {
+      const first = Math.floor(this.level / 2) % schools.length;
+      for (let j = 0; j < schools.length; j++) {
+        const k = (first + j) % schools.length;
+        if (this.spells[k] > 0 && this.spells[k] < 5) {
+          this.spells[k]++;
+          this.cue("mastery", k);
+          return;
+        }
+      }
+    }
     const pool = this.spells
       .map((_, k) => k)
       .filter(
@@ -244,7 +297,11 @@ export class Grove {
         );
       this.spawn = Math.max(0.46, 0.76 - this.time * 0.0018);
     }
-    if (this.nextBoss < 3 && this.time >= [50, 112, 180][this.nextBoss]) {
+    this.runeStep();
+    if (
+      this.nextBoss < guardians.length &&
+      this.time >= guardians[this.nextBoss]
+    ) {
       this.enemy(8 + this.nextBoss++, 0, 8);
       this.cue("boss", this.nextBoss);
     }

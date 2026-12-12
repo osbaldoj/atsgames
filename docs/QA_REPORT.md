@@ -15,3 +15,13 @@ Second release e39bba3. CI and Workers Builds succeeded. All 19 pages matched an
 Third release. Strict types and the corporate site suite passed. Both browser engines checked all 13 games across seven layouts, 182 combinations. Six restart cycles per game without a network connection, including context loss recovery with WebGL and blur for 2D. A seeded legacy record was lost on reload because the outgoing browse view was writing stale state. Restricted that write to game pause. Verified the old 256 record, filter, recent games and nickname in Chromium and WebKit. The cache upgrade test opened two tabs, blocked an early switch, closed the other tab, activated the new worker and reopened golf offline with the favorite retained. All 18 simulation suites ran. Guidance on the northern edge of Island Survivor was corrected and the route checks rerun.
 
 Optional diagnostics on preview builds accept ?seed=47&stats&collisions on Highway. Confirmed green physics outlines, measured callback panel and cleanup on exit. The production build excludes the QA and invitation hooks.
+
+Third public release 65c50d0 matched all 24 canonical pages. Browser gameplay, offline restarts and Chromium layout and sound checks passed.
+
+## Final integration checks
+
+Run npm run validate and npm run test:simulations. With the normal build on port 8792 run npm run test:games, npm run test:catalog, npm run test:mobile, npm run test:upgrade, npx tsx arcade/qa/profile.ts and node arcade/qa/mix.mjs. Use a separate preview Worker for npm run test:rooms and node arcade/qa/instrument.mjs. Retain the current output during browser tests.
+
+All 19 simulation suites, 9 site tests and 4 range tests passed locally. The golf solver cleared 18 holes within par. The guide agreed with 1,335 simulated landings. Another 15 paths exceeded the guide horizon. Repeated the 182 browser layout samples and 78 offline restart cycles. Tested the featured carousel in both directions. Both browser engines preserved legacy guest data. The local room tests included reconnection and rematch for all three titles. The preview diagnostic panel showed real collision shapes on Highway and was removed on leaving play.
+
+The matrix checks the canvas and tool and HUD button bounds, page errors, network errors, an audio sample and suspension. It cannot detect every visual overlap. A second Firefox build also failed at startup. Physical and human testing is listed in KNOWN_ISSUES.md.

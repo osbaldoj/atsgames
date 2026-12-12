@@ -118,3 +118,8 @@
     font-size: 13px;
   }
 }
+.sk-act button.sk-now {
+  background: #85ffd2;
+  color: #0f352a;
+  box-shadow: 0 0 0 3px #e4fff3;
+}

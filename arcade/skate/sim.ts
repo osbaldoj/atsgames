@@ -29,6 +29,9 @@ export const tuning = {
   buffer: 0.15,
   grace: 0.145,
   flip: 0.37,
+  landingWindow: 0.15,
+  railSnap: 0.12,
+  approach: 0.86,
 };
 const tracks = [
   "r c p h q b h p d r t v p q",
@@ -138,6 +141,68 @@ export class Ride {
   ) {
     this.track = course(route);
   }
+  get approaching() {
+    if (!this.on || this.grind || this.recover > 1.06) return;
+    const o = this.track.items.find(
+      (item) =>
+        item.x > this.x && (item.kind === "cone" || item.kind === "box"),
+    );
+    if (!o) return;
+    const time = (o.x - this.x) / this.speed;
+    if (time > this.cfg.approach) return;
+    return { o, time, ready: time < 0.47 && time > 0.125 };
+  }
+  // Project a descending board using the same semi-implicit 60 Hz gravity
+  // step as gameplay. Re-evaluate each frame as the skater accelerates.
+  get forecast() {
+    if (this.on || this.vel >= 0) return;
+    const gravity = this.cfg.gravity,
+      b = this.vel - gravity / 120;
+    const eta = (y: number) =>
+      (b + Math.sqrt(b * b + 2 * gravity * Math.max(0, this.y - y))) / gravity;
+    let seconds = eta(0),
+      height = 0,
+      rail = false;
+    for (const o of this.track.items) {
+      if (o.x > this.x + this.speed * seconds) break;
+      if (o.x + o.w < this.x) continue;
+      if ((o.kind === "high" || o.kind === "rail") && this.y >= o.h - 0.15) {
+        const lead = eta(o.h + this.cfg.railSnap),
+          at = this.x + lead * this.speed;
+        if (at >= o.x && at <= o.x + o.w && lead <= seconds) {
+          seconds = lead;
+          height = o.h;
+          rail = true;
+        }
+      }
+      if (o.kind === "ramp") {
+        const slope = o.h / o.w;
+        const speed = b - this.speed * slope;
+        const lead =
+          (speed +
+            Math.sqrt(
+              speed * speed +
+                2 * gravity * Math.max(0, this.y - (this.x - o.x) * slope),
+            )) /
+          gravity;
+        const at = this.x + lead * this.speed;
+        if (at >= o.x && at <= o.x + o.w && lead <= seconds) {
+          seconds = lead;
+          height = (at - o.x) * slope;
+          rail = false;
+        }
+      }
+    }
+    const safe = this.spin <= seconds + this.cfg.grace;
+    return {
+      seconds,
+      height,
+      rail,
+      x: this.x + seconds * this.speed,
+      safe,
+      ready: safe && seconds <= this.cfg.landingWindow,
+    };
+  }
   get won() {
     return this.x >= this.track.length && this.hearts > 0;
   }
@@ -239,7 +304,8 @@ export class Ride {
       this.spin = c.flip;
       this.flips++;
     }
-    if (grind && !this.grindHeld && !this.on) this.stomp = 0.15;
+    if (grind && !this.grindHeld && !this.on)
+      this.stomp = this.cfg.landingWindow;
     this.grindHeld = grind;
     this.spin -= dt;
     this.x += this.speed * dt;
@@ -289,7 +355,7 @@ export class Ride {
         grind &&
         this.vel < 0 &&
         prior >= rail.h - 0.15 &&
-        this.y <= rail.h + 0.12
+        this.y <= rail.h + this.cfg.railSnap
       ) {
         this.y = rail.h;
         this.land(rail);

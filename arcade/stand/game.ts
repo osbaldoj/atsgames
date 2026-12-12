@@ -4,7 +4,7 @@ import { Stick } from "../kit/stick";
 import type { GameContext, Game } from "../kit/core";
 export async function create(ctx: GameContext): Promise<Game> {
   const { input, canvas, audio, hud, t } = ctx;
-  const stick = new Stick(canvas),
+  const stick = new Stick(canvas, Math.round(48 / (ctx.sensitivity || 1))),
     view = new Arena(canvas);
   let hero = ctx.saved.hero || 0,
     map = ctx.saved.map || 0,
@@ -15,13 +15,41 @@ export async function create(ctx: GameContext): Promise<Game> {
   let g = new Grove(ctx.seed, hero, map);
   const lang = document.documentElement.lang === "es" ? 1 : 0;
   hud.innerHTML =
-    '<div id="stand"><div class="gs-stat"><b></b><progress max="1" value="0"></progress><small></small></div><div class="gs-panel"></div><div class="gs-toast"></div></div>';
+    '<div id="stand"><div class="gs-stat"><b></b><progress max="1" value="0"></progress><small></small></div><div class="gs-panel"></div><div class="gs-toast"></div><div class="gs-stick" hidden aria-hidden="true"><i></i></div><div class="gs-hint"></div><div class="gs-way"></div></div>';
   const stat = hud.querySelector<HTMLElement>(".gs-stat")!,
     panel = hud.querySelector<HTMLElement>(".gs-panel")!,
     toast = hud.querySelector<HTMLElement>(".gs-toast")!;
   const progress = stat.querySelector("progress")!,
     info = stat.querySelector("b")!,
     boss = stat.querySelector("small")!;
+  const way = hud.querySelector<HTMLElement>(".gs-way")!;
+  const bearings = ["→", "↘", "↓", "↙", "←", "↖", "↑", "↗"];
+  const pad = hud.querySelector<HTMLElement>(".gs-stick")!,
+    thumb = pad.querySelector("i")!,
+    hint = hud.querySelector<HTMLElement>(".gs-hint")!;
+  let moved = false;
+  function steering() {
+    const dragging = live && stick.active && !g.choices.length;
+    const demo =
+      live && !moved && input.method === "touch" && !g.choices.length;
+    pad.hidden = !dragging && !demo;
+    pad.classList.toggle("gs-demo", demo && !dragging && !ctx.reducedMotion);
+    if (!pad.hidden) {
+      const x = dragging ? stick.origin.x : canvas.clientWidth * 0.27,
+        y = dragging ? stick.origin.y : canvas.clientHeight * 0.72;
+      pad.style.transform = "translate(" + x + "px," + y + "px)";
+      thumb.style.transform =
+        "translate(" + stick.x * 36 + "px," + stick.y * 36 + "px)";
+    }
+    hint.textContent =
+      live && !moved && !g.choices.length
+        ? input.method === "touch"
+          ? t("Drag anywhere to move", "Arrastra para moverte")
+          : input.method === "pad"
+            ? t("Move with the left stick", "Muévete con el stick izquierdo")
+            : t("WASD or drag to move", "Usa WASD o arrastra")
+        : "";
+  }
   let left = 0,
     toneDelay = 0,
     lock = 0;
@@ -55,6 +83,13 @@ export async function create(ctx: GameContext): Promise<Game> {
 
     if (kind === "hurt") audio.tone(105, 42, 0.23);
     if (kind === "boss") announce(t("Guardian", "Guardián") + " " + n + "/3");
+    if (kind === "mastery" && !g.warning)
+      announce(t("Auto rank", "Mejora automática") + " · " + upgrades[n][lang]);
+    if (kind === "rune" || kind === "ward") {
+      if (kind === "ward") announce(t("Shield · +250", "Escudo · +250"));
+      audio.tone(kind === "rune" ? 520 : 800, 1070, 0.24, 0.12);
+      audio.tone(988, 1360, 0.3, 0.085, "triangle", 0.13);
+    }
     if (kind === "gem" && toneDelay <= 0) {
       audio.tone(900, 1220, 0.1, 0.06);
       toneDelay = 0.08;
@@ -146,12 +181,13 @@ export async function create(ctx: GameContext): Promise<Game> {
       const ty = stick.active
         ? stick.y
         : input.axisY || +input.down("brake") - +input.down("gas");
+      if (Math.hypot(tx, ty) > 0.16) moved = true;
       g.step(tx, ty);
       if (g.choices.length) {
         lock = 0.15;
         choices();
       }
-      if ((left -= dt) < 0) toast.textContent = "";
+      if ((left -= dt) < 0 && !g.warning) toast.textContent = "";
       if (g.over) {
         ctx.save({ shards: bank + g.ko });
         ctx.finish(
@@ -163,6 +199,27 @@ export async function create(ctx: GameContext): Promise<Game> {
     },
     draw() {
       view.draw(g);
+      steering();
+      if (g.rune && !g.choices.length) {
+        const a = Math.atan2(g.rune.z - g.z, g.rune.x - g.x);
+        way.textContent =
+          t("Green rune · Shield", "Runa verde · Escudo") +
+          " " +
+          bearings[(8 + Math.round((a * 4) / Math.PI)) % 8] +
+          " " +
+          Math.ceil(g.rune.expires - g.time) +
+          "s";
+      } else way.textContent = "";
+      if (g.warning) {
+        toast.textContent =
+          t("Guardian", "Guardián") +
+          " " +
+          (g.nextBoss + 1) +
+          " · " +
+          g.countdown +
+          "s";
+      }
+      toast.classList.toggle("gs-warn", g.warning);
       info.textContent =
         "LV " + g.level + " · " + Math.ceil(g.hp) + " ♥ · " + g.ko + " ◆";
       progress.value = g.xp / g.threshold;
@@ -190,6 +247,8 @@ export async function create(ctx: GameContext): Promise<Game> {
       z: g.z,
       level: g.level,
       foes: g.foes.length,
+      runes: g.runes,
+      nextGuardian: g.countdown,
       time: g.time,
       choices: g.choices,
     }),

@@ -64,3 +64,19 @@ while (late.vel >= 0 || late.y > 0.5) late.step(false, true);
 late.step(false, true, true);
 while (!late.on) late.step();
 assert.equal(late.hearts, 2);
+for (const route of [0, 1, 2, 3]) {
+  const g = new Ride(route);
+  let warnings = 0,
+    landings = 0;
+  for (let f = 0; f < 4600 && !g.done; f++) {
+    const predict = g.forecast;
+    const cue = g.approaching?.ready;
+    if (cue) warnings++;
+    const jump =
+      !!cue || !!(g.surface && g.on && g.surface.x + g.surface.w - g.x < 0.45);
+    if (predict?.ready && !g.grindHeld) landings++;
+    g.step(jump, true, false, !!predict?.ready);
+  }
+  console.log("Cue pilot", route, warnings, landings, g.clean, g.hearts);
+  assert(g.won && g.clean >= 4);
+}

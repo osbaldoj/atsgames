@@ -93,7 +93,7 @@ export const badges = [
   ["miner", "Find a lost orbital relay", "Encuentra una baliza perdida"],
   ["sail", "Escape the archipelago", "Escapa del archipiélago"],
   ["collection", "Play eight games", "Juega ocho títulos"],
-  ["beacon", "Light the beacon", "Enciende el faro"],
+  ["beacon", "Beacon keeper", "Guardián del faro"],
 ];
 export class Session {
   seconds = 0;

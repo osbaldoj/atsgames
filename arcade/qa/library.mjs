@@ -35,6 +35,10 @@ for (const engine of process.env.FIREFOX ? [firefox] : [chromium, webkit]) {
       ),
     );
     await p.reload();
+    await p.click("#next-game");
+    assert.match(await p.textContent("h1"), /Voxel/);
+    await p.click("#previous-game");
+    assert.match(await p.textContent("h1"), /Highway/);
     await p.click("#profile");
     await p.fill("#nick", "J");
     await p.click('[data-face="1"]');

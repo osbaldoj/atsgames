@@ -96,7 +96,7 @@ export async function create(ctx: GameContext): Promise<Game> {
       if (cursor < 3 && g.time > [5.2, 10.4, 15][cursor] && timer <= 0) {
         msg = [
           t("Hold Grind above rails", "Mantén Riel sobre la barra"),
-          t("Tap Grind just before landing", "Toca Riel justo al aterrizar"),
+          t("Tap Grind on green", "Toca Riel al ver verde"),
           t(
             "Drag sideways to change speed",
             "Arrastra para cambiar de velocidad",
@@ -137,6 +137,15 @@ export async function create(ctx: GameContext): Promise<Game> {
     },
     draw() {
       view.draw(g, 1, ctx.reducedMotion);
+      if (active) {
+        const forecast = g.forecast;
+        panel
+          .querySelector('[data-act="boost"]')
+          ?.classList.toggle("sk-now", !!g.approaching?.ready);
+        panel
+          .querySelector('[data-act="brake"]')
+          ?.classList.toggle("sk-now", !!forecast?.ready && !g.grindHeld);
+      }
       progress.value = Math.min(1, g.x / g.track.length);
       progress.hidden = !active;
       const state = [

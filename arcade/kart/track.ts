@@ -59,6 +59,20 @@ export function trackArt(race: Race) {
         0.04,
         (j + h) % 2 ? 0xfffdf0 : 0x302033,
       );
+  for (const k of race.drivers) {
+    for (const sign of [-1, 1]) {
+      const x = k.offset + sign * 1.36;
+      r.span(k.pos - 0.99, k.pos + 1.23, x - 0.065, x + 0.065, 0.045, 0xfff6dc);
+    }
+    r.span(
+      k.pos + 1.17,
+      k.pos + 1.32,
+      k.offset - 1.43,
+      k.offset + 1.43,
+      0.046,
+      0xfff6dc,
+    );
+  }
   for (const g of race.gates) {
     if (g.type === "item") continue;
     const color = g.type === "pad" ? 0xff7914 : 0x13c7cd;

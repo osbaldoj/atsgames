@@ -1151,3 +1151,26 @@ dialog {
   pointer-events: none;
   font: 11px monospace;
 }
+.feature-switch {
+  display: flex;
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  gap: 6px;
+  z-index: 1;
+}
+.feature-switch button {
+  background: #0c1022c9;
+  border: 1px solid #ffffff42;
+  backdrop-filter: blur(8px);
+}
+.feature-switch button:is(:hover, :focus-visible) {
+  background: #202947;
+}
+@media (max-width: 760px) {
+  .feature-switch {
+    top: 10px;
+    right: 10px;
+    bottom: auto;
+  }
+}

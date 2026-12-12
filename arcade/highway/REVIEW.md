@@ -12,3 +12,9 @@ Assessment order throughout the driving reviews follows the brief (core, feel, c
 6. Dimmed day beams, separated barrier fragments, disabled unavailable car cycling, hid hints behind garage, protected repeated coin saves and added periodic checkpoints. Chromium and WebKit passed seven viewport checks and 42-frame desktop samples at 60 FPS. Long 600 s simulation and 120 contacts repeated. Worst recovery 0.433 s. No device claims. 8 8 8 8 9 8 8 8 8 8 7 8 8 8 8 8 9
 
 Pending physical device, gamepad and sound mix checks. Reinforce new district-specific maneuvers in future. Score is below aspirational 8.5 threshold.
+
+### Pass 7 · Garage progression
+
+Found that the initial garage lineup remained frozen until restarting. Reaching a vehicle threshold now saves and unlocks it during the same drive. The garage shows the next model, record, remaining meters, and a progress meter. The driving icon lights up when a car becomes available, and the finish summary lists new cars.
+
+Chromium and WebKit passed the input, pause and restart regression. With the Highway lab on port 8811, node arcade/highway/unlocks.mjs drove seed 1701 across 360 and 1,000 meters, selected Corsa and Bison in the same race and confirmed Bison after reloading. Portrait and landscape frames in test-results show both stages and the fully unlocked state. Assessment 8 8 8 8 9 8 8 8 8 8 7 9 8 9 8 8 9.

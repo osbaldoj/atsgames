@@ -13,6 +13,12 @@ for (const source of sources) {
   const g = JSON.parse(await read("arcade/" + source + "/listing.json"));
   games.push({ offline: true, ...g, source, status: "live" });
 }
+const featured = JSON.parse(await read("arcade/featured.json"));
+for (const [rank, id] of featured.entries()) {
+  const game = games.find((g) => g.id === id);
+  if (!game) throw Error("Missing featured title " + id);
+  game.feature = rank + 1;
+}
 const seen = new Set(["main", "bin", "art"]);
 for (const g of games) {
   if (

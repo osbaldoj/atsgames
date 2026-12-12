@@ -198,15 +198,63 @@ export class Street extends Pen {
         bottom,
       );
     }
-    if (!g.on && g.vel < 0 && g.y < 1.06)
-      this.stroke(
-        "#6dffef",
-        0.066 * s,
-        x(g.x) - 0.61 * s,
-        base,
-        x(g.x) + 0.61 * s,
-        base,
-      );
+    if (zoom === 1 && g.time > 0) {
+      const warning = g.approaching;
+      if (warning) {
+        const px = x(warning.o.x + warning.o.w * 0.5);
+        const y = base - (warning.o.h + 0.62) * s;
+        const col = warning.ready ? "#88ffdb" : "#ffcb42";
+        this.dot(ink, px, y, 0.355 * s);
+        this.stroke(
+          col,
+          0.079 * s,
+          px - 0.18 * s,
+          y + 0.058 * s,
+          px,
+          y - 0.121 * s,
+          px + 0.18 * s,
+          y + 0.058 * s,
+        );
+        this.stroke(col, 0.06 * s, px, y - 0.09 * s, px, y + 0.145 * s);
+      }
+      const mark = g.forecast;
+      if (mark) {
+        const px = x(mark.x),
+          py = base - mark.height * s;
+        const col = !mark.safe
+          ? "#ff6b72"
+          : mark.ready
+            ? "#82ffcb"
+            : mark.rail
+              ? "#ffde74"
+              : cream;
+        this.dot(ink, px, py, 0.63 * s, 0.115 * s);
+        this.dot(col, px, py, 0.56 * s, 0.062 * s);
+        for (const sign of [-1, 1]) {
+          const xx = px + sign * s * (0.27 + mark.seconds);
+          this.stroke(
+            ink,
+            0.143 * s,
+            xx - sign * s * 0.1,
+            py - s * 0.37,
+            xx,
+            py - s * 0.28,
+            xx + sign * s * 0.1,
+            py - s * 0.37,
+          );
+          this.stroke(
+            col,
+            0.071 * s,
+            xx - sign * s * 0.1,
+            py - s * 0.37,
+            xx,
+            py - s * 0.28,
+            xx + sign * s * 0.1,
+            py - s * 0.37,
+          );
+        }
+      }
+    }
     c.save();
     c.translate(x(g.x), base - g.y * s);
     if (g.recover > 0 && !reduce && Math.floor(g.recover * 12) % 2 === 1)

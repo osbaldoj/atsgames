@@ -7,7 +7,9 @@ export function skater(p: Pen, g: Ride, unit: number) {
     t = g.time;
   const shirt = colors[g.skin],
     flip = g.spin > 0 ? Math.PI * 2 * (1 - g.spin / g.cfg.flip) : 0;
-  const crouch = g.on ? Math.max(0, g.flash) * 5 : Math.min(1, g.air * 8);
+  const crouch = g.on
+    ? Math.max(g.approaching?.ready ? 0.47 : 0, g.flash * 5)
+    : Math.min(1, g.air * 8, 0.62 + g.y * 0.43);
   const hip = -83 + 22 * crouch + 3 * Math.sin(t * 8),
     chest = hip - 61 + 8 * crouch;
   const x = 7 + 14 * crouch;

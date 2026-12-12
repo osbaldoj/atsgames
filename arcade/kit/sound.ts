@@ -1,3 +1,4 @@
+import { phraseFor } from "./arrangements";
 type Score = [number, number, number[], number[], number];
 const scores: Record<string, Score> = {
   "highway-outlaws": [123, 98, [0, 3, 7, 10, 12, 15], [0, -4, -2, -5], 760],
@@ -33,6 +34,8 @@ export class Sound {
   private next = 0;
   private beat = 0;
   private intensity = 0;
+  private phrase = phraseFor("");
+  private finale = 0;
   constructor(
     public volume: number,
     public musicVolume = 0.34,
@@ -160,6 +163,7 @@ export class Sound {
     this.intensity = Math.max(0, Math.min(1, (speed - 27) / 28));
   }
   play(id: string) {
+    this.phrase = phraseFor(id);
     this.track = scores[id] ?? scores["voxel-golf"];
     this.beat = 0;
     this.next = (this.ctx?.currentTime || 0) + 0.05;
@@ -176,6 +180,7 @@ export class Sound {
     )
       return;
     const [bpm, root, scale, chords, cutoff] = this.track;
+    const part = this.phrase;
     this.next = Math.max(c.currentTime, this.next);
     while (this.next < c.currentTime + 0.14) {
       const k = this.beat++,
@@ -213,15 +218,36 @@ export class Sound {
         air.playbackRate.value = 0.52;
         this.voice(air, this.next, step * 5, 0.047, cutoff / 3, 0.27, true);
       }
-      if (k % 2 === 0 || intensity > 0.66) {
-        const n =
-          scale[
-            (k * 5 + Math.floor(k / 7) + Math.floor(k / 32)) % scale.length
-          ];
-        note(n + 12, 0.091, step * 2.55, 0.32 * Math.sin(k), "triangle");
-        if (intensity > 0.57) note(n + 24, 0.035, step * 0.9, -0.26, "sine");
+      const stepNote = part.notes[k % part.notes.length];
+      const motif = stepNote < 0 && intensity > 0.75 && k % 2 ? 2 : stepNote;
+      if (motif >= 0) {
+        const pitch =
+          scale[(motif + (Math.floor(k / 32) % 2 ? 2 : 0)) % scale.length];
+        note(
+          pitch + 12,
+          0.092,
+          step * part.sustain,
+          0.32 * Math.sin(k),
+          part.wave,
+        );
+        if (intensity > 0.57)
+          note(pitch + 24, 0.034, step * 0.89, -0.28, "sine");
       }
-      if (k % 4 === 2 || (intensity > 0.75 && k % 2 === 1)) {
+      if (part.kicks.includes(k % 8)) {
+        const bass = c.createOscillator();
+        bass.frequency.setValueAtTime(142, this.next);
+        bass.frequency.exponentialRampToValueAtTime(48, this.next + 0.135);
+        this.voice(
+          bass,
+          this.next,
+          0.23,
+          0.17 + 0.05 * intensity,
+          560,
+          0,
+          true,
+        );
+      }
+      if (part.hats.includes(k % 8)) {
         const hat = c.createBufferSource();
         hat.buffer = this.buffer!;
         this.voice(hat, this.next, 0.13, 0.085, 3900, -0.16, true);
@@ -229,7 +255,18 @@ export class Sound {
       this.next += step;
     }
   }
+  result(won: boolean) {
+    this.stop();
+    if (!this.volume || !this.sfxVolume) return;
+    this.unlock();
+    const notes = won ? [392, 494, 587, 784] : [392, 294, 196];
+    notes.forEach((pitch, i) =>
+      this.tone(pitch, pitch, 0.35, 0.13, "triangle", i * 0.095),
+    );
+    this.finale = window.setTimeout(() => this.stop(), 810);
+  }
   stop() {
+    clearTimeout(this.finale);
     this.track = undefined;
     for (const v of this.pool) {
       v.source?.stop();

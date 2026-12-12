@@ -30,6 +30,8 @@ try {
   await p.tap("#play");
   await p.waitForSelector("#castaway");
   await p.waitForTimeout(235);
+  assert(!/\bX\b/.test(await p.locator(".cs-say").textContent()));
+  assert(/stone|roca/i.test(await p.locator("#cs-use").textContent()));
   await shot("start");
   await p.tap("#cs-use");
   await p.keyboard.down("d");
@@ -54,6 +56,7 @@ try {
   assert(saved.mat1 === 2);
   await p.tap(".cs-task");
   await p.waitForTimeout(1800);
+  assert(/palm/i.test(await p.locator("#cs-use").textContent()));
   await p.tap("#cs-use");
   await p.waitForTimeout(600);
   assert((await snap()).mat0 >= 2);

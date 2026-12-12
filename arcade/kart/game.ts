@@ -1,3 +1,4 @@
+import { RaceHUD, panel } from "./presentation";
 import { Cues } from "./sound";
 import { RaceLink } from "./link";
 import { WebGLRenderer } from "three";
@@ -24,7 +25,7 @@ export async function create(ctx: GameContext): Promise<Game> {
     finish = 0,
     cup = !!saved.inCup && !!saved.cup && !room,
     method = "";
-  hud.innerHTML = `<div id="kart"><div class="krScore"></div><div class="krCall"></div><div class="krMap"></div>
+  hud.innerHTML = `<div id="kart">${panel}<div class="krMap"></div>
  <div class="krSetup"><h2>Kart Racing</h2>
  <p class="krHint"></p>
  <button id="selectTrack"></button><button id="selectCar"></button><button id="selectDifficulty"></button><button id="selectMode"></button>
@@ -33,8 +34,7 @@ export async function create(ctx: GameContext): Promise<Game> {
  <div><button data-act="brake">${t("Brake", "Freno")}</button><button data-act="gas">Gas</button><button data-act="boost">Drift</button></div></div><button class="krItem" data-act="use" hidden></button></div>`;
   const setup = q(".krSetup"),
     buttons = q(".krButtons"),
-    score = q(".krScore"),
-    call = q(".krCall"),
+    presentation = new RaceHUD(t, seat),
     item = q(".krItem"),
     map = q(".krMap");
   let dot: SVGCircleElement,
@@ -245,25 +245,10 @@ export async function create(ctx: GameContext): Promise<Game> {
       if (!active) return;
       const k = r.drivers[seat];
       cues.update(k, r.elapsed, dt, track);
-      score.innerHTML = `<strong>${k.rank}/8</strong> · ${t("Lap", "Vuelta")} ${Math.min(k.lap + 1, laps)}/${laps}<br>${Math.max(0, k.finish || r.elapsed - k.lapStart).toFixed(2)} s · ${Math.round(k.speed * 3.6)} km/h`;
-      call.textContent = k.finish
-        ? "#" + k.rank + (!r.ended ? " · " + t("Waiting", "Esperando") : "")
-        : r.elapsed < 0
-          ? String(Math.ceil(-r.elapsed))
-          : r.elapsed < 0.63
-            ? t("GO!", "¡YA!")
-            : k.slow
-              ? t("Slow", "Lento")
-              : k.jump
-                ? t("Air", "Aire")
-                : k.inside
-                  ? t("Shortcut", "Atajo")
-                  : k.boost
-                    ? "Turbo"
-                    : k.drift > 0.35
-                      ? "Drift!"
-                      : "";
-      item.hidden = k.item < 0;
+      presentation.update(r);
+      buttons.hidden = !!k.finish;
+      map.hidden = r.ended;
+      item.hidden = k.item < 0 || !!k.finish;
       if (!item.hidden)
         item.textContent =
           (method === "pad" ? "X · " : method === "keyboard" ? "E · " : "") +

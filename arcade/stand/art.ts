@@ -21,7 +21,7 @@ function wizard(i: number) {
   m.rock(0xaffff7, 0.54, 1.7, 0.24, 0.155, 0.29, 0.155);
   return m;
 }
-function foe(i: number) {
+function foe(i: number, elite = false) {
   const m = new Model(),
     color = [
       0xd45581, 0xff7f31, 0x9f72dc, 0x289fb9, 0xf34249, 0x78c063, 0x3c6385,
@@ -47,6 +47,34 @@ function foe(i: number) {
         0.48,
         4,
       );
+  }
+  if (elite) {
+    for (const side of [-1, 1]) {
+      m.cylinder(
+        0xffb11b,
+        side * 0.61,
+        0.91,
+        -0.145,
+        0.035,
+        0.235,
+        1.33,
+        5,
+        -side * 0.65,
+      );
+      m.cylinder(
+        0xffef84,
+        side * 0.76,
+        0.63,
+        -0.13,
+        0.028,
+        0.16,
+        0.97,
+        5,
+        -side * 1.19,
+      );
+      m.rock(0xf53d42, side * 0.48, 0.75, 0.17, 0.11, 0.18, 0.15);
+    }
+    m.cylinder(0xffdc52, 0, 0.19, 0, 0.58, 0.54, 0.092);
   }
   if (i === 1) m.rock(0xffeb7c, 0, 0.49, -0.53, 0.34, 0.35, 0.39);
   for (const s of [-1, 1]) {
@@ -163,6 +191,55 @@ export class Arena {
       1,
       Math.atan2(g.dx, g.dz) * 0.24,
     );
+    if (g.rune) {
+      const x = g.rune.x - g.x,
+        z = g.rune.z - g.z;
+      put(
+        "shrine",
+        () =>
+          new T.Mesh(
+            new T.RingGeometry(0.76, 0.96, 6).rotateX(-Math.PI / 2),
+            new T.MeshBasicMaterial({ color: 0x55ffb8 }),
+          ),
+        1,
+        x,
+        0.099,
+        z,
+        1.15,
+      );
+      put(
+        "rune",
+        () =>
+          new T.Mesh(
+            new T.OctahedronGeometry(0.52),
+            new T.MeshBasicMaterial({ color: 0x8cff8b }),
+          ),
+        1,
+        x,
+        1 + 0.19 * Math.cos(g.time * 4),
+        z,
+        1,
+        1.58,
+        1,
+        g.time * 3,
+      );
+      put(
+        "rune-tip",
+        () =>
+          new T.Mesh(
+            new T.OctahedronGeometry(0.31),
+            new T.MeshBasicMaterial({ color: 0xfffead }),
+          ),
+        1,
+        x,
+        2.11 + 0.19 * Math.cos(g.time * 4),
+        z,
+        1,
+        0.68,
+        1,
+        g.time,
+      );
+    }
     for (const e of g.foes) {
       const s =
           (e.kind >= 8
@@ -182,7 +259,7 @@ export class Arena {
           "elite",
           () =>
             new T.Mesh(
-              new T.RingGeometry(0.73, 0.81, 16).rotateX(-Math.PI / 2),
+              new T.RingGeometry(0.76, 0.89, 6).rotateX(-Math.PI / 2),
               new T.MeshBasicMaterial({ color: 0xffb536 }),
             ),
           88,
@@ -192,8 +269,8 @@ export class Arena {
           1.2,
         );
       put(
-        "foe" + e.kind,
-        () => foe(e.kind).mesh(),
+        (e.elite ? "elite-" : "foe") + e.kind,
+        () => foe(e.kind, e.elite).mesh(),
         88,
         x,
         0.05 + Math.abs(Math.sin(e.age * 8)) * 0.24,
@@ -349,7 +426,7 @@ export class Arena {
     const w = this.canvas.clientWidth,
       h = this.canvas.clientHeight,
       aspect = w / h,
-      k = Math.max(7.1, 6.7 / aspect),
+      k = Math.max(h < 520 ? 5.95 : 6.8, 6.7 / aspect),
       c = this.camera;
     c.top = k;
     c.bottom = -k;

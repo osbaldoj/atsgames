@@ -1,13 +1,33 @@
+import { lagoon, lantern } from "./lagoon";
 import * as T from "three";
 import { Shore } from "../kit/island";
 import { dispose } from "../kit/scene";
 import { q, svg, type GameContext, type Game } from "../kit/core";
 import { cap, plans, tick, restore, buy, canBuy, harvest } from "./sim";
-import { land, boat, sailor } from "./model";
+import { land, boat, sailor, reefs } from "./model";
 export async function create(ctx: GameContext): Promise<Game> {
   const { input, hud, canvas, t, save, audio } = ctx;
   const { town: s, away } = restore(ctx.saved, Date.now());
   const view = new Shore(canvas, 22, 21, 0.68, 0.48);
+  view.foam.visible = false;
+  view.waves.fragmentShader = lagoon;
+  view.scene.add(reefs());
+  function frame(dpr: number) {
+    const wide = canvas.clientWidth / canvas.clientHeight > 1.25;
+    view.span = wide ? 15 + s.land * 1.25 : 21 + s.land;
+    view.width = 15.1 + s.land * 1.82;
+    view.resize(dpr);
+    // Reserve the right third for the dock on landscape phones.
+    const c = view.camera;
+    const shift = wide ? (c.right - c.left) * 0.104 : 0;
+    c.left += shift;
+    c.right += shift;
+    if (!wide) {
+      c.top -= 1.25;
+      c.bottom -= 1.25;
+    }
+    c.updateProjectionMatrix();
+  }
   let island = land(s),
     time = 0,
     flash = 0,
@@ -19,7 +39,8 @@ export async function create(ctx: GameContext): Promise<Game> {
     new T.MeshBasicMaterial({ color: 0xfff6a2 }),
   );
   lamp.position.set(4.4, 4, -1);
-  view.scene.add(island, boatModel, lamp, ...crew);
+  const beam = lantern();
+  view.scene.add(island, boatModel, lamp, beam, ...crew);
   const i = document.documentElement.lang === "es" ? 1 : 0;
   const names = {
     wood: t("Logs", "Troncos"),
@@ -47,6 +68,8 @@ export async function create(ctx: GameContext): Promise<Game> {
     notice.textContent = label;
     flash = seconds;
   }
+  const route = plans.filter((p) => p.id !== "garden");
+  let celebration = 0;
   function refresh() {
     const list = available(),
       p = list[cursor];
@@ -59,19 +82,35 @@ export async function create(ctx: GameContext): Promise<Game> {
     gather.textContent = t("Gather", "Recolectar") + " +" + (2 + s.land * 2);
     for (const key of ["#prev", "#next"])
       q<HTMLButtonElement>(key).disabled = list.length <= 1;
-    mission.textContent = s.beacon
-      ? t("Bay illuminated", "Bahía iluminada") +
+    if (s.beacon) {
+      mission.textContent =
+        t("Beacon lit · Exports ×2", "Faro activo · Ventas ×2") +
         " · " +
         s.shipments +
         " " +
-        t("shipments", "envíos")
-      : t("Light the beacon", "Enciende el faro") +
-        " · " +
-        (Math.min(1, s.crew) +
-          Math.min(1, s.mill) +
-          Math.min(1, s.port) +
-          s.land) +
-        "/6";
+        t("shipments", "envíos");
+    } else {
+      const index = route.findIndex(
+        (item) => s[item.id] < (item.id === "land" ? item.limit : 1),
+      );
+      const names = i
+        ? ["Equipo", "Tablas", "Puerto", "Tierra", "Faro"]
+        : ["Crew", "Mill", "Port", "Land", "Light"];
+      mission.innerHTML =
+        '<div class="flow">' +
+        route
+          .map(
+            (item, j) =>
+              '<span class="step ' +
+              (j < index ? "built" : j === index ? "next" : "") +
+              '">' +
+              (j < index ? "✓ " : "") +
+              names[j] +
+              "</span>",
+          )
+          .join(" › ") +
+        "</div>";
+    }
     if (!p) {
       plan.textContent = t("All upgrades complete", "Todas las mejoras listas");
       build.hidden = true;
@@ -115,9 +154,17 @@ export async function create(ctx: GameContext): Promise<Game> {
     dispose(island);
     island = land(s);
     view.scene.add(island);
-    view.width = 17.6 + s.land * 1.6;
-    view.resize(view.renderer.getPixelRatio());
-    show(p.label[i] + " ✓");
+    frame(view.renderer.getPixelRatio());
+    if (p.id === "beacon") {
+      celebration = 4.5;
+      notice.classList.add("celebrate");
+      show(
+        t("The bay is lit! Exports ×2", "¡Faro encendido! Ventas ×2"),
+        celebration,
+      );
+      for (const [j, note] of [659, 830, 988, 1318].entries())
+        audio.tone(note, note, 0.66, 0.13, "triangle", 0.43 + j * 0.13);
+    } else show(p.label[i] + " ✓");
     for (let j = 0; j < 4; j++)
       audio.tone(
         290 * 1.26 ** j,
@@ -131,7 +178,19 @@ export async function create(ctx: GameContext): Promise<Game> {
   function advance() {
     const seconds = Math.floor((Date.now() - s.last) / 1000);
     if (seconds > 0) {
+      const shipped = s.shipments;
       tick(s, Math.min(cap, seconds));
+      const n = s.shipments - shipped;
+      if (n > 0) {
+        if (flash <= 0 && n < 20) {
+          show(
+            "+" + (4 + s.garden) * (s.beacon + 1) * n + " " + names.shells,
+            1.2,
+          );
+          audio.tone(510, 710, 0.23, 0.09);
+        }
+        if (s.shipments > (ctx.saved.best || 0)) save({ best: s.shipments });
+      }
       if (seconds > cap) s.last = Date.now();
       refresh();
       save(s);
@@ -139,6 +198,7 @@ export async function create(ctx: GameContext): Promise<Game> {
   }
   return {
     start() {
+      if (s.shipments > (ctx.saved.best || 0)) save({ best: s.shipments });
       select();
       refresh();
       save(s);
@@ -161,7 +221,11 @@ export async function create(ctx: GameContext): Promise<Game> {
     update(dt) {
       time += dt;
       flash -= dt;
-      if (flash <= 0) notice.textContent = "";
+      if (flash <= 0 && notice.textContent) notice.textContent = "";
+      if (celebration > 0) {
+        celebration -= dt;
+        if (celebration <= 0) notice.classList.remove("celebrate");
+      }
       advance();
       if (input.tap("left")) rotate(-1);
       if (input.tap("right")) rotate(1);
@@ -171,13 +235,15 @@ export async function create(ctx: GameContext): Promise<Game> {
     draw() {
       const r = 4.65 + s.land * 0.91;
       boatModel.position.set(
-        Math.cos(time * 0.13) * (r + 3.7),
+        Math.cos(time * 0.13 + 1.43) * (r + 3.7),
         -1.67 + 0.11 * Math.sin(time * 2.2),
-        Math.sin(time * 0.13) * (r + 3.7),
+        Math.sin(time * 0.13 + 1.43) * (r + 3.7),
       );
-      boatModel.rotation.y = -time * 0.13 + 1.57;
+      boatModel.rotation.y = -time * 0.13 + 0.14;
       boatModel.rotation.z = 0.08 * Math.sin(time * 1.23);
-      lamp.visible = !!s.beacon;
+      beam.visible = lamp.visible = !!s.beacon;
+      beam.rotation.y = ctx.reducedMotion ? 0.2 : time * 0.84;
+      if (s.beacon) beam.material.opacity = celebration > 0 ? 0.38 : 0.17;
       lamp.scale.setScalar(1.03 + 0.09 * Math.cos(time * 4));
       for (let n = 0; n < crew.length; n++) {
         const person = crew[n];
@@ -191,12 +257,10 @@ export async function create(ctx: GameContext): Promise<Game> {
         person.rotation.y = Math.cos(phase) < 0 ? Math.PI : 0;
         person.rotation.z = 0.12 * Math.sin(time * 7 + n);
       }
-      view.draw(time);
+      view.draw(ctx.reducedMotion ? 0 : time);
     },
     resize(dpr) {
-      view.span = innerWidth / innerHeight > 1.25 ? 19 : 25;
-      view.width = 17.6 + s.land * 1.6;
-      view.resize(dpr);
+      frame(dpr);
     },
     pause() {
       save(s);

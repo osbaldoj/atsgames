@@ -1,4 +1,4 @@
-# ATS Arcade · Phase 1
+# ATS Arcade · Web catalog
 
 Fast guest play, original games and local progress. No advertising, accounts, external analytics or payments. The existing corporate generator, video handler and Cloudflare deployment remain authoritative.
 
@@ -8,11 +8,11 @@ Fast guest play, original games and local progress. No advertising, accounts, ex
 - Run `ATS_QA=1 npm run preview:build` for a seeded preview with window.atsSnapshot and local console events. Production compiles out these hooks. Never deploy preview output. Add games only through reviewed source and ship the generated dist directory.
 - Main pushes trigger Workers Builds. Check both GitHub jobs, run scripts/verify_public.py with --output and target production with Playwright. Revert the release commit and push normally for rollback. No custom domain or account changes.
 - Corporate pages never run JS. The Worker permits local modules and WASM under /games/ only. The scoped service worker installs the lightweight catalog, loads versioned modules on demand and stores games on request. Updates wait for tabs to close. Keep saves separate from Cache Storage. Offline copies may need downloading again after releases.
-- Guest state v1 stores locale, scores, recent and favorite IDs, graphics and sound locally. New versions must migrate earlier values. Never upload player data. Test on a real iPhone, Safari standalone, Android and hardware controllers before making device claims.
+- Guest state v2 migrates the legacy ats.arcade.v1 key in place. It stores locale, scores, recent and favorite IDs, graphics and sound locally. New versions must migrate earlier values. Never upload player data. Test on a real iPhone, Safari standalone, Android and hardware controllers before making device claims.
 
 ## Author a game
 
-Add a record to arcade/catalog.json with a stable slug, folder, EN and ES copy, supported inputs and original artwork. Use a wide 2.4:1 cover with the subject on the right, then three 16:9 real captures. Charcoal #0b0c10, orange #ff733e, Space Grotesk UI, Barlow Condensed display, 44px minimum controls, safe-area margins, no placeholder listings. Use status live only after QA. The builder generates the route, manifest and dependency graph with raw JS size. Keep games under 15 MB initial, aim for 60 FPS and under 5 s to play.
+The first three games are registered in arcade/catalog.json. For another game create arcade/<folder>/listing.json and enable the folder in arcade/releases.json after testing. Configure highlighted games separately in arcade/featured.json. Supply a record with a stable slug, folder, EN and ES copy, supported inputs and original artwork. Use a wide 2.4:1 cover with the subject on the right, then three 16:9 real captures. Charcoal #0b0c10, orange #ff733e, Space Grotesk UI, Barlow Condensed display, 44px minimum controls, safe-area margins, no placeholder listings. Use status live only after QA. The builder generates the route, manifest and dependency graph with raw JS size. Keep games under 15 MB initial, aim for 60 FPS and under 5 s to play.
 
 Export async create(ctx) in the game's game.ts. Use kit/core.ts for lifecycle and persistence, kit/input.ts for held and edge inputs, kit/sound.ts for gesture-unlocked audio, kit/scene.ts for pooled geometry. The host owns one fixed 60 Hz loop, automatic pause and overlays. Release every GPU resource and listener in destroy. Add targeted deterministic simulation tests and extend browser coverage.
 
@@ -22,21 +22,17 @@ Three lanes, one tap or swipe per change, hold to repeat. A/D or arrows, W accel
 
 Rapier simulates planar footprints, mass, impulses and yaw at 60 Hz. A damped lane spring and angular controller recover steering. The renderer animates suspension, steering, wheel travel and collision effects separately. All geometry is original. Unity is reference only. Test 24 cases per actor type, including oblique, rear and lateral impacts, speed changes, steering and a ten-minute stress run. Recovery requires under .04 radians error, .3 rad/s yaw speed, .26 m lateral error and over 10 m/s. Physical feel and thermal behavior require device testing.
 
-## Roadmap
+## Release and design references
 
-1. Tune pursuit, environment, mobile performance and progression. Add Voxel Golf and Island Tycoon after playable reviews.
-2. Console navigation, TV layout, profiles, cloud saves, achievements, leaderboards and improved offline upgrades.
-3. Multiplayer rooms, phone controllers, friends, local party games and global progression.
-4. Review privacy and consent before external metrics. Commercial experiments and store releases require separate approval.
-5. Backlog only — Honey Rush, Tiny Drift, Warehouse Chaos, Tower Panic, Parking Master, Sky Delivery, Alien Survival and cooperative building.
+See [release history](DEVELOPMENT_PROGRESS.md), [roadmap](ARCADE_ROADMAP.md), [design](GAME_DESIGN.md), [QA](QA_REPORT.md), [performance](PERFORMANCE_REPORT.md), [editorial review](VISUAL_REVIEW.md), [limitations](KNOWN_ISSUES.md) and [private matches](ROOMS.md). The public build uses the standard Worker without room bindings. Production checks include BASE=https://atsgames.com npm run test:games and BASE=https://atsgames.com node arcade/qa/matrix.mjs after verifying the deployed HTML.
 
 ## Highway 1.1
 
 First release de58016 verified on production through WebKit and Chromium. Nine viewports, simulated touch, pause and replay, offline reload in Chromium, no physical gamepad or iPhone verification. Version 1.1 delays a patrol when no escape lane is available, adds boost jets, acceleration pitch, analog braking, held-button suppression and offline cache migration. Run npm run test:balance to compare 30 idle runs and 30 with a simple avoidance policy. Local sample after tuning — 612 m versus 2,266 m, 113 patrols for 122 warnings in the avoidance runs. This measures automated behavior only.
 
-## Voxel Golf 1.0
+## Voxel Golf
 
-Solo or two players taking turns per hole on one device. Drag away from the target, release to shoot. Alternately aim with the arrows or stick, then press Space or A. Use Add player before the opening stroke. Nine holes in three palettes. One to three stars for sinking in up to nine strokes, based on par. Local per-hole records track the minimum strokes. Overall high score counts stars.
+Solo or two players taking turns per hole on one device. Drag away from the target, release to shoot. Alternately aim with the arrows or stick, then press Space or A. Use Add player before the opening stroke. Eighteen holes with themed courses. One to three stars for sinking in up to nine strokes, based on par. Local per-hole records track the minimum strokes. Overall high score counts stars.
 
 The preview and shot use the same 180 Hz substeps, slopes, circle to oriented rectangle contacts, moving walls and hole capture speed. Water returns the ball to its last lie. Use npm run test:golf to search for paths within par from the tee and npm run test:greens to verify the opening two-player handoff, mouse drag, keyboard, replay and exit in Chromium and WebKit. The solver covers all holes independently of rendering. The browser tests cover the opening holes.
 

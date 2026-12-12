@@ -19,6 +19,9 @@ import { migrate, Session, key, periods, badges } from "./kit/profile";
 import { telemetry } from "./kit/telemetry";
 import { notify } from "./kit/feedback";
 const catalog: Listing[] = JSON.parse(document.body.dataset.games!);
+const featured = catalog
+  .filter((g) => g.feature)
+  .sort((a, b) => a.feature! - b.feature!);
 const main = q("main"),
   dialog = q<HTMLDialogElement>("dialog");
 let raw: string | null = null;
@@ -242,12 +245,13 @@ function list(g: Listing) {
  ${btn("settings", "settings", t("Settings", "Ajustes"))}</nav></header>
  ${detail ? `<a class="return" href="/games/">${svg("back")}${t("All games", "Todos los juegos")}</a>` : ""}
  <section class="hero ${g.id}"><img src="${art(g.cover)}" alt="">
+ ${!detail && featured.length > 1 ? `<nav class="feature-switch" aria-label="${t("Featured", "Destacados")}">${btn("previous-game", "left", t("Previous game", "Juego anterior"))}${btn("next-game", "right", t("Next game", "Juego siguiente"))}</nav>` : ""}
  <div class="info"><div class="eyebrow"><i></i>${g.genre[i]}</div>
  <h1>${g.title.split(" ").join("<br>")}</h1>
  <p>${g.description[i]}</p><div class="row">${action("play", t("Play now", "Jugar ahora"), true)}${btn("favorite", "heart", t("Favorite", "Favorito"))}</div>
  </div></section>
  <div class="below"><span>${svg("pad")}${g.players === 1 || ((typeof __ROOMS__ === "undefined" || !__ROOMS__) && g.id !== "voxel-golf") ? t("1 player", "1 jugador") : t("1–2 players", "1–2 jugadores")}${best ? " · " + t("Best ", "Récord ") + best : ""}</span>${"serviceWorker" in navigator && g.offline ? '<button id="offline" disabled hidden></button>' : ""}</div>
- ${detail ? `<div class="game-meta"><div><b>${t("Controls", "Controles")}</b> · ${(g.inputs ?? []).map((k) => (es ? (({ keyboard: "Teclado", touch: "Táctil", gamepad: "Mando", mouse: "Ratón" } as Record<string, string>)[k] ?? k) : k)).join(" / ")}<p>${g.controls?.[i] ?? g.genre[i]}</p></div><div class="row">${btn("game-options", "settings", t("Game settings", "Ajustes del juego"))}${action("share", t("Share", "Compartir"))}</div></div>` : ""}
+ ${detail ? `<div class="game-meta"><div><b>${t("Controls", "Controles")}</b> · ${(g.inputs ?? []).map((k) => (es ? (({ keyboard: "Teclado", touch: "Táctil", gamepad: "Mando", mouse: "Ratón" } as Record<string, string>)[k] ?? k) : k)).join(" / ")}<p>${g.controls?.[i] ?? g.genre[i]}</p>${!best ? "<small>" + t("Personal best", "Récord personal") + " · —</small>" : ""}</div><div class="row">${btn("game-options", "settings", t("Game settings", "Ajustes del juego"))}${action("share", t("Share", "Compartir"))}</div></div>` : ""}
  <span id="update" role="status"></span>
  <div id="library"></div>
  ${g.shots.length ? `<section><h2>${t("Gameplay", "En partida")}</h2><div class="shots">${g.shots.map((s, j) => `<button><img loading="lazy" src="${art(s)}" alt="${g.title} · ${j + 1}"></button>`).join("")}</div></section>` : ""}
@@ -259,6 +263,18 @@ function list(g: Listing) {
     q<HTMLMetaElement>('meta[name="description"]').content = g.description[i];
   document.title =
     location.pathname === root ? "ATS Arcade" : g.title + " · ATS Arcade";
+  if (!detail && featured.length > 1) {
+    for (const [id, dir] of [
+      ["#previous-game", -1],
+      ["#next-game", 1],
+    ] as const)
+      q(id).onclick = () => {
+        const index =
+          (featured.indexOf(g) + dir + featured.length) % featured.length;
+        list(featured[index]);
+        q(id).focus({ preventScroll: true });
+      };
+  }
   q("#settings").onclick = settings;
   q("#profile").onclick = () => profile(state, t, modal, store);
   if (detail) {
@@ -556,6 +572,7 @@ async function start(g: Listing) {
         (saved.best || 0),
       "end",
     );
+    audio.result(victory || record);
   }
   try {
     if (

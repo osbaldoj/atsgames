@@ -154,3 +154,126 @@
     display: none;
   }
 }
+.krScore span {
+  margin-left: 7px;
+  font-size: 13px;
+}
+.krGrid,
+.krFinish {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  text-shadow: none;
+  white-space: nowrap;
+}
+.krGrid {
+  top: calc(var(--top) + 67px);
+}
+.krGrid b,
+.krTrack {
+  display: block;
+  background: #241140ed;
+  padding: 4px 12px;
+}
+.krTrack {
+  border-radius: 9px 9px 0 0;
+  color: #ffeaaf;
+  letter-spacing: 0.04em;
+  font-size: 12px;
+}
+.krGrid b {
+  border-radius: 0 0 9px 9px;
+  color: #fff;
+  font: italic 900 21px Race;
+}
+.krSignals {
+  display: flex;
+  background: #180e31;
+  justify-content: center;
+  gap: 10px;
+  padding: 7px 14px;
+}
+.krSignals i {
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  background: #503254;
+  box-shadow: inset 0 -3px 0 #1a112739;
+}
+.krSignals i:first-child,
+.krSignals:is([data-count="1"], [data-count="2"]) i:nth-child(2),
+.krSignals[data-count="1"] i:nth-child(3) {
+  background: #ff544d;
+  box-shadow: 0 0 10px #ff4b3f80;
+}
+.krSignals[data-count="0"] i {
+  background: #76fbc8;
+  box-shadow: 0 0 10px #4bffa980;
+}
+.krFinish {
+  top: calc(var(--top) + 114px);
+  width: 200px;
+  background: #1d1239f5;
+  border-radius: 19px;
+  border: 2px solid #fff5ba;
+  padding: 12px 0 15px;
+  box-shadow: 0 6px 0 #160c2a;
+  --medal: #b9fff5;
+}
+.krFinish[data-rank="1"] {
+  --medal: #ffd646;
+}
+.krFinish[data-rank="2"] {
+  --medal: #d0e1ff;
+}
+.krFinish[data-rank="3"] {
+  --medal: #ff9e65;
+}
+.krFinish span {
+  display: block;
+  font: italic 900 24px Race;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.krFinish strong {
+  display: block;
+  border-radius: 50%;
+  width: 68px;
+  margin: 6px auto;
+  color: #2c173f;
+  background: var(--medal);
+  font: italic 900 42px/68px Race;
+  box-shadow: inset 0 0 0 4px #ffffff8a;
+}
+.krFinish b,
+.krFinish small {
+  display: block;
+  line-height: 1.5;
+}
+.krFinish small {
+  color: #c9c4de;
+}
+@media (max-height: 540px) {
+  .krGrid {
+    top: var(--top);
+  }
+  .krFinish {
+    left: var(--x);
+    transform: none;
+    width: min(172px, 32vw);
+    top: calc(var(--top) + 53px);
+    padding: 4px 12px;
+  }
+  .krFinish strong {
+    width: 48px;
+    font-size: 28px;
+    line-height: 48px;
+  }
+}
+
+@media (min-height: 541px) {
+  body:has(.reward) #kart .krCall {
+    top: calc(var(--top) + 101px);
+  }
+}

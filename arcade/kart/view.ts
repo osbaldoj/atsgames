@@ -3,7 +3,7 @@ import { Skid } from "../highway/trail";
 import * as T from "three";
 import { Model, dispose, resize, light } from "../kit/scene";
 
-import { angle } from "../drift/circuit";
+import { angle, clamp } from "../drift/circuit";
 import { Race } from "./sim";
 import { pilots } from "./content";
 
@@ -150,6 +150,22 @@ export class Stage {
       this.scene.add(car);
       this.cars.push(car);
     }
+    const arrow = new Model();
+    for (const s of [-1, 1])
+      arrow.box(
+        0xffff73,
+        s * 0.31,
+        0.095,
+        1.77,
+        0.81,
+        0.06,
+        0.24,
+        0,
+        -s * 0.48,
+      );
+    const pointer = arrow.mesh();
+    pointer.name = "player";
+    this.cars[this.seat].add(pointer);
     const gem = new Model();
     gem.add(new T.OctahedronGeometry(0.91), 0xffad21, 0, 0, 0);
     gem.add(new T.TorusGeometry(0.75, 0.095, 5, 12), white, 0, 0, 0);
@@ -175,12 +191,14 @@ export class Stage {
       const car = this.cars[k.id],
         p = road.at(k.pos, race.lateral(k));
       car.visible =
-        k.id === this.seat ||
-        k.pos >= player.pos - 2 ||
-        Math.abs(k.offset - player.offset) > 2.1;
+        (k.id === this.seat || !k.finish) &&
+        (k.id === this.seat ||
+          k.pos >= player.pos - 2 ||
+          Math.abs(k.offset - player.offset) > 2.1);
       car.position.set(p.x, k.alt + race.elevation(k), p.z);
       car.rotation.y = p.yaw - k.lean;
       for (const o of car.children) {
+        if (o.name === "player") o.visible = race.elapsed < 0.58;
         if (o.name === "jet") {
           o.visible = k.boost > 0 || k.drift > 0.35;
           o.scale.z =
@@ -231,15 +249,24 @@ export class Stage {
       box.rotation.y = race.elapsed * 2.45;
       box.position.y = 1.31 + 0.19 * Math.cos(race.elapsed * 4);
     }
-    const p = road.at(player.pos, race.lateral(player)),
-      aim = road.at(player.pos + 6, player.offset * 0.77);
+    // Pair-centred staging keeps the second grid column in frame on tall phones.
+    // The camera follows the player's actual lane once the grid has started moving.
+    const tall = clamp((0.94 - c.aspect) / 0.47, 0, 1);
+    const progress = clamp(race.elapsed / 1.42, 0, 1);
+    const grid = tall * (1 - progress * progress * (3 - 2 * progress));
+    const follow = 1 - grid,
+      boom = 8 + grid * 3.5;
+    const p = road.at(player.pos, race.lateral(player) * follow),
+      aim = road.at(player.pos + 6, player.offset * 0.77 * follow);
     this.yaw +=
       angle(p.yaw + road.turn(player.pos, 9) * 0.23 - this.yaw) *
       (1 - Math.exp(-dt * 9));
+    const gridYaw = Math.atan2(p.x - aim.x, p.z - aim.z);
+    const yaw = this.yaw + grid * angle(gridYaw - this.yaw);
     c.position.set(
-      p.x + Math.sin(this.yaw) * 8,
-      (c.aspect < 0.9 ? 8.5 : 5.4) + player.alt * 0.42,
-      p.z + Math.cos(this.yaw) * 8,
+      p.x + Math.sin(yaw) * boom,
+      5.4 + 3.1 * tall + grid * 3.4 + player.alt * 0.42,
+      p.z + Math.cos(yaw) * boom,
     );
     c.lookAt(aim.x, 0.55, aim.z);
     if (!this.reduced) {

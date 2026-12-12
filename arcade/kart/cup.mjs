@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
+import { mkdir } from "node:fs/promises";
 import sharp from "sharp";
 const browser = await chromium.launch({ channel: "chromium" });
 const errors = [];
 try {
+  await mkdir("arcade/kart/test-results", { recursive: true });
   const page = await browser.newPage({
     viewport: { width: 390, height: 844 },
     hasTouch: true,
@@ -19,7 +21,7 @@ try {
     window.requestAnimationFrame = (f) =>
       raf((t) => {
         if (t !== last) {
-          now += 95;
+          now += window.atsSnapshot?.()?.lap === 3 ? 17 : 95;
           last = t;
         }
         f(now);
@@ -58,6 +60,10 @@ try {
   await sharp(await page.screenshot())
     .webp()
     .toFile("arcade/kart/test-results/cup-mobile.webp");
+  await page.waitForSelector(".krFinish");
+  await sharp(await page.screenshot())
+    .webp()
+    .toFile("arcade/kart/test-results/cup-finish.webp");
   await page.waitForSelector("#restart");
   const s = await page.evaluate(() => window.atsSnapshot());
   assert(s.lap === 3 && s.used > 0 && s.boosts > 0);

@@ -14,6 +14,7 @@ export type Listing = {
   offline: boolean;
   players: number;
   category: string;
+  feature?: number;
   controls: string[];
   inputs: string[];
   css?: string;

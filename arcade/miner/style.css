@@ -62,3 +62,14 @@
     font-size: 14px;
   }
 }
+#mining #belt {
+  display: block;
+  height: 5px;
+  margin-top: 6px;
+  width: 100%;
+  accent-color: #6cffe9;
+}
+#mining .dock #part:enabled {
+  background: #ffe09b;
+  color: #191835;
+}

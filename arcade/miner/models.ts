@@ -107,10 +107,18 @@ export function craft(n: number) {
   }
   return m.mesh();
 }
-export function crystal(seed: number, color: number) {
+export function crystal(seed: number, color: number, kind = 0) {
   const m = new Model(),
     rng = random(seed * 1979);
-  m.rock(0x514871, 0, 0, 0, 1.1, 0.83, 0.98);
+  m.rock(
+    [0x424c7e, 0x895139, 0x472558, 0x196c75][kind],
+    0,
+    0,
+    0,
+    0.85 + 0.29 * rng(),
+    0.64 + 0.29 * rng(),
+    0.79 + 0.25 * rng(),
+  );
   for (let j = 0; j < 6; j++) {
     const a = j * 1.04;
     m.rock(
@@ -122,6 +130,42 @@ export function crystal(seed: number, color: number) {
       0.34 + rng() * 0.28,
       0.38,
     );
+  }
+  if (kind === 1) {
+    for (let i = 0; i < 6; i++) {
+      const a = (i * Math.PI) / 3;
+      m.add(
+        new T.IcosahedronGeometry(0.36 + rng() * 0.15),
+        i % 2 ? color : 0xffda72,
+        Math.sin(a) * 0.51,
+        0.64 + rng() * 0.42,
+        Math.cos(a) * 0.45,
+        0.24,
+        a,
+      );
+    }
+    m.rock(0xffe598, 0, 1.12, 0, 0.38, 0.36, 0.37);
+    return m.mesh();
+  }
+  if (kind === 2 || kind === 3) {
+    m.add(
+      new T.OctahedronGeometry(0.68).scale(0.87, 1.6, 0.87),
+      color,
+      0,
+      1.38,
+      0,
+      -0.28,
+    );
+    m.add(
+      new T.TorusGeometry(0.93, 0.059, 5, 14),
+      kind === 3 ? 0xffd042 : 0xff7bca,
+      0,
+      1.29,
+      0,
+      1.31,
+      0.72,
+    );
+    return m.mesh();
   }
   for (let i = -1; i <= 1; i++) {
     const h = i === 0 ? 1.34 : 0.68 + rng() * 0.43;

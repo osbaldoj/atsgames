@@ -7,10 +7,14 @@ export async function create(ctx: GameContext): Promise<Game> {
   const stick = new Stick(canvas),
     view = new Tropic(canvas);
   const es = t("en", "es") === "es" ? 1 : 0;
-  let speech = t(
-      "Tap your quest to walk · X",
-      "Toca tu misión para caminar · X",
-    ),
+  function intro() {
+    if (input.method === "touch")
+      return t("Tap your quest to walk", "Toca tu misión para caminar");
+    if (input.method === "pad")
+      return t("Use the left stick to walk", "Camina con el stick izquierdo");
+    return t("Press X to follow your quest", "Pulsa X para ir a tu misión");
+  }
+  let speech = "",
     until = (ctx.saved.time || 0) + 4,
     foot = 0,
     sea = 0;
@@ -100,7 +104,7 @@ export async function create(ctx: GameContext): Promise<Game> {
     },
     draw() {
       view.paint(g, ctx.reducedMotion);
-      say.textContent = until > g.time ? speech : "";
+      say.textContent = until > g.time ? speech || intro() : "";
       if (!g.current) return;
       const o = g.nearby;
       status.textContent =
@@ -129,12 +133,12 @@ export async function create(ctx: GameContext): Promise<Game> {
             : t("Wait…", "Espera…")
         : o
           ? [
-              t("Chop", "Talar"),
-              t("Mine", "Picar"),
-              t("Mine", "Picar"),
+              t("Chop palm", "Talar palmera"),
+              t("Mine stone", "Extraer roca"),
+              t("Mine jade", "Extraer jade"),
               t("Fish", "Pescar"),
               g.current.name[es],
-              t("Dig", "Cavar"),
+              t("Dig for treasure", "Buscar tesoro"),
             ][o.kind]
           : g.rest
             ? t("Rest", "Descansar")

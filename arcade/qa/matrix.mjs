@@ -4,7 +4,7 @@ import sharp from "sharp";
 import assert from "node:assert/strict";
 const engine = { chromium, webkit, firefox }[process.env.ENGINE || "chromium"];
 const root = process.env.BASE || "http://localhost:8792";
-const dir = "arcade-results/matrix-" + engine.name();
+const dir = "arcade-results/" + (process.env.BASE ? "live-" : "matrix-") + engine.name();
 await mkdir(dir, { recursive: true });
 const b = await engine.launch(
   engine === chromium ? { channel: "chromium" } : { timeout: 30000 },

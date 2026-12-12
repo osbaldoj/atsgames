@@ -6,6 +6,8 @@
 }
 .drive #garage {
   right: var(--x);
+  flex-direction: column;
+  gap: 3px;
   top: calc(var(--top) + 53px);
   width: 46px;
   padding: 0;
@@ -13,7 +15,7 @@
 }
 .drive #shop {
   left: 50%;
-  top: 26%;
+  top: clamp(152px, 32%, calc(100% - 143px));
   transform: translate(-50%, -50%);
   width: min(280px, 80%);
   padding: 14px;
@@ -32,18 +34,43 @@
   background: #ff773a;
   color: #111;
 }
-@media (max-height: 540px) {
-  .drive #shop {
-    top: 47%;
-    left: 24%;
-    width: 35%;
-    padding: 8px;
-  }
-}
 .drive:has(#shop:not([hidden])) :is(.controls, .hint, .notice, #alert) {
   visibility: hidden;
 }
 .drive #swap:disabled {
   color: #b3bfd0;
   cursor: default;
+}
+.drive #garage.unlocked {
+  border-color: #ffba36;
+  box-shadow: 0 0 0 2px #ffba36;
+}
+.drive #garageMeter,
+.drive #garageGoal {
+  accent-color: #ffba36;
+  width: 76%;
+  height: 5px;
+  margin: 0;
+}
+.drive #garageGoal {
+  height: 9px;
+  width: 100%;
+  margin: 8px 0 0;
+}
+.drive #nextCar {
+  color: #ffd586;
+  font-size: 16px;
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .drive #shop {
+    top: 50%;
+    left: var(--x);
+    transform: translateY(-50%);
+    padding: 8px;
+    width: min(248px, 35%);
+  }
+  .drive #shop p,
+  .drive #nextCar {
+    font-size: 13px;
+  }
 }

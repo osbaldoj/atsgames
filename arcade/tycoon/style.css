@@ -1,0 +1,51 @@
+#mission {
+  font-weight: 700;
+}
+#mission .flow {
+  display: flex;
+  gap: 4px;
+  justify-content: center;
+  align-items: center;
+  color: #c7d9e5;
+  font-size: 12px;
+}
+#mission .step {
+  opacity: 0.72;
+}
+#mission .built {
+  color: #92ffb9;
+  opacity: 1;
+}
+#mission .next {
+  color: #ffdf80;
+  opacity: 1;
+}
+.islandBar .change {
+  color: #93ffbe;
+}
+#build:enabled {
+  outline: 2px solid #fff3a2;
+  outline-offset: 1px;
+}
+#earned.celebrate {
+  background: #fff0b5;
+  color: #183849;
+}
+@media (max-height: 460px) {
+  #mission .flow {
+    font-size: 11px;
+    gap: 2px;
+  }
+}
+
+body:has(.islandBar) .reward {
+  top: auto;
+  bottom: calc(var(--bottom) + 195px);
+}
+@media (max-height: 490px) {
+  body:has(.islandBar) .reward {
+    bottom: var(--bottom);
+    left: 20%;
+    font-size: 12px;
+  }
+}

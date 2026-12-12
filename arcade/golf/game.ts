@@ -1,3 +1,5 @@
+import { Guide } from "./guide";
+import { ribbon, medal, worldEnd } from "./round";
 import { courseName } from "./worlds";
 declare const __QA__: boolean;
 import * as T from "three";
@@ -34,12 +36,7 @@ export async function create(ctx: GameContext): Promise<Game> {
     }),
   );
   shadow.rotation.x = -Math.PI / 2;
-  const path = new T.InstancedMesh(
-    new T.SphereGeometry(0.085, 8, 6),
-    new T.MeshBasicMaterial({ color: 0xfff7cc }),
-    38,
-  );
-  path.frustumCulled = false;
+  const guide = new Guide(ctx.reducedMotion);
   const flecks = new T.InstancedMesh(
     new T.BoxGeometry(0.11, 0.11, 0.17),
     new T.MeshBasicMaterial(),
@@ -75,7 +72,7 @@ export async function create(ctx: GameContext): Promise<Game> {
       );
     if (flecks.instanceColor) flecks.instanceColor.needsUpdate = true;
   }
-  view.scene.add(sphere, shadow, path, flecks);
+  view.scene.add(sphere, shadow, guide.group, guide.pulse, flecks);
   let index =
       __QA__ && !ctx.room
         ? limit(
@@ -103,11 +100,12 @@ export async function create(ctx: GameContext): Promise<Game> {
   const totals = [0, 0],
     stars = [0, 0];
   view.scene.add(level.root);
-  hud.innerHTML = `<div class="course"><div class="tag" id="stroke"></div><div class="tee"><button id="players"></button><button id="golfSkin"></button><button id="checkpoint"></button></div><div class="courseName"></div><span id="gmsg"></span><div class="putt"><div id="help"></div><progress max="15"></progress><button id="swing">${t("Putt", "Golpear")}</button></div></div>`;
+  hud.innerHTML = `<div class="course"><div class="tag" id="stroke"></div><div class="tee"><button id="players"></button><button id="golfSkin"></button><button id="checkpoint"></button></div><div class="courseName"></div><span id="gmsg" role="status"></span><div class="putt"><div id="advice"><div id="shotCue"></div><div id="help"></div></div><progress max="15"></progress><button id="swing">${t("Putt", "Golpear")}</button></div></div>`;
   const label = q("#stroke"),
     players = q<HTMLButtonElement>("#players"),
     msg = q("#gmsg"),
     help = q("#help"),
+    cue = q("#shotCue"),
     bar = q<HTMLProgressElement>(".putt progress"),
     swing = q<HTMLButtonElement>("#swing");
   const instructions = t(
@@ -191,7 +189,7 @@ export async function create(ctx: GameContext): Promise<Game> {
   const mine = () => !ctx.room || ctx.room.seat === player;
   const leave = ctx.room?.on((data) => {
     if (data.type === "shot") remoteShots.push(data);
-    if (data.type === "reject") pending=false;
+    if (data.type === "reject") pending = false;
   });
   function launch() {
     if (!mine() || pending || rolling || wait || power < 0.6) return;
@@ -219,7 +217,15 @@ export async function create(ctx: GameContext): Promise<Game> {
   canvas.addEventListener(
     "pointerdown",
     (e) => {
-      if (!mine() || pending || rolling || wait) return;
+      if (
+        !input.playing ||
+        !mine() ||
+        pending ||
+        rolling ||
+        wait ||
+        !e.isPrimary
+      )
+        return;
       if (drag) return;
       dragID = e.pointerId;
       canvas.setPointerCapture(e.pointerId);
@@ -266,28 +272,36 @@ export async function create(ctx: GameContext): Promise<Game> {
     stars[player] += award;
     totals[player] += strokes;
     const key = "hole" + index;
+    const before = unlocked();
+    const improved = mine() && !!ctx.saved[key] && strokes < ctx.saved[key];
     if (mine() && sunk && strokes < (ctx.saved[key] || 99))
       ctx.save({ [key]: strokes });
     if (sunk) {
       burst(b.x, b.z, 0);
       audio.noise(0.09, 0.13, 900, b.x / 4);
     }
-    msg.textContent = sunk
-      ? "★".repeat(award) +
-        " · " +
-        (strokes === 1
-          ? t("Hole in one!", "¡Hoyo en uno!")
-          : strokes + " " + t("strokes", "golpes"))
-      : t("Stroke limit", "Límite de golpes");
-    for (let i = 0; i <= award; i++)
-      audio.tone(
-        392 * 1.26 ** i,
-        392 * 1.26 ** i,
-        0.35,
-        0.26,
-        "sine",
-        i * 0.105,
-      );
+    const reward = unlocked() > before;
+    msg.classList.toggle("gold", sunk);
+    msg.classList.toggle("animate", sunk && !ctx.reducedMotion);
+    if (sunk) {
+      msg.innerHTML = ribbon(t, index, strokes, award, reward, improved);
+      const flourish = worldEnd(index) || strokes === 1;
+      const notes = flourish
+        ? [392, 494, 587, 784, 988]
+        : [392, 494, 587, 784].slice(0, award + 1);
+      for (const [j, note] of notes.entries()) {
+        const at = j * 0.105;
+        audio.tone(note, note, 0.34, 0.19, "sine", at);
+        audio.tone(note * 2.01, note * 2, 0.095, 0.045, "triangle", at);
+      }
+      if (flourish) {
+        audio.tone(196, 196, 0.63, 0.16, "triangle", 0.32);
+        audio.tone(1174, 1174, 0.45, 0.09, "sine", 0.565);
+      }
+    } else {
+      msg.textContent = t("Stroke limit", "Límite de golpes");
+      audio.tone(311, 155, 0.34, 0.11, "triangle");
+    }
     if (ctx.room && mine()) ctx.room.send({ type: "turn", player: 1 - player });
     wait = 1.35;
     rolling = false;
@@ -307,16 +321,10 @@ export async function create(ctx: GameContext): Promise<Game> {
         .slice(0, count)
         .map(
           (n, i) =>
-            "P" +
-            (i + 1) +
-            " · " +
-            n +
-            " " +
-            t("strokes", "golpes") +
-            " · ★ " +
-            stars[i],
+            (count === 2 ? "P" + (i + 1) + " · " : "") + medal(t, n, stars[i]),
         )
         .join("<br>");
+      msg.textContent = "";
       ctx.finish(
         ctx.room ? stars[ctx.room.seat] : Math.max(...stars),
         summary,
@@ -326,6 +334,7 @@ export async function create(ctx: GameContext): Promise<Game> {
     }
     view.scene.remove(level.root);
     dispose(level.root);
+    msg.classList.remove("gold", "animate");
     h = holes[index];
     level = course(h, index);
     view.scene.add(level.root);
@@ -455,35 +464,12 @@ export async function create(ctx: GameContext): Promise<Game> {
         }
         flecks.instanceMatrix.needsUpdate = true;
       }
-      path.count = 0;
-      if (!rolling && !wait) {
-        const preview = { ...b };
-        hit(preview, angle, power);
-        const m = transform;
-        let previousX = b.x,
-          previousZ = b.z;
-        for (let i = 1; i <= 200; i++) {
-          const result = advance(h, preview, time + i / 60);
-          if (result === "water" || result === "cup" || result === "rest")
-            break;
-          if (Math.hypot(preview.x - previousX, preview.z - previousZ) > 0.35) {
-            previousX = preview.x;
-            previousZ = preview.z;
-            path.setMatrixAt(
-              path.count++,
-              m.makeTranslation(
-                preview.x,
-                height(h, preview.z) + 0.14,
-                preview.z,
-              ),
-            );
-            if (path.count >= 38) break;
-          }
-        }
-        path.instanceMatrix.needsUpdate = true;
-      }
-      help.textContent =
-        input.method === "keyboard"
+      guide.group.visible = !rolling && !wait && mine() && !pending;
+      if (guide.group.visible) guide.show(h, b, angle, power, time);
+      guide.showWin(fxX, fxY, fxZ, fxMode === 0 ? 1 - fx : 0);
+      const advice = !mine()
+        ? t("Other player’s turn", "Turno del rival")
+        : input.method === "keyboard"
           ? t(
               "← → Aim · ↑ ↓ Power · Space",
               "← → Apunta · ↑ ↓ Fuerza · Espacio",
@@ -491,12 +477,27 @@ export async function create(ctx: GameContext): Promise<Game> {
           : input.method === "pad"
             ? t("Stick · A to hit", "Stick · A para tirar")
             : instructions;
-      bar.value = power;
-      swing.textContent =
+      const hint = !guide.group.visible
+        ? ""
+        : power < 0.6
+          ? t("Pull back to aim", "Arrastra para apuntar")
+          : guide.landing === "water"
+            ? t("Water ahead", "Riesgo de agua")
+            : guide.landing === "cup"
+              ? t("On target", "En línea")
+              : guide.banks
+                ? t("Bank shot", "Rebote")
+                : "";
+      if (cue.textContent !== hint) cue.textContent = hint;
+      const warning = guide.group.visible && guide.landing === "water";
+      cue.classList.toggle("risk", warning);
+      if (help.textContent !== advice) help.textContent = advice;
+      if (bar.value !== power) bar.value = power;
+      const face =
         t("Putt", "Golpear") + " " + Math.round((power / 15) * 100) + "%";
-      swing.disabled = pending || !mine() || rolling || !!wait;
-      if (!mine())
-        help.textContent = t("Other player’s turn", "Turno del rival");
+      if (swing.textContent !== face) swing.textContent = face;
+      const disabled = pending || !mine() || rolling || !!wait || power < 0.6;
+      if (swing.disabled !== disabled) swing.disabled = disabled;
       level.rotor.rotation.z = time * 0.74;
       view.draw(time);
     },
@@ -512,7 +513,7 @@ export async function create(ctx: GameContext): Promise<Game> {
     destroy() {
       leave?.();
       scope.abort();
-      path.dispose();
+      guide.dots.dispose();
       flecks.dispose();
       view.destroy();
     },
