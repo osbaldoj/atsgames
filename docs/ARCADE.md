@@ -1,0 +1,31 @@
+# ATS Arcade · Phase 1
+
+Fast guest play, original games and local progress. No advertising, accounts, external analytics or payments. The existing corporate generator, video handler and Cloudflare deployment remain authoritative.
+
+## Development and release
+
+- Install with `npm ci` and `npx playwright install chromium webkit`. Use `npm run validate`, then `npx wrangler dev --port 8792` and run `npm run test:e2e` separately. Set BASE to target another origin. Check both CSP variants, links, real mobile layouts, controls, screenshots, storage and cold offline reload before releasing. Keep local artifacts in ignored arcade-results. Capture a real run and verify the high score with `npm run capture:gameplay`.
+- Run `ATS_QA=1 npm run preview:build` for a seeded preview with window.atsSnapshot and local console events. Production compiles out these hooks. Never deploy preview output. Add games only through reviewed source and ship the generated dist directory.
+- Main pushes trigger Workers Builds. Check both GitHub jobs, run scripts/verify_public.py with --output and target production with Playwright. Revert the release commit and push normally for rollback. No custom domain or account changes.
+- Corporate pages never run JS. The Worker permits local modules and WASM under /games/ only. The scoped service worker installs the lightweight catalog, loads versioned modules on demand and stores games on request. Updates wait for tabs to close. Keep saves separate from Cache Storage. Offline copies may need downloading again after releases.
+- Guest state v1 stores locale, scores, recent and favorite IDs, graphics and sound locally. New versions must migrate earlier values. Never upload player data. Test on a real iPhone, Safari standalone, Android and hardware controllers before making device claims.
+
+## Author a game
+
+Add a record to arcade/catalog.json with a stable slug, folder, EN and ES copy, supported inputs and original artwork. Use a wide 2.4:1 cover with the subject on the right, then three 16:9 real captures. Charcoal #0b0c10, orange #ff733e, Space Grotesk UI, Barlow Condensed display, 44px minimum controls, safe-area margins, no placeholder listings. Use status live only after QA. The builder generates the route, manifest and dependency graph with raw JS size. Keep games under 15 MB initial, aim for 60 FPS and under 5 s to play.
+
+Export async create(ctx) in the game's game.ts. Use kit/core.ts for lifecycle and persistence, kit/input.ts for held and edge inputs, kit/sound.ts for gesture-unlocked audio, kit/scene.ts for pooled geometry. The host owns one fixed 60 Hz loop, automatic pause and overlays. Release every GPU resource and listener in destroy. Add targeted deterministic simulation tests and extend browser coverage.
+
+## Highway Outlaws
+
+Three lanes, one tap or swipe per change, hold to repeat. A/D or arrows, W acceleration, S brake, Space boost, Escape pause. Standard gamepad stick or D-pad, RT/LT, A, Menu. Skim traffic and collect coins to recharge. Avoid the lane announced by patrol. Three heavy hits end a run. Shared points use distance and chain bonuses. Tune sim.ts and test with npm run test:physics.
+
+Rapier simulates planar footprints, mass, impulses and yaw at 60 Hz. A damped lane spring and angular controller recover steering. The renderer animates suspension, steering, wheel travel and collision effects separately. All geometry is original. Unity is reference only. Test 24 cases per actor type, including oblique, rear and lateral impacts, speed changes, steering and a ten-minute stress run. Recovery requires under .04 radians error, .3 rad/s yaw speed, .26 m lateral error and over 10 m/s. Physical feel and thermal behavior require device testing.
+
+## Roadmap
+
+1. Tune pursuit, environment, mobile performance and progression. Add Voxel Golf and Island Tycoon after playable reviews.
+2. Console navigation, TV layout, profiles, cloud saves, achievements, leaderboards and improved offline upgrades.
+3. Multiplayer rooms, phone controllers, friends, local party games and global progression.
+4. Review privacy and consent before external metrics. Commercial experiments and store releases require separate approval.
+5. Backlog only — Honey Rush, Tiny Drift, Warehouse Chaos, Tower Panic, Parking Master, Sky Delivery, Alien Survival and cooperative building.

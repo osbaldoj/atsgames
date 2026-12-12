@@ -8,3 +8,4 @@ __pycache__/
 .DS_Store
 build-manifest.json
 preview-manifest.json
+arcade-results/

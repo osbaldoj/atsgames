@@ -1,0 +1,147 @@
+export const mappings: Record<string, string> = {
+  ArrowLeft: "left",
+  KeyA: "left",
+  ArrowRight: "right",
+  KeyD: "right",
+  KeyS: "brake",
+  ArrowDown: "brake",
+  KeyW: "gas",
+  ArrowUp: "gas",
+  Space: "boost",
+  Enter: "ok",
+  Escape: "pause",
+  KeyP: "pause",
+};
+const buttons: Record<number, string> = {
+  0: "boost",
+  1: "back",
+  6: "brake",
+  7: "gas",
+  9: "pause",
+  12: "up",
+  13: "down",
+  14: "left",
+  15: "right",
+};
+export class Input {
+  scope = new AbortController();
+  held = new Map<string, string>();
+  edges = new Set<string>();
+  pointers = new Map<number, { x: number; y: number }>();
+  axisX = 0;
+  axisY = 0;
+  trigger = 0;
+  deadzone = 0.42;
+  method =
+    navigator.maxTouchPoints > 0 || matchMedia("(pointer:coarse)").matches
+      ? "touch"
+      : "keyboard";
+  playing = false;
+  change = (source: string, name: string, down: boolean) => {
+    if (down) {
+      if (!this.held.has(source)) {
+        this.method = source.split(":")[0];
+        this.held.set(source, name);
+        this.edges.add(name);
+      }
+    } else this.held.delete(source);
+  };
+  constructor() {
+    const opts = { signal: this.scope.signal };
+    window.addEventListener(
+      "keydown",
+      (e) => {
+        const name = mappings[e.code];
+        if (!name || e.repeat) return;
+        if (!this.playing && name !== "pause") return;
+        e.preventDefault();
+        this.change("keyboard:" + e.code, name, true);
+      },
+      opts,
+    );
+    window.addEventListener(
+      "keyup",
+      (e) => this.held.delete("keyboard:" + e.code),
+      opts,
+    );
+    window.addEventListener(
+      "pointerdown",
+      (e) => {
+        if (e.pointerType === "touch") this.method = "touch";
+        if (!this.playing) return;
+        const el = e.target as HTMLElement;
+        const act = el.closest<HTMLElement>("[data-act]")?.dataset.act;
+        if (act) {
+          this.change("touch:" + e.pointerId, act, true);
+          el.setPointerCapture(e.pointerId);
+        } else if (el.tagName === "CANVAS") {
+          this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          this.method = "touch";
+        }
+      },
+      opts,
+    );
+    const up = (e: PointerEvent) => {
+      this.held.delete("touch:" + e.pointerId);
+      this.pointers.delete(e.pointerId);
+    };
+    window.addEventListener("pointerup", up, opts);
+    window.addEventListener("pointercancel", up, opts);
+    window.addEventListener(
+      "pointermove",
+      (e) => {
+        const start = this.pointers.get(e.pointerId);
+        if (!start) return;
+        const dx = e.clientX - start.x;
+        if (
+          Math.abs(dx) > Math.min(48, innerWidth * 0.09) &&
+          Math.abs(dx) > Math.abs(e.clientY - start.y)
+        ) {
+          this.edges.add(dx > 0 ? "right" : "left");
+          start.x = e.clientX;
+          start.y = e.clientY;
+        }
+      },
+      opts,
+    );
+  }
+  poll() {
+    this.axisX = this.axisY = this.trigger = 0;
+    for (const pad of navigator.getGamepads?.() ?? []) {
+      if (!pad || pad.mapping !== "standard") continue;
+      const x = pad.axes[0],
+        y = pad.axes[1];
+      if (Math.abs(x) > 0.12 || Math.abs(y) > 0.12) {
+        this.axisX = x;
+        this.axisY = y;
+      }
+      this.trigger = Math.max(this.trigger, pad.buttons[7]?.value ?? 0);
+      const prefix = "pad:" + pad.index + ":";
+      for (const [i, name] of Object.entries(buttons))
+        this.change(prefix + i, name, !!pad.buttons[+i]?.pressed);
+      for (const [name, value] of Object.entries({
+        left: -x,
+        right: x,
+        up: -y,
+        down: y,
+      }))
+        this.change(prefix + name, name, value > this.deadzone);
+    }
+  }
+  down(action: string) {
+    for (const a of this.held.values()) if (a === action) return true;
+    return false;
+  }
+  tap(action: string) {
+    return this.edges.delete(action);
+  }
+  reset() {
+    this.held.clear();
+    this.edges.clear();
+    this.pointers.clear();
+  }
+  destroy() {
+    this.scope.abort();
+    this.reset();
+  }
+}

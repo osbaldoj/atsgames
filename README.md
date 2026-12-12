@@ -105,3 +105,7 @@ python3 scripts/verify_public.py --output /path/to/new-public-verification.json
 ```
 
 The read-only check derives URLs from the configured domain and generated pages. It fails on missing pages, changed content, injected scripts, or network errors; it does not modify Cloudflare. Keep Web Analytics/RUM disabled unless the owner deliberately chooses a new measurement setup and reviews the privacy policy.
+
+## ATS Arcade
+
+Use Node 22.12+ and npm ci before building. Use npm run build for the complete site including games. The Python generator alone only builds corporate pages. Read [the arcade release and development guide](docs/ARCADE.md) before adding content.

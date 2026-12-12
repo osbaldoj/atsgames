@@ -32,8 +32,7 @@ class SiteBuilder:
         ui = text['ui']
         home = route(locale)
         nav_items = [(home + '#apps', ui['apps']), (home + '#contact', ui['contact'])]
-        if self.games:
-            nav_items.insert(0, (home + '#games', ui['games']))
+        nav_items.insert(0, ('/games/?lang=' + locale['code'], ui['games']))
         if app:
             nav_items = [(home, 'ATS'), (route(locale, app['id'] + '/index.html'), app['name']),
                          (route(locale, app['id'] + '/support.html'), ui['help'])]

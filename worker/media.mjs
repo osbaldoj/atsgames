@@ -1,5 +1,11 @@
 export default {
   async fetch(request, { ASSETS }) {
+    if (new URL(request.url).pathname.startsWith("/games/")) {
+      const response = await ASSETS.fetch(request);
+      const headers = new Headers(response.headers);
+      headers.set("Content-Security-Policy", "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; frame-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'");
+      return new Response(response.body, {status:response.status,headers});
+    }
     const range = request.headers.get("Range");
     const parts = request.method === "GET" && range?.match(/^bytes=(\d*)-(\d*)$/i);
     const isRange = parts && (parts[1] || parts[2]);

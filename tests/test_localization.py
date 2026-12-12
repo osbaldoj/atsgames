@@ -101,6 +101,9 @@ class LocalizationTests(unittest.TestCase):
                     url = urlsplit(a.get('href', ''))
                     if tag != 'a' or url.scheme or 'hreflang' in a or not url.path or url.path.startswith('/assets/'):
                         continue
+                    if url.path == '/games/':
+                        self.assertEqual(url.query, 'lang=' + entry['locale'])
+                        continue
                     self.assertEqual(url.path.startswith('/es/'), entry['locale'] == 'es', a)
 
     def test_legal_identity_and_retention_meaning_are_preserved(self):

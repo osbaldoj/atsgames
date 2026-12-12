@@ -11,18 +11,27 @@ MAX_VIDEO_BYTES = 8 * 1024 * 1024
 
 class Links(HTMLParser):
     def __init__(self):
-        super().__init__(); self.urls=[]; self.scripts=0
+        super().__init__(); self.urls=[]; self.scripts=0; self.modules=[]
     def handle_starttag(self, tag, attrs):
-        if tag == 'script': self.scripts += 1
+        if tag == 'script':
+            self.scripts += 1
+            if dict(attrs).get('type') == 'module':
+                self.modules.append(dict(attrs).get('src',''))
         for key,value in attrs:
             if key in ('href','src','poster') and value: self.urls.append(value)
+
+def allowed_scripts(parser, path):
+    if path.parts[0] == 'games':
+        import re
+        return parser.scripts == 1 and len(parser.modules) == 1 and bool(re.fullmatch(r'/games/bin/main-[A-Z0-9]+[.]js',parser.modules[0]))
+    return parser.scripts == 0
 
 def check(directory):
     errors=[]; pages=list(directory.rglob('*.html'))
     if not pages: errors.append('No HTML output')
     for page in pages:
         text=page.read_text(); parser=Links(); parser.feed(text)
-        if parser.scripts: errors.append(f'{page}: unexpected scripts')
+        if not allowed_scripts(parser, page.relative_to(directory)): errors.append(f'{page}: unexpected scripts')
         if any(word in text for word in ('BORRADOR','PENDIENTE DE DEFINIR','[Your Name]','freevisitorcounters')):
             errors.append(f'{page}: unfinished or disallowed content')
         for url in parser.urls:
@@ -48,6 +57,6 @@ def check(directory):
                     if (directory/output_path(locale, app['id']+'/'+name)).exists():
                         errors.append('Unfinished legal document published: '+name)
     if errors: raise SystemExit('\n'.join(errors))
-    print(f'Checked {len(pages)} HTML pages: links, no scripts, no unfinished policies.')
+    print(f'Checked {len(pages)} HTML pages: links, scoped modules, no unfinished policies.')
 
 if __name__ == '__main__': check(ROOT/(sys.argv[1] if len(sys.argv)>1 else 'dist'))

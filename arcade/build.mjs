@@ -1,0 +1,159 @@
+import { build } from "esbuild";
+import * as fs from "node:fs/promises";
+import { createHash } from "node:crypto";
+import sharp from "sharp";
+const read = (path) => fs.readFile(path, "utf8");
+const root = process.argv[2] + "/games";
+const games = JSON.parse(await read("arcade/catalog.json")).filter(
+  (g) => g.status === "live",
+);
+const output = await build({
+  entryPoints: {
+    main: "arcade/main.ts",
+    ...Object.fromEntries(
+      games.map((g) => [g.id, "arcade/" + g.source + "/game.ts"]),
+    ),
+  },
+  bundle: true,
+  format: "esm",
+  target: "es2022",
+  outdir: root + "/bin",
+  entryNames: "[name]-[hash]",
+  splitting: true,
+  minify: true,
+  metafile: true,
+  legalComments: "eof",
+  define: {
+    __QA__: String(
+      process.env.ATS_QA === "1" && process.argv[2] === "dist-preview",
+    ),
+  },
+});
+const files = output.metafile.outputs;
+const entry = (name) =>
+  Object.keys(files).find(
+    (key) => key.startsWith(root + "/bin/" + name + "-") && key.endsWith(".js"),
+  );
+const deps = (file) => [
+  file,
+  ...files[file].imports.flatMap((i) => deps(i.path)),
+];
+const url = (path) => path.slice(process.argv[2].length);
+const save = (path, data) =>
+  fs.writeFile(
+    root + "/" + path,
+    typeof data === "string" ? data : JSON.stringify(data),
+  );
+const manifest = {
+  name: "ATS Arcade",
+  short_name: "ATS Arcade",
+  start_url: "/games/",
+  scope: "/games/",
+  display: "standalone",
+  background_color: "#0b0c10",
+  theme_color: "#0b0c10",
+  icons: [],
+};
+for (const size of [180, 192, 512]) {
+  const src = Buffer.from(
+    `<svg width="512" height="512" xmlns="http://www.w3.org/2000/svg"><rect width="512" height="512" fill="#0b0c10"/><circle cx="256" cy="250" r="118" fill="none" stroke="#ff6a32" stroke-width="24"/><ellipse cx="256" cy="272" rx="189" ry="34" fill="none" stroke="#ff8a43" stroke-width="18"/><path d="M140 250a116 116 0 0 1 232 0v19H140" fill="#0b0c10"/><path d="M229 181l102 59-102 59z" fill="#fff"/></svg>`,
+  );
+  const name = "icon-" + size + ".png";
+  await sharp(src)
+    .resize(size)
+    .png()
+    .toFile(root + "/" + name);
+  manifest.icons.push({
+    src: name,
+    sizes: size + "x" + size,
+    type: "image/png",
+    purpose: size === 512 ? "any maskable" : "any",
+  });
+}
+await save("app.webmanifest", manifest);
+await fs.cp("arcade/art", root + "/art", { recursive: true });
+for (const [family, file, local] of [
+  [
+    "@fontsource/barlow-condensed",
+    "barlow-condensed-latin-900-italic",
+    "display",
+  ],
+  [
+    "@fontsource-variable/space-grotesk",
+    "space-grotesk-latin-wght-normal",
+    "sans",
+  ],
+]) {
+  await fs.copyFile(
+    "node_modules/" + family + "/files/" + file + ".woff2",
+    root + "/" + local + ".woff2",
+  );
+  await fs.copyFile(
+    "node_modules/" + family + "/LICENSE",
+    root + "/" + local + "-license.txt",
+  );
+}
+await fs.copyFile("arcade/style.css", root + "/style.css");
+const shell = [
+  "/games/",
+  ...deps(entry("main")).map(url),
+  ...[
+    "app.webmanifest",
+    "icon-180.png",
+    "icon-192.png",
+    "icon-512.png",
+    "style.css",
+    "display.woff2",
+    "sans.woff2",
+  ].map((n) => "/games/" + n),
+];
+for (const g of games) {
+  const path = entry(g.id),
+    group = [...new Set(deps(path))];
+  g.url = url(path);
+  g.assets = ["/games/" + g.id + "/", ...group.map(url)];
+  g.bytes = group.reduce((n, p) => n + files[p].bytes, 0);
+  shell.push(...[g.cover, ...g.shots].map((n) => "/games/art/" + n));
+  delete g.source;
+}
+const template = await read("arcade/page.html");
+for (const g of [null, ...games]) {
+  const path = g ? g.id + "/" : "";
+  await fs.mkdir(root + "/" + path, { recursive: true });
+  await save(
+    path + "index.html",
+    template
+      .replaceAll("$title", g ? g.title + " · ATS Arcade" : "ATS Arcade")
+      .replace("$path", path)
+      .replace("$main", url(entry("main")))
+      .replace(
+        "$catalog",
+        JSON.stringify(games).replaceAll("&", "&amp;").replaceAll("'", "&#39;"),
+      ),
+  );
+}
+const sw = await read("arcade/sw.js");
+const digest = createHash("sha256").update(sw);
+for (const file of shell)
+  digest.update(
+    await fs.readFile(
+      process.argv[2] + file + (file.endsWith("/") ? "index.html" : ""),
+    ),
+  );
+await save(
+  "sw.js",
+  'const version="' +
+    digest.digest("hex").slice(0, 14) +
+    '", shell=' +
+    JSON.stringify(shell) +
+    ", games=" +
+    JSON.stringify(games) +
+    ";\n" +
+    sw,
+);
+console.log(
+  "Game modules",
+  games.map((g) => [g.title, g.bytes]),
+);
+await fs.copyFile("node_modules/three/LICENSE", root + "/three-license.txt");
+await fs.copyFile("arcade/rapier-license.txt", root + "/rapier-license.txt");

@@ -3,15 +3,32 @@
   "private": true,
   "version": "1.0.0",
   "scripts": {
-    "build": "python3 scripts/build.py",
-    "preview:build": "python3 scripts/build.py --preview",
+    "build": "python3 scripts/build.py && node arcade/build.mjs dist",
+    "preview:build": "python3 scripts/build.py --preview && node arcade/build.mjs dist-preview",
     "check": "python3 scripts/check.py dist",
     "test": "python3 -m unittest discover -s tests -v && node --test tests/test_media.mjs",
-    "validate": "npm run build && npm run check && npm test",
+    "validate": "npm run build && npm run check && tsc --noEmit && npm test && npm run test:physics",
     "deploy": "npm run validate && wrangler deploy",
-    "dev": "npm run build && wrangler dev"
+    "dev": "npm run build && wrangler dev",
+    "test:physics": "tsx arcade/qa/physics.ts",
+    "test:e2e": "node arcade/qa/play.mjs",
+    "capture:gameplay": "node arcade/qa/capture.mjs"
   },
   "devDependencies": {
+    "@types/node": "22.20.8",
+    "@types/three": "0.180.0",
+    "esbuild": "0.28.2",
+    "playwright": "1.58.2",
+    "prettier": "3.8.1",
+    "sharp": "0.35.6",
+    "tsx": "4.21.0",
+    "typescript": "5.9.3",
     "wrangler": "4.152.0"
+  },
+  "dependencies": {
+    "@dimforge/rapier2d-compat": "0.19.3",
+    "@fontsource-variable/space-grotesk": "5.3.1",
+    "@fontsource/barlow-condensed": "5.3.1",
+    "three": "0.180.0"
   }
 }

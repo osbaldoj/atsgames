@@ -7,7 +7,7 @@ import hashlib
 import json
 from pathlib import Path
 import urllib.request
-from check import Links, check
+from check import Links, check, allowed_scripts
 from localization import ROOT
 
 
@@ -25,7 +25,7 @@ def verify(page, directory, base_url):
         parser.feed(content.decode('utf-8'))
         result.update(matchesBuild=content == page.read_bytes(), scripts=parser.scripts,
                       sha256=hashlib.sha256(content).hexdigest())
-        result['passed'] = result['status'] == 200 and result['matchesBuild'] and not parser.scripts
+        result['passed'] = result['status'] == 200 and result['matchesBuild'] and allowed_scripts(parser, page.relative_to(directory))
     except Exception as error:
         result.update(passed=False, error=str(error))
     return result
@@ -45,7 +45,7 @@ def main():
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, indent=2)+'\n')
     failures = [r for r in results if not r['passed']]
-    print(f'Public pages: {len(results) - len(failures)}/{len(results)} match the approved build without scripts.')
+    print(f'Public pages: {len(results) - len(failures)}/{len(results)} match the approved build with approved scripts.')
     for result in failures:
         print(json.dumps(result))
     return bool(failures)

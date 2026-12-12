@@ -1,0 +1,20 @@
+[
+  {
+    "id": "highway-outlaws",
+    "source": "highway",
+    "title": "Highway Outlaws",
+    "cover": "highway.webp",
+    "genre": ["Arcade racing", "Carreras arcade"],
+    "description": [
+      "Outrun the patrol. Thread the traffic and skim past cars to charge your nitro.",
+      "Escapa de la patrulla. Pasa rozando el tráfico para recargar el nitro."
+    ],
+    "inputs": ["touch", "keyboard", "gamepad"],
+    "orientations": ["portrait", "landscape"],
+    "players": 1,
+    "offline": true,
+    "version": "1.0",
+    "status": "live",
+    "shots": ["drive-8.webp", "drive-4.webp", "drive-6.webp"]
+  }
+]
