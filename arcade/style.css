@@ -610,3 +610,11 @@ progress {
     top: 20%;
   }
 }
+.chase {
+  box-shadow: inset 0 -30px 50px -22px #4295ffb0;
+}
+.chase #alert:not(:empty) {
+  border-left: 6px solid #5594ff;
+  background: #171c33eb;
+  border-right: 6px solid #fb4242;
+}

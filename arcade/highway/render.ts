@@ -38,14 +38,25 @@ export class DriveView {
   flash = 0;
   shake = 0;
   camX = 0;
-  roll = 0;
-  angle = 0;
+  jets = new T.Group();
+  acceleration = 0;
+  previousSpeed = 24;
   elapsed = 0;
   constructor(public renderer: T.WebGLRenderer) {
     const { scene } = this;
     scene.fog = new T.Fog(0xffa384, 35, 193);
     light(scene, 0xfff3fc, 0xffe3b7);
     scene.add(sky(), this.hero, ...this.road, this.sparks);
+    for (const side of [-1, 1]) {
+      const plume = new T.Mesh(
+        new T.ConeGeometry(0.16, 1.8, 8),
+        new T.MeshBasicMaterial({ color: 0x82edff }),
+      );
+      plume.rotation.x = Math.PI / 2;
+      plume.position.set(0.62 * side, 0.34, 3.02);
+      this.jets.add(plume);
+    }
+    this.hero.add(this.jets);
     const rng = random(11),
       city = new Model();
     for (let i = 0; i < 63; i++) {
@@ -118,8 +129,15 @@ export class DriveView {
     const steer = r.player.linvel().x / 46;
     this.hero.position.set(r.x, 0, 0);
     this.hero.rotation.y = r.player.rotation() - steer;
-    this.hero.visible = true;
-    this.hero.rotation.x = Math.sin(this.shake * 11) * this.shake * 0.1;
+    this.jets.visible = boost;
+    this.jets.scale.z = 1 + 0.06 * Math.sin(r.time * 73);
+    this.acceleration +=
+      (clamp((r.speed - this.previousSpeed) / Math.max(0.004, dt), -20, 20) -
+        this.acceleration) *
+      Math.min(1, dt * 9);
+    this.previousSpeed = r.speed;
+    this.hero.rotation.x =
+      Math.sin(this.shake * 11) * this.shake * 0.1 + this.acceleration * 0.0018;
     this.drawCar(this.hero, r.distance, steer);
     for (const pool of this.models.values())
       for (const item of pool) item.visible = false;

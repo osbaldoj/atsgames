@@ -94,7 +94,7 @@ export async function create(ctx: GameContext): Promise<Game> {
       if (move) repeat = 0.42;
       r.step({
         move,
-        brake: +input.down("brake"),
+        brake: input.brake || +input.down("brake"),
         boost: input.tap("boost"),
         gas: input.trigger || +input.down("gas"),
       });
@@ -123,6 +123,7 @@ export async function create(ctx: GameContext): Promise<Game> {
         (a) =>
           a.kind === "cop" && !a.hit && a.body.translation().y < r.distance,
       );
+      hud.classList.toggle("chase", Boolean(r.warning || pursuing));
       alert.textContent =
         r.warning || pursuing
           ? t("Patrol", "Patrulla") +

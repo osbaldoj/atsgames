@@ -25,12 +25,14 @@ const buttons: Record<number, string> = {
 };
 export class Input {
   scope = new AbortController();
+  suppressed = new Set<string>();
   held = new Map<string, string>();
   edges = new Set<string>();
   pointers = new Map<number, { x: number; y: number }>();
   axisX = 0;
   axisY = 0;
   trigger = 0;
+  brake = 0;
   deadzone = 0.42;
   method =
     navigator.maxTouchPoints > 0 || matchMedia("(pointer:coarse)").matches
@@ -38,7 +40,8 @@ export class Input {
       : "keyboard";
   playing = false;
   change = (source: string, name: string, down: boolean) => {
-    if (down) {
+    if (!down) this.suppressed.delete(source);
+    if (down && !this.suppressed.has(source)) {
       if (!this.held.has(source)) {
         this.method = source.split(":")[0];
         this.held.set(source, name);
@@ -106,7 +109,7 @@ export class Input {
     );
   }
   poll() {
-    this.axisX = this.axisY = this.trigger = 0;
+    this.axisX = this.axisY = this.trigger = this.brake = 0;
     for (const pad of navigator.getGamepads?.() ?? []) {
       if (!pad || pad.mapping !== "standard") continue;
       const x = pad.axes[0],
@@ -115,6 +118,7 @@ export class Input {
         this.axisX = x;
         this.axisY = y;
       }
+      this.brake = Math.max(this.brake, pad.buttons[6]?.value ?? 0);
       this.trigger = Math.max(this.trigger, pad.buttons[7]?.value ?? 0);
       const prefix = "pad:" + pad.index + ":";
       for (const [i, name] of Object.entries(buttons))
@@ -136,6 +140,8 @@ export class Input {
     return this.edges.delete(action);
   }
   reset() {
+    for (const key of this.held.keys())
+      if (key.startsWith("pad:")) this.suppressed.add(key);
     this.held.clear();
     this.edges.clear();
     this.pointers.clear();

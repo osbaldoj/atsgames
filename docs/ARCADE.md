@@ -29,3 +29,7 @@ Rapier simulates planar footprints, mass, impulses and yaw at 60 Hz. A damped la
 3. Multiplayer rooms, phone controllers, friends, local party games and global progression.
 4. Review privacy and consent before external metrics. Commercial experiments and store releases require separate approval.
 5. Backlog only — Honey Rush, Tiny Drift, Warehouse Chaos, Tower Panic, Parking Master, Sky Delivery, Alien Survival and cooperative building.
+
+## Highway 1.1
+
+First release de58016 verified on production through WebKit and Chromium. Nine viewports, simulated touch, pause and replay, offline reload in Chromium, no physical gamepad or iPhone verification. Version 1.1 delays a patrol when no escape lane is available, adds boost jets, acceleration pitch, analog braking, held-button suppression and offline cache migration. Run npm run test:balance to compare 30 idle runs and 30 with a simple avoidance policy. Local sample after tuning — 612 m versus 2,266 m, 113 patrols for 122 warnings in the avoidance runs. This measures automated behavior only.

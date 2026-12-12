@@ -11,7 +11,7 @@ export const tune = {
   duration: 2.6,
   armor: 3,
   shield: 1.35,
-  patrolStart: 13,
+  patrolStart: 9,
   waveStart: 58,
 };
 export const clamp = (n: number, a: number, b: number) =>
@@ -149,8 +149,8 @@ export class Race {
       const blocked = [-1, 0, 1].filter((l) => l !== this.safe);
       if (this.rng() < 0.5) blocked.reverse();
       const works = this.rng() < 0.22;
-      const count = this.rng() < 0.18 + this.heat * 0.09 ? 2 : 1;
-      const speed = works ? 0 : 13 + this.rng() * 6;
+      const count = this.rng() < 0.25 + this.heat * 0.08 ? 2 : 1;
+      const speed = works ? 0 : 12 + this.rng() * 4;
       // Keep a moving convoy from catching the next slower row.
       const last = this.actors
         .filter((a) => !a.hit && a.kind !== "coin" && a.kind !== "cop")
@@ -176,7 +176,7 @@ export class Race {
       if (this.rng() < 0.62)
         for (let j = 0; j < 3; j++)
           this.spawn("coin", this.safe, this.next - 17 + j * 5, 0);
-      this.next += Math.max(48, 83 - this.heat * 7) + this.rng() * 18;
+      this.next += Math.max(48, 68 - this.heat * 4) + this.rng() * 18;
     }
   }
   contact(a: Actor) {
@@ -241,7 +241,7 @@ export class Race {
     }
     const target =
       input.brake > 0
-        ? tune.brake
+        ? tune.brake + (1 - input.brake) * (tune.base - tune.brake)
         : Math.min(tune.max, tune.base + this.distance * 0.005) +
           input.gas * 5 +
           (this.boost ? tune.nitro : 0);
@@ -332,25 +332,32 @@ export class Race {
       this.warning = Math.max(0, this.warning - dt);
       if (!this.warning) {
         // Avoid squeezing a player between a full row and a charging patrol.
-        const blocked = this.actors.some(
-          (a) =>
-            !a.hit &&
-            a.kind !== "coin" &&
-            a.lane !== this.copLane &&
-            Math.abs(a.body.translation().y - this.distance - this.speed) < 32,
+        const canEscape = [-1, 0, 1].some(
+          (lane) =>
+            lane !== this.copLane &&
+            !this.actors.some(
+              (a) =>
+                !a.hit &&
+                a.kind !== "coin" &&
+                a.lane === lane &&
+                Math.abs(
+                  a.body.translation().y -
+                    this.distance -
+                    (this.speed - a.speed) * 0.88,
+                ) < 19,
+            ),
         );
-        if (!blocked)
-          this.spawn(
-            "cop",
-            this.copLane,
-            this.distance - 17,
-            this.speed + 14 + this.heat,
-          );
-        else {
-          this.bonus += 150;
-          this.notify("escape");
+        if (!canEscape) {
+          this.warning = 0.32;
+          return;
         }
-        this.patrol = 15 - this.heat * 1.6;
+        this.spawn(
+          "cop",
+          this.copLane,
+          this.distance - 17,
+          this.speed + 14 + this.heat,
+        );
+        this.patrol = 13 - this.heat * 1.4;
       }
     }
   }

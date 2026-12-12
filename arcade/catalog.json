@@ -13,7 +13,7 @@
     "orientations": ["portrait", "landscape"],
     "players": 1,
     "offline": true,
-    "version": "1.0",
+    "version": "1.1",
     "status": "live",
     "shots": ["drive-8.webp", "drive-4.webp", "drive-6.webp"]
   }

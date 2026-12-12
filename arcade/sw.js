@@ -3,7 +3,19 @@ const prefix = "ats-arcade-",
   core = prefix + version,
   local = (g) => core + "-" + g.id;
 self.addEventListener("install", (e) =>
-  e.waitUntil(caches.open(core).then((c) => c.addAll(shell))),
+  e.waitUntil(
+    (async () => {
+      const keys = await caches.keys();
+      await (await caches.open(core)).addAll(shell);
+      // Upgrade only explicitly downloaded games. Keep the previous worker if the network drops.
+      for (const game of games)
+        if (
+          keys.some((k) => k.startsWith(prefix) && k.endsWith("-" + game.id))
+        ) {
+          await (await caches.open(local(game))).addAll(game.assets);
+        }
+    })(),
+  ),
 );
 self.addEventListener("activate", (e) =>
   e.waitUntil(
@@ -29,8 +41,7 @@ self.addEventListener("fetch", (e) => {
       const path = url.pathname;
       const cached = await caches.match(path, { cacheName: core });
       if (cached) return cached;
-      const game = games.find((g) => g.assets.includes(path));
-      if (game) {
+      for (const game of games.filter((g) => g.assets.includes(path))) {
         const match = await caches.match(path, { cacheName: local(game) });
         if (match) return match;
       }
