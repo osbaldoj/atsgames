@@ -15,6 +15,7 @@ export const mappings: Record<string, string> = {
 const buttons: Record<number, string> = {
   0: "boost",
   1: "back",
+  2: "secondary",
   6: "brake",
   7: "gas",
   9: "pause",

@@ -33,3 +33,9 @@ Rapier simulates planar footprints, mass, impulses and yaw at 60 Hz. A damped la
 ## Highway 1.1
 
 First release de58016 verified on production through WebKit and Chromium. Nine viewports, simulated touch, pause and replay, offline reload in Chromium, no physical gamepad or iPhone verification. Version 1.1 delays a patrol when no escape lane is available, adds boost jets, acceleration pitch, analog braking, held-button suppression and offline cache migration. Run npm run test:balance to compare 30 idle runs and 30 with a simple avoidance policy. Local sample after tuning — 612 m versus 2,266 m, 113 patrols for 122 warnings in the avoidance runs. This measures automated behavior only.
+
+## Voxel Golf 1.0
+
+Solo or two players taking turns per hole on one device. Drag away from the target, release to shoot. Alternately aim with the arrows or stick, then press Space or A. Use Add player before the opening stroke. Nine holes in three palettes. One to three stars for sinking in up to nine strokes, based on par. Local per-hole records track the minimum strokes. Overall high score counts stars.
+
+The preview and shot use the same 180 Hz substeps, slopes, circle to oriented rectangle contacts, moving walls and hole capture speed. Water returns the ball to its last lie. Use npm run test:golf to search for paths within par from the tee and npm run test:greens to verify the opening two-player handoff, mouse drag, keyboard, replay and exit in Chromium and WebKit. The solver covers all holes independently of rendering. The browser tests cover the opening holes.

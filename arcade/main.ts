@@ -190,7 +190,7 @@ function list(g: Listing) {
  <h1>${g.title.split(" ").join("<br>")}</h1>
  <p>${g.description[i]}</p><div class="row">${action("play", t("Play now", "Jugar ahora"), true)}${btn("favorite", "heart", t("Favorite", "Favorito"))}</div>
  </div></section>
- <div class="below"><span>${svg("pad")}${t("1 player", "1 jugador")}${best ? " · " + t("Best ", "Récord ") + best : ""}</span>${"serviceWorker" in navigator && g.offline ? '<button id="offline" disabled hidden></button>' : ""}</div>
+ <div class="below"><span>${svg("pad")}${g.players === 1 ? t("1 player", "1 jugador") : t("1–2 players", "1–2 jugadores")}${best ? " · " + t("Best ", "Récord ") + best : ""}</span>${"serviceWorker" in navigator && g.offline ? '<button id="offline" disabled hidden></button>' : ""}</div>
  <span id="update" role="status"></span>
  <div id="library"></div>
  ${g.shots.length ? `<section><h2>${t("Gameplay", "En partida")}</h2><div class="shots">${g.shots.map((s, j) => `<button><img src="${art(s)}" alt="${g.title} · ${j + 1}"></button>`).join("")}</div></section>` : ""}
@@ -228,7 +228,7 @@ function library() {
   const section = q("#library");
   section.innerHTML = "";
   if (catalog.length < 2) return;
-  for (const [title, games] of [
+  const groups = [
     [t("All games", "Todos los juegos"), catalog],
     [
       t("Favorites", "Favoritos"),
@@ -240,12 +240,27 @@ function library() {
         .map((id) => catalog.find((g) => g.id === id))
         .filter(Boolean),
     ],
-  ] as [string, Listing[]][]) {
+  ] as [string, Listing[]][];
+  const tabs = document.createElement("nav");
+  const grid = document.createElement("div");
+  grid.className = "shots";
+  section.append(tabs, grid);
+  for (const [title, games] of groups) {
     if (!games.length) continue;
-    section.insertAdjacentHTML(
-      "beforeend",
-      `<h2>${title}</h2><div class="shots">${games.map((g) => `<a href="${url(g)}"><img src="${art(g.cover)}" alt="">${g.title}</a>`).join("")}</div>`,
-    );
+    const button = document.createElement("button");
+    button.textContent = title;
+    tabs.append(button);
+    button.onclick = () => {
+      for (const other of tabs.children)
+        other.setAttribute("aria-pressed", String(other === button));
+      grid.innerHTML = games
+        .map(
+          (g) =>
+            `<a href="${url(g)}"><img src="${art(g.cover)}" alt="">${g.title}</a>`,
+        )
+        .join("");
+    };
+    if (tabs.children.length === 1) button.click();
   }
 }
 function size() {

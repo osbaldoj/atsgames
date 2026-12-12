@@ -7,13 +7,15 @@
     "preview:build": "python3 scripts/build.py --preview && node arcade/build.mjs dist-preview",
     "check": "python3 scripts/check.py dist",
     "test": "python3 -m unittest discover -s tests -v && node --test tests/test_media.mjs",
-    "validate": "npm run build && npm run check && tsc --noEmit && npm test && npm run test:physics",
+    "validate": "npm run build && npm run check && tsc --noEmit && npm test && npm run test:physics && npm run test:golf",
     "deploy": "npm run validate && wrangler deploy",
     "dev": "npm run build && wrangler dev",
     "test:physics": "tsx arcade/qa/physics.ts",
     "test:e2e": "node arcade/qa/play.mjs",
     "capture:gameplay": "node arcade/qa/capture.mjs",
-    "test:balance": "tsx arcade/qa/balance.ts"
+    "test:balance": "tsx arcade/qa/balance.ts",
+    "test:golf": "tsx arcade/qa/golf.ts",
+    "test:greens": "node arcade/qa/greens.mjs"
   },
   "devDependencies": {
     "@types/node": "22.20.8",

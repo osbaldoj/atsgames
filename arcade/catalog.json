@@ -16,5 +16,23 @@
     "version": "1.1",
     "status": "live",
     "shots": ["drive-8.webp", "drive-4.webp", "drive-6.webp"]
+  },
+  {
+    "id": "voxel-golf",
+    "source": "golf",
+    "title": "Voxel Golf",
+    "cover": "golf.webp",
+    "genre": ["Mini golf", "Minigolf"],
+    "description": [
+      "Read the slopes, bank off the rails and beat par on nine island greens. Play solo or take turns.",
+      "Calcula los rebotes y supera el par en nueve hoyos. Juega solo o por turnos."
+    ],
+    "inputs": ["touch", "keyboard", "gamepad"],
+    "orientations": ["portrait", "landscape"],
+    "players": 2,
+    "offline": true,
+    "version": "1.0",
+    "status": "live",
+    "shots": ["green-1.webp", "green-2.webp", "green-3.webp"]
   }
 ]
