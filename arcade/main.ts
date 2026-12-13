@@ -1,11 +1,13 @@
 import {
   challenge,
   daily,
+  dailyPage,
   awardDaily,
   invitation,
   objective,
   today,
 } from "./kit/daily";
+import { stats } from "./kit/progress";
 import { shelves, spotlight, recommend, isFavorite } from "./kit/discovery";
 import { bindPreviews, stopPreview } from "./kit/preview";
 import collections from "./collections.json";
@@ -298,8 +300,22 @@ function wireHeader() {
   if (q("#install")) q("#install").onclick = install;
   offerUpdate();
 }
+const stripObserver = new ResizeObserver((entries) =>
+  entries.forEach((entry) => refreshArrows(entry.target as HTMLElement)),
+);
+function refreshArrows(strip: HTMLElement) {
+  const limit = strip.scrollWidth - strip.clientWidth;
+  const nav = strip.closest(".rail")!.querySelector<HTMLElement>(".rail-nav")!;
+  nav.hidden = limit < 2;
+  for (const button of nav.querySelectorAll<HTMLButtonElement>("[data-step]"))
+    button.disabled =
+      Number(button.dataset.step) < 0
+        ? strip.scrollLeft <= 1
+        : strip.scrollLeft >= limit - 1;
+}
 let editorialOffset = today() % featured.length;
 function collection() {
+  stripObserver.disconnect();
   const classic = inHub();
   const titles = classic
     ? (classic.picks?.map((id) => catalog.find((g) => g.id === id)!) ??
@@ -326,8 +342,10 @@ function collection() {
     `
  ${classic ? `<a class="return" href="${root}">${svg("back")} ATS Arcade</a>` : ""}
  ${
-   classic
-     ? `<section class="lobby traditional"><div class="welcome"><h1>${name}<b>.</b></h1><p>${intro}</p><button id="explore" class="primary">${t("Explore games", "Explorar juegos")} ↓</button></div>
+   classic?.daily
+     ? dailyPage(state, catalog, t)
+     : classic
+       ? `<section class="lobby traditional"><div class="welcome"><h1>${name}<b>.</b></h1><p>${intro}</p><button id="explore" class="primary">${t("Explore games", "Explorar juegos")} ↓</button></div>
  <div class="picks">${titles
    .slice(0, 3)
    .map(
@@ -335,14 +353,16 @@ function collection() {
        `<a href="${url(g)}"><img src="${art(g.thumbnail ?? g.cover)}" alt=""><strong>${g.title}</strong></a>`,
    )
    .join("")}</div></section>`
-     : spotlight(titles, state, t)
+       : spotlight(titles, state, t)
  }
- ${classic ? "" : `<section id="discovery">${shelves(catalog, state, t, titles, daily(state, catalog, t))}</section><h2 class="all-label">${t("All games", "Todos los juegos")} <small>${catalog.length}</small></h2>`}
+ ${classic ? "" : `<section id="discovery">${shelves(catalog, state, t, titles, `<div class="daily-wrap">${daily(state, catalog, t)}<a class="open-daily" href="/games/daily/">${t("Daily calendar", "Calendario de retos")} →</a></div>`)}</section><h2 class="all-label">${t("All games", "Todos los juegos")} <small>${catalog.length}</small></h2>`}
  <span id="update" role="status"></span><section id="library" tabindex="-1" aria-label="${t("Games", "Juegos")}"></section>`;
   wireHeader();
   drawLibrary(catalog, titles[0], state, t);
   for (const rail of main.querySelectorAll<HTMLElement>(".rail")) {
     const strip = rail.querySelector<HTMLElement>(".strip")!;
+    stripObserver.observe(strip);
+    strip.onscroll = () => refreshArrows(strip);
     for (const arrow of rail.querySelectorAll<HTMLButtonElement>("[data-step]"))
       arrow.onclick = () =>
         strip.scrollBy({
@@ -350,13 +370,35 @@ function collection() {
           behavior: reduce() ? "instant" : "smooth",
         });
   }
-  bindPreviews(main, !reduce() && state.graphics !== "low");
-  q("#explore").onclick = () => {
-    q("#library").focus({ preventScroll: true });
-    q("#library").scrollIntoView({ behavior: reduce() ? "instant" : "smooth" });
-  };
+  bindPreviews(main, !reduce() && state.graphics !== "low" && !modestDevice);
+  if (q("#explore"))
+    q("#explore").onclick = () => {
+      q("#library").focus({ preventScroll: true });
+      q("#library").scrollIntoView({
+        behavior: reduce() ? "instant" : "smooth",
+      });
+    };
 }
 main.addEventListener("click", (e) => {
+  const pick = (e.target as Element).closest<HTMLAnchorElement>(".spotlight a");
+  if (
+    pick &&
+    phase === "browse" &&
+    e.button === 0 &&
+    !e.metaKey &&
+    !e.ctrlKey &&
+    !e.altKey &&
+    !e.shiftKey
+  ) {
+    const item = findListing(catalog, pick.pathname.split("/")[2]);
+    if (item) {
+      e.preventDefault();
+      history.pushState({ fromArcade: true }, "", pick.href);
+      list(item);
+      window.scrollTo(0, 0);
+      return;
+    }
+  }
   const button = (e.target as Element).closest<HTMLButtonElement>("button");
   if (!button || phase !== "browse") return;
   const { quick, rotate, save } = button.dataset;
@@ -364,7 +406,7 @@ main.addEventListener("click", (e) => {
     const next = new URL(quick, location.href);
     const item = findListing(catalog, next.pathname.split("/")[2]);
     if (!item) return;
-    history.pushState(null, "", next);
+    history.pushState({ fromArcade: location.pathname === root }, "", next);
     list(item);
     q("#play").click();
   } else if (rotate) {
@@ -437,9 +479,12 @@ function list(item: Listing) {
         ? t("Beat this score", "Supera esta marca") + " · " + special.score
         : "";
   selected = g;
-  const parent = g.classic
-    ? (collections.find((c) => c.category === g.category) ?? collections[0])
-    : undefined;
+  const parent =
+    special?.kind === "daily"
+      ? collections.find((c) => c.daily)
+      : g.classic && !history.state?.fromArcade
+        ? (collections.find((c) => c.category === g.category) ?? collections[0])
+        : undefined;
   const fav = state.favorites.some((id) => owns(item, id)),
     best = state.games[g.id]?.best ?? 0;
 
@@ -456,7 +501,7 @@ function list(item: Listing) {
  <div class="row">${action("play", t("Play now", "Jugar ahora"), true)}${btn("favorite", "heart", t("Favorite", "Favorito"))}</div>
  </div></section>
  <div class="below"><span>${svg("pad")}${g.classic && g.players === 2 ? t("2 local players", "2 jugadores locales") : g.players === 1 || ((typeof __ROOMS__ === "undefined" || !__ROOMS__) && g.id !== "voxel-golf") ? t("1 player", "1 jugador") : t("1–2 players", "1–2 jugadores")}${best ? " · " + t("Best ", "Récord ") + best : ""}</span>${"serviceWorker" in navigator && g.offline ? '<button id="offline" disabled hidden></button>' : ""}</div>
- <div class="game-meta"><div><b>${t("Controls", "Controles")}</b> · ${(g.inputs ?? []).map((k) => (es ? (({ keyboard: "Teclado", touch: "Táctil", gamepad: "Mando", mouse: "Ratón" } as Record<string, string>)[k] ?? k) : k)).join(" / ")}<p>${g.controls?.[i] ?? g.genre[i]}</p>${!best ? "<small>" + t("Personal best", "Récord personal") + " · —</small>" : ""}</div><div class="row">${btn("game-options", "settings", t("Game settings", "Ajustes del juego"))}${action("share", t("Share", "Compartir"))}</div></div>
+ <div class="game-meta"><div><b>${t("Controls", "Controles")}</b> · ${(g.inputs ?? []).map((k) => (es ? (({ keyboard: "Teclado", touch: "Táctil", gamepad: "Mando", mouse: "Ratón" } as Record<string, string>)[k] ?? k) : k)).join(" / ")}<p>${g.controls?.[i] ?? g.genre[i]}</p><small>${stats(g, state, t)}</small>${!best ? "<small>" + t("Personal best", "Récord personal") + " · —</small>" : ""}</div><div class="row">${btn("game-options", "settings", t("Game settings", "Ajustes del juego"))}${action("share", t("Share", "Compartir"))}</div></div>
  <span id="update" role="status"></span>
  <div id="library"></div>
  ${g.shots.length ? `<section><h2>${t("Gameplay", "En partida")}</h2><div class="shots">${g.shots.map((s, j) => `<button><img loading="lazy" src="${art(s)}" alt="${g.title} · ${j + 1}"></button>`).join("")}</div></section>` : ""}
@@ -561,7 +606,7 @@ function list(item: Listing) {
       void storage(item, offline);
     });
   drawLibrary(catalog, item, state, t);
-  bindPreviews(main, !reduce() && state.graphics !== "low");
+  bindPreviews(main, !reduce() && state.graphics !== "low" && !modestDevice);
 }
 const modestDevice =
   (navigator.hardwareConcurrency || 8) <= 4 ||
@@ -575,6 +620,7 @@ function size() {
 }
 window.addEventListener("resize", size);
 function stop() {
+  stripObserver.disconnect();
   stopPreview();
   generation++;
   input.playing = false;
@@ -827,6 +873,7 @@ async function start(g: Listing, restart = false) {
             ? t("Tie", "Empate")
             : t("Try again", "Inténtalo de nuevo"));
     const record = score > (saved.best ?? 0);
+    if (victory) saved.victories = (saved.victories || 0) + 1;
     session?.finish(record, victory);
     if (record) save({ best: score });
     else store();
@@ -845,7 +892,7 @@ async function start(g: Listing, restart = false) {
         (saved.best || 0),
       "end",
     );
-    if (g.seeded && score > 0 && !party) {
+    if (g.seeded && score > 0 && !party && game?.canChallenge?.() !== false) {
       const replay = game?.replay?.() ?? { seed: runSeed, level: 1 };
       const link =
         location.origin + invitation(g, replay.seed, score, replay.level);
@@ -943,6 +990,7 @@ async function start(g: Listing, restart = false) {
     size();
     q("#panel").innerHTML = "";
     game.start();
+    saved.lastPlayed = Date.now();
     state.recent = [g.id, ...state.recent.filter((id) => !owns(g, id))].slice(
       0,
       8,

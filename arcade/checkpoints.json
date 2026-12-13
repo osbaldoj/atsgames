@@ -1,0 +1,9 @@
+{
+  "voxel-golf":{"key":"resume","offset":1,"label":["Hole {n}","Hoyo {n}"]},
+  "island-tycoon":{"key":"shipments","offset":0,"label":["Shipments · {n}","Envíos · {n}"]},
+  "factory-idle":{"key":"shipments","offset":0,"label":["Orders · {n}","Pedidos · {n}"]},
+  "tiny-kingdom":{"key":"mission","offset":1,"label":["Mission {n}","Misión {n}"]},
+  "space-miner":{"key":"delivered","offset":0,"label":["Delivered · {n}","Entregas · {n}"]},
+  "kart-racing":{"key":"cup","offset":1,"label":["Cup · Race {n}","Copa · Carrera {n}"]},
+  "island-survivor":{"key":"time","offset":0,"label":["Survived · {n} s","Supervivencia · {n} s"]}
+}

@@ -73,6 +73,8 @@ export function tabletop<S extends State>(rules: Rules<S>) {
       help = false,
       finished = false;
     const undo: { len: number; state: S }[] = [];
+    // Redo uses the exact inputs of committed moves, independent of transient selections.
+    const redo: number[][] = [];
     let boundary = 0,
       previous = structuredClone(s);
     function execute(i: number) {
@@ -81,7 +83,7 @@ export function tabletop<S extends State>(rules: Rules<S>) {
         log = [i];
         boundary = log.length;
         previous = structuredClone(s);
-        undo.length = 0;
+        undo.length = redo.length = 0;
         return outcome;
       }
       if (outcome >= 0) log.push(i);
@@ -97,7 +99,7 @@ export function tabletop<S extends State>(rules: Rules<S>) {
     const reset = () => {
       log = [];
       boundary = 0;
-      undo.length = 0;
+      undo.length = redo.length = 0;
       seed = ctx.seed;
       s = rules.init(seed);
       previous = structuredClone(s);
@@ -149,11 +151,22 @@ export function tabletop<S extends State>(rules: Rules<S>) {
     }
     hud.innerHTML = `<section class="tabletop ${listing!.id}"><div class="table-title">${listing!.title}</div>
  <div class="table-wrap"><div class="readout"><strong role="status" aria-live="polite"></strong><small></small></div>
- <div class="surface"></div><div class="table-bar"><button id="undo">↶ ${t("Undo", "Deshacer")}</button>${rules.cards ? `<button id="finish-cards" hidden>${t("Finish", "Terminar")}</button>` : ""}<button id="rules">${t("Rules", "Reglas")}</button></div></div></section>`;
+ <div class="surface"></div><div class="table-bar"><div class="history-buttons">${[
+   "undo",
+   "redo",
+ ]
+   .map((action, i) => {
+     const name = i ? t("Redo", "Rehacer") : t("Undo", "Deshacer");
+     return `<button id="${action}" title="${name}" aria-label="${name}"><b aria-hidden="true">${i ? "↷" : "↶"}</b><span>${name}</span></button>`;
+   })
+   .join(
+     "",
+   )}</div>${rules.cards ? `<button id="finish-cards" hidden>${t("Finish", "Terminar")}</button>` : ""}<button id="rules">${t("Rules", "Reglas")}</button></div></div></section>`;
     const field = hud.querySelector<HTMLElement>(".surface")!,
       status = hud.querySelector("strong")!,
       count = hud.querySelector("small")!,
       undoButton = hud.querySelector<HTMLButtonElement>("#undo")!,
+      redoButton = hud.querySelector<HTMLButtonElement>("#redo")!,
       rulesButton = hud.querySelector<HTMLButtonElement>("#rules")!;
     const finishButton = hud.querySelector<HTMLButtonElement>("#finish-cards");
     let plan: number[][] = [],
@@ -163,7 +176,9 @@ export function tabletop<S extends State>(rules: Rules<S>) {
     let lastTap = -1,
       lastTime = 0;
     const buttons = () => [
-      ...field.querySelectorAll<HTMLButtonElement>("button[data-move]"),
+      ...field.querySelectorAll<HTMLButtonElement>(
+        "button[data-move]:not(:disabled)",
+      ),
     ];
     function paint(invalid = false, selectionOnly = false) {
       const focus = (document.activeElement as HTMLElement)?.dataset?.move;
@@ -172,8 +187,23 @@ export function tabletop<S extends State>(rules: Rules<S>) {
         field.querySelector(`[data-move="${s.pick}"]`)?.classList.add("chosen");
       } else
         field.innerHTML = help
-          ? `<div class="rule-sheet"><h2>${listing!.title}</h2><p>${t(...rules.help)}</p>${rules.cards ? `<p>${t(...rules.cards.tips)}</p>` : ""}<p>${t("Use arrows and Enter, or tap. Open Pause to restart.", "Usa flechas e Intro o toca. Para reiniciar, abre Pausa.")}</p></div>`
+          ? `<div class="rule-sheet"><h2>${listing!.title}</h2><p>${t(...rules.help)}</p>${rules.cards ? `<p>${t(...rules.cards.tips)}</p>` : ""}<p>${t("Use arrows and Enter, or tap. Undo with Ctrl/⌘ Z. Add Shift to redo. Open Pause to restart.", "Usa flechas e Intro o toca. Deshaz con Ctrl/⌘ Z. Añade Mayús para rehacer. Para reiniciar, abre Pausa.")}</p></div>`
           : rules.view(s, t);
+      if (rules.cards && !help) {
+        const legal = new Set(rules.cards.targets(s));
+        for (const b of buttons()) {
+          const i = Number(b.dataset.move);
+          const valid = legal.has(i);
+          b.classList.toggle("playable", valid);
+          b.setAttribute("aria-pressed", String(i === s.pick));
+          if (valid)
+            b.setAttribute(
+              "aria-description",
+              t("Legal move", "Jugada válida"),
+            );
+          else b.removeAttribute("aria-description");
+        }
+      }
       if (ctx.fixedLevel !== undefined && rules.setLevel)
         for (const b of field.querySelectorAll<HTMLButtonElement>(
           ".levels button",
@@ -185,6 +215,7 @@ export function tabletop<S extends State>(rules: Rules<S>) {
           ? t("Try another move", "Intenta otro movimiento")
           : rules.hint(s, t));
       count.textContent = t("Moves ", "Jugadas ") + s.steps;
+      redoButton.disabled = help || finished || automatic || !redo.length;
       undoButton.disabled = help || (!undo.length && boundary === log.length);
       if (finishButton) {
         if (!automatic && !help && !selectionOnly) plan = finishPlan(rules, s);
@@ -229,6 +260,7 @@ export function tabletop<S extends State>(rules: Rules<S>) {
         automatic = false;
         plan = [];
       }
+      if (outcome > 0) redo.length = 0;
       paint(outcome < 0, outcome <= 0);
       if (outcome > 0) {
         save();
@@ -245,7 +277,10 @@ export function tabletop<S extends State>(rules: Rules<S>) {
       if (s.end) {
         finished = true;
         if (animate) {
-          rulesButton.disabled = undoButton.disabled = true;
+          rulesButton.disabled =
+            undoButton.disabled =
+            redoButton.disabled =
+              true;
           victoryPending = true;
           delay = 0.24;
         } else result();
@@ -266,6 +301,7 @@ export function tabletop<S extends State>(rules: Rules<S>) {
         delay = 0;
         finishButton.disabled =
           undoButton.disabled =
+          redoButton.disabled =
           rulesButton.disabled =
             true;
       };
@@ -325,12 +361,14 @@ export function tabletop<S extends State>(rules: Rules<S>) {
       paint();
     };
     undoButton.onclick = () => {
-      if (paused || finished || automatic) return;
+      if (paused || finished || automatic || help) return;
+      cancelDrag?.();
       lastTap = -1;
       if (log.length > boundary) s = structuredClone(previous);
       else {
         const entry = undo.pop();
         if (!entry) return;
+        redo.push(log.slice(entry.len, boundary));
         boundary = entry.len;
         s = entry.state;
         previous = structuredClone(s);
@@ -339,7 +377,37 @@ export function tabletop<S extends State>(rules: Rules<S>) {
       save();
       paint();
     };
+    redoButton.onclick = () => {
+      if (paused || finished || automatic || help) return;
+      const taps = redo.pop();
+      if (!taps) return;
+      cancelDrag?.();
+      lastTap = -1;
+      s = structuredClone(previous);
+      log.length = boundary;
+      for (const tap of taps) execute(tap);
+      save();
+      paint();
+    };
     const keypress = (e: KeyboardEvent) => {
+      if (
+        !paused &&
+        !finished &&
+        !ctx.hud.inert &&
+        !help &&
+        !e.altKey &&
+        (e.ctrlKey || e.metaKey) &&
+        ["z", "y"].includes(e.key.toLowerCase())
+      ) {
+        e.stopPropagation();
+        e.preventDefault();
+        if (!e.repeat)
+          (e.shiftKey || e.key.toLowerCase() === "y"
+            ? redoButton
+            : undoButton
+          ).click();
+        return;
+      }
       if (
         paused ||
         finished ||
@@ -375,7 +443,7 @@ export function tabletop<S extends State>(rules: Rules<S>) {
         y = rect.y + rect.height / 2;
       const vertical = e.key === "ArrowUp" || e.key === "ArrowDown",
         dir = ["ArrowUp", "ArrowLeft"].includes(e.key) ? -1 : 1;
-      let next = all[0],
+      let next = field.contains(current) ? current : all[0],
         best = Infinity;
       if (field.contains(current))
         for (const el of all) {
@@ -389,7 +457,7 @@ export function tabletop<S extends State>(rules: Rules<S>) {
             next = el;
           }
         }
-      next?.focus();
+      next?.focus({ preventScroll: true });
     };
     window.addEventListener("keydown", keypress, true);
     const noop = () => {};

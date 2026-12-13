@@ -1,0 +1,18 @@
+{
+ "chess":["Xadrez","国际象棋","チェス","Schach"],
+ "number-grid":["数独","ナンプレ","ナンバープレース"],
+ "three-in-row":["Jogo da Velha","井字棋","三目並べ","Drei gewinnt"],
+ "pairs":["Jogo da Memória","记忆配对","神経衰弱","Paare finden"],
+ "solitaire":["Paciência","纸牌接龙","ソリティア","Solitär"],
+ "draughts":["Jogo de damas","西洋跳棋","チェッカー","Dame"],
+ "fifteen":["15数字推盘","15パズル","15-Puzzle"],
+ "hanoi":["Torres de Hanói","汉诺塔","ハノイの塔","Türme von Hanoi"],
+ "go":["围棋","囲碁"],
+ "backgammon":["Gamão","双陆棋","バックギャモン"],
+ "pyramid":["Paciência Pirâmide","金字塔纸牌","ピラミッド"],
+ "spider":["Paciência Spider","蜘蛛纸牌","スパイダー"],
+ "magic-square":["Quadrado mágico","幻方","魔方陣","Magisches Quadrat"],
+ "binary-grid":["Binairo","Takuzu","二进制谜题"],
+ "inequalities":["不等式","不等号パズル"],
+ "mill":["Trilha","九子棋","Mühle"]
+}

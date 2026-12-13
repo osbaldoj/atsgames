@@ -31,7 +31,7 @@ export const card = (
     "paper " +
       (v < 0 ? "back" : !v ? "vacant" : suit(v) % 2 ? "red" : "black") +
       (selected ? " chosen" : ""),
-    name + " " + (v > 0 ? face(v) : empty),
+    [name, v > 0 ? face(v) : name ? "" : empty].filter(Boolean).join(" "),
   );
 const stock = 2000,
   waste = 2001,
@@ -163,6 +163,19 @@ export function patience(mode: Mode) {
           ],
       shortcut: (s) => (spider ? joins(s, s.pick)[0] : foundation(s, s.pick)),
       moves: finalMoves,
+      targets(s) {
+        if (s.pick < 0) return [];
+        const spots = s.piles.map(
+          (p, c) => 100 * c + Math.max(p.length - 1, 0),
+        );
+        if (!spider) spots.push(...s.bases.map((_, i) => bases + i));
+        if (free) spots.push(...s.free.map((_, i) => cells + i));
+        // Only the end of each column is a distinct destination. Validate with
+        // the real rules, including cell capacity and the selected run length.
+        return spots.filter(
+          (i) => rules.play(structuredClone(s), i, (a) => a) === 1,
+        );
+      },
       flights(s, i) {
         if (i === stock) {
           if (spider) return s.piles.map((p, c) => [stock, 100 * c + p.length]);

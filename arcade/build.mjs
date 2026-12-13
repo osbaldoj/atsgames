@@ -308,6 +308,7 @@ const site = JSON.parse(await read("content/site.json"));
 const encode = (value) =>
   value.replaceAll("&", "&amp;").replaceAll('"', "&quot;");
 const template = await read("arcade/page.html");
+const searchAliases = JSON.parse(await read("arcade/aliases.json"));
 const editorial = JSON.parse(await read("arcade/discovery.json"));
 const schedule = JSON.parse(await read("arcade/daily.json"));
 for (const group of schedule.groups)
@@ -327,11 +328,20 @@ for (const game of catalog) {
   )
     throw Error("Bad discovery row: " + game.id);
   Object.assign(game, info);
+  game.aliases = [
+    ...new Set([...(game.aliases ?? []), ...(searchAliases[game.id] ?? [])]),
+  ];
   game.local = game.players === 2 && (game.classic || game.id === "voxel-golf");
   game.hubs = collections
     .filter(
       (h) =>
         (!h.classic || game.classic) &&
+        (!h.original || !game.classic) &&
+        (!h.daily ||
+          schedule.groups.some((group) =>
+            group.some((task) => task.id === game.id),
+          )) &&
+        (!h.pace || h.pace === game.pace) &&
         (!h.category || game.category === h.category) &&
         (!h.categories || h.categories.includes(game.category)) &&
         (!h.local || game.local) &&
@@ -361,6 +371,33 @@ const hubs = collections.map(({ id, names, copy, picks }) => {
     cover: (members.find((g) => g.id === picks?.[0]) ?? members[0]).cover,
   };
 });
+function staticCatalog(g) {
+  const hub = hubs.includes(g);
+  const listing = g?.mode?.parent
+    ? catalog.find((entry) => entry.id === g.mode.parent)
+    : g;
+  const gamesHere = !g
+    ? catalog
+    : hub
+      ? catalog.filter((entry) => entry.hubs.includes(g.id))
+      : [];
+  const links = !g
+    ? hubs
+    : hub
+      ? gamesHere
+      : hubs.filter((h) => listing.hubs?.includes(h.id));
+  const link = (item) =>
+    `<a href="/games/${item.id}/">${encode(item.title)}</a>`;
+  const summary =
+    g?.description[0] ??
+    "Choose a game and play in your browser. Save individual games to play offline.";
+  const details = !g
+    ? `<ul>${catalog.map((item) => `<li>${link(item)}</li>`).join("")}</ul>`
+    : hub
+      ? ""
+      : `<p>${encode(g.controls[0])}</p>`;
+  return `<nav><a href="/games/">ATS Arcade</a> · ${links.map(link).join(" · ")}</nav><p>${encode(summary)}</p>${details}`;
+}
 for (const g of [null, ...hubs, ...games]) {
   const path = g ? g.id + "/" : "";
   const canonical = g?.mode?.parent ? g.mode.parent + "/" : path;
@@ -384,6 +421,7 @@ for (const g of [null, ...hubs, ...games]) {
           (g ?? games.find((g) => g.feature === 1)).cover,
       )
       .replace("$main", url(entry("main")))
+      .replace("$browse", staticCatalog(g))
       .replace(
         "$catalog",
         JSON.stringify(catalog)

@@ -1,3 +1,4 @@
+import { checkpoint, lastPlayed } from "./progress";
 import type { Listing } from "./library";
 import type { Profile } from "./profile";
 import { svg, type Copy } from "./core";
@@ -56,8 +57,14 @@ export const isFavorite = (g: Listing, p: Profile) =>
   p.favorites.some((id) => g.id === id || g.modes?.some((m) => m.id === id));
 export const heart = (g: Listing, p: Profile, t: Copy) =>
   `<button class="save-heart" data-save="${g.id}" aria-label="${t("Favorite", "Favorito")} · ${g.title}" aria-pressed="${isFavorite(g, p)}">${svg("heart")}</button>`;
-export const quick = (g: Listing, p: Profile, t: Copy) =>
-  `<button class="quick" data-quick="${href(g, p)}" aria-label="${t("Play", "Jugar")} ${g.title}">${svg("play")}</button>`;
+export const quick = (
+  g: Listing,
+  p: Profile,
+  t: Copy,
+  target = href(g, p),
+  resume = false,
+) =>
+  `<button class="quick" data-quick="${target}" aria-label="${resume ? t("Continue", "Continuar") : t("Play", "Jugar")} ${g.title}">${svg("play")}</button>`;
 export const controls = (g: Listing, t: Copy) =>
   g.inputs
     .map(
@@ -79,15 +86,38 @@ export function rail(
   p: Profile,
   t: Copy,
   link?: string,
+  progress?: Map<Listing, ReturnType<typeof checkpoint>>,
 ) {
   if (!games.length) return "";
   return `<section class="rail" data-rail="${id}"><div class="rail-head"><h2>${title}</h2>${link ? `<a href="/games/${link}/">${t("See all", "Ver todo")} →</a>` : ""}
  <div class="rail-nav" ${games.length < 2 ? "hidden" : ""}><button data-step="-1" aria-label="${t("Previous", "Anterior")} · ${title}">${svg("left")}</button><button data-step="1" aria-label="${t("Next", "Siguiente")} · ${title}">${svg("right")}</button></div></div>
  <div class="strip">${games
-   .map(
-     (g) => `<article class="pick-card" data-preview="${g.preview ?? ""}">
- <a href="${href(g, p)}"><div class="film"><img src="/games/art/${g.thumbnail}" loading="lazy" alt=""><small>${controls(g, t)}</small></div><strong>${g.title}</strong></a>${heart(g, p, t)}${quick(g, p, t)}</article>`,
-   )
+   .map((g) => {
+     const resume = progress?.get(g);
+     const history = resume || id === "recent";
+     const key =
+       resume?.id ??
+       p.recent.find(
+         (key) => g.id === key || g.modes?.some((m) => m.id === key),
+       ) ??
+       g.id;
+     const mode = g.modes?.find((m) => m.id === key);
+     const target = mode
+       ? "/games/" + g.id + "/" + (mode.id !== g.id ? "?mode=" + mode.key : "")
+       : href(g, p);
+     const best = p.games[key]?.best;
+     const meta = history
+       ? [
+           resume?.label,
+           lastPlayed(p, key, t),
+           best ? t("Best", "Récord") + " " + best : "",
+         ]
+           .filter(Boolean)
+           .join(" · ")
+       : "";
+     return `<article class="pick-card" data-preview="${g.preview ?? ""}">
+ <a href="${target}"><div class="film"><img src="/games/art/${g.thumbnail}" loading="lazy" alt=""><small>${controls(g, t)}</small></div><strong>${g.title}</strong>${meta ? `<small class="progress-info">${meta}</small>` : ""}</a>${heart(g, p, t)}${quick(g, p, t, target, !!resume)}</article>`;
+   })
    .join("")}</div></section>`;
 }
 export function shelves(
@@ -98,13 +128,34 @@ export function shelves(
   daily: string,
 ) {
   const recent = ordered(catalog, p.recent);
+  const progress = new Map(
+    [...recent, ...catalog.filter((g) => !recent.includes(g))].map(
+      (g) => [g, checkpoint(g, p, t)] as const,
+    ),
+  );
+  const saved = [...progress.keys()].filter((g) => progress.get(g));
+  const history = recent.filter((g) => !progress.get(g));
   const choices = catalog.filter((g) => !featured.includes(g));
   const suggested = ordered(catalog, [...p.recent, ...p.favorites]);
   const games = (test: (g: Listing) => boolean) =>
     choices.filter(test).slice(0, 12);
   return (
-    rail("recent", t("Continue playing", "Seguir jugando"), recent, p, t) +
+    rail(
+      "resume",
+      t("Continue playing", "Seguir jugando"),
+      saved,
+      p,
+      t,
+      undefined,
+      progress,
+    ) +
+    (saved.length
+      ? ""
+      : rail("recent", t("Recently played", "Recientes"), history, p, t)) +
     daily +
+    (saved.length
+      ? rail("recent", t("Recently played", "Recientes"), history, p, t)
+      : "") +
     (suggested.length
       ? rail(
           "personal",
@@ -127,6 +178,7 @@ export function shelves(
       games((g) => !g.classic),
       p,
       t,
+      "arcade",
     ) +
     rail(
       "quick",
@@ -134,6 +186,7 @@ export function shelves(
       games((g) => g.pace === "short"),
       p,
       t,
+      "quick-games",
     ) +
     rail(
       "classics",
@@ -174,7 +227,7 @@ export function spotlight(games: Listing[], p: Profile, t: Copy) {
   return `<section class="spotlight picks" aria-label="${t("Featured", "Destacados")}">
  <div class="lead" data-preview="${lead.preview ?? ""}"><div class="film"><img fetchpriority="high" src="/games/art/${lead.cover}" alt=""></div>
  <div class="lead-copy"><div class="eyebrow"><i></i>${t("Editor's pick", "Selección de ATS")}</div><h1><span class="sr-only">ATS Arcade · </span><a href="${href(lead, p)}">${lead.title}</a></h1>
- <p>${lead.description[i]}</p><div class="row"><button class="primary" data-quick="${href(lead, p)}">${svg("play")}${t("Play now", "Jugar ahora")}</button>
+ <p>${lead.description[i]}</p><div class="hero-inputs">${svg("pad")} ${controls(lead, t)}</div><div class="row"><button class="primary" data-quick="${href(lead, p)}">${svg("play")}${t("Play now", "Jugar ahora")}</button>
  <button id="explore">${t("All games", "Todos los juegos")} ↓</button></div></div>
  <div class="reel">${lead.preview ? `<button id="preview" aria-label="${t("Gameplay preview", "Vista previa")}">${svg("play")}</button>` : ""}
  <button data-rotate="-1" aria-label="${t("Previous", "Anterior")}">${svg("left")}</button><button data-rotate="1" aria-label="${t("Next", "Siguiente")}">${svg("right")}</button></div></div>

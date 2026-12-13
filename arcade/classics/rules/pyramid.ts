@@ -27,6 +27,7 @@ export const rules: Rules<S> = {
       "Drag to match. Double-click or double-tap to pair a card with an exposed match.",
       "Arrastra para emparejar. Haz doble clic o toca dos veces para retirar una pareja disponible.",
     ],
+    targets: (s) => (s.pick < 0 ? [] : partners(s, s.pick)),
     shortcut: (s) => partners(s, s.pick)[0],
     moves(s) {
       const available = [...range(28), 29].filter((i) => exposed(s, i));

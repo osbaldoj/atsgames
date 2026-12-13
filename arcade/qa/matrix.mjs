@@ -4,15 +4,20 @@ import sharp from "sharp";
 import assert from "node:assert/strict";
 const engine = { chromium, webkit, firefox }[process.env.ENGINE || "chromium"];
 const root = process.env.BASE || "http://localhost:8792";
-const dir = "arcade-results/" + (process.env.BASE ? "live-" : "matrix-") + engine.name();
+const dir =
+  process.env.MATRIX_DIR ||
+  "arcade-results/" + (process.env.BASE ? "live-" : "matrix-") + engine.name();
 await mkdir(dir, { recursive: true });
 const b = await engine.launch(
   engine === chromium ? { channel: "chromium" } : { timeout: 30000 },
 );
 const sizes = [
+  [375, 667],
   [390, 844],
   [428, 926],
   [844, 390],
+  [926, 428],
+  [768, 1024],
   [1024, 768],
   [1366, 768],
   [1920, 1080],
@@ -59,6 +64,9 @@ try {
       .jpeg({ quality: 86 })
       .toFile(dir + "/" + name + ".jpg");
   };
+  const metrics =
+    engine === chromium ? await p.context().newCDPSession(p) : null;
+  if (metrics) await metrics.send("Performance.enable");
   for (const game of listing) {
     if (process.env.ONLY && !process.env.ONLY.includes(game.id)) continue;
     await p.setViewportSize({ width: 390, height: 844 });
@@ -87,6 +95,24 @@ try {
       }
       return Math.round(peak * 10000) / 10000;
     });
+    const frame = await p.evaluate(async () => {
+      const times = [];
+      for (let j = 0; j <= 30; j++)
+        times.push(await new Promise(requestAnimationFrame));
+      const gaps = times
+        .slice(1)
+        .map((v, i) => v - times[i])
+        .sort((a, b) => a - b);
+      return {
+        fps: Math.round(30000 / (times.at(-1) - times[0])),
+        p95ms: Math.round(gaps[28] * 10) / 10,
+      };
+    });
+    const heap = metrics
+      ? (await metrics.send("Performance.getMetrics")).metrics.find(
+          (x) => x.name === "JSHeapUsedSize",
+        )?.value
+      : undefined;
     const layout = [];
     for (const [width, height] of sizes) {
       await p.setViewportSize({ width, height });
@@ -123,7 +149,16 @@ try {
     );
     await p.tap("#exit");
     await p.waitForSelector("#search");
-    const result = { id: game.id, ms, audio, muted, layout, gameOver };
+    const result = {
+      id: game.id,
+      ms,
+      heap,
+      ...frame,
+      audio,
+      muted,
+      layout,
+      gameOver,
+    };
     console.log(JSON.stringify(result));
     results.push(result);
   }
@@ -131,7 +166,7 @@ try {
   await b.close();
   await writeFile(
     dir + "/results.json",
-    JSON.stringify({ results, errors }, null, 2),
+    JSON.stringify({ sizes, results, errors }, null, 2),
   );
 }
 assert.deepEqual(errors, []);

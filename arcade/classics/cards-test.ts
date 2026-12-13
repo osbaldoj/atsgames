@@ -16,8 +16,18 @@ function check<S extends State>(rules: Rules<S>, s: S) {
         rules.play(s, tap, (a) => a),
         +(j === seq.length - 1),
       );
-      if (j === 0 && seq.length === 2)
+      if (j === 0 && seq.length === 2) {
         assert.equal(rules.cards?.shortcut?.(s), seq[1]);
+        const selected = structuredClone(s);
+        const targets = rules.cards!.targets(s);
+        assert.deepEqual(s, selected);
+        assert(targets.includes(seq[1]));
+        for (const i of targets)
+          assert.equal(
+            rules.play(structuredClone(s), i, (a) => a),
+            1,
+          );
+      }
     }
   }
   assert(s.end && !s.lost);
@@ -58,6 +68,7 @@ const g = golf.init(9);
 g.top = 6;
 g.stock = [];
 g.piles = [[7], [8], [9], [10], [], [], []];
+assert.deepEqual(golf.cards!.targets(g), [0]);
 check(golf, g);
 g.end = undefined;
 g.piles = [[4]];

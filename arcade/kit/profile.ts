@@ -27,6 +27,7 @@ function blank(language: string) {
     calendar: [] as number[],
     seconds: 0,
     played: 0,
+    unlockedAt: {} as Record<string, number>,
     unlocks: [] as string[],
     activity: {} as Record<string, number>,
     daily: { period: -1, ids: [] as string[] },
@@ -97,6 +98,8 @@ export const badges = [
   ["three", "Play three different games", "Prueba tres juegos"],
   ["record", "Set a personal best", "Supera una marca"],
   ["five", "Play five minutes in one run", "Juega cinco minutos seguidos"],
+  ["sudoku", "Complete a number grid", "Completa una cuadrícula"],
+  ["mate", "Checkmate", "Jaque mate"],
   ["win", "First victory", "Primera victoria"],
   ["coins", "100 highway coins", "100 monedas en carretera"],
   ["ace", "Hole in one", "Hoyo en uno"],
@@ -121,6 +124,7 @@ export class Session {
     const p = this.player;
     if (p.unlocks.includes(id)) return;
     p.unlocks.push(id);
+    p.unlockedAt[id] = Date.now();
     p.xp += points;
     this.announce(id);
   }
@@ -130,6 +134,8 @@ export class Session {
     this.seconds += dt;
     if (!engaged) return;
     p.seconds += dt;
+    const stats = (p.games[id] ??= {});
+    stats.activeSeconds = (stats.activeSeconds || 0) + dt;
     this.active += dt;
     if (!this.count && this.active >= 5) {
       this.count = true;
@@ -184,6 +190,9 @@ export class Session {
     if (this.active < 5) return;
     if (record) this.award("record", 35);
     if (victory && this.id === "island-survivor") this.award("sail", 60);
+    if (victory && ["number-grid", "mini-grid"].includes(this.id))
+      this.award("sudoku", 55);
+    if (victory && this.id === "chess") this.award("mate", 55);
     if (victory) this.award("win", 45);
   }
 }

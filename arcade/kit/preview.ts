@@ -42,6 +42,7 @@ export function bindPreviews(root: HTMLElement, automatic: boolean) {
       return;
     current = el;
     const v = (video = document.createElement("video"));
+    v.loop = el !== lead;
     v.muted = true;
     v.playsInline = true;
     v.setAttribute("aria-hidden", "true");

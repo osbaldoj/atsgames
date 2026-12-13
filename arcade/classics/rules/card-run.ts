@@ -16,6 +16,7 @@ export const rules: Rules<ReturnType<typeof init>> = {
       "Tap once to play. Finish appears when a continuous run clears every column.",
       "Basta un toque para jugar. Terminar aparece si una secuencia continua vacía las columnas.",
     ],
+    targets: (s) => rules.cards!.moves(s).map(([i]) => i),
     moves: (s) =>
       s.piles.flatMap((p, i) =>
         p.length && Math.abs(rank(p.at(-1)!) - rank(s.top)) === 1 ? [[i]] : [],

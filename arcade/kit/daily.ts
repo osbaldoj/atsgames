@@ -31,6 +31,25 @@ export function daily(p: Profile, catalog: Listing[], t: Copy) {
    })
    .join("")}</section>`;
 }
+export function calendar(p: Profile, days = 7) {
+  const day = today();
+  return `<div class="calendar">${Array.from(
+    { length: days },
+    (_, j) => day - days + 1 + j,
+  )
+    .map((d) => {
+      const date = new Date(d * 86400000);
+      const done = p.calendar.includes(d);
+      return `<span class="${done ? "active" : ""}" ${d === day ? 'aria-current="date"' : ""} title="${date.toISOString().slice(0, 10)}">${date.getUTCDate()}${done ? " ✓" : ""}</span>`;
+    })
+    .join("")}</div>`;
+}
+export function dailyPage(p: Profile, catalog: Listing[], t: Copy) {
+  return `<section class="daily-page"><div class="daily-intro"><div><div class="eyebrow"><i></i>${new Date().toLocaleDateString(p.language, { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" })}</div><h1>ATS Daily<b>.</b></h1>
+ <p>${t("Earn XP across three games. One completed challenge keeps your streak going.", "Gana XP en tres juegos. Completa un reto para mantener tu racha.")}</p></div>
+ <div class="daily-log"><strong>${t("Streak", "Racha")} · ${streak(p)} ${t("days", "días")}</strong>${calendar(p, 14)}<small>${t("Days with a completed challenge · UTC", "Días con retos superados · UTC")}</small></div></div>
+ ${daily(p, catalog, t)}<h2>${t("Practice games", "Juegos para practicar")}</h2></section>`;
+}
 export function awardDaily(
   p: Profile,
   task: Task,

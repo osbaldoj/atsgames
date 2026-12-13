@@ -2,6 +2,7 @@ import type { State, Rules } from "./table";
 export type Flight = [source: number, destination?: number];
 export interface CardAssist<S extends State> {
   tips: [string, string];
+  targets: (s: S) => number[];
   shortcut?: (s: S) => number | undefined;
   moves: (s: S) => number[][];
   flights: (s: S, i: number) => Flight[];
@@ -41,7 +42,7 @@ export function finishPlan<S extends State>(
 export function cardCopy(node: HTMLElement) {
   const ghost = node.cloneNode(true) as HTMLElement;
   ghost.removeAttribute("data-move");
-  ghost.classList.remove("chosen", "drop-target");
+  ghost.classList.remove("chosen", "drop-target", "playable");
   ghost.classList.add("flight");
   ghost.inert = true;
   ghost.setAttribute("aria-hidden", "true");

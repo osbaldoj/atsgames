@@ -33,6 +33,7 @@ export interface Game {
   pause(): void;
   resume(): void;
   destroy(): void;
+  canChallenge?: () => boolean;
   replay?: () => { seed: number; level: number };
   snapshot(): unknown;
 }

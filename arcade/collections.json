@@ -132,5 +132,63 @@
       "cells"
     ],
     "category": "cards"
+  },
+  {
+    "id": "arcade",
+    "names": [
+      "ATS Originals",
+      "Originales de ATS"
+    ],
+    "copy": [
+      "Explore islands, chase lap times or build a factory in games made by ATS.",
+      "Explora islas, mejora tus tiempos o construye una fábrica en los juegos de ATS."
+    ],
+    "original": true,
+    "picks": [
+      "voxel-golf",
+      "honey-dash",
+      "island-tycoon"
+    ]
+  },
+  {
+    "id": "quick-games",
+    "names": [
+      "Quick games",
+      "Partidas rápidas"
+    ],
+    "copy": [
+      "Stack a floor, dodge a thorn or make a move while you wait.",
+      "Apila un piso, esquiva una espina o haz una jugada mientras esperas."
+    ],
+    "pace": "short",
+    "picks": [
+      "tower-builder",
+      "honey-dash",
+      "three-in-row"
+    ]
+  },
+  {
+    "id": "strategy-games",
+    "names": [
+      "Strategy games",
+      "Estrategia"
+    ],
+    "copy": [
+      "Plan your next upgrade, manage resources or capture the neighboring islands.",
+      "Planea mejoras, administra tus recursos o conquista las islas vecinas."
+    ],
+    "category": "strategy"
+  },
+  {
+    "id": "daily",
+    "names": [
+      "ATS Daily",
+      "ATS Daily"
+    ],
+    "copy": [
+      "Take on three challenges each day. Finish one to grow your streak, or all three for bonus XP.",
+      "Tres retos cada día. Completa uno para mantener tu racha o los tres para ganar XP extra."
+    ],
+    "daily": true
   }
 ]

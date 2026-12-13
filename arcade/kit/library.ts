@@ -1,5 +1,5 @@
 import { isFavorite, recommend, heart, quick, controls } from "./discovery";
-import { rank, streak, today } from "./daily";
+import { rank, streak, calendar } from "./daily";
 import collections from "../collections.json";
 import { q, svg, btn, type Copy } from "./core";
 import { avatars, badges, tier, type Profile } from "./profile";
@@ -145,7 +145,7 @@ export function library(
       .replace(/\p{M}/gu, "")
       .toLowerCase()
       .replaceAll("×", "x")
-      .replace(/[^a-z0-9]+/g, "")
+      .replace(/[^\p{L}\p{N}]+/gu, "")
       .replaceAll("sudoku", "numberplace");
   const index = new Map(
     catalog.map((g) => [
@@ -235,12 +235,7 @@ export function profile(
  <p>${t("Level", "Nivel")} ${level} · ${p.xp} XP · ${Math.floor(p.seconds / 60)} min · ${p.played} ${t("plays", "partidas")}</p>
  <div class="rank-line"><b>${rank(level)}</b><progress max="${(level * 2 - 1) * 80}" value="${p.xp - (level - 1) ** 2 * 80}"></progress><small>${level * level * 80 - p.xp} XP</small></div>
  <h3>ATS Daily · ${t("Streak", "Racha")} ${streak(p)} ${t("days", "días")}</h3>
- <div class="calendar">${Array.from({ length: 7 }, (_, j) => today() - 6 + j)
-   .map(
-     (day) =>
-       `<span class="${p.calendar.includes(day) ? "active" : ""}" title="${new Date(day * 86400000).toISOString().slice(0, 10)}">${new Date(day * 86400000).getUTCDate()}${p.calendar.includes(day) ? " ✓" : ""}</span>`,
-   )
-   .join("")}</div>
+ ${calendar(p)}
  <small>${t("Complete one daily challenge to extend your streak.", "Completa un reto diario para mantener tu racha.")}</small>
  <h3>${t("Favorites", "Favoritos")} · ${catalog.filter((g) => isFavorite(g, p)).length}</h3>
  <p>${
@@ -256,7 +251,7 @@ export function profile(
  ${objectives.map(([label, n, max]) => `<div class="challenge">${label} <b>${Math.min(+n, +max)}/${max}</b></div>`).join("")}
  <small>${t("20 active seconds per title. Daily reset at 00:00 UTC. Weekly reset on Monday.", "20 segundos activos por título. Reinicio diario a las 00:00 UTC y semanal los lunes.")}</small>
  <h3>${t("Achievements", "Logros")}</h3>
- ${badges.map(([id, en, es]) => `<div class="challenge">${[en, es][i]}${p.unlocks.includes(id) ? svg("check") : ""}</div>`).join("")}
+ ${badges.map(([id, en, es]) => `<div class="challenge">${[en, es][i]}${p.unlocks.includes(id) ? (Number.isFinite(p.unlockedAt[id]) ? new Date(p.unlockedAt[id]).toLocaleDateString(p.language) : "") + svg("check") : ""}</div>`).join("")}
  <p>${t("Saved in this browser.", "Guardado en este navegador.")}</p>`);
   const nick = q<HTMLInputElement>("#nick");
   nick.value = p.nickname;

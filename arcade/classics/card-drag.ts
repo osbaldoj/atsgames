@@ -80,7 +80,8 @@ export function cardDrag(
     if (over !== target) {
       target?.classList.remove("drop-target");
       target = over;
-      if (target !== source) target?.classList.add("drop-target");
+      if (target !== source && target?.classList.contains("playable"))
+        target.classList.add("drop-target");
     }
     for (const ghost of ghosts)
       ghost.style.transform = `translate3d(${dx}px,${dy}px,0)`;

@@ -171,7 +171,8 @@ export function perft(s: S, depth: number): number {
   );
 }
 export function result(s: S, t: Parameters<typeof side>[1]) {
-  if (!legal(s).length && check(s)) {
+  const hasMoves = legal(s).length > 0;
+  if (!hasMoves && check(s)) {
     s.end = t("Checkmate · ", "Jaque mate · ") + wins(-s.turn, t);
     return;
   }
@@ -185,15 +186,13 @@ export function result(s: S, t: Parameters<typeof side>[1]) {
       (p) => p.v === 3 && checker(p.i, 8) === checker(pieces[0].i, 8),
     );
   if (
-    !legal(s).length ||
+    !hasMoves ||
     dead ||
     s.quiet >= 100 ||
     s.history.filter((h) => h === s.history.at(-1)).length >= 3
   ) {
     s.tie = true;
-    s.end = !legal(s).length
-      ? t("Stalemate", "Rey ahogado")
-      : t("Draw", "Tablas");
+    s.end = !hasMoves ? t("Stalemate", "Rey ahogado") : t("Draw", "Tablas");
   }
 }
 // Original outlines in a square coordinate system.
@@ -275,7 +274,14 @@ export const rules: Rules<S> = {
               (s.last.includes(i) ? " last" : "") +
               (v === s.turn * 6 && check(s) ? " alarm" : ""),
             square(i, 8) +
-              (v ? " " + names[Math.abs(v)] + " " + side(Math.sign(v), t) : ""),
+              (v
+                ? " " + names[Math.abs(v)] + " " + side(Math.sign(v), t)
+                : "") +
+              (targets.includes(i) ? t(", legal move", ", jugada válida") : ""),
+            `aria-pressed="${i === s.pick}"` +
+              (i % 8 === 0 || i >= 56
+                ? ` data-coord="${i % 8 === 0 ? square(i, 8)[1] : square(i, 8)[0]}"`
+                : ""),
           ),
         )
         .join(""),
