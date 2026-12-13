@@ -1,8 +1,18 @@
+import { isFavorite, recommend, heart, quick, controls } from "./discovery";
+import { rank, streak, today } from "./daily";
 import collections from "../collections.json";
 import { q, svg, btn, type Copy } from "./core";
 import { avatars, badges, tier, type Profile } from "./profile";
 export type Listing = {
   classic?: boolean;
+  hubs: string[];
+  engine: "webgl2" | "board" | "canvas";
+  pace: "short" | "medium" | "long";
+  local: boolean;
+  seeded?: boolean;
+  tags: string[];
+  similar?: string[];
+  preview?: string;
   names?: string[];
   aliases?: string[];
   subtitle?: string[];
@@ -45,8 +55,8 @@ export const modeUrl = (g: Listing, id: string) => {
 export const art = (src: string) => "/games/art/" + src;
 export const action = (id: string, label: string, primary = false) =>
   `<button id="${id}" class="${primary ? "primary" : ""}">${primary ? svg("play") : ""}${label}</button>`;
-const card = (g: Listing, p: Profile) =>
-  `<a class="tile" href="${modeUrl(g, p.recent.find((id) => owns(g, id)) ?? g.id)}"><img loading="lazy" src="${art(g.thumbnail ?? g.cover)}" alt=""><span>${g.title}${p.favorites.some((id) => owns(g, id)) ? svg("heart") : ""}</span><small>${(g.subtitle ?? g.genre)[+(p.language === "es")]}${p.games[g.id]?.best ? " · " + p.games[g.id].best : ""}</small></a>`;
+const card = (g: Listing, p: Profile, t: Copy) =>
+  `<article class="entry" data-preview="${g.preview ?? ""}"><a class="tile" href="${modeUrl(g, p.recent.find((id) => owns(g, id)) ?? g.id)}"><div class="film"><img loading="lazy" src="${art(g.thumbnail ?? g.cover)}" alt=""><small>${controls(g, t)}</small></div><span>${g.title}</span><small>${(g.subtitle ?? g.genre)[+(p.language === "es")]}${p.games[g.id]?.best ? " · " + p.games[g.id].best : ""}</small></a>${heart(g, p, t)}${quick(g, p, t)}</article>`;
 const genres: Record<string, string[]> = {
   board: ["Board", "Tablero"],
   cards: ["Cards", "Cartas"],
@@ -73,10 +83,7 @@ export function library(
   const hub = currentHub();
   const detail = !hub && location.pathname !== "/games/";
   if (catalog.length < 2) return;
-  if (hub)
-    catalog = catalog.filter(
-      (g) => g.classic && (!hub.category || hub.category === g.category),
-    );
+  if (hub) catalog = catalog.filter((g) => g.hubs.includes(hub.id));
   const byId = (ids: string[]) => [
     ...new Set(
       ids
@@ -84,15 +91,13 @@ export function library(
         .filter((g): g is Listing => !!g),
     ),
   ];
-  const interests = byId([...state.favorites, ...state.recent]).map(
-    (g) => g.category,
+  const interests = byId([...state.recent, ...state.favorites]);
+  const related = recommend(
+    catalog,
+    detail ? selected : (interests[0] ?? selected),
+    interests,
+    matchMedia("(pointer:coarse)").matches,
   );
-  const rank = (g: Listing) =>
-    interests.filter((x) => x === g.category).length +
-    (selected.category === g.category ? 1 : 0);
-  const related = catalog
-    .filter((g) => g.id !== selected.id)
-    .sort((a, b) => rank(b) - rank(a));
   const groups: [string, Listing[]][] = hub
     ? [
         [t("All", "Todos"), catalog],
@@ -101,7 +106,7 @@ export function library(
             (a, b) =>
               Object.keys(genres).indexOf(a) - Object.keys(genres).indexOf(b),
           )
-          .filter(() => !hub.category)
+          .filter(() => hub.classic)
           .map((cat): [string, Listing[]] => [
             genres[cat][i],
             catalog.filter((g) => g.category === cat),
@@ -125,7 +130,7 @@ export function library(
   section.innerHTML = detail
     ? `<h2>${t("More to play", "Otros juegos")}</h2><div class="tiles">${related
         .slice(0, 4)
-        .map((g) => card(g, state))
+        .map((g) => card(g, state, t))
         .join("")}</div>`
     : `<div class="shelf"><nav></nav>${controls}</div><div class="tiles"></div>`;
   if (detail) return;
@@ -151,18 +156,21 @@ export function library(
         ...(g.aliases ?? []),
         ...(g.subtitle ?? []),
         ...g.genre,
+        ...g.tags,
+        ...genres[g.category],
       ].map(normalize),
     ]),
   );
   const apply = () => {
     const needle = normalize(search.value.trim());
+
     const visible = list.filter(
       (g) =>
         (!genre.value || genre.value === g.category) &&
         index.get(g)!.some((term) => term.includes(needle)),
     );
     grid.innerHTML =
-      visible.map((g) => card(g, state)).join("") ||
+      visible.map((g) => card(g, state, t)).join("") ||
       `<p role="status">${t("No matches. Try another title or genre.", "Prueba otro título o género.")}</p>`;
   };
   search.oninput = genre.onchange = apply;
@@ -207,6 +215,7 @@ export function profile(
   t: Copy,
   modal: (s: string) => void,
   save: () => void,
+  catalog: Listing[],
 ) {
   const level = tier(p.xp),
     i = +(p.language === "es");
@@ -224,6 +233,24 @@ export function profile(
   ];
   modal(`<h2>${t("Player", "Jugador")}</h2><div class="identity">${avatar(p.avatar)}<input id="nick" aria-label="${t("Nickname", "Apodo")}" maxlength="18" placeholder="${t("Guest", "Invitado")}"></div><div id="avatars">${avatars.map((name, n) => `<button class="icon" data-face="${n}" title="${name}" aria-label="${name}" aria-pressed="${n === p.avatar}" ${n > 2 && level < n - 1 ? "disabled" : ""}>${avatar(n)}</button>`).join("")}</div>
  <p>${t("Level", "Nivel")} ${level} · ${p.xp} XP · ${Math.floor(p.seconds / 60)} min · ${p.played} ${t("plays", "partidas")}</p>
+ <div class="rank-line"><b>${rank(level)}</b><progress max="${(level * 2 - 1) * 80}" value="${p.xp - (level - 1) ** 2 * 80}"></progress><small>${level * level * 80 - p.xp} XP</small></div>
+ <h3>ATS Daily · ${t("Streak", "Racha")} ${streak(p)} ${t("days", "días")}</h3>
+ <div class="calendar">${Array.from({ length: 7 }, (_, j) => today() - 6 + j)
+   .map(
+     (day) =>
+       `<span class="${p.calendar.includes(day) ? "active" : ""}" title="${new Date(day * 86400000).toISOString().slice(0, 10)}">${new Date(day * 86400000).getUTCDate()}${p.calendar.includes(day) ? " ✓" : ""}</span>`,
+   )
+   .join("")}</div>
+ <small>${t("Complete one daily challenge to extend your streak.", "Completa un reto diario para mantener tu racha.")}</small>
+ <h3>${t("Favorites", "Favoritos")} · ${catalog.filter((g) => isFavorite(g, p)).length}</h3>
+ <p>${
+   catalog
+     .filter((g) => isFavorite(g, p))
+     .map((g) => `<a href="${url(g)}">${g.title}</a>`)
+     .join(" · ") || "—"
+ }</p>
+ <h3>${t("Personal bests", "Récords personales")}</h3>
+ ${catalog.flatMap((g) => (g.modes ?? [{ id: g.id, label: ["", ""] }]).map((m) => (p.games[m.id]?.best ? `<div class="challenge"><span>${g.title} ${m.label[i]}</span><b>${p.games[m.id].best}</b></div>` : ""))).join("") || "—"}
  <small>${t("New icons at levels 2, 3 and 4.", "Nuevos iconos en los niveles 2, 3 y 4.")}</small>
  <h3>${t("Challenges", "Retos")}</h3>
  ${objectives.map(([label, n, max]) => `<div class="challenge">${label} <b>${Math.min(+n, +max)}/${max}</b></div>`).join("")}

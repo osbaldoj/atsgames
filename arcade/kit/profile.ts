@@ -20,6 +20,11 @@ function blank(language: string) {
     nickname: "",
     avatar: 0,
     xp: 0,
+    challengeDay: -1,
+    streakDay: -1,
+    streak: 0,
+    completed: [] as string[],
+    calendar: [] as number[],
     seconds: 0,
     played: 0,
     unlocks: [] as string[],
@@ -42,6 +47,11 @@ export function migrate(raw: string | null, language: string): Profile {
         Array.isArray(val) !== Array.isArray(data[k])
       )
         continue;
+      if (k === "calendar") {
+        if (Array.isArray(val))
+          data.calendar = val.filter(Number.isSafeInteger).slice(-31);
+        continue;
+      }
       if (Array.isArray(val) && val.some((v) => typeof v !== "string"))
         continue;
       if (k === "daily" || k === "weekly") {

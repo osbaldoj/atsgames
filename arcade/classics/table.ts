@@ -34,6 +34,7 @@ export type Rules<S extends State> = {
   hint: (s: S, t: Copy) => string;
   help: [string, string];
   cards?: CardAssist<S>;
+  setLevel?: (level: number) => number;
   key?: (key: string) => number | undefined;
 };
 export const side = (turn: number, t: Copy) =>
@@ -63,7 +64,8 @@ export const mark = (i: number, pick: number, targets: number[]) =>
 export function tabletop<S extends State>(rules: Rules<S>) {
   return async (ctx: GameContext): Promise<Game> => {
     const { hud, t, listing } = ctx,
-      key = "ats.classic.1." + listing!.id;
+      key =
+        "ats.classic.1." + listing!.id + (ctx.variant ? "." + ctx.variant : "");
     let seed = ctx.seed,
       s = rules.init(seed),
       log: number[] = [],
@@ -106,6 +108,7 @@ export function tabletop<S extends State>(rules: Rules<S>) {
         const data = JSON.parse(localStorage.getItem(key) || "null");
         if (
           data &&
+          (!ctx.variant || data.seed === ctx.seed) &&
           Number.isSafeInteger(data.seed) &&
           Array.isArray(data.log) &&
           data.log.length <= 8000
@@ -127,6 +130,12 @@ export function tabletop<S extends State>(rules: Rules<S>) {
       }
     } catch {
       reset();
+    }
+    if (ctx.fixedLevel !== undefined && rules.setLevel) {
+      if ((s as S & { level?: number }).level !== ctx.fixedLevel) {
+        reset();
+        execute(rules.setLevel(ctx.fixedLevel));
+      }
     }
     function save() {
       try {
@@ -165,6 +174,11 @@ export function tabletop<S extends State>(rules: Rules<S>) {
         field.innerHTML = help
           ? `<div class="rule-sheet"><h2>${listing!.title}</h2><p>${t(...rules.help)}</p>${rules.cards ? `<p>${t(...rules.cards.tips)}</p>` : ""}<p>${t("Use arrows and Enter, or tap. Open Pause to restart.", "Usa flechas e Intro o toca. Para reiniciar, abre Pausa.")}</p></div>`
           : rules.view(s, t);
+      if (ctx.fixedLevel !== undefined && rules.setLevel)
+        for (const b of field.querySelectorAll<HTMLButtonElement>(
+          ".levels button",
+        ))
+          b.disabled = true;
       status.textContent =
         s.end ||
         (invalid
@@ -397,6 +411,7 @@ export function tabletop<S extends State>(rules: Rules<S>) {
       destroy() {
         window.removeEventListener("keydown", keypress, true);
       },
+      replay: () => ({ seed, level: (s as S & { level?: number }).level ?? 1 }),
       snapshot: () => s,
     };
   };

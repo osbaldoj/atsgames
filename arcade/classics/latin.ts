@@ -198,6 +198,7 @@ export function latin({ size: n, boxRows, holes, signs, help }: Layout) {
   const rules: Rules<Puzzle> = {
     init,
     help,
+    setLevel: (level) => LEVEL + level,
     key(key) {
       if (key === "Delete" || key === "Backspace") return base;
       if (key.toLowerCase() === "n") return NOTES;

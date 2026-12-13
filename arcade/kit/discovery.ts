@@ -1,0 +1,182 @@
+import type { Listing } from "./library";
+import type { Profile } from "./profile";
+import { svg, type Copy } from "./core";
+
+export function recommend(
+  catalog: Listing[],
+  source: Listing,
+  history: Listing[],
+  touch: boolean,
+) {
+  const interests = new Set(history.slice(0, 8).flatMap((g) => g.tags));
+  const score = (g: Listing) => {
+    const match = source.similar?.indexOf(g.id) ?? -1;
+    const overlap = g.tags.filter((tag) => source.tags.includes(tag)).length;
+    const style = g.engine === source.engine;
+    return (
+      (match < 0 ? 0 : 100 - match * 10) +
+      Number(g.category === source.category) * 18 +
+      overlap * 7 +
+      Number(style) * 4 +
+      Number(!!source.classic === !!g.classic) * 4 +
+      Number(g.pace === source.pace) * 3 +
+      Number(g.local === source.local) * 2 +
+      Math.min(3, g.tags.filter((tag) => interests.has(tag)).length) -
+      Number(history.slice(0, 3).includes(g)) * 2
+    );
+  };
+  return catalog
+    .filter((g) => g.id !== source.id && (!touch || g.inputs.includes("touch")))
+    .map((g) => ({ g, score: score(g) }))
+    .sort((a, b) => b.score - a.score)
+    .map((row) => row.g);
+}
+
+export const ordered = (catalog: Listing[], ids: string[]) => [
+  ...new Set(
+    ids
+      .map((id) =>
+        catalog.find((g) => g.id === id || g.modes?.some((m) => m.id === id)),
+      )
+      .filter((g): g is Listing => !!g),
+  ),
+];
+export const href = (g: Listing, p: Profile) => {
+  const mode =
+    g.modes?.find((m) => p.recent[0] === m.id) ??
+    g.modes?.find((m) => p.recent.includes(m.id));
+  return (
+    "/games/" +
+    g.id +
+    "/" +
+    (mode && mode.id !== g.id ? "?mode=" + mode.key : "")
+  );
+};
+export const isFavorite = (g: Listing, p: Profile) =>
+  p.favorites.some((id) => g.id === id || g.modes?.some((m) => m.id === id));
+export const heart = (g: Listing, p: Profile, t: Copy) =>
+  `<button class="save-heart" data-save="${g.id}" aria-label="${t("Favorite", "Favorito")} · ${g.title}" aria-pressed="${isFavorite(g, p)}">${svg("heart")}</button>`;
+export const quick = (g: Listing, p: Profile, t: Copy) =>
+  `<button class="quick" data-quick="${href(g, p)}" aria-label="${t("Play", "Jugar")} ${g.title}">${svg("play")}</button>`;
+export const controls = (g: Listing, t: Copy) =>
+  g.inputs
+    .map(
+      (k) =>
+        (
+          ({
+            touch: t("Touch", "Táctil"),
+            keyboard: t("Keyboard", "Teclado"),
+            mouse: t("Mouse", "Ratón"),
+            gamepad: t("Controller", "Mando"),
+          }) as Record<string, string>
+        )[k],
+    )
+    .join(" · ");
+export function rail(
+  id: string,
+  title: string,
+  games: Listing[],
+  p: Profile,
+  t: Copy,
+  link?: string,
+) {
+  if (!games.length) return "";
+  return `<section class="rail" data-rail="${id}"><div class="rail-head"><h2>${title}</h2>${link ? `<a href="/games/${link}/">${t("See all", "Ver todo")} →</a>` : ""}
+ <div class="rail-nav" ${games.length < 2 ? "hidden" : ""}><button data-step="-1" aria-label="${t("Previous", "Anterior")} · ${title}">${svg("left")}</button><button data-step="1" aria-label="${t("Next", "Siguiente")} · ${title}">${svg("right")}</button></div></div>
+ <div class="strip">${games
+   .map(
+     (g) => `<article class="pick-card" data-preview="${g.preview ?? ""}">
+ <a href="${href(g, p)}"><div class="film"><img src="/games/art/${g.thumbnail}" loading="lazy" alt=""><small>${controls(g, t)}</small></div><strong>${g.title}</strong></a>${heart(g, p, t)}${quick(g, p, t)}</article>`,
+   )
+   .join("")}</div></section>`;
+}
+export function shelves(
+  catalog: Listing[],
+  p: Profile,
+  t: Copy,
+  featured: Listing[],
+  daily: string,
+) {
+  const recent = ordered(catalog, p.recent);
+  const choices = catalog.filter((g) => !featured.includes(g));
+  const suggested = ordered(catalog, [...p.recent, ...p.favorites]);
+  const games = (test: (g: Listing) => boolean) =>
+    choices.filter(test).slice(0, 12);
+  return (
+    rail("recent", t("Continue playing", "Seguir jugando"), recent, p, t) +
+    daily +
+    (suggested.length
+      ? rail(
+          "personal",
+          t("For you", "Para ti"),
+          recommend(
+            choices,
+            suggested[0],
+            suggested,
+            matchMedia("(pointer:coarse)").matches,
+          )
+            .filter((g) => !suggested.includes(g))
+            .slice(0, 6),
+          p,
+          t,
+        )
+      : "") +
+    rail(
+      "originals",
+      "ATS Originals",
+      games((g) => !g.classic),
+      p,
+      t,
+    ) +
+    rail(
+      "quick",
+      t("Quick games", "Partidas rápidas"),
+      games((g) => g.pace === "short"),
+      p,
+      t,
+    ) +
+    rail(
+      "classics",
+      t("Classics", "Clásicos"),
+      games((g) => !!g.classic),
+      p,
+      t,
+      "classics",
+    ) +
+    rail(
+      "together",
+      t("Play together", "Jueguen juntos"),
+      games((g) => g.local),
+      p,
+      t,
+      "two-player-games",
+    ) +
+    rail(
+      "brain",
+      t("Brain training", "Lógica y números"),
+      games((g) => g.hubs.includes("puzzle-games")),
+      p,
+      t,
+      "puzzle-games",
+    ) +
+    rail(
+      "new",
+      t("Recently added", "Recién añadidos"),
+      choices.slice(-7).reverse(),
+      p,
+      t,
+    )
+  );
+}
+export function spotlight(games: Listing[], p: Profile, t: Copy) {
+  const [lead, ...others] = games,
+    i = +(p.language === "es");
+  return `<section class="spotlight picks" aria-label="${t("Featured", "Destacados")}">
+ <div class="lead" data-preview="${lead.preview ?? ""}"><div class="film"><img fetchpriority="high" src="/games/art/${lead.cover}" alt=""></div>
+ <div class="lead-copy"><div class="eyebrow"><i></i>${t("Editor's pick", "Selección de ATS")}</div><h1><span class="sr-only">ATS Arcade · </span><a href="${href(lead, p)}">${lead.title}</a></h1>
+ <p>${lead.description[i]}</p><div class="row"><button class="primary" data-quick="${href(lead, p)}">${svg("play")}${t("Play now", "Jugar ahora")}</button>
+ <button id="explore">${t("All games", "Todos los juegos")} ↓</button></div></div>
+ <div class="reel">${lead.preview ? `<button id="preview" aria-label="${t("Gameplay preview", "Vista previa")}">${svg("play")}</button>` : ""}
+ <button data-rotate="-1" aria-label="${t("Previous", "Anterior")}">${svg("left")}</button><button data-rotate="1" aria-label="${t("Next", "Siguiente")}">${svg("right")}</button></div></div>
+ ${others.map((g) => `<a href="${href(g, p)}" data-preview="${g.preview ?? ""}"><div class="film"><img src="/games/art/${g.thumbnail}" alt=""></div><strong>${g.title}</strong></a>`).join("")}</section>`;
+}

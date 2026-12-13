@@ -22,7 +22,10 @@ try {
   );
 
   const results = [];
+  const shard = Number(process.env.SHARD || 0),
+    total = Number(process.env.SHARDS || 1);
   for (const [i, g] of games.entries()) {
+    if (i % total !== shard) continue;
     await page.goto(base + "/games/" + g.id + "/");
     await page.waitForSelector("#offline");
     await page.click("#offline");
@@ -51,6 +54,10 @@ try {
       assert.equal(await page.locator("canvas").count(), 1);
     }
     const renderer = await page.evaluate(() => {
+      if (document.querySelector(".tabletop")) {
+        window.dispatchEvent(new Event("blur"));
+        return "board";
+      }
       const gl = document.querySelector("canvas").getContext("webgl2");
       if (!gl) {
         if (!document.querySelector("canvas").getContext("2d"))

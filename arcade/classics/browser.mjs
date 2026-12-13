@@ -65,11 +65,8 @@ async function run(engine, width, height) {
         .locator(".picks a")
         .evaluateAll(
           (links) =>
-            links.filter(
-              (a) =>
-                !a.href.includes("highway") &&
-                a.getBoundingClientRect().bottom <= innerHeight,
-            ).length >= 2,
+            links.filter((a) => a.getBoundingClientRect().bottom <= innerHeight)
+              .length >= 2,
         ),
     );
     await shot("home");
@@ -78,7 +75,7 @@ async function run(engine, width, height) {
     assert(await p.evaluate(() => scrollY > 0));
     await p.evaluate(() => scrollTo(0, 0));
     await act(".picks a");
-    assert(!p.url().includes("highway"));
+    assert(games.some((g) => p.url() === root + g.id + "/"));
     await act(".return");
     await p.waitForSelector("#explore");
     assert.equal(p.url(), root);

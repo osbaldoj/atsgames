@@ -10,6 +10,8 @@ export type GameRoom = {
 export interface GameContext {
   listing?: { id: string; title: string; description: string };
   restart?: boolean;
+  variant?: "daily" | "friend";
+  fixedLevel?: number;
   room?: GameRoom;
   reducedMotion: boolean;
   sensitivity: number;
@@ -31,12 +33,14 @@ export interface Game {
   pause(): void;
   resume(): void;
   destroy(): void;
+  replay?: () => { seed: number; level: number };
   snapshot(): unknown;
 }
 export type Module = { create: (ctx: GameContext) => Promise<Game> };
 export const q = <T extends HTMLElement = HTMLElement>(s: string) =>
   document.querySelector(s) as T;
 export const icons = {
+  search: "M17 17l5 5M19 11a8 8 0 1 1-16 0 8 8 0 0 1 16 0",
   play: "M6 3L21 12 6 21Z",
   back: "M14 5l-7 7 7 7",
   pause: "M8 5v14M16 5v14",

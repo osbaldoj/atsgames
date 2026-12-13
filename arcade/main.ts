@@ -1,3 +1,13 @@
+import {
+  challenge,
+  daily,
+  awardDaily,
+  invitation,
+  objective,
+  today,
+} from "./kit/daily";
+import { shelves, spotlight, recommend, isFavorite } from "./kit/discovery";
+import { bindPreviews, stopPreview } from "./kit/preview";
 import collections from "./collections.json";
 import { monitor } from "./kit/diagnostics";
 import { Party } from "./kit/rooms";
@@ -270,22 +280,33 @@ async function storage(
 }
 function header() {
   return `<header><a class="brand" href="${es ? "/es/" : "/"}">ats<b>.</b><span>Arcade</span></a><nav>${location.pathname !== hub ? classicLink() : ""}
+ ${location.pathname === root ? btn("find-games", "search", t("Search games", "Buscar juegos")) : ""}
  ${!standalone() ? action("install", svg("download") + t("Install", "Instalar")) : ""}
  <button id="profile" class="icon" aria-label="${t("Player", "Jugador")}">${avatar(state.avatar)}</button>
  ${btn("settings", "settings", t("Settings", "Ajustes"))}</nav></header>`;
 }
 function wireHeader() {
   q("#settings").onclick = settings;
-  q("#profile").onclick = () => profile(state, t, modal, store);
+  if (q("#find-games"))
+    q("#find-games").onclick = () => {
+      const search = q<HTMLInputElement>("#search");
+      search.focus({ preventScroll: true });
+      search.select();
+      q("#library").scrollIntoView({ behavior: "instant" });
+    };
+  q("#profile").onclick = () => profile(state, t, modal, store, catalog);
   if (q("#install")) q("#install").onclick = install;
   offerUpdate();
 }
+let editorialOffset = today() % featured.length;
 function collection() {
   const classic = inHub();
   const titles = classic
     ? (classic.picks?.map((id) => catalog.find((g) => g.id === id)!) ??
-      catalog.filter((g) => g.classic))
-    : featured;
+      catalog.filter((g) => g.hubs.includes(classic.id)))
+    : featured
+        .map((_, j) => featured[(j + editorialOffset) % featured.length])
+        .slice(0, 3);
   const name = classic?.names[i] ?? "ATS Arcade";
   const intro =
     classic?.copy[i] ??
@@ -304,22 +325,91 @@ function collection() {
     header() +
     `
  ${classic ? `<a class="return" href="${root}">${svg("back")} ATS Arcade</a>` : ""}
- <section class="lobby ${classic ? "traditional" : ""}"><div class="welcome"><h1>${name}<b>.</b></h1><p>${intro}</p><button id="explore" class="primary">${t("Explore games", "Explorar juegos")} ↓</button></div>
+ ${
+   classic
+     ? `<section class="lobby traditional"><div class="welcome"><h1>${name}<b>.</b></h1><p>${intro}</p><button id="explore" class="primary">${t("Explore games", "Explorar juegos")} ↓</button></div>
  <div class="picks">${titles
    .slice(0, 3)
    .map(
      (g) =>
        `<a href="${url(g)}"><img src="${art(g.thumbnail ?? g.cover)}" alt=""><strong>${g.title}</strong></a>`,
    )
-   .join("")}</div></section>
+   .join("")}</div></section>`
+     : spotlight(titles, state, t)
+ }
+ ${classic ? "" : `<section id="discovery">${shelves(catalog, state, t, titles, daily(state, catalog, t))}</section><h2 class="all-label">${t("All games", "Todos los juegos")} <small>${catalog.length}</small></h2>`}
  <span id="update" role="status"></span><section id="library" tabindex="-1" aria-label="${t("Games", "Juegos")}"></section>`;
   wireHeader();
   drawLibrary(catalog, titles[0], state, t);
+  for (const rail of main.querySelectorAll<HTMLElement>(".rail")) {
+    const strip = rail.querySelector<HTMLElement>(".strip")!;
+    for (const arrow of rail.querySelectorAll<HTMLButtonElement>("[data-step]"))
+      arrow.onclick = () =>
+        strip.scrollBy({
+          left: Number(arrow.dataset.step) * strip.clientWidth * 0.85,
+          behavior: reduce() ? "instant" : "smooth",
+        });
+  }
+  bindPreviews(main, !reduce() && state.graphics !== "low");
   q("#explore").onclick = () => {
     q("#library").focus({ preventScroll: true });
     q("#library").scrollIntoView({ behavior: reduce() ? "instant" : "smooth" });
   };
 }
+main.addEventListener("click", (e) => {
+  const button = (e.target as Element).closest<HTMLButtonElement>("button");
+  if (!button || phase !== "browse") return;
+  const { quick, rotate, save } = button.dataset;
+  if (quick) {
+    const next = new URL(quick, location.href);
+    const item = findListing(catalog, next.pathname.split("/")[2]);
+    if (!item) return;
+    history.pushState(null, "", next);
+    list(item);
+    q("#play").click();
+  } else if (rotate) {
+    editorialOffset =
+      (editorialOffset + Number(rotate) + featured.length) % featured.length;
+    collection();
+    q(`[data-rotate="${rotate}"]`).focus({ preventScroll: true });
+  } else if (save) {
+    const item = findListing(catalog, save)!;
+    const on = isFavorite(item, state);
+    state.favorites = on
+      ? state.favorites.filter((id) => !owns(item, id))
+      : [...state.favorites, item.id];
+    store();
+    const refresh = q<HTMLButtonElement>(
+      '#library nav button[aria-pressed="true"]',
+    );
+    for (const el of main.querySelectorAll(`[data-save="${save}"]`))
+      el.setAttribute("aria-pressed", String(!on));
+    if (!inHub() && location.pathname === root) {
+      const index = [...main.querySelectorAll("#library nav button")].indexOf(
+        refresh,
+      );
+      const search = q<HTMLInputElement>("#search"),
+        genre = q<HTMLSelectElement>("#genre");
+      const anchor = button.getBoundingClientRect().top;
+      const rail = button.closest(".rail");
+      drawLibrary(catalog, featured[0], state, t);
+      const filter = [
+        ...main.querySelectorAll<HTMLButtonElement>("#library nav button"),
+      ].find((b) => b.textContent === refresh?.textContent);
+      if (index > 0) filter?.click();
+      q<HTMLInputElement>("#search").value = search.value;
+      q<HTMLSelectElement>("#genre").value = genre.value;
+      q("#search").dispatchEvent(new Event("input"));
+      if (!rail) {
+        const saved = q<HTMLButtonElement>(`#library [data-save="${save}"]`);
+        if (saved) {
+          window.scrollBy(0, saved.getBoundingClientRect().top - anchor);
+          saved.focus({ preventScroll: true });
+        }
+      }
+    }
+  }
+});
 function list(item: Listing) {
   if (inHub() || location.pathname === root) {
     collection();
@@ -339,6 +429,13 @@ function list(item: Listing) {
     history.replaceState(null, "", query);
   }
   const g = mode ? { ...item, ...mode } : item;
+  const special = challenge(g, query);
+  const mission =
+    special?.kind === "daily"
+      ? "ATS Daily · " + objective(special.task, t)
+      : special?.kind === "friend"
+        ? t("Beat this score", "Supera esta marca") + " · " + special.score
+        : "";
   selected = g;
   const parent = g.classic
     ? (collections.find((c) => c.category === g.category) ?? collections[0])
@@ -349,10 +446,12 @@ function list(item: Listing) {
   event("game_open", { id: g.id });
   main.innerHTML = `${header()}
  <a class="return" href="${parent ? hubPath(parent.id) : root}">${svg("back")}${parent?.names[i] ?? t("All games", "Todos los juegos")}</a>
- <section class="hero ${g.id} ${g.classic ? "classic-hero" : ""}"><img src="${art(g.cover)}" alt="">
+ <section data-preview="${g.preview ?? ""}" class="hero ${g.id} ${g.classic ? "classic-hero" : ""}"><img src="${art(g.cover)}" alt="">
+ ${g.preview ? `<button id="preview" aria-label="${t("Gameplay preview", "Vista previa")}">${svg("play")}</button>` : ""}
  <div class="info"><div class="eyebrow"><i></i>${mode ? g.genre[i] : (g.subtitle ?? g.genre)[i]}</div>
  <h1>${g.classic ? g.title : g.title.split(" ").join("<br>")}</h1>
  <p>${g.description[i]}</p>
+ ${mission ? `<div class="mission">${mission} <a href="${modeUrl(item, g.id)}">${t("Normal game", "Partida normal")}</a></div>` : ""}
  ${item.modes ? `<div class="mode-switch" role="group" aria-label="${t("Board size", "Tamaño del tablero")}">${item.modes.map((m) => `<button data-mode="${m.key}" aria-pressed="${mode === m}">${m.label[i]}</button>`).join("")}</div>` : ""}
  <div class="row">${action("play", t("Play now", "Jugar ahora"), true)}${btn("favorite", "heart", t("Favorite", "Favorito"))}</div>
  </div></section>
@@ -369,6 +468,8 @@ function list(item: Listing) {
     button.onclick = () => {
       if (mode?.key === button.dataset.mode) return;
       const next = new URL(location.href);
+      next.hash = "";
+      next.searchParams.delete("daily");
       next.searchParams.set("mode", button.dataset.mode!);
       history.replaceState(null, "", next);
       list(item);
@@ -460,6 +561,7 @@ function list(item: Listing) {
       void storage(item, offline);
     });
   drawLibrary(catalog, item, state, t);
+  bindPreviews(main, !reduce() && state.graphics !== "low");
 }
 const modestDevice =
   (navigator.hardwareConcurrency || 8) <= 4 ||
@@ -473,6 +575,7 @@ function size() {
 }
 window.addEventListener("resize", size);
 function stop() {
+  stopPreview();
   generation++;
   input.playing = false;
   input.reset();
@@ -586,14 +689,43 @@ function run() {
   frames = 0;
   sample = last = performance.now();
 }
+function incompatible(g: Listing) {
+  const alternatives = recommend(
+    catalog.filter((other) => other.engine !== "webgl2"),
+    g,
+    [],
+    matchMedia("(pointer:coarse)").matches,
+  ).slice(0, 3);
+  panel(
+    t("3D graphics unavailable", "Gráficos 3D no disponibles"),
+    t(
+      "This game needs WebGL 2. Try hardware acceleration or play one of these games.",
+      "Este juego necesita WebGL 2. Prueba con aceleración gráfica o elige uno de estos juegos.",
+    ) +
+      `<span class="compatible">${alternatives.map((other) => `<a href="${url(other)}">${other.title}</a>`).join("")}</span>`,
+    "error",
+  );
+  q("#restart").textContent = t("Try again", "Reintentar");
+}
 function error(err: unknown) {
   event("game_error");
+  if (
+    selected?.engine === "webgl2" &&
+    /webgl|graphics context/i.test(String(err))
+  ) {
+    incompatible(selected);
+    return;
+  }
   console.error(err);
   panel(
     t("Unable to start", "No se pudo iniciar"),
     t(
-      "Check your connection and WebGL 2 support.",
-      "Comprueba la conexión y la compatibilidad con WebGL 2.",
+      err instanceof TypeError
+        ? "The game could not be loaded. Check the connection and retry."
+        : "The game could not start. Try again or return to Arcade.",
+      err instanceof TypeError
+        ? "No se pudo cargar el juego. Comprueba la conexión e inténtalo de nuevo."
+        : "El juego no pudo iniciarse. Reintenta o vuelve al catálogo.",
     ),
     "error",
   );
@@ -604,6 +736,13 @@ async function start(g: Listing, restart = false) {
     loadingAt = performance.now();
   selected = g;
   phase = "loading";
+  const special = challenge(g, new URL(location.href));
+  const runSeed =
+    party?.seed ??
+    special?.seed ??
+    (__QA__
+      ? Number(new URLSearchParams(location.search).get("seed") || 1701)
+      : Date.now() >>> 0);
   const pref = preference(g);
   audio.set(state.volume, pref.music ? state.music : 0, state.sfx);
   input.sensitivity = pref.sensitivity;
@@ -665,6 +804,28 @@ async function start(g: Listing, restart = false) {
       party.finish(score);
       event("multiplayer_match_completed", { id: g.id });
     }
+    if (special?.kind === "daily") {
+      const gain = awardDaily(state, special.task, score, victory);
+      details +=
+        "<br>ATS Daily · " +
+        (gain
+          ? "+" + gain + " XP"
+          : state.completed.includes(g.id)
+            ? t("Completed", "Completado")
+            : objective(special.task, t));
+    }
+    if (special?.kind === "friend")
+      details +=
+        "<br>" +
+        t("Challenge", "Reto") +
+        " · " +
+        special.score +
+        " · " +
+        (score > special.score
+          ? t("Beaten!", "¡Superado!")
+          : score === special.score
+            ? t("Tie", "Empate")
+            : t("Try again", "Inténtalo de nuevo"));
     const record = score > (saved.best ?? 0);
     session?.finish(record, victory);
     if (record) save({ best: score });
@@ -684,6 +845,37 @@ async function start(g: Listing, restart = false) {
         (saved.best || 0),
       "end",
     );
+    if (g.seeded && score > 0 && !party) {
+      const replay = game?.replay?.() ?? { seed: runSeed, level: 1 };
+      const link =
+        location.origin + invitation(g, replay.seed, score, replay.level);
+      q("#exit").insertAdjacentHTML(
+        "beforebegin",
+        action("challenge", t("Challenge a friend", "Reta a un amigo")),
+      );
+      q("#challenge").onclick = async () => {
+        try {
+          if (navigator.share)
+            await navigator.share({
+              title: g.title,
+              text:
+                t("Can you beat ", "¿Puedes superar ") +
+                score +
+                " · " +
+                g.title +
+                "?",
+              url: link,
+            });
+          else {
+            await navigator.clipboard.writeText(link);
+            q("#challenge").textContent = t("Link copied", "Enlace copiado");
+          }
+        } catch (err) {
+          if ((err as Error).name !== "AbortError")
+            modal(`<input aria-label="URL" readonly value="${link}">`);
+        }
+      };
+    }
     audio.result(victory || record);
   }
   try {
@@ -703,17 +895,32 @@ async function start(g: Listing, restart = false) {
         );
       return;
     }
+    // Reuse the actual canvas context in Three.js. Never create an extra GPU context.
+    if (g.engine === "webgl2") {
+      const low =
+        state.graphics === "low" || (state.graphics === "auto" && modestDevice);
+      let available = false;
+      try {
+        available = !!canvas.getContext("webgl2", {
+          alpha: true,
+          antialias: !low,
+          powerPreference: low ? "low-power" : "high-performance",
+        });
+      } catch {}
+      if (!available) {
+        incompatible(g);
+        return;
+      }
+    }
     const [module]: [Module, void] = await Promise.all([import(g.url), css]);
     if (token !== generation) return;
     const next = await module.create({
       listing: { id: g.id, title: g.title, description: g.description[i] },
       restart,
       room: party,
-      seed: party
-        ? party.seed
-        : __QA__
-          ? Number(new URLSearchParams(location.search).get("seed") || 1701)
-          : Date.now(),
+      seed: runSeed,
+      variant: special?.kind,
+      fixedLevel: special?.kind === "friend" ? special.level : undefined,
       reducedMotion: reduce(),
       sensitivity: pref.sensitivity,
       hud: q("#hud"),
@@ -735,6 +942,7 @@ async function start(g: Listing, restart = false) {
       diagnostics = monitor();
     size();
     q("#panel").innerHTML = "";
+    game.start();
     state.recent = [g.id, ...state.recent.filter((id) => !owns(g, id))].slice(
       0,
       8,
@@ -758,7 +966,6 @@ async function start(g: Listing, restart = false) {
       (id) => findListing(catalog, id)?.id ?? id,
     );
     audio.play(g.id);
-    game.start();
     run();
     if (document.hidden) pause();
   } catch (err) {

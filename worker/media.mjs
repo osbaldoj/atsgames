@@ -44,7 +44,8 @@ async function arcade(request,ASSETS) {
 }
 export default {
   async fetch(request, { ASSETS }) {
-    if (new URL(request.url).pathname.startsWith("/games/")) {
+    const { pathname } = new URL(request.url);
+    if (pathname.startsWith("/games/") && !pathname.startsWith("/games/previews/")) {
       return arcade(request, ASSETS);
     }
     const range = request.headers.get("Range");

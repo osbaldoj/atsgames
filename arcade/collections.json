@@ -1,14 +1,136 @@
 [
   {
     "id": "classics",
-    "names": ["Classics", "Clásicos"],
-    "copy": ["Boards, cards and puzzles. Play solo or pass the screen.", "Tableros, cartas e ingenio. Juega a solas o comparte la pantalla."]
+    "names": [
+      "Classics",
+      "Clásicos"
+    ],
+    "copy": [
+      "Boards, cards and puzzles. Play solo or pass the screen.",
+      "Tableros, cartas e ingenio. Juega a solas o comparte la pantalla."
+    ],
+    "classic": true
   },
   {
     "id": "numbers",
-    "names": ["Numbers", "Números"],
-    "copy": ["Try a 9×9 grid, a quick 6×6 or a different kind of number puzzle.", "Resuelve un 9×9, prueba un 6×6 rápido o juega con sumas y desigualdades."],
+    "names": [
+      "Numbers",
+      "Números"
+    ],
+    "copy": [
+      "Try a 9×9 grid, a quick 6×6 or a different kind of number puzzle.",
+      "Resuelve un 9×9, prueba un 6×6 rápido o juega con sumas y desigualdades."
+    ],
     "category": "numbers",
-    "picks": ["number-grid", "inequalities", "magic-square"]
+    "picks": [
+      "number-grid",
+      "inequalities",
+      "magic-square"
+    ]
+  },
+  {
+    "id": "board-games",
+    "names": [
+      "Board games",
+      "Tableros"
+    ],
+    "copy": [
+      "Share a screen for chess, checkers or a game of Go.",
+      "Comparte la pantalla para jugar ajedrez, damas o Go."
+    ],
+    "picks": [
+      "chess",
+      "draughts",
+      "go"
+    ],
+    "category": "board"
+  },
+  {
+    "id": "racing-games",
+    "names": [
+      "Racing",
+      "Carreras"
+    ],
+    "copy": [
+      "Master the drift, dodge traffic or race for a cup.",
+      "Domina el derrape, esquiva el tráfico o compite por la copa."
+    ],
+    "picks": [
+      "kart-racing",
+      "drift-king",
+      "highway-outlaws"
+    ],
+    "category": "racing"
+  },
+  {
+    "id": "two-player-games",
+    "names": [
+      "Play together",
+      "Para dos"
+    ],
+    "copy": [
+      "Two players on one device. Pass the turn after each move.",
+      "Dos jugadores en el mismo dispositivo. Túrnense para jugar."
+    ],
+    "picks": [
+      "voxel-golf",
+      "chess",
+      "dots"
+    ],
+    "local": true
+  },
+  {
+    "id": "puzzle-games",
+    "names": [
+      "Puzzles",
+      "Ingenio"
+    ],
+    "copy": [
+      "Try a number grid, spot a pair or slide tiles into place.",
+      "Prueba un tablero de números, encuentra parejas u ordena fichas."
+    ],
+    "picks": [
+      "number-grid",
+      "fifteen",
+      "pairs"
+    ],
+    "categories": [
+      "puzzles",
+      "numbers"
+    ]
+  },
+  {
+    "id": "offline-games",
+    "names": [
+      "Offline games",
+      "Sin conexión"
+    ],
+    "copy": [
+      "Open a game and save it before disconnecting. Downloads stay in this browser.",
+      "Abre la ficha y guarda el juego antes de desconectarte. Las descargas quedan en este navegador."
+    ],
+    "picks": [
+      "honey-dash",
+      "solitaire",
+      "island-survivor"
+    ],
+    "offline": true
+  },
+  {
+    "id": "card-games",
+    "names": [
+      "Card games",
+      "Cartas"
+    ],
+    "copy": [
+      "Seven solitaire variants. Try Klondike, Spider or FreeCell.",
+      "Siete variantes de solitario. Prueba Klondike, Spider o FreeCell."
+    ],
+    "picks": [
+      "solitaire",
+      "spider",
+      "cells"
+    ],
+    "category": "cards"
   }
 ]

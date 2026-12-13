@@ -308,10 +308,47 @@ const site = JSON.parse(await read("content/site.json"));
 const encode = (value) =>
   value.replaceAll("&", "&amp;").replaceAll('"', "&quot;");
 const template = await read("arcade/page.html");
-const hubs = collections.map(({ id, names, copy, category, picks }) => {
-  const members = catalog.filter(
-    (g) => g.classic && (!category || category === g.category),
-  );
+const editorial = JSON.parse(await read("arcade/discovery.json"));
+const schedule = JSON.parse(await read("arcade/daily.json"));
+for (const group of schedule.groups)
+  for (const item of group)
+    if (!editorial[item.id]?.seeded || !catalog.some((g) => g.id === item.id))
+      throw Error("Invalid schedule");
+const videos = await fs.readdir("arcade/previews").catch(() => []);
+await fs.mkdir(root + "/previews", { recursive: true });
+for (const game of catalog) {
+  const info = editorial[game.id];
+  if (
+    !info?.tags?.length ||
+    !["board", "canvas", "webgl2"].includes(info.engine) ||
+    info.similar?.some(
+      (id) => id === game.id || !catalog.some((g) => g.id === id),
+    )
+  )
+    throw Error("Bad discovery row: " + game.id);
+  Object.assign(game, info);
+  game.local = game.players === 2 && (game.classic || game.id === "voxel-golf");
+  game.hubs = collections
+    .filter(
+      (h) =>
+        (!h.classic || game.classic) &&
+        (!h.category || game.category === h.category) &&
+        (!h.categories || h.categories.includes(game.category)) &&
+        (!h.local || game.local) &&
+        (!h.offline || game.offline),
+    )
+    .map((h) => h.id);
+  const file = game.id + ".mp4";
+  if (!capture && videos.includes(file)) {
+    const source = "arcade/previews/" + file;
+    if ((await fs.stat(source)).size > 1024 * 1024)
+      throw Error("Preview exceeds budget: " + file);
+    await fs.copyFile(source, root + "/previews/" + file);
+    game.preview = "/games/previews/" + file;
+  }
+}
+const hubs = collections.map(({ id, names, copy, picks }) => {
+  const members = catalog.filter((g) => g.hubs.includes(id));
   if (
     !members.length ||
     picks?.some((key) => !members.some((g) => g.id === key))
