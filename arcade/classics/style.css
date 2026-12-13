@@ -93,7 +93,7 @@
 .tabletop button:hover {
   filter: brightness(1.08);
 }
-.cells[data-size] {
+.cells:where([data-size]) {
   aspect-ratio: 1;
   display: grid;
   grid-template-columns: repeat(var(--n), minmax(0, 1fr));
@@ -128,7 +128,7 @@
 .cells[data-size="9"] {
   --n: 9;
 }
-.cells[data-size] button {
+.cells:where([data-size]) button {
   padding: 0;
   min-height: 0;
   min-width: 0;
@@ -136,10 +136,10 @@
   background: transparent;
   font-size: calc(49cqi / var(--n));
 }
-.cells[data-size] .light {
+.cells:where([data-size]) .light {
   background: #f5dfbb;
 }
-.cells[data-size] .dark {
+.cells:where([data-size]) .dark {
   background: #32877e;
 }
 .tabletop .chosen {
@@ -351,10 +351,10 @@
   fill: #222133;
   stroke: #0b0b16;
 }
-.cells[data-size] .last {
+.cells:where([data-size]) .last {
   background: #c6b946;
 }
-.cells[data-size] .alarm {
+.cells:where([data-size]) .alarm {
   background: #ef6940;
 }
 .chess .promotion {
