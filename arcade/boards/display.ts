@@ -1,3 +1,5 @@
+import { stylePieces } from "./chess/art";
+import { sideLabels } from "./labels";
 import { type Copy } from "../kit/core";
 import {
   catalog,
@@ -38,11 +40,13 @@ function seat(m: Match, sign: number) {
     ? portrait(n)
     : m.id === "chess"
       ? piece(sign * 6)
-      : `<i class="stone ${sign < 0 ? "onyx" : ""}"></i>`;
+      : m.id === "three-in-row"
+        ? `<b>${sign > 0 ? "×" : "○"}</b>`
+        : `<i class="stone ${sign < 0 ? "onyx" : ""}"></i>`;
   const tag = cpu
     ? "CPU · " + difficulty(m.id, o.level, t)
     : colorName(catalog[m.id], sign, t);
-  return `<div class="seat ${m.position.turn === sign ? "current" : ""}"><div class="board-avatar">${badge}</div><div><b>${esc(player(m, sign))}</b><small>${tag}</small></div>${captured(m, sign)}${m.clocks ? `<time data-clock="${sideIndex(sign)}">${timeLabel(m.data.remaining[sideIndex(sign)])}</time>` : ""}</div>`;
+  return `<div data-side="${sign}" class="seat ${m.position.turn === sign ? "current" : ""}"><div class="board-avatar">${badge}</div><div><b>${esc(player(m, sign))}</b><small>${tag}</small></div>${captured(m, sign)}${m.clocks ? `<time data-clock="${sideIndex(sign)}">${timeLabel(m.data.remaining[sideIndex(sign)])}</time>` : ""}</div>`;
 }
 export function layout(root: HTMLElement, m: Match, flip: boolean) {
   const { options: o } = m.data,
@@ -86,6 +90,7 @@ export function paint(
   field.classList.toggle("thinking", m.ai);
   q(".top-seat").innerHTML = seat(m, -bottom);
   q(".bottom-seat").innerHTML = seat(m, bottom);
+  if (m.id === "chess") stylePieces(root, m.data.options.pieces);
   if (m.id === "chess" && board.promote < 0) {
     const danger = threats ? new Set(attackMap(board)) : undefined;
     field.querySelectorAll<HTMLElement>("[data-move]").forEach((el) => {
@@ -97,13 +102,7 @@ export function paint(
       if (danger?.has(i)) el.classList.add("danger");
     });
   }
-  const hint = m.rules.hint(prior, t);
-  const status =
-    m.id === "chess"
-      ? hint
-          .replace(t("Ivory", "Marfil"), t("White", "Blancas"))
-          .replace(t("Onyx", "Ónix"), t("Black", "Negras"))
-      : hint;
+  const status = sideLabels(m.id, m.rules.hint(prior, t), t);
   q(".readout strong").textContent = m.ai
     ? player(m, prior.turn) + t(" is thinking…", " está pensando…")
     : status;
@@ -135,15 +134,26 @@ export function animate(root: HTMLElement, m: Match) {
   const b = root.querySelector<HTMLElement>(`.surface [data-move="${to}"]`);
   const el = b?.firstElementChild;
   if (!a || !b || !el) return;
-  const x = a.offsetLeft - b.offsetLeft,
-    y = a.offsetTop - b.offsetTop;
+  const source = a.getBoundingClientRect(),
+    dest = b.getBoundingClientRect();
+  const x = source.x - dest.x,
+    y = source.y - dest.y;
   el.animate([{ translate: x + "px " + y + "px" }, { translate: "0 0" }], {
     duration: 170,
     easing: "ease-out",
   });
 }
 export function sound(m: Match, play: (notes: number[]) => void) {
-  if (m.id !== "chess") return play([380 + Math.random() * 50]);
+  if (m.id !== "chess") {
+    const state = m.state,
+      prev = m.lines.at(-2)?.state ?? m.start;
+    const took = prev.b.filter(Boolean).length > state.b.filter(Boolean).length;
+    if (took) return play([320, 205]);
+    if (m.id === "dots" && state.turn === prev.turn) return play([587, 740]);
+    if (m.id === "backgammon" && prev.turn !== state.turn)
+      return play([232, 316, 410]);
+    return play([380 + Math.random() * 50]);
+  }
   const line = m.lines.at(-1)?.text || "";
   play(
     line.includes("#")

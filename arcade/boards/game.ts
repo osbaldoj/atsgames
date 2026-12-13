@@ -1,5 +1,7 @@
+import { moveLabel, sideLabels } from "./labels";
 import type { GameContext, Game } from "../kit/core";
 import {
+  decisionSeed,
   settings,
   sideIndex,
   read,
@@ -35,6 +37,8 @@ export async function create(ctx: GameContext): Promise<Game> {
   const root = hud.querySelector<HTMLElement>(".board-stage")!;
   const q = <T extends HTMLElement = HTMLElement>(s: string) =>
     root.querySelector<T>(s)!;
+  const isDaily = ctx.dailyDay !== undefined;
+  const slot = saveKey(id) + (isDaily ? ".daily" : "");
   const brain = new Brain(ctx.brain!),
     uci = new Uci();
   const options = settings(
@@ -45,6 +49,7 @@ export async function create(ctx: GameContext): Promise<Game> {
     new Match(id, games[id], d, t, newBoard(id, d.classic));
   const btn = (a: string, text: string, cls = "") =>
     `<button data-action="${a}" class="${cls}">${text}</button>`;
+  let orientationTurn = 0;
   let match: Match | undefined,
     dispose: (() => void) | undefined,
     flipped = false,
@@ -71,7 +76,8 @@ export async function create(ctx: GameContext): Promise<Game> {
   }
   function persist() {
     if (match && !over && match.data.options.mode !== "study")
-      store(saveKey(id), match.data);
+      if (!store(slot, match.data))
+        q(".readout small").textContent = t("Not saved", "Sin guardar");
   }
   function clear() {
     stop();
@@ -87,7 +93,23 @@ export async function create(ctx: GameContext): Promise<Game> {
     clear();
     dispose = review(root, m, t, ctx.brain!, menu, (i) => begin(m.fork(i)));
   }
+  function dailyRun() {
+    const fresh = initialData(
+      settings(board, {
+        ...options,
+        side: games[id].init(ctx.seed).turn,
+        mode: "cpu",
+        level: 0,
+        hints: false,
+        minutes: 0,
+      }),
+      ctx.seed,
+    );
+    fresh.dailyDay = ctx.dailyDay;
+    return fresh;
+  }
   function menu() {
+    if (isDaily) return ctx.quit?.();
     clear();
     const list = matches(id),
       saved = load(id),
@@ -173,11 +195,12 @@ export async function create(ctx: GameContext): Promise<Game> {
     over = false;
     result = undefined;
     if (!restore) redo = [];
+    delete root.dataset.engine;
     const o = data.options;
     if (o.mode !== "study") {
       Object.assign(options, settings(board, o));
-      store(boardPrefs(id), options);
-      if (store(saveKey(id), data) && data.classic) store(legacyKey(id), null);
+      if (!isDaily) store(boardPrefs(id), options);
+      if (store(slot, data) && data.classic) store(legacyKey(id), null);
     }
     warned = [false, false];
     lastClock = -1;
@@ -196,8 +219,14 @@ export async function create(ctx: GameContext): Promise<Game> {
   }
   function render() {
     const m = match!;
-    if (m.data.options.rotate && m.data.options.mode === "local")
-      flipped = m.position.turn < 0;
+    if (
+      m.data.options.rotate &&
+      m.data.options.mode === "local" &&
+      orientationTurn !== m.position.turn
+    ) {
+      orientationTurn = m.position.turn;
+      flipped = orientationTurn < 0;
+    }
     paint(root, m, flipped, threats);
     q<HTMLButtonElement>("#redo").disabled = !redo.length;
   }
@@ -217,6 +246,7 @@ export async function create(ctx: GameContext): Promise<Game> {
     el.querySelector("button")?.focus({ preventScroll: true });
   }
   function close() {
+    brain.cancel();
     if (over) return ending();
     q(".board-pop").hidden = true;
     q(".board-pop").replaceChildren();
@@ -267,7 +297,7 @@ export async function create(ctx: GameContext): Promise<Game> {
         if (victor) d.score[sideIndex(victor)]++;
       }
       record(id, { ...d, victor, reason, date: Date.now() });
-      store(saveKey(id), null);
+      store(slot, null);
       if (win) {
         if (chess) {
           ctx.badge?.("chess-win");
@@ -288,7 +318,13 @@ export async function create(ctx: GameContext): Promise<Game> {
       });
       ctx.boardResult?.(win, false);
     }
-    notes(win ? [392, 494, 587] : [330, 392]);
+    notes(
+      !victor
+        ? [330, 392]
+        : win || o.mode === "local"
+          ? [392, 494, 587]
+          : [261, 311, 196],
+    );
     ending(reason);
   }
   let finalReason = "";
@@ -300,7 +336,7 @@ export async function create(ctx: GameContext): Promise<Game> {
     const score = d.score ? d.score.join(" – ") : "";
     const more = d.score && Math.max(...d.score) < Math.ceil(o.series / 2);
     popup(
-      `<div class="eyebrow">${esc(reason)}</div><h2>${result ? esc(player(m, result)) + t(" wins", " gana") : t("Draw", "Empate")}</h2><p>${score} ${t("Moves", "Jugadas")} ${m.lines.length} · ${timeLabel(d.seconds * 1000)}</p><button id="restart" class="primary">${more ? t("Next round", "Siguiente ronda") : t("Rematch", "Revancha")}</button>${btn("review", t("Review game", "Revisar partida"))}${chess ? btn("share", "PGN / FEN") : ""}${o.mode === "cpu" ? btn("switch", t("Switch sides", "Cambiar de lado")) : ""}${btn("menu", t("New game", "Nueva partida"))}${btn("quit", t("Exit", "Salir"))}`,
+      `<div class="eyebrow">${esc(sideLabels(id, reason, t))}</div><h2>${result ? esc(player(m, result)) + t(" wins", " gana") : t("Draw", "Empate")}</h2><p>${score} ${t("Moves", "Jugadas")} ${m.lines.length} · ${timeLabel(d.seconds * 1000)}</p><button id="restart" class="primary">${more ? t("Next round", "Siguiente ronda") : t("Rematch", "Revancha")}</button>${btn("review", t("Review game", "Revisar partida"))}${chess ? btn("share", "PGN / FEN") : ""}${isDaily ? btn("share-daily", t("Copy result", "Copiar resultado")) : o.mode === "cpu" ? btn("switch", t("Switch sides", "Cambiar de lado")) : ""}${isDaily ? "" : btn("menu", t("New game", "Nueva partida"))}${btn("quit", t("Exit", "Salir"))}`,
       false,
     );
   }
@@ -327,6 +363,7 @@ export async function create(ctx: GameContext): Promise<Game> {
         !taps.length ||
         !taps.every((v, i) => m.tap(v) === +(i === taps.length - 1))
       ) {
+        ctx.report?.({ phase: "decision_failed", level: o.level });
         m.rewind(count);
         render();
         return popup(
@@ -334,6 +371,13 @@ export async function create(ctx: GameContext): Promise<Game> {
           false,
         );
       }
+      ctx.report?.({
+        phase: "decision",
+        level: o.level,
+        elapsed: c.elapsed,
+        depth: c.depth,
+        nodes: c.nodes,
+      });
       root.dataset.engine = c.engine || "ATS";
       commit(m);
     };
@@ -350,13 +394,22 @@ export async function create(ctx: GameContext): Promise<Game> {
         id,
         m.state,
         o.level,
-        (id === "backgammon" ? nonce() : seed) ^
-          Math.imul(turns.length + 1, 2654435761),
+        decisionSeed(id === "backgammon" ? nonce() : seed, turns.length),
         ms,
         done,
       );
     if (chess && o.level >= 5 && ms >= 90)
-      uci.search(m.state as S, o.level, ms, (c) => (c ? done(c) : local()));
+      uci.search(
+        m.state as S,
+        o.level,
+        ms,
+        (c) => {
+          if (c) return done(c);
+          ctx.report?.({ phase: "engine_fallback", level: o.level });
+          local();
+        },
+        m.clocks ? Math.min(8000, ms * 4) : 8000,
+      );
     else local();
   }
   function commit(m: Match) {
@@ -375,15 +428,31 @@ export async function create(ctx: GameContext): Promise<Game> {
     if (!ctx.reducedMotion) animate(root, m);
     if (m.position.end) return finish(winner(id, m.position), m.position.end);
     persist();
-    if (m.ai) think(m);
+    if (m.ai) {
+      if (chess && claimable(m.state as S))
+        return finish(0, t("Draw claimed", "Tablas reclamadas"));
+      think(m);
+    }
   }
   function move(i: number, from?: number) {
     const m = match;
     if (!m || m.ai || !tick()) return;
+    if (
+      from !== undefined &&
+      (!board.drag ||
+        m.position.take ||
+        m.position.remaining ||
+        m.position.promote >= 0 ||
+        m.position.choice >= 0)
+    )
+      return;
     brain.cancel();
     if (from !== undefined && m.position.pick !== from) {
       const r = m.tap(from);
-      if (r > 0) return commit(m);
+      if (r > 0) {
+        m.rewind(m.lines.length - 1);
+        return;
+      }
       if (r < 0) return;
     }
     const r = m.tap(i);
@@ -410,6 +479,7 @@ export async function create(ctx: GameContext): Promise<Game> {
         return;
       case "switch":
       case "restart": {
+        if (isDaily) return begin(dailyRun());
         const fresh = initialData(
           { ...o },
           nonce(),
@@ -456,11 +526,23 @@ export async function create(ctx: GameContext): Promise<Game> {
         );
       case "more":
         return popup(
-          `<h2>${esc(title)}</h2>${btn("menu", t("New game / Settings", "Nueva partida / Ajustes"))}${btn("review", t("Review game", "Revisar partida"))}${chess ? btn("share", "PGN / FEN") : ""}${chess && o.hints ? btn("threats", t("Toggle threats", "Mostrar u ocultar amenazas")) : ""}${o.mode !== "study" ? resign + btn("draw", chess && claimable(m.state as S) ? t("Claim draw", "Reclamar tablas") : t("Offer draw", "Ofrecer empate")) : ""}${btn("quit", t("Save and exit", "Guardar y salir"))}`,
+          `<h2>${esc(title)}</h2>${isDaily ? "" : btn("menu", t("New game / Settings", "Nueva partida / Ajustes")) + btn("review", t("Review game", "Revisar partida"))}${chess ? btn("share", "PGN / FEN") : ""}${chess && o.hints ? btn("threats", t("Toggle threats", "Mostrar u ocultar amenazas")) : ""}${o.mode !== "study" ? resign + btn("draw", chess && claimable(m.state as S) ? t("Claim draw", "Reclamar tablas") : t("Offer draw", "Ofrecer empate")) : ""}${btn("quit", t("Save and exit", "Guardar y salir"))}`,
         );
       case "draw":
         if (chess && claimable(m.state as S))
           return finish(0, t("Draw claimed", "Tablas reclamadas"));
+        if (o.mode === "cpu" && chess && !m.ai && m.lines.length >= 20) {
+          // Accept a quiet, equal endgame only after a fresh independent search.
+          popup(
+            `<p>${t("Considering the offer…", "Evaluando la propuesta…")}</p>`,
+          );
+          brain.request(id, m.state, 4, 31, 340, (c) => {
+            if (c && Math.abs(c.score) <= 30 && (m.state as S).quiet >= 8)
+              return finish(0, t("Draw by agreement", "Empate acordado"));
+            popup(`<p>${t("Opponent declined.", "El rival no acepta.")}</p>`);
+          });
+          return;
+        }
         if (o.mode === "cpu")
           return popup(
             `<p>${t("Opponent declined.", "El rival no acepta.")}</p>`,
@@ -496,13 +578,19 @@ export async function create(ctx: GameContext): Promise<Game> {
             render();
             return;
           }
+          const steps = id === "backgammon" ? c.moves.slice(0, 2) : c.moves;
           q(".readout strong").textContent = chess
             ? hintText(m.state as S, c, t)
-            : t("Try ", "Prueba ") + c.moves.map((n) => n + 1).join(" → ");
-          for (const i of c.moves)
+            : t("Try ", "Prueba ") + moveLabel(id, steps, t);
+          for (const i of steps)
             root
               .querySelector('[data-move="' + i + '"]')
-              ?.classList.add("suggested");
+              ?.classList.add(
+                "suggested",
+                steps.length > 1 && i === steps[0]
+                  ? "suggested-start"
+                  : "suggested-end",
+              );
           if (chess) {
             const meter = q(".score-meter");
             meter.hidden = false;
@@ -519,6 +607,28 @@ export async function create(ctx: GameContext): Promise<Game> {
         const format = a === "fen" ? "fen" : "pgn";
         popup(
           `<h2>${format.toUpperCase()}</h2><textarea readonly aria-label="${format}">${esc(exportText(m, format, result))}</textarea>${btn("copy", t("Copy", "Copiar"))}${btn(format === "fen" ? "share" : "fen", format === "fen" ? "PGN" : "FEN")}${btn("download", t("Download", "Descargar"))}`,
+        );
+        return;
+      }
+      case "share-daily": {
+        const text =
+          "ATS Daily · " +
+          title +
+          " · " +
+          (result === d.side
+            ? t("I beat Pip", "Vencí a Pip")
+            : result
+              ? t("Pip won", "Ganó Pip")
+              : t("Draw", "Empate")) +
+          " · " +
+          timeLabel(d.seconds * 1000) +
+          "\n" +
+          location.origin +
+          location.pathname +
+          "?daily=" +
+          ctx.dailyDay;
+        popup(
+          `<textarea readonly>${esc(text)}</textarea>${btn("copy", t("Copy", "Copiar"))}`,
         );
         return;
       }
@@ -555,6 +665,17 @@ export async function create(ctx: GameContext): Promise<Game> {
     start() {
       if (__ROOMS__ && new URLSearchParams(location.search).has("boardRoom"))
         return room();
+      if (isDaily) {
+        const old = load(id, slot);
+        return begin(
+          !ctx.restart &&
+            old &&
+            old.dailyDay === ctx.dailyDay &&
+            old.seed === ctx.seed
+            ? old
+            : dailyRun(),
+        );
+      }
       if (ctx.restart)
         return begin(initialData(settings(board, options), nonce()));
       const d = load(id) ?? legacy();

@@ -19,6 +19,7 @@ export interface GameContext {
   variant?: "daily" | "friend";
   fixedLevel?: number;
   race?: RaceSetup;
+  dailyDay?: number;
   dailyTarget?: number;
   room?: GameRoom;
   reducedMotion: boolean;

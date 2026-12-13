@@ -1,3 +1,4 @@
+import { stylePieces } from "./chess/art";
 import { check, legal, piece, type S } from "../classics/rules/chess";
 import { square } from "../classics/table";
 import { san, fen, pgn } from "./chess/notation";
@@ -30,15 +31,25 @@ export function attackMap(s: S) {
 }
 export function hintText(s: S, c: Choice, t: Copy) {
   const move = san(s, c.moves);
+  const [from, to] = c.moves;
+  const knightFork =
+    Math.abs(s.b[from]) === 2 &&
+    s.b.filter((v, i) => {
+      const dx = Math.abs((i % 8) - (to % 8)),
+        dy = Math.abs((i >> 3) - (to >> 3));
+      return dx * dy === 2 && v * s.turn < 0 && Math.abs(v) >= 3;
+    }).length >= 2;
   const label = move.endsWith("#")
     ? t("Checkmate", "Jaque mate")
-    : move.startsWith("O-O")
-      ? t("Castle", "Enroque")
-      : move.endsWith("+")
-        ? t("Check", "Jaque")
-        : move.includes("x")
-          ? t("Capture", "Captura")
-          : t("Candidate", "Candidata");
+    : knightFork
+      ? t("Knight fork", "Doble de caballo")
+      : move.startsWith("O-O")
+        ? t("Castle", "Enroque")
+        : move.endsWith("+")
+          ? t("Check", "Jaque")
+          : move.includes("x")
+            ? t("Capture", "Captura")
+            : t("Candidate", "Candidata");
   return (
     label +
     " · " +
@@ -87,7 +98,11 @@ export function historyView(id: string, list: Report[], t: Copy) {
     m.options.mode === "cpu"
       ? profiles[catalog[id].levels[m.options.level]]?.name
       : t("Local", "Local");
-  return `<h2>${t("Match history", "Historial")}</h2><p>${t("Last 60 results on this device", "Últimos 60 resultados en este dispositivo")}</p>
+  const daily = list.filter(
+    (m) => m.dailyDay !== undefined && m.victor === m.side,
+  );
+  return `<p>${t("Last 60 results on this device", "Últimos 60 resultados en este dispositivo")}</p>
+ ${daily.length ? table(t("Daily wins · best time", "Victorias diarias · mejor tiempo"), daily.length + " · " + Math.ceil(Math.min(...daily.map((m) => m.seconds))) + " s") : ""}
  ${table(t("Computer", "Computadora"), cpu.length)}${table(t("Local", "Local"), local.length)}
  ${
    cpu.length
@@ -103,7 +118,7 @@ export function historyView(id: string, list: Report[], t: Copy) {
      : ""
  }
  <h3>${t("Replay", "Reproducir")}</h3>
- ${list.map((m, i) => `<button class="log-entry" data-history="${i}"><b>${mode(m)}</b> ${new Date(m.date).toLocaleDateString(t("en", "es"))} · ${m.victor ? colorName(catalog[id], m.victor, t) : t("Draw", "Tablas")} · ${m.turns.length} →</button>`).join("") || t("No matches yet.", "Todavía no hay partidas.")}`;
+ ${list.map((m, i) => `<button class="log-entry" data-history="${i}"><b>${m.dailyDay !== undefined ? "ATS Daily · " : ""}${mode(m)}</b> ${new Date(m.date).toLocaleDateString(t("en", "es"))} · ${m.victor ? colorName(catalog[id], m.victor, t) : t("Draw", "Tablas")} · ${m.turns.length} →</button>`).join("") || t("No matches yet.", "Todavía no hay partidas.")}`;
 }
 const openings = [
   ["e4 e5 Nf3 Nc6 Bb5", "Ruy López"],
@@ -146,6 +161,7 @@ export function review(
   const q = (sel: string) => root.querySelector<HTMLElement>(sel)!;
   function draw() {
     q(".surface").innerHTML = m.rules.view(states[index], t);
+    if (chess) stylePieces(q(".surface"), m.data.options.pieces);
     q("#move-index").textContent = index + " / " + n;
     q(".turn-list")
       .querySelectorAll("button")
@@ -267,7 +283,9 @@ export function review(
     draw();
   };
   draw();
+  if (chess) window.addEventListener("blur", stop);
   return () => {
+    window.removeEventListener("blur", stop);
     alive = false;
     brain.close();
   };

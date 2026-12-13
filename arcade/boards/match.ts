@@ -1,3 +1,4 @@
+import { moveLabel } from "./labels";
 import type { Rules, State } from "../classics/table";
 import type { Copy } from "../kit/core";
 import {
@@ -23,6 +24,7 @@ export type Entry = {
   times: number[][];
   remaining: number[];
   seconds: number;
+  dailyDay?: number;
   origin?: string;
   classic?: boolean;
   usedHint?: boolean;
@@ -76,8 +78,8 @@ export function matches(id: string) {
         .map((m) => ({ ...m, options: settings(catalog[id], m.options) }))
     : [];
 }
-export function load(id: string) {
-  const raw = read<Entry | null>(saveKey(id), null);
+export function load(id: string, key = saveKey(id)) {
+  const raw = read<Entry | null>(key, null);
   if (
     !raw ||
     !Array.isArray(raw.turns) ||
@@ -156,10 +158,7 @@ export class Match {
     const text =
       this.id === "chess"
         ? san(prev as S, taps)
-        : taps
-            .slice(-3)
-            .map((n) => String(n + 1))
-            .join(" → ");
+        : moveLabel(this.id, taps.slice(-3), this.t);
     next.steps = prev.steps + 1;
     this.lines.push({ state: next, who: prev.turn, text, taps });
     this.position = next;

@@ -14,6 +14,7 @@ import {
   daily,
   dailyPage,
   awardDaily,
+  mateTask,
   invitation,
   objective,
   today,
@@ -428,7 +429,16 @@ function collection() {
   if (tactics)
     void import("./kit/tactics")
       .then(({ mountTactics }) => {
-        if (tactics.isConnected) mountTactics(tactics, today(), t);
+        if (tactics.isConnected) {
+          const task = mateTask();
+          mountTactics(tactics, task.day, t, () => {
+            const xp = awardDaily(state, task, 0, true);
+            if (xp) {
+              store();
+              notify("ATS Daily · +" + xp + " XP");
+            }
+          });
+        }
       })
       .catch(() => {
         tactics.textContent = t(
@@ -1095,6 +1105,13 @@ async function start(g: Listing, restart = false, gesture?: Event) {
         ended = true;
         event("game_end", { id: g.id });
         if (!practice) {
+          if (won && special?.kind === "daily") {
+            const xp = awardDaily(state, special.task, 0, true);
+            if (xp) {
+              session?.award("board-daily");
+              notify("ATS Daily · +" + xp + " XP");
+            }
+          }
           if (won) {
             saved.victories = (saved.victories || 0) + 1;
             if (
@@ -1112,6 +1129,7 @@ async function start(g: Listing, restart = false, gesture?: Event) {
       seed: runSeed,
       variant: special?.kind,
       race: special?.race,
+      dailyDay: special?.kind === "daily" ? special.task.day : undefined,
       dailyTarget: special?.kind === "daily" ? special.task.target : undefined,
       fixedLevel: special?.level,
       reducedMotion: reduce(),

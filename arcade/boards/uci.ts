@@ -26,7 +26,13 @@ export class Uci {
     this.worker = undefined;
     this.ready = false;
   }
-  search(s: S, level: number, ms: number, respond: (c: Choice | null) => void) {
+  search(
+    s: S,
+    level: number,
+    ms: number,
+    respond: (c: Choice | null) => void,
+    startup = 4000,
+  ) {
     const serial = ++this.serial,
       begin = performance.now();
     let score = 0,
@@ -89,7 +95,7 @@ export class Uci {
           }
         }
       };
-      this.timer = window.setTimeout(fail, ms + (this.ready ? 1200 : 4000));
+      this.timer = window.setTimeout(fail, ms + (this.ready ? 1200 : startup));
       if (this.ready) start();
       else w.postMessage("uci");
     } catch {

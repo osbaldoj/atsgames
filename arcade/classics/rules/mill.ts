@@ -91,7 +91,7 @@ export const rules: Rules<S> = {
     (s.take
       ? t("Remove one", "Retira una")
       : s.remaining
-        ? t("Place", "Coloca") + " " + s.remaining
+        ? t("Place one · Left ", "Coloca una · Quedan ") + s.remaining
         : t("Move", "Mueve")),
   view: (s, t) =>
     board(s, t, 7, 7, edges, s.pick >= 0 || s.take ? targets(s, s.pick) : []),

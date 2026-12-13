@@ -78,8 +78,11 @@ export class PlayArea {
       tip.remove();
       dismiss.abort();
     };
-    for (const type of ["pointerdown", "keydown"])
-      window.addEventListener(type, hide, { signal: dismiss.signal });
+    for (const type of ["click", "keydown"])
+      window.addEventListener(type, hide, {
+        signal: dismiss.signal,
+        capture: true,
+      });
     window.setTimeout(hide, 6000);
   }
   private failed() {

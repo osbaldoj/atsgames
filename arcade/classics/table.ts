@@ -51,8 +51,8 @@ export const button = (
   `<button type="button" data-move="${i}" class="${cls}" ${label ? 'aria-label="' + label + '"' : ""} ${extra}>${content}</button>`;
 export const grid = (n: number, body: string, cls = "") =>
   `<div class="cells ${cls}" data-size="${n}">${body}</div>`;
-export const square = (i: number, n: number) =>
-  String.fromCharCode(97 + (i % n)) + (n - Math.floor(i / n));
+export const square = (i: number, n: number, height=n) =>
+  String.fromCharCode(97 + (i % n)) + (height - Math.floor(i / n));
 export const checker = (i: number, n: number) =>
   (Math.floor(i / n) + (i % n)) % 2 ? "dark" : "light";
 export const token = (piece: number) =>

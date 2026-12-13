@@ -52,6 +52,10 @@ try {
       if (id === "chess") {
         await shot("start");
         await click('[data-rival="5"]');
+        assert.equal(
+          await p.getAttribute('[data-rival="5"]', "aria-pressed"),
+          "true",
+        );
         await p.selectOption("[name=time]", "5");
       }
       await click("#launch");

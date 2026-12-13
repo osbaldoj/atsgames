@@ -20,7 +20,12 @@
       ]
     ],
     "rotate": true,
-    "clock": true
+    "clock": true,
+    "grid": [
+      8,
+      8
+    ],
+    "drag": true
   },
   "draughts": {
     "levels": [
@@ -30,7 +35,12 @@
       3,
       4
     ],
-    "rotate": true
+    "rotate": true,
+    "grid": [
+      8,
+      8
+    ],
+    "drag": true
   },
   "three-in-row": {
     "levels": [
@@ -49,6 +59,10 @@
         "O",
         "O"
       ]
+    ],
+    "grid": [
+      3,
+      3
     ]
   },
   "dots": {
@@ -57,6 +71,16 @@
       1,
       2,
       3
+    ],
+    "colors": [
+      [
+        "Orange",
+        "Naranja"
+      ],
+      [
+        "Cyan",
+        "Cian"
+      ]
     ]
   },
   "go": {
@@ -66,6 +90,10 @@
       2,
       3,
       4
+    ],
+    "grid": [
+      9,
+      9
     ]
   },
   "backgammon": {
@@ -75,7 +103,8 @@
       2,
       3,
       4
-    ]
+    ],
+    "drag": true
   },
   "mill": {
     "levels": [
@@ -84,7 +113,12 @@
       2,
       3,
       4
-    ]
+    ],
+    "grid": [
+      7,
+      7
+    ],
+    "drag": true
   },
   "oware": {
     "levels": [
@@ -103,7 +137,12 @@
       3,
       4
     ],
-    "rotate": true
+    "rotate": true,
+    "grid": [
+      8,
+      8
+    ],
+    "drag": true
   },
   "alquerque": {
     "levels": [
@@ -112,7 +151,12 @@
       2,
       3,
       4
-    ]
+    ],
+    "grid": [
+      5,
+      5
+    ],
+    "drag": true
   },
   "tafl": {
     "levels": [
@@ -132,7 +176,12 @@
         "Attackers",
         "Atacantes"
       ]
-    ]
+    ],
+    "grid": [
+      7,
+      7
+    ],
+    "drag": true
   },
   "fanorona": {
     "levels": [
@@ -141,6 +190,11 @@
       2,
       3,
       4
-    ]
+    ],
+    "grid": [
+      9,
+      5
+    ],
+    "drag": true
   }
 }

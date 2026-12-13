@@ -1,4 +1,4 @@
-.tabletop.board-room {
+.tabletop.board-room:has(.room-panel) {
   overflow: auto;
   display: block;
   isolation: isolate;
@@ -200,7 +200,7 @@
   cursor: wait;
 }
 @media (max-width: 700px) {
-  .tabletop.board-room {
+  .tabletop.board-room:has(.room-panel) {
     padding-inline: max(
       10px,
       env(safe-area-inset-left),

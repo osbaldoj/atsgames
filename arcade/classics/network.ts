@@ -40,7 +40,7 @@ export function board(
   const point = (i: number) =>
     [(i % w) + 0.5, Math.floor(i / w) + 0.5].join(" ");
   const links = edges.map(([a, b]) => "M" + point(a) + "L" + point(b)).join("");
-  return `<div class="web web${w}x${h}"><svg aria-hidden="true" viewBox="0 0 ${w} ${h}"><path d="${links}"/></svg>${s.b.map((v, i) => (Number.isNaN(v) ? "<span></span>" : button(i, token(v), extra(i) + mark(i, s.pick, targets), square(i, w) + (v ? " " + side(Math.sign(v), t) : "")))).join("")}</div>`;
+  return `<div class="web web${w}x${h}"><svg aria-hidden="true" viewBox="0 0 ${w} ${h}"><path d="${links}"/></svg>${s.b.map((v, i) => (Number.isNaN(v) ? "<span></span>" : button(i, token(v), extra(i) + mark(i, s.pick, targets), square(i, w,h) + (v ? " " + side(Math.sign(v), t) : "")))).join("")}</div>`;
 }
 export const other = (s: State) => {
   s.pick = -1;

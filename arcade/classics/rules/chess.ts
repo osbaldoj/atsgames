@@ -280,7 +280,7 @@ const bodies = [
 ];
 export const piece = (v: number) =>
   v
-    ? `<svg aria-hidden="true" class="man ${v < 0 ? "ebony" : ""}" viewBox="0 0 64 64"><path d="${bodies[Math.abs(v)]}"/><path d="M17 45H47L52 55H12Z"/></svg>`
+    ? `<svg aria-hidden="true" data-kind="${Math.abs(v)}" class="man ${v < 0 ? "ebony" : ""}" viewBox="0 0 64 64"><path d="${bodies[Math.abs(v)]}"/><path d="M17 45H47L52 55H12Z"/></svg>`
     : "";
 export const rules: Rules<S> = {
   init,

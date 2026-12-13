@@ -134,6 +134,11 @@ export const badges = [
   ["chess-win", "First chess win", "Primera victoria en ajedrez"],
   ["black-win", "Win with black", "Gana con negras"],
   ["unaided", "Win without hints", "Gana sin pistas"],
+  [
+    "board-daily",
+    "Complete a daily board challenge",
+    "Completa un reto diario de mesa",
+  ],
   ["board-five", "Win five board games", "Gana en cinco juegos de mesa"],
   ["puzzle-ten", "Solve ten puzzles", "Resuelve diez problemas"],
   ["jump-chain", "Double jump in Checkers", "Doble salto en damas"],

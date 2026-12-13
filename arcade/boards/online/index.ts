@@ -65,7 +65,7 @@ export function mountRoom(
     storing = true;
   const refreshes = new Set<AbortController>();
   const wrapper = document.createElement("section");
-  wrapper.className = "tabletop board-room " + id;
+  wrapper.className = root.closest(".board-room") ? "private-table" : "tabletop board-room " + id;
   wrapper.innerHTML = `<div class="room-panel"><div class="room-head">${btn("exit", t("Back", "Volver"))}<strong>${t("Private room", "Sala privada")}</strong>${btn("home", t("My games", "Partidas"))}</div><div role="status" class="room-notice"></div><div class="room-body"></div></div>`;
   root.replaceChildren(wrapper);
   const body = q(".room-body");

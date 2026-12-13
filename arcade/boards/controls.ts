@@ -45,13 +45,9 @@ export function controls(
       if (!a || a.id !== e.pointerId) return;
       down = undefined;
       const dest = cell(document.elementFromPoint(e.clientX, e.clientY));
-      if (
-        Math.hypot(e.clientX - a.x, e.clientY - a.y) < 9 ||
-        !dest ||
-        +dest.dataset.move! === a.i
-      )
-        return;
+      if (Math.hypot(e.clientX - a.x, e.clientY - a.y) < 9) return;
       suppress = true;
+      if (!dest || +dest.dataset.move! === a.i) return;
       move(+dest.dataset.move!, a.i);
     },
     options,

@@ -4,6 +4,8 @@ import games from "./manifest.json";
 export type Mode = "cpu" | "local" | "study";
 export type Board = {
   levels: number[];
+  grid?: number[];
+  drag?: boolean;
   colors?: string[][];
   rotate?: boolean;
   clock?: boolean;
@@ -178,3 +180,6 @@ export function store(key: string, v: unknown) {
 export const saveKey = (id: string) => "ats.board.2." + id;
 export const legacyKey = (id: string) => "ats.classic.1." + id;
 export const boardPrefs = (id: string) => saveKey(id) + ".options";
+
+export const decisionSeed = (seed: number, ply: number) =>
+  seed ^ Math.imul(ply + 1, 2654435761);

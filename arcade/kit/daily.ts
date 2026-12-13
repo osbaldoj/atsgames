@@ -37,6 +37,18 @@ export const extras = (day: number): Task[] =>
       race: entry.race ? { track: seed - 1, vehicle: 0 } : undefined,
     };
   });
+export const boardTasks = (day = today()) =>
+  config.boards.map((b) => ({
+    ...b,
+    day,
+    seed: b.seeds[day % b.seeds.length],
+  }));
+export const mateTask = (day = today()) => ({
+  id: "chess",
+  day,
+  seed: day,
+  xp: config.mateXP,
+});
 export function objective(task: Task, t: Copy) {
   if (task.goal)
     return (
@@ -51,15 +63,20 @@ export function daily(
   p: Profile,
   catalog: Listing[],
   t: Copy,
-  optional = false,
+  optional: boolean | "boards" = false,
 ) {
   const day = today(),
-    tasks = optional ? extras(day) : schedule(day);
+    tasks =
+      optional === "boards"
+        ? boardTasks(day)
+        : optional
+          ? extras(day)
+          : schedule(day);
   const done =
     day === p.challengeDay
       ? p.completed.filter((id) => tasks.some((task) => task.id === id))
       : [];
-  return `<section class="daily ${optional ? "extra-games" : "daily-main"}" aria-label="${optional ? t("Extra challenges", "Retos extra") : "ATS Daily"}"><div class="day-title"><h2>${optional ? t("Extra games", "Retos extra") : "ATS Daily"}<b>.</b></h2><span>${done.length}/${tasks.length} · ${optional ? t("Optional", "Opcionales") : t("All three", "Los tres") + " · +" + config.bonus + " XP"}</span><small>${t("Resets at", "Se renueva a las")} 00:00 UTC</small></div>
+  return `<section class="daily ${optional === "boards" ? "board-games" : optional ? "extra-games" : "daily-main"}" aria-label="${optional === "boards" ? t("Board challenges", "Retos de mesa") : optional ? t("Extra challenges", "Retos extra") : "ATS Daily"}"><div class="day-title"><h2>${optional === "boards" ? t("Board challenges", "Retos de mesa") : optional ? t("Extra games", "Retos extra") : "ATS Daily"}<b>.</b></h2><span>${done.length}/${tasks.length} · ${optional ? t("Optional", "Opcionales") : t("All three", "Los tres") + " · +" + config.bonus + " XP"}</span><small>${t("Resets at", "Se renueva a las")} 00:00 UTC</small></div>
  ${tasks
    .map((task) => {
      const g = catalog.find((g) => g.id === task.id)!;
@@ -83,8 +100,8 @@ export function calendar(p: Profile, days = 7) {
 export function dailyPage(p: Profile, catalog: Listing[], t: Copy) {
   return `<section class="daily-page"><div class="daily-intro"><div><div class="eyebrow"><i></i>${new Date().toLocaleDateString(p.language, { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" })}</div><h1>ATS Daily<b>.</b></h1>
  <p>${t("Earn XP across three games. One completed challenge keeps your streak going.", "Gana XP en tres juegos. Completa un reto para mantener tu racha.")}</p></div>
- <div class="daily-log"><strong>${t("Streak", "Racha")} · ${streak(p)} ${streak(p)===1?t("day","día"):t("days", "días")}</strong>${calendar(p, 14)}<small>${t("Days you completed a challenge · UTC", "Días en que superaste un reto · UTC")}</small></div></div>
- ${daily(p, catalog, t)}${daily(p, catalog, t, true)}<section id="tactics"></section><h2>${t("Practice games", "Juegos para practicar")}</h2></section>`;
+ <div class="daily-log"><strong>${t("Streak", "Racha")} · ${streak(p)} ${streak(p) === 1 ? t("day", "día") : t("days", "días")}</strong>${calendar(p, 14)}<small>${t("Days you completed a challenge · UTC", "Días en que superaste un reto · UTC")}</small></div></div>
+ ${daily(p, catalog, t)}${daily(p, catalog, t, true)}<section id="tactics"></section>${daily(p, catalog, t, "boards")}<h2>${t("Practice games", "Juegos para practicar")}</h2></section>`;
 }
 export function awardDaily(
   p: Profile,
@@ -119,11 +136,13 @@ export function awardDaily(
   return xp;
 }
 export function challenge(g: Listing, url: URL, day = today()) {
-  if (!g.seeded) return;
+  if (!g.seeded && !g.opponent) return;
   if (url.searchParams.get("daily") === String(day)) {
-    const task: Task | undefined = [...schedule(day), ...extras(day)].find(
-      (task) => task.id === g.id,
-    );
+    const task: Task | undefined = [
+      ...schedule(day),
+      ...extras(day),
+      ...boardTasks(day),
+    ].find((task) => task.id === g.id);
     if (task)
       return {
         task,
@@ -133,6 +152,7 @@ export function challenge(g: Listing, url: URL, day = today()) {
         kind: "daily" as const,
       };
   }
+  if (!g.seeded) return;
   const [payload, encoded, ...extra] = url.hash.split("~");
   if (extra.length) return;
   let name = "";
