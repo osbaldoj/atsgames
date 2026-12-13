@@ -80,7 +80,33 @@ self.addEventListener("fetch", (e) => {
     })(),
   );
 });
+async function installed(g) {
+  const name = local(g);
+  if (!(await caches.has(name))) return false;
+  const cache = await caches.open(name);
+  const paths = new Set(
+    (await cache.keys()).map((req) => new URL(req.url).pathname),
+  );
+  return g.assets.every((path) => paths.has(path));
+}
 self.addEventListener("message", (event) => {
+  if (event.data?.action === "inventory" && event.ports[0]) {
+    event.waitUntil(
+      (async () => {
+        try {
+          const keys = new Set(await caches.keys());
+          const candidates = games.filter((g) => keys.has(local(g)));
+          const valid = await Promise.all(candidates.map(installed));
+          event.ports[0].postMessage({
+            ids: candidates.filter((_, i) => valid[i]).map((g) => g.id),
+          });
+        } catch {
+          event.ports[0].postMessage({ error: true });
+        }
+      })(),
+    );
+    return;
+  }
   if (event.data?.action === "apply") {
     event.waitUntil(
       (async () => {
@@ -114,14 +140,10 @@ self.addEventListener("message", (event) => {
             port.postMessage({ progress: (i + 1) / g.assets.length });
           }
         }
-        const have =
-          (await caches.has(name)) &&
-          (await Promise.all(
-            g.assets.map((path) => caches.match(path, { cacheName: name })),
-          ).then((all) => all.every(Boolean)));
+        const have = await installed(g);
         port.postMessage({ have });
       } catch {
-        await caches.delete(name);
+        if (event.data.action === "get") await caches.delete(name);
         port.postMessage({ error: true });
       }
     })(),

@@ -226,7 +226,7 @@ for (const [family, file, local] of [
 await fs.copyFile("arcade/style.css", root + "/style.css");
 const shell = [
   "/games/",
-  ...deps(entry("main")).map(url),
+  ...new Set(deps(entry("main")).map(url)),
   ...[
     "app.webmanifest",
     "icon-180.png",

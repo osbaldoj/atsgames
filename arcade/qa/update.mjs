@@ -84,6 +84,25 @@ try {
   await p.reload();
   await p.click("#play");
   await p.waitForSelector("#stroke");
+  await p.click("#pause");
+  await p.click("#exit");
+  await p.click("#settings");
+  await p.click("#manage-downloads");
+  await p.waitForSelector('[data-remove="voxel-golf"]');
+  assert.equal(await p.locator(".download-row").count(), 1);
+  await p.click('[data-remove="voxel-golf"]');
+  await p.waitForFunction(() =>
+    document.querySelector("#downloads").textContent.includes("No games"),
+  );
+  assert.deepEqual(await p.evaluate(() => caches.keys()), ["ats-arcade-test1"]);
+  assert(
+    (
+      await p.evaluate(
+        () => JSON.parse(localStorage["ats.arcade.v1"]).favorites,
+      )
+    ).includes("voxel-golf"),
+  );
+  console.log("Offline removal preserved favorite and core cache");
   console.log(
     "Upgrade kept favorites and selected download. Two-client guard and offline start passed.",
   );

@@ -27,6 +27,20 @@ assert.equal(
   challenge({ seeded: true }, new URL(root + "#duel=1.-9.1.1")),
   undefined,
 );
+const sampleGame = { seeded: true, id: "number-grid" };
+for (const bad of [
+  "#duel=1.12.0.0",
+  "#duel=1.4294967296.7.0",
+  "#duel=2.1.1.1",
+  "#duel=1.1.1.1~%FF",
+]) {
+  assert.equal(challenge(sampleGame, new URL(root + bad)), undefined);
+}
+const named = invitation(sampleGame, 12, 99, 2, "Jörg <b> & 玲");
+const parsed = challenge(sampleGame, new URL(named, root));
+assert.equal(parsed.name, "Jörg b  玲");
+assert(!named.includes("<"));
+assert.equal(challenge(sampleGame, new URL(root + "#duel=1.2.3.1")).score, 3);
 const daily = schedule(today())[0];
 const id = "number-grid",
   key = "ats.classic.1." + id;

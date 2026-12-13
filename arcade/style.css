@@ -2059,3 +2059,92 @@ video.ready {
     gap: 4px;
   }
 }
+.download-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid #ffffff20;
+}
+.download-row small {
+  display: block;
+  color: #b1b6c4;
+}
+#downloads > a {
+  color: var(--accent);
+}
+.tactic-wrap {
+  margin-top: 24px;
+  display: grid;
+  grid-template-columns: 1fr minmax(280px, 440px);
+  gap: 24px;
+  align-items: center;
+  background: radial-gradient(ellipse at right top, #17433c, #13141a 78%);
+  border: 1px solid #353740;
+  border-radius: 16px;
+  padding: clamp(16px, 4vw, 56px);
+}
+.tactic-copy h2 {
+  font-size: clamp(24px, 3vw, 46px);
+  margin: 0;
+}
+.tactic-copy strong {
+  display: block;
+  color: #ffc097;
+  margin-bottom: 12px;
+}
+.tactic-board {
+  display: block;
+  width: min(100%, 440px);
+  height: auto;
+  touch-action: manipulation;
+  overflow: visible;
+}
+.tactic-board [role="button"] {
+  cursor: pointer;
+}
+.tactic-board [role="button"]:focus-visible {
+  outline: 3px solid #ff6a32;
+  outline-offset: -3px;
+}
+@media (max-width: 700px) {
+  .tactic-wrap {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    gap: 10px;
+  }
+  .tactic-copy {
+    width: 100%;
+  }
+  .tactic-copy p {
+    margin: 6px 0;
+  }
+  .tactic-copy strong {
+    display: inline-block;
+    margin: 6px 8px 6px 0;
+    font-size: 14px;
+  }
+}
+.tactic-board text {
+  stroke: none;
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  .tactic-wrap {
+    padding: 12px;
+    grid-template-columns: 1fr min(78dvh, 50vw);
+  }
+  .tactic-board {
+    max-width: 78dvh;
+  }
+}
+.include-name {
+  font-size: 14px;
+  line-height: 1.4;
+  gap: 12px;
+}
+dialog .include-name input {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}

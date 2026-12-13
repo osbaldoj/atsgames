@@ -7,6 +7,7 @@ import {
   objective,
   today,
 } from "./kit/daily";
+import { downloads } from "./kit/downloads";
 import { stats } from "./kit/progress";
 import { shelves, spotlight, recommend, isFavorite } from "./kit/discovery";
 import { bindPreviews, stopPreview } from "./kit/preview";
@@ -152,7 +153,16 @@ function settings() {
  <label>${t("Motion", "Movimiento")}<select id="motion">${["system", "reduce", "full"].map((v, j) => `<option value="${v}" ${state.motion === v ? "selected" : ""}>${(es ? ["Sistema", "Reducir", "Completo"] : ["System", "Reduced", "Full"])[j]}</option>`).join("")}</select></label>
  <label>${t("Graphics", "Gráficos")}<select id="quality">${["auto", "low", "medium", "high"].map((v, j) => `<option value="${v}" ${v === state.graphics ? "selected" : ""}>${(es ? ["Auto", "Bajos", "Medios", "Altos"] : ["Auto", "Low", "Medium", "High"])[j]}</option>`).join("")}</select></label>
  <label>${t("Language", "Idioma")}<select id="lang"><option value="en">English</option><option value="es" ${es ? "selected" : ""}>Español</option></select></label>
+ ${"serviceWorker" in navigator ? action("manage-downloads", t("Manage downloads", "Administrar descargas")) : ""}
  <p>${t("Scores and settings are saved on this device.", "Las marcas y los ajustes se guardan en este dispositivo.")}</p>`);
+  const manager = q("#manage-downloads");
+  if (manager)
+    manager.onclick = () =>
+      void downloads(catalog, t, modal, (g) => {
+        const offline = q<HTMLButtonElement>("#offline");
+        if (offline && selected && owns(g, selected.id))
+          void storage(g, offline);
+      });
   for (const k of ["sfx", "music"] as const)
     q<HTMLInputElement>("#" + k).oninput = (e) => {
       state[k] = +(e.target as HTMLInputElement).value / 100;
@@ -359,6 +369,18 @@ function collection() {
  <span id="update" role="status"></span><section id="library" tabindex="-1" aria-label="${t("Games", "Juegos")}"></section>`;
   wireHeader();
   drawLibrary(catalog, titles[0], state, t);
+  const tactics = q("#tactics");
+  if (tactics)
+    void import("./kit/tactics")
+      .then(({ mountTactics }) => {
+        if (tactics.isConnected) mountTactics(tactics, today(), t);
+      })
+      .catch(() => {
+        tactics.textContent = t(
+          "Reconnect to load the chess puzzle.",
+          "Vuelve a conectarte para cargar el reto de ajedrez.",
+        );
+      });
   for (const rail of main.querySelectorAll<HTMLElement>(".rail")) {
     const strip = rail.querySelector<HTMLElement>(".strip")!;
     stripObserver.observe(strip);
@@ -476,8 +498,15 @@ function list(item: Listing) {
     special?.kind === "daily"
       ? "ATS Daily · " + objective(special.task, t)
       : special?.kind === "friend"
-        ? t("Beat this score", "Supera esta marca") + " · " + special.score
-        : "";
+        ? (special.name ? special.name + " · " : "") +
+          t("Beat this score", "Supera esta marca") +
+          " · " +
+          special.score +
+          " · " +
+          t("Unverified", "Sin verificar")
+        : query.hash.startsWith("#duel=") || query.searchParams.has("daily")
+          ? t("Invalid or expired challenge", "Reto inválido o caducado")
+          : "";
   selected = g;
   const parent =
     special?.kind === "daily"
@@ -498,7 +527,7 @@ function list(item: Listing) {
  <p>${g.description[i]}</p>
  ${mission ? `<div class="mission">${mission} <a href="${modeUrl(item, g.id)}">${t("Normal game", "Partida normal")}</a></div>` : ""}
  ${item.modes ? `<div class="mode-switch" role="group" aria-label="${t("Board size", "Tamaño del tablero")}">${item.modes.map((m) => `<button data-mode="${m.key}" aria-pressed="${mode === m}">${m.label[i]}</button>`).join("")}</div>` : ""}
- <div class="row">${action("play", t("Play now", "Jugar ahora"), true)}${btn("favorite", "heart", t("Favorite", "Favorito"))}</div>
+ <div class="row">${action("play", special ? t("Play challenge", "Jugar reto") : t("Play now", "Jugar ahora"), true)}${btn("favorite", "heart", t("Favorite", "Favorito"))}</div>
  </div></section>
  <div class="below"><span>${svg("pad")}${g.classic && g.players === 2 ? t("2 local players", "2 jugadores locales") : g.players === 1 || ((typeof __ROOMS__ === "undefined" || !__ROOMS__) && g.id !== "voxel-golf") ? t("1 player", "1 jugador") : t("1–2 players", "1–2 jugadores")}${best ? " · " + t("Best ", "Récord ") + best : ""}</span>${"serviceWorker" in navigator && g.offline ? '<button id="offline" disabled hidden></button>' : ""}</div>
  <div class="game-meta"><div><b>${t("Controls", "Controles")}</b> · ${(g.inputs ?? []).map((k) => (es ? (({ keyboard: "Teclado", touch: "Táctil", gamepad: "Mando", mouse: "Ratón" } as Record<string, string>)[k] ?? k) : k)).join(" / ")}<p>${g.controls?.[i] ?? g.genre[i]}</p><small>${stats(g, state, t)}</small>${!best ? "<small>" + t("Personal best", "Récord personal") + " · —</small>" : ""}</div><div class="row">${btn("game-options", "settings", t("Game settings", "Ajustes del juego"))}${action("share", t("Share", "Compartir"))}</div></div>
@@ -895,7 +924,14 @@ async function start(g: Listing, restart = false) {
     if (g.seeded && score > 0 && !party && game?.canChallenge?.() !== false) {
       const replay = game?.replay?.() ?? { seed: runSeed, level: 1 };
       const link =
-        location.origin + invitation(g, replay.seed, score, replay.level);
+        location.origin +
+        invitation(
+          g,
+          replay.seed,
+          score,
+          replay.level,
+          state.includeName ? state.nickname : "",
+        );
       q("#exit").insertAdjacentHTML(
         "beforebegin",
         action("challenge", t("Challenge a friend", "Reta a un amigo")),

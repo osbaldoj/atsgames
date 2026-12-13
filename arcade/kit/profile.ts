@@ -18,6 +18,7 @@ function blank(language: string) {
     games: {} as Record<string, Record<string, number>>,
     options: {} as Record<string, { sensitivity: number; music: boolean }>,
     nickname: "",
+    includeName: false,
     avatar: 0,
     xp: 0,
     challengeDay: -1,
@@ -48,6 +49,17 @@ export function migrate(raw: string | null, language: string): Profile {
         Array.isArray(val) !== Array.isArray(data[k])
       )
         continue;
+      if (k === "unlockedAt") {
+        data.unlockedAt = Object.fromEntries(
+          Object.entries(val).filter(
+            ([, time]) =>
+              Number.isSafeInteger(time) &&
+              Number(time) > 0 &&
+              Number(time) <= Date.now(),
+          ),
+        ) as Record<string, number>;
+        continue;
+      }
       if (k === "calendar") {
         if (Array.isArray(val))
           data.calendar = val.filter(Number.isSafeInteger).slice(-31);

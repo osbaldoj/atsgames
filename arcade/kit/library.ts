@@ -234,6 +234,7 @@ export function profile(
   modal(`<h2>${t("Player", "Jugador")}</h2><div class="identity">${avatar(p.avatar)}<input id="nick" aria-label="${t("Nickname", "Apodo")}" maxlength="18" placeholder="${t("Guest", "Invitado")}"></div><div id="avatars">${avatars.map((name, n) => `<button class="icon" data-face="${n}" title="${name}" aria-label="${name}" aria-pressed="${n === p.avatar}" ${n > 2 && level < n - 1 ? "disabled" : ""}>${avatar(n)}</button>`).join("")}</div>
  <p>${t("Level", "Nivel")} ${level} · ${p.xp} XP · ${Math.floor(p.seconds / 60)} min · ${p.played} ${t("plays", "partidas")}</p>
  <div class="rank-line"><b>${rank(level)}</b><progress max="${(level * 2 - 1) * 80}" value="${p.xp - (level - 1) ** 2 * 80}"></progress><small>${level * level * 80 - p.xp} XP</small></div>
+ <label class="include-name"><input type="checkbox" id="include-name" ${p.includeName ? "checked" : ""}>${t("Include my nickname in challenge links", "Incluir mi apodo en enlaces de retos")}</label>
  <h3>ATS Daily · ${t("Streak", "Racha")} ${streak(p)} ${t("days", "días")}</h3>
  ${calendar(p)}
  <small>${t("Complete one daily challenge to extend your streak.", "Completa un reto diario para mantener tu racha.")}</small>
@@ -254,6 +255,11 @@ export function profile(
  ${badges.map(([id, en, es]) => `<div class="challenge">${[en, es][i]}${p.unlocks.includes(id) ? (Number.isFinite(p.unlockedAt[id]) ? new Date(p.unlockedAt[id]).toLocaleDateString(p.language) : "") + svg("check") : ""}</div>`).join("")}
  <p>${t("Saved in this browser.", "Guardado en este navegador.")}</p>`);
   const nick = q<HTMLInputElement>("#nick");
+  const shareName = q<HTMLInputElement>("#include-name");
+  shareName.onchange = () => {
+    p.includeName = shareName.checked;
+    save();
+  };
   nick.value = p.nickname;
   nick.oninput = () => {
     p.nickname = nick.value.trim().slice(0, 18);

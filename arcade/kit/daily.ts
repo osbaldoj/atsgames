@@ -48,7 +48,7 @@ export function dailyPage(p: Profile, catalog: Listing[], t: Copy) {
   return `<section class="daily-page"><div class="daily-intro"><div><div class="eyebrow"><i></i>${new Date().toLocaleDateString(p.language, { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" })}</div><h1>ATS Daily<b>.</b></h1>
  <p>${t("Earn XP across three games. One completed challenge keeps your streak going.", "Gana XP en tres juegos. Completa un reto para mantener tu racha.")}</p></div>
  <div class="daily-log"><strong>${t("Streak", "Racha")} · ${streak(p)} ${t("days", "días")}</strong>${calendar(p, 14)}<small>${t("Days with a completed challenge · UTC", "Días con retos superados · UTC")}</small></div></div>
- ${daily(p, catalog, t)}<h2>${t("Practice games", "Juegos para practicar")}</h2></section>`;
+ ${daily(p, catalog, t)}<section id="tactics"></section><h2>${t("Practice games", "Juegos para practicar")}</h2></section>`;
 }
 export function awardDaily(
   p: Profile,
@@ -85,21 +85,45 @@ export function challenge(g: Listing, url: URL, day = today()) {
     const task = schedule(day).find((task) => task.id === g.id);
     if (task) return { task, seed: task.seed, kind: "daily" as const };
   }
-  const match = /^#duel=1\.(\d{1,10})\.(\d{1,9})\.([012])$/.exec(url.hash);
-  if (match && +match[1] <= 4294967295)
+  const [payload, encoded, ...extra] = url.hash.split("~");
+  if (extra.length) return;
+  let name = "";
+  if (encoded) {
+    if (encoded.length > 216) return;
+    try {
+      name = playerName(decodeURIComponent(encoded));
+    } catch {
+      return;
+    }
+  }
+  const match = /^#duel=1\.(\d{1,10})\.(\d{1,9})\.([012])$/.exec(payload);
+  if (match && +match[1] <= 4294967295 && +match[2] > 0)
     return {
       seed: +match[1],
       score: +match[2],
       level: +match[3],
+      name,
       kind: "friend" as const,
     };
+}
+function playerName(name: string) {
+  return Array.from(
+    name
+      .normalize("NFC")
+      .replace(/[^\p{L}\p{N}_ .-]/gu, "")
+      .trim(),
+  )
+    .slice(0, 18)
+    .join("");
 }
 export function invitation(
   g: Listing,
   seed: number,
   score: number,
   level: number,
+  nickname = "",
 ) {
+  const name = playerName(nickname);
   const query = g.modes?.find((m) => m.id === g.id);
   return (
     "/games/" +
@@ -111,6 +135,7 @@ export function invitation(
     "." +
     score +
     "." +
-    level
+    level +
+    (name ? "~" + encodeURIComponent(name) : "")
   );
 }
