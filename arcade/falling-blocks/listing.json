@@ -1,0 +1,40 @@
+{
+  "id": "falling-blocks",
+  "title": "Falling Blocks",
+  "family": "quick",
+  "description": [
+    "Fit a changing mix of shapes into nine columns before the stack reaches the sky.",
+    "Encaja piezas de formas distintas en nueve columnas antes de llegar al techo."
+  ],
+  "genre": [
+    "Stacking",
+    "Bloques"
+  ],
+  "category": "puzzles",
+  "aliases": [
+    "Bloques que caen"
+  ],
+  "players": 1,
+  "inputs": [
+    "touch",
+    "mouse",
+    "keyboard",
+    "gamepad"
+  ],
+  "controls": [
+    "Use arrows to steer. Tap or press Up to rotate, Space to drop.",
+    "Mueve con flechas. Toca o pulsa arriba para girar, Espacio para soltar."
+  ],
+  "orientations": [
+    "portrait",
+    "landscape"
+  ],
+  "version": "1.0",
+  "readySelector": ".quick-play",
+  "cover": "cover.webp",
+  "shots": [
+    "shot1.webp",
+    "shot2.webp",
+    "shot3.webp"
+  ]
+}

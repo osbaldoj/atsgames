@@ -1,0 +1,40 @@
+{
+  "id": "bubble-shooter",
+  "title": "Bubble Shooter",
+  "family": "quick",
+  "description": [
+    "Bank shots off the walls and cut loose entire clusters of bubbles.",
+    "Rebota en las paredes y desprende grupos de burbujas de un solo tiro."
+  ],
+  "genre": [
+    "Color matching",
+    "Colores"
+  ],
+  "category": "casual",
+  "aliases": [
+    "Burbujas"
+  ],
+  "players": 1,
+  "inputs": [
+    "touch",
+    "mouse",
+    "keyboard",
+    "gamepad"
+  ],
+  "controls": [
+    "Aim and release, or use arrows and Space. Match at least three.",
+    "Apunta y suelta o usa flechas y Espacio. Junta al menos tres."
+  ],
+  "orientations": [
+    "portrait",
+    "landscape"
+  ],
+  "version": "1.0",
+  "readySelector": ".quick-play",
+  "cover": "cover.webp",
+  "shots": [
+    "shot1.webp",
+    "shot2.webp",
+    "shot3.webp"
+  ]
+}

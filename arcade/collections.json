@@ -157,14 +157,14 @@
       "Partidas rápidas"
     ],
     "copy": [
-      "Stack a floor, dodge a thorn or make a move while you wait.",
-      "Apila un piso, esquiva una espina o haz una jugada mientras esperas."
+      "Feed a black hole, grow a snake or chase a new high score.",
+      "Alimenta un agujero negro, haz crecer tu serpiente o supera tu récord."
     ],
     "pace": "short",
     "picks": [
-      "tower-builder",
-      "honey-dash",
-      "three-in-row"
+      "snake",
+      "singularity",
+      "fusion-2048"
     ]
   },
   {

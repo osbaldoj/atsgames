@@ -1,0 +1,40 @@
+{
+  "id": "block-puzzle",
+  "title": "Block Puzzle",
+  "family": "quick",
+  "description": [
+    "Fit three pieces at a time. Clear rows and columns on consecutive turns for combos.",
+    "Coloca tres piezas por tanda. Completa filas y columnas en turnos seguidos para sumar combos."
+  ],
+  "genre": [
+    "Spatial puzzle",
+    "Puzle espacial"
+  ],
+  "category": "puzzles",
+  "aliases": [
+    "Puzle de bloques"
+  ],
+  "players": 1,
+  "inputs": [
+    "touch",
+    "mouse",
+    "keyboard",
+    "gamepad"
+  ],
+  "controls": [
+    "Drag or select and tap. X cycles pieces, arrows move and Space places.",
+    "Arrastra o elige y toca. X cambia la pieza, las flechas mueven y Espacio coloca."
+  ],
+  "orientations": [
+    "portrait",
+    "landscape"
+  ],
+  "version": "1.0",
+  "readySelector": ".quick-play",
+  "cover": "cover.webp",
+  "shots": [
+    "shot1.webp",
+    "shot2.webp",
+    "shot3.webp"
+  ]
+}

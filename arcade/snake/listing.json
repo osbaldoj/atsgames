@@ -1,0 +1,41 @@
+{
+  "id": "snake",
+  "title": "Snake",
+  "family": "quick",
+  "description": [
+    "Grow a longer tail across five modes, from a maze to cosmic portals.",
+    "Haz crecer tu cola en cinco modos, desde un laberinto hasta portales cósmicos."
+  ],
+  "genre": [
+    "Survival",
+    "Supervivencia"
+  ],
+  "category": "action",
+  "aliases": [
+    "Serpiente",
+    "Culebrita"
+  ],
+  "players": 1,
+  "inputs": [
+    "touch",
+    "mouse",
+    "keyboard",
+    "gamepad"
+  ],
+  "controls": [
+    "Swipe or use arrows. Change modes with ↻ or X before starting.",
+    "Desliza o usa las flechas. Cambia de modo con ↻ o X antes de empezar."
+  ],
+  "orientations": [
+    "portrait",
+    "landscape"
+  ],
+  "version": "1.0",
+  "readySelector": ".quick-play",
+  "cover": "cover.webp",
+  "shots": [
+    "shot1.webp",
+    "shot2.webp",
+    "shot3.webp"
+  ]
+}

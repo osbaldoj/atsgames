@@ -1,0 +1,41 @@
+{
+  "id": "brick-breaker",
+  "title": "Brick Breaker",
+  "family": "quick",
+  "description": [
+    "Chain precision bounces, catch golden capsules and clear the next wall.",
+    "Encadena rebotes, atrapa cápsulas doradas y derriba cada muro."
+  ],
+  "genre": [
+    "Ricochet",
+    "Rebotes"
+  ],
+  "category": "casual",
+  "aliases": [
+    "Rompebloques",
+    "Rompe ladrillos"
+  ],
+  "players": 1,
+  "inputs": [
+    "touch",
+    "mouse",
+    "keyboard",
+    "gamepad"
+  ],
+  "controls": [
+    "Tap or press Space to serve. Drag or use arrows to move.",
+    "Toca o pulsa Espacio para lanzar. Arrastra o usa las flechas para moverte."
+  ],
+  "orientations": [
+    "portrait",
+    "landscape"
+  ],
+  "version": "1.0",
+  "readySelector": ".quick-play",
+  "cover": "cover.webp",
+  "shots": [
+    "shot1.webp",
+    "shot2.webp",
+    "shot3.webp"
+  ]
+}

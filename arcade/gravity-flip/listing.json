@@ -1,0 +1,40 @@
+{
+  "id": "gravity-flip",
+  "title": "Gravity Flip",
+  "family": "quick",
+  "description": [
+    "Switch rails at the last moment as the tunnel speeds up.",
+    "Cambia de carril en el último instante mientras el túnel acelera."
+  ],
+  "genre": [
+    "One tap",
+    "Un toque"
+  ],
+  "category": "action",
+  "aliases": [
+    "Gravedad"
+  ],
+  "players": 1,
+  "inputs": [
+    "touch",
+    "mouse",
+    "keyboard",
+    "gamepad"
+  ],
+  "controls": [
+    "Tap or press Space to reverse gravity.",
+    "Toca o pulsa Espacio para invertir la gravedad."
+  ],
+  "orientations": [
+    "portrait",
+    "landscape"
+  ],
+  "version": "1.0",
+  "readySelector": ".quick-play",
+  "cover": "cover.webp",
+  "shots": [
+    "shot1.webp",
+    "shot2.webp",
+    "shot3.webp"
+  ]
+}

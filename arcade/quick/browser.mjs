@@ -1,0 +1,130 @@
+import { chromium, webkit } from "playwright";
+import { readFile } from "node:fs/promises";
+import assert from "node:assert/strict";
+const ids = JSON.parse(await readFile("arcade/editions.json")).find((e) =>
+  e.games.includes("snake"),
+).games;
+const base = process.env.BASE ?? "http://127.0.0.1:8930";
+const offline = process.env.OFFLINE === "1";
+for (const engine of offline ? [chromium] : [chromium, webkit]) {
+  const b = await engine.launch(
+    engine === chromium ? { channel: "chromium" } : {},
+  );
+  try {
+    const p = await b.newPage({
+      locale: offline ? "en-US" : "es-MX",
+      viewport: { width: 390, height: 844 },
+      isMobile: true,
+      hasTouch: true,
+    });
+    const errors = [];
+    p.on("pageerror", (e) => errors.push(String(e)));
+    p.setDefaultTimeout(8500);
+    await p.goto(base + "/games/");
+    await p.waitForSelector("#profile");
+    const games = await p.evaluate(() =>
+      JSON.parse(document.body.dataset.games),
+    );
+    for (const id of ids) {
+      const game = games.find((x) => x.id === id);
+      assert(game?.hubs.includes("quick-games"), id);
+      assert.equal(game.shots.length, 3);
+      assert(game.offline && game.seeded);
+      await p.goto(base + "/games/" + id + "/");
+      if (offline) {
+        await p.click("#offline");
+        await p.waitForFunction(() =>
+          document.querySelector("#offline")?.textContent.includes("Remove"),
+        );
+        await p.context().setOffline(true);
+        await p.reload();
+      }
+      await p.tap("#play");
+      await p.waitForSelector(".quick-play");
+      await p.evaluate(() => document.fonts.ready);
+      for (const [width, height] of [
+        [390, 844],
+        [667, 375],
+        [320, 568],
+      ]) {
+        await p.setViewportSize({ width, height });
+        await p.waitForTimeout(100);
+        const layout = await p.evaluate(() => {
+          const rect = (s) => document.querySelector(s).getBoundingClientRect();
+          const controls = [
+            ...document.querySelectorAll(".quick-play button"),
+          ].map((e) => e.getBoundingClientRect());
+          const game = rect(".well"),
+            tools = rect("#tools");
+          return {
+            usable: game.width > 200 && game.height > 190,
+            buttons: controls.every(
+              (r) =>
+                r.height >= 44 &&
+                r.width >= 44 &&
+                r.x >= 0 &&
+                r.right <= innerWidth + 1 &&
+                r.bottom <= innerHeight + 1,
+            ),
+            clear:
+              tools.right <= game.x ||
+              tools.left >= game.right ||
+              tools.bottom <= game.top,
+          };
+        });
+        assert(
+          Object.values(layout).every(Boolean),
+          [engine.name(), id, width, JSON.stringify(layout)].join(" "),
+        );
+      }
+      await p.locator(".quick-play button").last().tap();
+      if (id === "snake") await p.tap("[data-act=right]");
+      else if (id === "fusion-2048") await p.keyboard.press("ArrowDown");
+      else await p.touchscreen.tap(160, 280);
+      await p.waitForTimeout(120);
+      await p.tap("#pause");
+      await p.tap("#resume");
+      await p.tap("#pause");
+      await p.tap("#restart");
+      await p.waitForSelector(".quick-play");
+      assert.equal(await p.locator("canvas").count(), 1);
+      assert.equal(
+        await p.locator(".quick-play strong").textContent(),
+        "00000",
+      );
+      if (id === "snake") {
+        // Restart keeps the chosen rules. Return from Wrap to Classic to hit a wall.
+        assert.match(await p.innerText(".quick-play b"), /Infinito|Wrap/);
+        for (const mode of [
+          /Laberinto|Maze/,
+          /Blitz/,
+          /Cósmico|Cosmic/,
+          /Clásico|Classic/,
+        ]) {
+          await p.tap("[data-act=secondary]");
+          await p.waitForFunction(
+            (source) =>
+              new RegExp(source).test(
+                document.querySelector(".quick-play b").textContent,
+              ),
+            mode.source,
+          );
+        }
+        await p.keyboard.press("ArrowRight");
+        await p.waitForSelector("#restart");
+        assert.match(await p.innerText("#panel"), /10/);
+        const data = await p.evaluate(() =>
+          JSON.parse(localStorage.getItem("ats.arcade.v1")),
+        );
+        assert.equal(data.games.snake.best, 10);
+        await p.tap("#restart");
+        await p.waitForSelector(".quick-play");
+      }
+      if (offline) await p.context().setOffline(false);
+      assert.deepEqual(errors, []);
+      console.log(engine.name(), id, offline ? "offline" : "online", "OK");
+    }
+  } finally {
+    await b.close();
+  }
+}

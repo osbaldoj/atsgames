@@ -1,0 +1,40 @@
+{
+  "id": "minesweeper",
+  "title": "Minesweeper",
+  "family": "quick",
+  "description": [
+    "Find ten hidden mines on a 9×9 field. The opening dig is safe.",
+    "Localiza diez minas en un campo de 9×9. La primera casilla es segura."
+  ],
+  "genre": [
+    "Deduction",
+    "Deducción"
+  ],
+  "category": "puzzles",
+  "aliases": [
+    "Buscaminas"
+  ],
+  "players": 1,
+  "inputs": [
+    "touch",
+    "mouse",
+    "keyboard",
+    "gamepad"
+  ],
+  "controls": [
+    "Tap to dig, hold to flag. Arrows move, X toggles flags, Space selects.",
+    "Toca para abrir, mantén para marcar. Usa flechas, X para banderas y Espacio para elegir."
+  ],
+  "orientations": [
+    "portrait",
+    "landscape"
+  ],
+  "version": "1.0",
+  "readySelector": ".quick-play",
+  "cover": "cover.webp",
+  "shots": [
+    "shot1.webp",
+    "shot2.webp",
+    "shot3.webp"
+  ]
+}

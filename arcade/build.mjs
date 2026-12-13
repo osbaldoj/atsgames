@@ -16,6 +16,7 @@ for (const source of sources) {
 const collections = JSON.parse(await read("arcade/collections.json"));
 const boardModes = JSON.parse(await read("arcade/boards/manifest.json"));
 const classics = JSON.parse(await read("arcade/classics/catalog.json"));
+const needsCapture = (g) => g.classic || g.family === "quick";
 const capture =
   process.env.ATS_CAPTURE === "1" && process.argv[2] === "dist-preview";
 for (const [
@@ -182,7 +183,7 @@ for (const g of games) {
     if (!/^[a-z0-9-]+[.]webp$/.test(file))
       throw Error("Unapproved artwork path");
     const unique = local ? g.id + "-" + file : file;
-    if (g.classic && capture) return unique;
+    if (capture && needsCapture(g)) return unique;
     await fs.copyFile(
       "arcade/" +
         (g.classic ? "classics/captures" : local ? g.source : "art") +
@@ -194,7 +195,8 @@ for (const g of games) {
   };
   g.cover = await copy(g.cover);
   g.shots = await Promise.all(g.shots.map(copy));
-  let css = await read("arcade/" + g.source + "/style.css").catch((e) => {
+  const styleSource = g.family === "quick" ? g.family : g.source;
+  let css = await read("arcade/" + styleSource + "/style.css").catch((e) => {
     if (e.code !== "ENOENT") throw e;
   });
   if (g.opponent) {
@@ -208,7 +210,7 @@ for (const g of games) {
   }
   if (css) {
     const name =
-      (g.opponent ? "boards" : g.classic ? "classics" : g.id) +
+      (g.opponent ? "boards" : needsCapture(g) ? styleSource : g.id) +
       "-" +
       createHash("sha256").update(css).digest("hex").slice(0, 10) +
       ".css";
@@ -275,7 +277,7 @@ for (const g of games) {
       g.assets.push("/games/" + enginePath + "/" + file);
   delete g.source;
   delete g.engine;
-  if (g.classic && capture) {
+  if (capture && needsCapture(g)) {
     g.shots = [];
     g.cover = games[0].cover;
     continue;

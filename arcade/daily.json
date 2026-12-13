@@ -2,7 +2,23 @@
  "groups":[
   [{"id":"number-grid","xp":100}],
   [{"id":"binary-grid","xp":70},{"id":"sum-lines","xp":70},{"id":"fifteen","xp":70},{"id":"pairs","xp":70},{"id":"inequalities","xp":70},{"id":"hanoi","xp":70}],
-  [{"id":"highway-outlaws","target":500,"xp":100},{"id":"honey-dash","target":100,"xp":100},{"id":"tower-builder","target":400,"xp":100}]
+  [
+   {"id": "brick-breaker", "target": 150, "xp": 100},
+   {"id": "asteroid-rush", "target": 1200, "xp": 100},
+   {"id": "minesweeper", "target": 550, "xp": 100},
+   {"id": "bubble-shooter", "target": 250, "xp": 100},
+   {"id": "falling-blocks", "target": 100, "xp": 100},
+   {"id": "gravity-flip", "target": 125, "xp": 100},
+   {"id": "block-puzzle", "target": 180, "xp": 100},
+   {"id": "space-invasion", "target": 400, "xp": 100},
+   {"id": "orbit", "target": 150, "xp": 100},
+   {"id": "highway-outlaws", "target": 500, "xp": 100},
+   {"id": "honey-dash", "target": 100, "xp": 100},
+   {"id": "tower-builder", "target": 400, "xp": 100},
+   {"id": "snake", "target": 40, "xp": 100},
+   {"id": "singularity", "target": 1000, "xp": 100},
+   {"id": "fusion-2048", "target": 256, "xp": 100}
+  ]
  ],
  "bonus":200,
  "mateXP":60,

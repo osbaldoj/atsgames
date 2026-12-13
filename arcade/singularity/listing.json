@@ -1,0 +1,41 @@
+{
+  "id": "singularity",
+  "title": "Singularity",
+  "family": "quick",
+  "description": [
+    "Feed a tiny black hole for 60 seconds. Bigger worlds become food as you grow.",
+    "Alimenta un agujero negro durante 60 segundos. Al crecer podrás absorber planetas más grandes."
+  ],
+  "genre": [
+    "Survival",
+    "Supervivencia"
+  ],
+  "category": "action",
+  "aliases": [
+    "Agujero negro",
+    "Black hole"
+  ],
+  "players": 1,
+  "inputs": [
+    "touch",
+    "mouse",
+    "keyboard",
+    "gamepad"
+  ],
+  "controls": [
+    "Drag or use the arrows. Avoid red rings.",
+    "Arrastra o usa las flechas. Evita los aros rojos."
+  ],
+  "orientations": [
+    "portrait",
+    "landscape"
+  ],
+  "version": "1.0",
+  "readySelector": ".quick-play",
+  "cover": "cover.webp",
+  "shots": [
+    "shot1.webp",
+    "shot2.webp",
+    "shot3.webp"
+  ]
+}

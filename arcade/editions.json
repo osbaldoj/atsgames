@@ -1,4 +1,5 @@
 [
+  {"date": "2026-12-14", "games": ["snake", "singularity", "fusion-2048", "brick-breaker", "asteroid-rush", "minesweeper", "bubble-shooter", "falling-blocks", "gravity-flip", "block-puzzle", "space-invasion", "orbit"]},
   {
     "date": "2026-12-13",
     "games": ["cozy-farm", "fruit-merge", "eight-ball-pool", "kingdom-defense"]

@@ -1,0 +1,40 @@
+{
+  "id": "orbit",
+  "title": "Orbit",
+  "family": "quick",
+  "description": [
+    "Hop between distant planets as each orbit speeds up.",
+    "Salta de planeta en planeta mientras cada órbita acelera."
+  ],
+  "genre": [
+    "One tap",
+    "Un toque"
+  ],
+  "category": "casual",
+  "aliases": [
+    "Órbita"
+  ],
+  "players": 1,
+  "inputs": [
+    "touch",
+    "mouse",
+    "keyboard",
+    "gamepad"
+  ],
+  "controls": [
+    "Tap or press Space when your trajectory crosses the next ring.",
+    "Toca o pulsa Espacio cuando tu trayectoria cruce el siguiente aro."
+  ],
+  "orientations": [
+    "portrait",
+    "landscape"
+  ],
+  "version": "1.0",
+  "readySelector": ".quick-play",
+  "cover": "cover.webp",
+  "shots": [
+    "shot1.webp",
+    "shot2.webp",
+    "shot3.webp"
+  ]
+}

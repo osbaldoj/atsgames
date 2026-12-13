@@ -1,0 +1,40 @@
+{
+  "id": "space-invasion",
+  "title": "Space Invasion",
+  "family": "quick",
+  "description": [
+    "Break through waves of drones. Save your rapid burst for a tight escape.",
+    "Supera oleadas de drones. Reserva la ráfaga para salir de un apuro."
+  ],
+  "genre": [
+    "Space defense",
+    "Defensa espacial"
+  ],
+  "category": "action",
+  "aliases": [
+    "Invasión espacial"
+  ],
+  "players": 1,
+  "inputs": [
+    "touch",
+    "mouse",
+    "keyboard",
+    "gamepad"
+  ],
+  "controls": [
+    "Drag or use arrows. Fire is automatic. Press Space for a burst.",
+    "Arrastra o usa flechas. El disparo es automático. Espacio activa una ráfaga."
+  ],
+  "orientations": [
+    "portrait",
+    "landscape"
+  ],
+  "version": "1.0",
+  "readySelector": ".quick-play",
+  "cover": "cover.webp",
+  "shots": [
+    "shot1.webp",
+    "shot2.webp",
+    "shot3.webp"
+  ]
+}

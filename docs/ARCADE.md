@@ -49,3 +49,12 @@ Tap the island or press Space or A for logs, use left and right to choose projec
 ## Release checks and limitations
 
 Highway 1.1 (48fd81a) and Voxel Golf (3ae2bb3) passed their public checks. Use npm run test:games against the running Worker to include every browser suite, with BASE set for non-default hosts. The sessions suite uses Chromium offline reload, repeated starts, a short requestAnimationFrame sample, simulated context loss and resume. These numbers describe browser callbacks on the test Mac. They do not establish on-device GPU speed, memory safety, installability on physical devices or controller compatibility. Validate real phone thermals, audio interruptions, controller pairing and PWA updates across releases. Local save data is browser-specific and subject to eviction. No cloud sync. No original Unity project or third-party asset pack is part of the web distribution.
+
+## Quick games
+
+The December 14 collection uses the existing quick-games hub, search, guest saves and daily score system. Each game owns its listing, artwork, rules and renderer in its release directory. Set family to `quick` to share the layout. The build still produces an independent entry point for each game.
+
+- Extend `Round` in `arcade/quick/model.ts`. Drive rules from the host's 60 Hz step and the seeded random generator. Keep art and effects separate from random decisions. The shared adapter in `runtime.ts` maps screen coordinates to a 360 × 408 field, releases listeners on exit and hands the final score to Arcade. The two block games share the shape library and line resolver.
+- Set the score goal in `arcade/daily.json`. Keep a published day's task in the same rotation slot when adding entries. Snake uses Classic for daily and friend challenges. Free play remembers the mode for an immediate restart. All five variants share one local best.
+- Run `npm run test:quick` for rules, starting positions and seeded replays. It also runs in `npm run validate`. With a built Worker running, set BASE to its origin and run `npm run test:quick:browser` for touch viewports, restart, local best and Chromium offline launch. The browser suite uses clean temporary profiles.
+- Recreate the original covers with `node arcade/quick/posters.mjs`. To capture live play, build with `ATS_QA=1 ATS_CAPTURE=1 npm run preview:build`, serve dist-preview locally and run `BASE=http://127.0.0.1:8927 node arcade/quick/capture.mjs` with optional game IDs. Inspect all three frames per title. The capture build omits artwork and must stay local.

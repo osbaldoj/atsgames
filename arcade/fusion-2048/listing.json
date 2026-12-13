@@ -1,0 +1,41 @@
+{
+  "id": "fusion-2048",
+  "title": "2048 Fusion",
+  "family": "quick",
+  "description": [
+    "Build 2048 on a 5×5 grid. Fuse on the central diamond for double points, then beat your best tile.",
+    "Consigue 2048 en una cuadrícula de 5×5. Fusiona en el rombo central para puntuar doble y supera tu mejor ficha."
+  ],
+  "genre": [
+    "Number puzzle",
+    "Números"
+  ],
+  "category": "numbers",
+  "aliases": [
+    "2048",
+    "Fusión"
+  ],
+  "players": 1,
+  "inputs": [
+    "touch",
+    "mouse",
+    "keyboard",
+    "gamepad"
+  ],
+  "controls": [
+    "Swipe or use arrows to merge equal numbers.",
+    "Desliza o usa las flechas para unir números iguales."
+  ],
+  "orientations": [
+    "portrait",
+    "landscape"
+  ],
+  "version": "1.0",
+  "readySelector": ".quick-play",
+  "cover": "cover.webp",
+  "shots": [
+    "shot1.webp",
+    "shot2.webp",
+    "shot3.webp"
+  ]
+}

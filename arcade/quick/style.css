@@ -1,0 +1,215 @@
+.quick-play {
+  position: absolute;
+  inset: var(--top) var(--x) var(--bottom);
+  display: grid;
+  grid-template-areas: "info" "game" "keys";
+  grid-template-rows: auto 1fr auto;
+  gap: 14px;
+  align-items: stretch;
+}
+.quick-play header {
+  grid-area: info;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 5px 8px;
+  padding: 0;
+  margin: 0;
+  align-items: center;
+  position: static;
+  background: none;
+  border: none;
+}
+.quick-play header div {
+  grid-column: 1/-1;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
+  align-items: flex-start;
+}
+.quick-play header strong {
+  font-size: 26px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.quick-play header small {
+  color: #c1cce0;
+  font-size: 13px;
+}
+.quick-play h2 {
+  font:
+    italic 900 clamp(19px, 6vw, 30px)/1 Race,
+    sans-serif;
+  text-transform: uppercase;
+  margin: 0;
+}
+.quick-play b {
+  font-size: clamp(12px, 3.3vw, 16px);
+  text-align: right;
+  color: var(--ink);
+}
+.quick-play p {
+  grid-column: 1/-1;
+  font-size: 14px;
+  line-height: 1.25;
+  color: #c1cce0;
+  min-height: 2.5em;
+  margin: 0;
+  max-width: 42ch;
+}
+.quick-play .well {
+  grid-area: game;
+  min-height: 0;
+  min-width: 0;
+}
+.quick-play footer {
+  grid-area: keys;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.quick-play button {
+  pointer-events: auto;
+  background: #171f2e;
+  border: 1px solid #ffffff29;
+  box-shadow: inset 0 -3px #0003;
+  color: white;
+  min-width: 44px;
+  min-height: 46px;
+  font-size: 17px;
+  padding: 8px 12px;
+  touch-action: none;
+  border-radius: 14px;
+}
+.quick-play button[data-act="boost"] {
+  background: var(--ink);
+  color: #091322;
+}
+.quick-play button:active {
+  transform: translateY(2px);
+  filter: brightness(1.24);
+}
+@media (min-aspect-ratio: 6/5) and (min-width: 540px) {
+  .quick-play {
+    grid-template-areas: "info game" "keys game";
+    grid-template-rows: 1fr auto;
+    grid-template-columns: clamp(210px, 29vw, 390px) minmax(0, 1fr);
+    max-width: 1250px;
+    margin: auto;
+    gap: 16px;
+    right: max(var(--x), 6vw);
+    left: max(var(--x), 6vw);
+  }
+  .quick-play header {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: start;
+    gap: clamp(6px, 2vh, 24px);
+  }
+  .quick-play header div {
+    order: 1;
+  }
+  .quick-play b {
+    order: 2;
+    font-size: clamp(14px, 2.6vh, 23px);
+  }
+  .quick-play p {
+    order: 3;
+    font-size: clamp(13px, 2.4vh, 20px);
+  }
+  .quick-play h2 {
+    font-size: clamp(30px, 5vw, 68px);
+    line-height: 0.94;
+  }
+  .quick-play header strong {
+    font-size: clamp(32px, 8vh, 80px);
+    letter-spacing: -0.04em;
+  }
+  .quick-play header small {
+    font-size: clamp(13px, 2.6vh, 20px);
+  }
+  .quick-play footer {
+    flex-wrap: wrap;
+    justify-content: start;
+    align-self: start;
+    padding-bottom: 4vh;
+  }
+  .quick-play .well {
+    margin: 0 0 0 min(6vw, 70px);
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .quick-play {
+    inset: var(--top) var(--x) 8px;
+    grid-template-columns: minmax(200px, 36vw) minmax(0, 1fr);
+    grid-template-areas: "info game" "keys game";
+    grid-template-rows: 1fr auto;
+    gap: 4px;
+  }
+  .quick-play .well {
+    margin: 0 0 0 0;
+  }
+  .quick-play header {
+    display: flex;
+    flex-direction: column;
+    align-items: start;
+    justify-content: center;
+    gap: 5px;
+  }
+  .quick-play footer {
+    padding: 0;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  .quick-play h2 {
+    font-size: 26px;
+  }
+  .quick-play button {
+    padding: 5px 8px;
+    font-size: 15px;
+  }
+  .quick-play header strong {
+    font-size: 25px;
+  }
+  .quick-play p {
+    font-size: 13px;
+  }
+  body.playing:has(.quick-play) #tools {
+    flex-direction: column;
+    right: var(--x);
+  }
+  .quick-play {
+    right: calc(var(--x) + 50px);
+  }
+}
+
+@media (min-aspect-ratio: 6/5) and (min-width: 540px) and (min-height: 521px) {
+  body.playing:has(.quick-play) #tools {
+    left: max(var(--x), 6vw, 50vw - 625px);
+    right: auto;
+  }
+  .quick-play header {
+    padding-top: 52px;
+  }
+}
+@media (max-width: 539px) and (orientation: portrait) {
+  .quick-play {
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    max-height: 750px;
+    margin: auto 0;
+  }
+  .quick-play header {
+    row-gap: 10px;
+  }
+  .quick-play footer {
+    gap: 8px;
+  }
+  .quick-play button {
+    min-height: 52px;
+    min-width: min(14vw, 60px);
+  }
+}

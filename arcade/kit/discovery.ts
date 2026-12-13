@@ -65,7 +65,7 @@ export function newGames(catalog: Listing[]) {
   return catalog
     .filter((g) => g.releaseOrder)
     .sort((a, b) => a.releaseOrder! - b.releaseOrder!)
-    .slice(0, 7);
+    .slice(0, 12);
 }
 
 export const ordered = (catalog: Listing[], ids: string[]) => [
