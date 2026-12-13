@@ -1,6 +1,16 @@
 // Read the visible board. The cards and puzzle layout change with the seed.
 export async function sample(page, id, actions) {
   const seq = actions[id].slice();
+  if (id === "backgammon") {
+    const first = page.locator(".gammon .origin").first();
+    const start = Number(await first.getAttribute("data-move"));
+    await first.click();
+    const next = Number(
+      await page.locator(".gammon .target").first().getAttribute("data-move"),
+    );
+    await page.locator('[data-move="' + start + '"]').click();
+    return [start, next];
+  }
   if (id === "yukon") {
     const play = await page.evaluate(() => {
       const up = [

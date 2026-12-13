@@ -56,3 +56,24 @@ Local tests included 40 seeded single-solution boards solved to completion, 40 p
 ### Visual correction
 
 526ba5a passed the public page (42/42), game interaction and legacy smoke checks. The new grid selector inadvertently raised specificity, obscuring number tiles in the 15 puzzle and overriding backgrounds elsewhere. Scoped with :where instead. Added computed-style assertions for numbered tiles, marks and reserve layout. Rechecked captures, undo/restart and reload on five games, legacy navigation and the two-tab update. No changes to titles, rules or asset provenance.
+
+## Release 3 • 13 December 2026
+
+The contrast fix 3f5ca47 matched 42/42 deployed pages. Five affected boards and the legacy browser flows passed public checks. This release adds eight two-player boards, with shared intersection and line drawing logic. The isolated development server routes to its single fixture, leaving the production lobby independent.
+
+| Public route | Rule provenance | Local variant |
+|---|---|---|
+| go | [Argentine Go Association](https://www.go.org.ar/pagina?name=reglas) and [British Go Association](https://www.britgo.org/files/rules/rulesummary.pdf) | 9×9, no suicide or positional repeats, area scoring with 5.5 for Ivory. Play out captures before two passes. No dead group adjudication. |
+| backgammon | [Backgammon Galore](https://www.bkgm.com/rules.html) | Numbered 24-point layout. Bar entry, maximum dice use, higher die priority, bearing off. Single round without doubling or wagers. |
+| mill | [Nine Men's Morris](https://www.mastersofgames.com/rules/morris-rules.htm) | Flight at three, draw after 100 quiet slides |
+| oware | [Abapa](https://oware.org/abapa.asp) | Feed an empty side, skip captures that would take all opposing seeds, divide remaining seeds by side on a cycle |
+| halma | [Halma](https://kawu.com/halma/rules) | Compact 8×8 adaptation, six pieces, chained hops, anti-blocking finish |
+| alquerque | [Rules survey](https://omerkel.github.io/Alquerque/doc/rules.html) | 5×5 graph, mandatory chained jumps, draw after 60 quiet turns |
+| tafl | [Brandubh](https://afrochess.co.za/hnefatafl/brandubh/rules/) | 7×7 tafl, corner escape, weak king captured on two sides |
+| fanorona | [ICGA](https://icga.org/icga/games/Fanorona/) | 9×5, mandatory capture, approach or withdrawal, optional continuation with direction and revisit restrictions, draw after 60 quiet turns |
+
+Preliminary name review used the scope above. Queries grouped Go, Backgammon and Morris, Mancala, Oware and Halma, then Fanorona, Alquerque, Hnefatafl, Brandubh and the descriptive escape title, including Spanish equivalents. Indexed results included [M Mancala Games](https://trademarks.justia.com/884/58/m-mancala-88458622.html), [Mancala FS5](https://trademarks.justia.com/779/16/mancala-fs5-77916741.html), [Halma](https://trademarks.justia.com/999/12/halma-99912004.html) and [Chess Halma Extreme](https://trademarks.justia.com/793/10/chess-halma-79310004.html). Use Oware, the qualified traditional rules description Compact Halma and a descriptive tafl title. Results remain inconclusive for similar marks and other uses. The same original asset policy applies, including refreshed peg captures. No additional third-party material or dependencies.
+
+The local simulation suite covered positional repeats, suicide, area, mill capture, jump chains, king escape, both Fanorona directions, 12 complete dice rounds including 183 doubles, and 16 complete Oware rounds. Tested moves, local replay after reload, undo and restart for each classic in English desktop Chromium and Spanish portrait WebKit. All 38 games exercised across seven sizes in both engines. Browser automation does not establish physical iPhone performance.
+
+Local preflight passed the production build and site validation, 20 simulation suites, both browser matrices, guest migration, offline upgrade, 38 offline starts and six restarts per title. The root showed three picks and returned correctly after selection at 320, 375, 390 and 430 CSS pixels in both engines. In the local touch matrix, median tap to ready selector across the 25 classics was 89 ms in Chromium and 67 ms in WebKit. Network and device performance will vary.

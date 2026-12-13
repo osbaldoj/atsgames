@@ -6,6 +6,8 @@
 - [x] Waves 3 and 4 shipped together at 65c50d0. Island Survivor, Tiny Kingdom, Skate Rush, Factory Idle and Kart Racing, rewards and PWA upgrades. 24/24 public matches and public browser checks passed.
 - [x] Two local clients tested in all three room types. See ROOMS.md for infrastructure constraints. Online play remains hidden in production.
 - [x] Wave 5 independent ranking, flagship passes, two targeted rounds each on the lowest three, arrangement changes, fresh art, library navigation, local simulation and cross-browser tests. See QA_REPORT.md and VISUAL_REVIEW.md.
+- [x] Catalog home and Classics at 5167191, 526ba5a and 3f5ca47. Verified the first six and the next eleven on production. Navigation and the original 13 games remain available.
+- [x] Eight additional local boards implemented. See [the release register](CLASSICS.md) for provenance, variants and QA.
 - [ ] Hardware validation, real network playtests and human quality review.
 
 For a release check GitHub checks and Workers Builds on the current main commit, then run scripts/verify_public.py and the public browser suite as described in ARCADE.md. Check the ignored arcade-results/release-<commit>.json on the release machine for the exact receipt. Resume a game with its REVIEW.md and node arcade/qa/lab.mjs <folder> <port>.

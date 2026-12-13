@@ -77,9 +77,16 @@ createServer(async (req, res) => {
         category: "casual",
         ...original,
         ...JSON.parse(await text(path + "listing.json").catch(() => "{}")),
+        feature: 1,
         offline: false,
         url: "/games/game.js",
       };
+      // Isolated labs open the fixture detail. The real root is a collection.
+      if (!key) {
+        res.writeHead(302, { Location: `/games/${g.id}/${url.search}` });
+        res.end();
+        return;
+      }
       return (await text("arcade/page.html"))
         .replaceAll("$title", g.title)
         .replaceAll("$canonical", "/games/")
@@ -89,6 +96,7 @@ createServer(async (req, res) => {
         .replace("$catalog", JSON.stringify([g]).replaceAll("'", "&#39;"));
     };
     const result = await data();
+    if (res.writableEnded) return;
     res.writeHead(200, {
       "content-type": (mime[extname(key)] || "text/html") + "; charset=utf-8",
       "cache-control": "no-store",

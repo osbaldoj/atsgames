@@ -10,6 +10,10 @@ Fast guest play, original games and local progress. No advertising, accounts, ex
 - Corporate pages never run JS. The Worker permits local modules and WASM under /games/ only. The scoped service worker installs the lightweight catalog, loads versioned modules on demand and stores games on request. Updates wait for tabs to close. Keep saves separate from Cache Storage. Offline copies may need downloading again after releases.
 - Guest state v2 migrates the legacy ats.arcade.v1 key in place. It stores locale, scores, recent and favorite IDs, graphics and sound locally. New versions must migrate earlier values. Never upload player data. Test on a real iPhone, Safari standalone, Android and hardware controllers before making device claims.
 
+## Collections
+
+The root /games/ and /games/classics/ are discovery screens. Link directly to /games/<slug>/ for the game detail and Play action. Select lobby picks through arcade/featured.json. Keep these separate from the Classics catalog, which supplies its own bilingual names, rules, shared table controls, capture workflow and move replay. See [Classics](CLASSICS.md) before adding a board or changing a saved move format.
+
 ## Author a game
 
 The first three games are registered in arcade/catalog.json. For another game create arcade/<folder>/listing.json and enable the folder in arcade/releases.json after testing. Configure highlighted games separately in arcade/featured.json. Supply a record with a stable slug, folder, EN and ES copy, supported inputs and original artwork. Use a wide 2.4:1 cover with the subject on the right, then three 16:9 real captures. Charcoal #0b0c10, orange #ff733e, Space Grotesk UI, Barlow Condensed display, 44px minimum controls, safe-area margins, no placeholder listings. Use status live only after QA. The builder generates the route, manifest and dependency graph with raw JS size. Keep games under 15 MB initial, aim for 60 FPS and under 5 s to play.

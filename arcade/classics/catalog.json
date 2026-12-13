@@ -15,5 +15,13 @@
 ["pegs", "puzzles", "Peg Solitaire", "Solitario de clavijas", "Jump across the cross-shaped board until just one peg remains.", "Salta sobre las clavijas del tablero en cruz hasta que solo quede una.", 1],
 ["dots", "board", "Dots and Boxes", "Puntos y cajas", "Connect two dots at a time and capture more boxes than your rival.", "Une dos puntos por turno y cierra más cajas que tu rival.", 2],
 ["pairs", "puzzles", "Find Eight Pairs", "Encuentra ocho parejas", "Turn over the tiles and remember where the matching shapes hide.", "Voltea las fichas y recuerda dónde se esconden las figuras iguales.", 1],
-["magic-square", "puzzles", "Magic Square", "Cuadrado mágico", "Make every row, column and diagonal add up to fifteen.", "Haz que cada fila, columna y diagonal sume quince.", 1]
+["magic-square", "puzzles", "Magic Square", "Cuadrado mágico", "Make every row, column and diagonal add up to fifteen.", "Haz que cada fila, columna y diagonal sume quince.", 1],
+["go", "board", "Go 9×9", "Go 9×9", "Surround stones and claim territory on a compact board.", "Rodea piedras y delimita territorio en un tablero compacto.", 2],
+["backgammon", "board", "Backgammon", "Backgammon", "Use both dice to bring all fifteen pieces home before your rival.", "Aprovecha los dados para sacar tus quince fichas antes que el rival.", 2],
+["mill", "board", "Nine Men’s Morris", "Molino de nueve", "Make a line of three and remove an opposing piece.", "Alinea tres fichas para retirar una de tu rival.", 2],
+["oware", "board", "Oware", "Oware", "Sow from one pit to the next. Capture 25 seeds before your rival.", "Siembra de hueco en hueco y captura 25 semillas antes que tu rival.", 2],
+["halma", "board", "Compact Halma", "Halma compacto", "Chain hops from one corner to the opposite camp on an eight by eight board.", "Encadena saltos de una esquina al campo opuesto en un tablero de ocho por ocho.", 2],
+["alquerque", "board", "Alquerque", "Alquerque", "Follow the lines and jump your rival on a five by five board.", "Sigue las líneas y salta sobre el rival en un tablero de cinco por cinco.", 2, "intersections"],
+["tafl", "board", "King’s Corner Escape", "El rey y las esquinas", "Defend the king or close his escape routes in this seven by seven tafl game.", "Defiende al rey o corta su escape en esta variante de tafl de siete por siete.", 2],
+["fanorona", "board", "Fanorona", "Fanorona", "Capture a line by moving toward it or away from it.", "Captura una línea rival acercándote o alejándote de ella.", 2, "intersections"]
 ]

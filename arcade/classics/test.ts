@@ -177,3 +177,102 @@ assert.deepEqual(run(yu, ys, [0, 100]).piles[1], [19, 5, 10]);
 console.log(
   "40 unique number puzzles, magic squares and pairs, 31 peg jumps, nine boxes and six additional card variants passed",
 );
+
+import { rules as go, placement, area } from "./rules/go";
+import { rules as race, legal as raceMoves } from "./rules/backgammon";
+import { rules as mill } from "./rules/mill";
+import { rules as oware, sow } from "./rules/oware";
+import { rules as halma, reach } from "./rules/halma";
+import { rules as tafl } from "./rules/tafl";
+import { intersections } from "./rules/intersections";
+const capture = run(go, go.init(3), [1, 0, 9]);
+assert.equal(capture.b[0], 0);
+assert(!placement(capture.b, 0, 1));
+assert.deepEqual(area(capture.b), [5.5, 81]);
+const repeat = go.init(0);
+repeat.seen.push(placement(repeat.b, 31, -1)!.join(","));
+assert.equal(go.play(repeat, 31, en), -1);
+assert(run(go, capture, [81, 81]).end);
+const lock = race.init(1);
+lock.turn = 1;
+lock.bar = [1, 0];
+lock.b.fill(0);
+lock.dice = [2, 3];
+lock.b[4] = -2;
+assert.deepEqual(raceMoves(lock), [{ a: 24, b: 2, value: 3 }]);
+lock.b[2] = -1;
+run(race, lock, [24, 2]);
+assert.equal(lock.bar[1], 1);
+let doubles = 0;
+for (const seed of range(12)) {
+  const g = race.init(seed);
+  for (let n = 0; n < 1200 && !g.end; n++) {
+    const list = raceMoves(g);
+    if (!list.length) {
+      run(race, g, [26]);
+      if (g.dice.length === 4) doubles++;
+    } else {
+      const { a, b } = list[(n + seed) % list.length];
+      run(race, g, [a, b]);
+    }
+    for (const p of [1, -1]) {
+      const seat = +(p < 0);
+      assert.equal(
+        g.bar[seat] +
+          g.off[seat] +
+          g.b.reduce((v, x) => v + Math.max(0, x * p), 0),
+        15,
+      );
+    }
+  }
+  assert(g.end);
+}
+assert(doubles > 0);
+const ring = run(mill, mill.init(0), [0, 8, 3, 10, 6]);
+assert(ring.take);
+run(mill, ring, [8]);
+assert(!ring.take && ring.b[8] === 0);
+const empty = range(12).fill(0);
+empty[0] = 1;
+assert(!sow(empty, 0, 1));
+empty[5] = 1;
+empty[6] = 1;
+assert.equal(sow(empty, 5, 1)?.points, 0);
+for (const seed of range(16)) {
+  const o = oware.init(seed);
+  for (let n = 0; n < 3000 && !o.end; n++) {
+    const choices = o.b.flatMap((_, i) => (sow(o.b, i, o.turn) ? [i] : []));
+    assert(choices.length);
+    run(oware, o, [choices[(seed + n) % choices.length]]);
+    assert.equal(o.b.reduce((a, b) => a + b, 0) + o.score[0] + o.score[1], 48);
+  }
+  assert(o.end);
+}
+const h = halma.init(0);
+assert(reach(h, 63).includes(45));
+const king = tafl.init(0);
+king.b.fill(0);
+king.b[1] = 2;
+king.turn = 1;
+assert(run(tafl, king, [1, 0]).end);
+const attack = tafl.init(0);
+attack.b.fill(0);
+attack.b[15] = -1;
+attack.b[16] = 2;
+attack.b[10] = -1;
+assert(run(tafl, attack, [10, 17]).end);
+const alq = intersections(false);
+const chain = run(alq.rules, alq.rules.init(0), [17, 12, 7, 17]);
+assert(!chain.b[12]);
+assert(alq.choices(chain).every((m) => m.take.length));
+const fan = intersections(true);
+for (const dir of [101, 102]) {
+  const s = run(fan.rules, fan.rules.init(0), [23, 22, dir]);
+  assert.equal(s.b[dir === 101 ? 21 : 24], 0);
+  assert.equal(s.b[dir === 101 ? 24 : 21], -1);
+}
+console.log(
+  "Area, capture, repeat and suicide, 12 complete dice games,",
+  doubles,
+  "doubles, 16 complete sowing games, mill, jump, escape and both capture directions passed",
+);

@@ -123,11 +123,33 @@ async function run(engine, width, height) {
       const count = () => p.locator(".readout small").textContent();
       const n = await count();
       assert(Number(n.split(" ").at(-1)) > 0, id + " move failed " + n);
-      if(id==="fifteen"){
-        assert(await p.locator(".slider .loose").first().evaluate(el=>getComputedStyle(el).backgroundImage.includes("gradient")))
+      if (id === "fifteen") {
+        assert(
+          await p
+            .locator(".slider .loose")
+            .first()
+            .evaluate((el) =>
+              getComputedStyle(el).backgroundImage.includes("gradient"),
+            ),
+        );
       }
-      if(id==="three-in-row")assert(await p.locator(".marks button").first().evaluate(el=>getComputedStyle(el).backgroundColor!=="rgba(0, 0, 0, 0)"))
-      if(id==="cells")assert.equal(await p.locator(".tabletop").evaluate(el=>getComputedStyle(el).aspectRatio),"auto")
+      if (id === "three-in-row")
+        assert(
+          await p
+            .locator(".marks button")
+            .first()
+            .evaluate(
+              (el) =>
+                getComputedStyle(el).backgroundColor !== "rgba(0, 0, 0, 0)",
+            ),
+        );
+      if (id === "cells")
+        assert.equal(
+          await p
+            .locator(".tabletop")
+            .evaluate((el) => getComputedStyle(el).aspectRatio),
+          "auto",
+        );
       await shot(id);
       assert(
         await p.evaluate(() =>
