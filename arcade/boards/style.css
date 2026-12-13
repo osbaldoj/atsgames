@@ -648,3 +648,21 @@
     }
   }
 }
+
+.board-room.go .surface > .action {
+  margin: 6px auto 0;
+}
+.board-room.go .surface .web {
+  max-width: calc(100dvh - var(--top) - var(--bottom) - 315px);
+  margin: auto;
+}
+@media (min-width: 800px) {
+  .board-room.go .surface .web {
+    max-width: calc(100dvh - var(--top) - var(--bottom) - 222px);
+  }
+}
+@media (orientation: landscape) and (max-height: 610px) {
+  .board-room.go .surface .web {
+    max-width: calc(100dvh - 90px);
+  }
+}

@@ -60,7 +60,11 @@ export async function create(ctx: GameContext): Promise<Game> {
       for (const hz of frequencies)
         ctx.audio.tone(hz, hz * 0.82, 0.11, 0.075, "triangle");
   }
+  let planned: number[] = [];
+  let plannedTimer = 0;
   function stop() {
+    clearTimeout(plannedTimer);
+    planned = [];
     match?.stop();
     brain.cancel();
     uci.cancel();
@@ -314,10 +318,14 @@ export async function create(ctx: GameContext): Promise<Game> {
     const done = (c: Choice | null) => {
       if (match !== m || !tick()) return;
       const count = m.lines.length;
+      // Backgammon searches a full turn. Resolve each checker through the
+      // ordinary rules separately, retaining the plan until a pause or undo.
+      const taps = c?.moves.slice() ?? [];
+      if (id === "backgammon") planned = taps.splice(taps[0] === 26 ? 1 : 2);
       if (
         !c ||
-        !c.moves.length ||
-        !c.moves.every((v, i) => m.tap(v) === +(i === c.moves.length - 1))
+        !taps.length ||
+        !taps.every((v, i) => m.tap(v) === +(i === taps.length - 1))
       ) {
         m.rewind(count);
         render();
@@ -329,6 +337,14 @@ export async function create(ctx: GameContext): Promise<Game> {
       root.dataset.engine = c.engine || "ATS";
       commit(m);
     };
+    if (planned.length) {
+      plannedTimer = window.setTimeout(
+        () =>
+          done({ moves: planned, score: 0, nodes: 0, elapsed: 0, depth: 0 }),
+        Math.min(ms, 215),
+      );
+      return;
+    }
     const local = () =>
       brain.request(
         id,

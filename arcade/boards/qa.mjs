@@ -35,7 +35,7 @@ try {
     const click = (sel) => (mobile ? p.tap(sel) : p.click(sel));
     const move = (n) => click('[data-move="' + n + '"]');
     const wait = async () => {
-      await p.waitForSelector(".surface:not(.thinking)");
+      await p.waitForSelector(".surface:not(.thinking)", { timeout: 16000 });
       await p.waitForTimeout(80);
     };
     const key = "ats.board.2." + id;
