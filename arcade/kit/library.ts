@@ -1,3 +1,4 @@
+import { isHome } from "./entry";
 import { prefersTouch } from "./input";
 import {
   newGames,
@@ -101,7 +102,7 @@ export function library(
   const section = q("#library");
   const i = +(state.language === "es");
   const hub = currentHub();
-  const detail = !hub && location.pathname !== "/games/";
+  const detail = !hub && !isHome();
   if (catalog.length < 2) return;
   if (hub) catalog = catalog.filter((g) => g.hubs.includes(hub.id));
   const byId = (ids: string[]) => [

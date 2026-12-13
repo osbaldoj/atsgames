@@ -8,7 +8,7 @@ import hashlib
 import json
 from pathlib import Path
 import urllib.request
-from check import Links, check, allowed_scripts
+from check import Links, check, allowed_scripts, ARCADE_HOMES
 from localization import ROOT
 
 
@@ -22,7 +22,7 @@ def verify(page, directory, base_url):
         with urllib.request.urlopen(request, timeout=20) as response:
             content = response.read()
             expected = page.read_bytes()
-            if route.startswith("games/") and response.headers.get("X-Arcade-Naming") == "number-place":
+            if (route.startswith("games/") or page.relative_to(directory) in ARCADE_HOMES) and response.headers.get("X-Arcade-Naming") == "number-place":
                 expected = re.sub(b"sudoku", b"Number Place", expected, flags=re.I)
                 result["naming"] = "number-place"
             result.update(status=response.status, finalURL=response.url)

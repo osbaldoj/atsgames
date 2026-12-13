@@ -1,6 +1,6 @@
 # ATS Games & Apps
 
-Static website for **After The Singularity Games Limited**, built for Cloudflare Workers Static Assets. Game listings are retained in the catalogue and are currently hidden. **Swipe to Clean Up Photos** is listed as preparing for launch.
+Static website for **After The Singularity Games Limited**, built for Cloudflare Workers Static Assets. ATS Arcade opens directly at `/`. The studio and app catalogue are available at `/studio/` and `/es/studio/`. Unreleased Steam listings remain hidden. **Swipe to Clean Up Photos** is listed as preparing for launch.
 
 ## Content and generation
 
@@ -29,7 +29,11 @@ Never upload `dist-preview`. It contains draft notices and `noindex`, which is n
 
 ## Languages
 
-English is the default at `/`; Spanish is available at `/es/`. Every page includes a language selector that preserves the current page. Language choices are ordinary links, without JavaScript, cookies or automatic redirects.
+The public Arcade starts at `/`, with a Spanish entry at `/es/`. The default page respects a saved Arcade language or the browser language. Use `?lang=en` or `?lang=es` to set the local preference explicitly. Studio, product and legal pages use ordinary reciprocal language links and do not require JavaScript. The studio link is visible in the Arcade header in both languages. Old links to sections such as `/#apps` and `/es/#contact` still open their corporate section.
+
+The installed app continues to open at `/games/`. This URL serves the same HTML as the main entry, declares `/` as its canonical URL and stays out of the sitemap. The service worker remains confined to `/games/`. The new public homepage and the studio require a network connection. Existing offline games and saves use their original identifiers. Game pages, categories, Daily, shared challenges, support, privacy and terms keep their existing URLs.
+
+Arcade HTML goes through the same regional naming and script policies at all three entries. Static images, fonts and the shared Arcade stylesheet bypass the custom worker. Video previews keep the existing byte range handler for Safari. Corporate documents continue to disallow scripts. When changing locales, keep the explicit entry rules in both Wrangler configurations and the entry checks in `worker/media.mjs` aligned with the locale prefixes.
 
 - Shared product identities live in `content/site.json`; translated marketing and interface copy lives in `content/locales/`.
 - Add a locale by adding its unique code, path prefix and catalog to `locales`, translating all catalog fields and adding each app’s legal translation file. The default locale alone uses the root path.
@@ -50,6 +54,22 @@ The existing `/fotoswipe/` URLs use the stable app ID. Legal templates take thei
 `build-manifest.json` records the source checksum and which pages were generated. Privacy, support and terms are now complete and publicly available. The owner selected up to 12 months after case closure for support email retention, with early deletion of unnecessary attachments and limited exceptions. Public URLs and provider details match the native canonical JSON. Future changes must still be imported from that source.
 
 The published website uses only local assets. Hidden game listings do not emit images or links into the output. Re-enabling those Steam-hosted images requires reviewing the website privacy disclosure first. The arcade bundles its fonts and licenses locally. There are no remote font requests, counters, analytics scripts, forms or Steam iframes. Outbound links open the relevant external service only when selected.
+
+## Homepage release checks and rollback
+
+Run `npm run validate` and start the local Worker with `npx wrangler dev --local`. The default verification script uses the local Worker at port 8787. Set `BASE` to target a different origin. Static Python preview alone cannot test Worker headers or clean legal URLs.
+
+The commands below use an isolated Playwright profile. Prime it on the existing site **before** publishing. Run the other two commands **after** the new revision goes live on the same origin.
+
+```sh
+BASE=https://atsgames.com node scripts/check_home.mjs --prime
+BASE=https://atsgames.com node scripts/check_home.mjs
+BASE=https://atsgames.com node scripts/check_home.mjs --upgrade
+```
+
+The fresh run requests uncached documents and checks both desktop Chromium and mobile WebKit, including the Studio links, canonical URLs, legacy deep links and return from a game. The upgrade run reopens the same test profile and verifies that a saved game, favorite and download survive the new service worker. It then takes Chromium offline and checks the installed start URL with standalone mode simulated. Results are under ignored `arcade-results/boards/home/`. Keep this directory private and retain the test profile until the upgrade check finishes. Physical installation and browser chrome still need a device check.
+
+Keep the homepage migration in its own revision. If a regression requires rollback, redeploy the last validated revision immediately before that migration or revert just the migration commit and run the normal release checks. Restore its HTML, Worker, configuration, modules and service worker together. Leave DNS, local storage, downloaded games, the app manifest start URL and the worker scope unchanged. Verify the previous studio home and policy links in both languages, then test the existing installed app at `/games/` online and offline. An open client can keep the prior worker until it closes or accepts the normal update.
 
 ## Publish through GitHub and Cloudflare
 

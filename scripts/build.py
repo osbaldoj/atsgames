@@ -20,6 +20,11 @@ class SiteBuilder:
     def __init__(self, preview=False):
         self.config = read_json(ROOT / 'content/site.json')
         validate_locales(self.config)
+        studio = self.config["studioPath"]
+        reserved = {"games", "assets"} | {app["id"] for app in self.config["apps"]} | {loc["prefix"] for loc in self.config["locales"]}
+        if not re.fullmatch(r"[a-z0-9-]+", studio) or studio in reserved:
+            raise ValueError("Invalid or reserved studio path")
+        self.studio = studio + "/index.html"
         self.games = [game for game in self.config['games'] if game.get('published', True)]
         self.preview = preview
         self.output = ROOT / ('dist-preview' if preview else 'dist')
@@ -30,9 +35,9 @@ class SiteBuilder:
 
     def page(self, locale, text, path, title, description, body, app=None):
         ui = text['ui']
-        home = route(locale)
+        home = route(locale, self.studio)
         nav_items = [(home + '#apps', ui['apps']), (home + '#contact', ui['contact'])]
-        nav_items.insert(0, ('/games/?lang=' + locale['code'], ui['games']))
+        nav_items.insert(0, (route(locale) + '?lang=' + locale['code'], ui['games']))
         if app:
             nav_items = [(home, 'ATS'), (route(locale, app['id'] + '/index.html'), app['name']),
                          (route(locale, app['id'] + '/support.html'), ui['help'])]
@@ -153,8 +158,8 @@ class SiteBuilder:
           <img class="studio-art" src="/assets/ats-singularity.jpg" alt="" width="1120" height="1120" fetchpriority="high">
         </section>'''
         body = f'''{hero}<section class="work-intro" id="work"><p class="eyebrow">{esc(home['workLabel'])}</p><h2>{esc(home['workTitle'])}</h2></section>{games_section}<section id="apps" class="app-catalog">{apps}</section><section class="about-section"><div class="about"><p class="eyebrow">{esc(ui['studio'])}</p><h2>{esc(home['aboutTitle']).replace(chr(10), '<br>')}</h2><p>{esc(home['aboutText'])}</p></div></section><section id="contact"><div class="contact-strip"><div><p class="eyebrow">{esc(ui['conversation'])}</p><h2>{esc(home['contactTitle'])}</h2><p>{esc(home['contactText'])}</p></div>{link('mailto:'+self.config['email'], ui['getInTouch']+' ↗', 'button primary')}</div></section>'''
-        self.page(locale, text, 'index.html', self.config['brand'] + ' · ' + ui['siteTitle'], text['intro'], body)
-        body = f'<section class="not-found"><p class="eyebrow">404</p><h1>{esc(ui["notFoundHeading"])}</h1><p>{esc(ui["notFoundText"])}</p>{link(route(locale), ui["backHome"], "button primary")}</section>'
+        self.page(locale, text, self.studio, self.config['brand'] + ' · ' + ui['siteTitle'], text['intro'], body)
+        body = f'<section class="not-found"><p class="eyebrow">404</p><h1>{esc(ui["notFoundHeading"])}</h1><p>{esc(ui["notFoundText"])}</p>{link(route(locale, self.studio), ui["backHome"], "button primary")}</section>'
         self.page(locale, text, '404.html', ui['notFoundTitle']+' · ATS', ui['notFoundText'], body)
 
     def build(self):

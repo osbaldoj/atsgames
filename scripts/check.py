@@ -20,8 +20,13 @@ class Links(HTMLParser):
         for key,value in attrs:
             if key in ('href','src','poster') and value: self.urls.append(value)
 
+# Only Arcade entry documents may run the generated same-origin module.
+ARCADE_HOMES = {Path(output_path(locale, 'index.html'))
+                for locale in json.loads((ROOT / 'content/site.json').read_text())['locales']}
+
+
 def allowed_scripts(parser, path):
-    if path.parts[0] == 'games':
+    if path.parts[0] == 'games' or path in ARCADE_HOMES:
         import re
         return parser.scripts == 1 and len(parser.modules) == 1 and bool(re.fullmatch(r'/games/bin/main-[A-Z0-9]+[.]js',parser.modules[0]))
     return parser.scripts == 0

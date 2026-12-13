@@ -1,6 +1,8 @@
+import site from "../content/site.json" with { type: "json" };
 import classics from "../arcade/classics/catalog.json" with { type: "json" };
 import collections from "../arcade/collections.json" with { type: "json" };
 
+const entryPaths = new Set(site.locales.map(({prefix}) => prefix ? "/" + prefix + "/" : "/"));
 const translations = new Map([
   ...classics.map(([id,,en,es,summary,description])=>[id,[en,es,summary,description]]),
   ...collections.map(({id,names,copy})=>[id,[...names,...copy]])
@@ -45,7 +47,7 @@ async function arcade(request,ASSETS) {
 export default {
   async fetch(request, { ASSETS }) {
     const { pathname } = new URL(request.url);
-    if (pathname.startsWith("/games/") && !pathname.startsWith("/games/previews/")) {
+    if (entryPaths.has(pathname) || (pathname.startsWith("/games/") && !pathname.startsWith("/games/previews/"))) {
       return arcade(request, ASSETS);
     }
     const range = request.headers.get("Range");

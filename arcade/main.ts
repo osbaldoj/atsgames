@@ -1,4 +1,15 @@
 import {
+  appScope,
+  canonicalOrigin,
+  isHome,
+  legacyStudioTarget,
+  primaryHome,
+  homeEdition,
+  setAlternates,
+  siteHome,
+  studio,
+} from "./kit/entry";
+import {
   challenge,
   daily,
   dailyPage,
@@ -44,6 +55,8 @@ import {
 import { migrate, Session, key, periods, badges } from "./kit/profile";
 import { telemetry } from "./kit/telemetry";
 import { notify } from "./kit/feedback";
+const previousStudio = legacyStudioTarget(new URL(location.href));
+if (previousStudio) location.replace(previousStudio);
 const catalog: Listing[] = JSON.parse(document.body.dataset.games!);
 const featured = catalog
   .filter((g) => g.feature)
@@ -71,11 +84,21 @@ function store() {
   }
 }
 const lang = new URLSearchParams(location.search).get("lang");
+const edition = homeEdition();
+if (
+  edition &&
+  edition.path !== primaryHome &&
+  state.language !== edition.code
+) {
+  state.language = edition.code;
+  store();
+}
 if (lang === "es" || lang === "en") {
   state.language = lang;
   store();
   const next = new URL(location.href);
   next.searchParams.delete("lang");
+  if (edition && edition.path !== primaryHome) next.pathname = siteHome(lang);
   history.replaceState(null, "", next);
 }
 const es = state.language === "es",
@@ -94,14 +117,15 @@ function metadata(
   cover: string,
 ) {
   document.title = title;
-  const href = location.origin + path;
+  const href = canonicalOrigin + path;
+  setAlternates(isHome(path));
   q<HTMLLinkElement>('link[rel="canonical"]').href = href;
   for (const [selector, value] of [
     ['name="description"', description],
     ['property="og:title"', title],
     ['property="og:description"', description],
     ['property="og:url"', href],
-    ['property="og:image"', location.origin + art(cover)],
+    ['property="og:image"', canonicalOrigin + art(cover)],
     ['name="twitter:title"', title],
     ['name="twitter:description"', description],
   ])
@@ -114,7 +138,13 @@ const classicLink = () =>
 const area = new PlayArea(main, t);
 const input = new Input(),
   audio = new Sound(state.volume, state.music, state.sfx);
-const root = "/games/";
+// Keep installed and offline navigation inside the existing app scope.
+const entry = isHome()
+  ? location.pathname
+  : history.state?.arcadeHome && isHome(history.state.arcadeHome)
+    ? history.state.arcadeHome
+    : appScope;
+const homePath = () => (standalone() || !navigator.onLine ? appScope : entry);
 window.addEventListener("online", () => {
   if (phase === "browse") void registration?.update().catch(() => {});
 });
@@ -194,7 +224,11 @@ function settings() {
   q<HTMLSelectElement>("#lang").onchange = () => {
     state.language = es ? "en" : "es";
     store();
-    location.reload();
+    if (homeEdition()) {
+      const target = new URL(location.href);
+      target.pathname = siteHome(state.language);
+      location.replace(target);
+    } else location.reload();
   };
 }
 window.addEventListener("beforeinstallprompt", (e) => {
@@ -211,9 +245,13 @@ function install() {
     beforeInstall = undefined;
     return;
   }
-  modal(
-    `<h2>${t("Install Arcade", "Instalar Arcade")}</h2><p>${t("On iPhone or iPad, open this page in Safari. Tap Share, then Add to Home Screen.", "En iPhone o iPad, abre esta página en Safari. Toca Compartir y luego Agregar a inicio.")}</p><p>${t("In other browsers, look for Install app in the browser menu. Download each game separately for offline play.", "En otros navegadores busca Instalar aplicación en el menú. Descarga cada juego por separado para jugar sin conexión.")}</p>`,
-  );
+  // The public landing pages are outside the installed app's scope.
+  const firstStep = homeEdition()
+    ? `<a class="install-target" href="${appScope}">${t("Open the app start page", "Abrir la página de inicio de la app")} →</a>`
+    : "";
+  modal(`<h2>${t("Install Arcade", "Instalar Arcade")}</h2>${firstStep}
+    <p>${t("In Safari on iPhone or iPad, tap Share, then Add to Home Screen.", "En Safari para iPhone o iPad, toca Compartir y luego Agregar a inicio.")}</p>
+    <p>${t("In other browsers, look for Install app in the browser menu. Download each game separately for offline play.", "En otros navegadores busca Instalar aplicación en el menú. Descarga cada juego por separado para jugar sin conexión.")}</p>`);
 }
 let registration: ServiceWorkerRegistration | undefined;
 function offerUpdate() {
@@ -250,9 +288,20 @@ function offerUpdate() {
 }
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker
-    .register("/games/sw.js", { scope: root })
+    .register("/games/sw.js", { scope: appScope })
     .then((r) => {
       registration = r;
+      const refreshOffline = () => {
+        const button = q<HTMLButtonElement>("#offline");
+        if (button && selected && r.active && button.hidden) {
+          button.hidden = false;
+          void storage(findListing(catalog, selected.id) ?? selected, button);
+        }
+      };
+      refreshOffline();
+      // A client that entered at / may not be controlled by /games/. The
+      // registration can still deliver messages to its active worker.
+      r.installing?.addEventListener("statechange", refreshOffline);
       offerUpdate();
       r.addEventListener("updatefound", () =>
         r.installing?.addEventListener("statechange", () =>
@@ -268,8 +317,8 @@ async function storage(
   action = "status",
 ) {
   button.disabled = true;
-  const worker =
-    registration?.active ?? (await navigator.serviceWorker.ready).active;
+  const worker = registration?.active;
+  if (!worker) return;
   const channel = new MessageChannel();
   channel.port1.onmessage = ({ data }) => {
     if (data.progress) {
@@ -295,8 +344,10 @@ async function storage(
   worker?.postMessage({ id: g.id, action }, [channel.port2]);
 }
 function header() {
-  return `<header><a class="brand" aria-label="ATS Arcade" href="${es ? "/es/" : "/"}">ats<b>.</b><span>Arcade</span></a><nav>${location.pathname !== hub ? classicLink() : ""}
- ${location.pathname === root ? btn("find-games", "search", t("Search games", "Buscar juegos")) : ""}
+  return `<header><a class="brand" aria-label="ATS Arcade" href="${homePath()}">ats<b>.</b><span>Arcade</span></a>
+ <nav class="site-links" aria-label="${t("Explore", "Explorar")}"><a class="studio-link" href="${studio(state.language)}">${t("Studio", "Estudio")}</a>${location.pathname !== hub ? classicLink() : ""}${isHome() ? '<a class="calendar-link" href="/games/daily/">ATS Daily</a>' : ""}</nav>
+ <nav class="arcade-tools" aria-label="${t("Arcade tools", "Opciones de Arcade")}">
+ ${isHome() ? btn("find-games", "search", t("Search games", "Buscar juegos")) : ""}
  ${!standalone() ? action("install", svg("download") + t("Install", "Instalar")) : ""}
  <button id="profile" class="icon" aria-label="${t("Player", "Jugador")}">${avatar(state.avatar)}</button>
  ${btn("settings", "settings", t("Settings", "Ajustes"))}</nav></header>`;
@@ -348,13 +399,13 @@ function collection() {
   metadata(
     classic ? name + " · ATS Arcade" : name,
     intro,
-    location.pathname,
+    classic ? location.pathname : (homeEdition()?.path ?? primaryHome),
     titles[0].cover,
   );
   main.innerHTML =
     header() +
     `
- ${classic ? `<a class="return" href="${root}">${svg("back")} ATS Arcade</a>` : ""}
+ ${classic ? `<a class="return" href="${homePath()}">${svg("back")} ATS Arcade</a>` : ""}
  ${
    classic?.daily
      ? dailyPage(state, catalog, t)
@@ -406,7 +457,9 @@ function collection() {
     };
 }
 main.addEventListener("click", (e) => {
-  const pick = (e.target as Element).closest<HTMLAnchorElement>(".spotlight a");
+  const pick = (e.target as Element).closest<HTMLAnchorElement>(
+    homeEdition() ? ".spotlight a, .tile, .pick-card>a" : ".spotlight a",
+  );
   if (
     pick &&
     phase === "browse" &&
@@ -419,7 +472,7 @@ main.addEventListener("click", (e) => {
     const item = findListing(catalog, pick.pathname.split("/")[2]);
     if (item) {
       e.preventDefault();
-      history.pushState({ fromArcade: true }, "", pick.href);
+      history.pushState({ fromArcade: true, arcadeHome: entry }, "", pick.href);
       list(item);
       window.scrollTo(0, 0);
       return;
@@ -432,7 +485,7 @@ main.addEventListener("click", (e) => {
     const next = new URL(quick, location.href);
     const item = findListing(catalog, next.pathname.split("/")[2]);
     if (!item) return;
-    history.pushState({ fromArcade: location.pathname === root }, "", next);
+    history.pushState({ fromArcade: isHome(), arcadeHome: entry }, "", next);
     list(item, e);
   } else if (rotate) {
     editorialOffset =
@@ -451,7 +504,7 @@ main.addEventListener("click", (e) => {
     );
     for (const el of main.querySelectorAll(`[data-save="${save}"]`))
       el.setAttribute("aria-pressed", String(!on));
-    if (!inHub() && location.pathname === root) {
+    if (!inHub() && isHome()) {
       const index = [...main.querySelectorAll("#library nav button")].indexOf(
         refresh,
       );
@@ -478,13 +531,13 @@ main.addEventListener("click", (e) => {
   }
 });
 function list(item: Listing, quick?: MouseEvent) {
-  if (inHub() || location.pathname === root) {
+  if (inHub() || isHome()) {
     collection();
     return;
   }
   const query = new URL(location.href);
   const legacy = item.modes?.find(
-    (m) => m.id !== item.id && query.pathname === root + m.id + "/",
+    (m) => m.id !== item.id && query.pathname === appScope + m.id + "/",
   );
   const mode =
     legacy ??
@@ -527,7 +580,7 @@ function list(item: Listing, quick?: MouseEvent) {
 
   event("game_open", { id: g.id });
   main.innerHTML = `${header()}
- <a class="return" href="${parent ? hubPath(parent.id) : root}">${svg("back")}${parent?.names[i] ?? t("All games", "Todos los juegos")}</a>
+ <a class="return" href="${parent ? hubPath(parent.id) : homePath()}">${svg("back")}${parent?.names[i] ?? t("All games", "Todos los juegos")}</a>
  <section data-preview="${g.preview ?? ""}" class="hero ${g.id} ${g.classic ? "classic-hero" : ""}"><img src="${art(g.cover)}" alt="">
  ${g.preview ? `<button id="preview" aria-label="${t("Gameplay preview", "Vista previa")}">${svg("play")}</button>` : ""}
  <div class="info"><div class="eyebrow"><i></i>${mode ? g.genre[i] : (g.subtitle ?? g.genre)[i]}</div>
@@ -646,11 +699,10 @@ function list(item: Listing, quick?: MouseEvent) {
     .querySelectorAll<HTMLButtonElement>(".shots button")
     .forEach((b) => (b.onclick = () => modal(b.innerHTML)));
   const offline = q<HTMLButtonElement>("#offline");
-  if (offline)
-    void navigator.serviceWorker.ready.then(() => {
-      offline.hidden = false;
-      void storage(item, offline);
-    });
+  if (offline && registration?.active) {
+    offline.hidden = false;
+    void storage(item, offline);
+  }
   drawLibrary(catalog, item, state, t);
   bindPreviews(main, !reduce() && state.graphics !== "low" && !modestDevice);
 }
@@ -711,7 +763,7 @@ function home() {
   party?.dispose();
   party = undefined;
   stop();
-  history.replaceState(null, "", root);
+  history.replaceState(null, "", homePath());
   list(catalog[0]);
 }
 window.onpopstate = () => {
@@ -1119,7 +1171,7 @@ function navigate() {
     if (dialog.open) dialog.close();
     else if (phase === "paused") resume();
     else if (phase === "end" || phase === "error") home();
-    else if (location.pathname !== root) home();
+    else if (!isHome()) home();
   }
   const dir =
     Number(input.tap("down") || input.tap("right")) -

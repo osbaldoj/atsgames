@@ -64,3 +64,19 @@ test("arcade metadata localizes Spanish and applies the Japan naming rule only t
     assert.match(response.headers.get("Content-Security-Policy"), /frame-ancestors 'none'/);
   }
 });
+
+test("Arcade landing pages apply regional naming and keep studio responses isolated", async () => {
+  const original = "Sudoku";
+  const assets = { ASSETS: { fetch: () => new Response(original, {
+    headers: { "Content-Type": "text/html", "Content-Security-Policy": "script-src 'none'" },
+  }) }};
+  for (const path of ["/", "/es/", "/games/", "/studio/", "/es/studio/"]) {
+    const request = new Request("https://atsgames.com" + path);
+    request.cf = { country: "JP" };
+    const response = await worker.fetch(request, assets);
+    const corporate = path.endsWith("/studio/");
+    assert.equal(await response.text(), corporate ? original : "Number Place");
+    assert.match(response.headers.get("Content-Security-Policy"), corporate ? /script-src 'none'/ : /script-src 'self'/);
+    if (!corporate) assert.match(response.headers.get("Cache-Control"), /no-cache/);
+  }
+});

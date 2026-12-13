@@ -2,6 +2,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 import sys
 import unittest
+import xml.etree.ElementTree as ET
 from unittest.mock import patch
 from urllib.parse import urlsplit
 
@@ -41,6 +42,30 @@ class LocalizationTests(unittest.TestCase):
         self.assertEqual(route(es, 'fotoswipe/index.html'), '/es/fotoswipe/')
         self.assertEqual(route(en, 'fotoswipe/privacy.html'), '/fotoswipe/privacy.html')
         self.assertEqual(canonical_route(es, 'fotoswipe/privacy.html'), '/es/fotoswipe/privacy')
+
+    def test_home_studio_and_arcade_alias_are_indexed_once(self):
+        root = ROOT / 'dist'
+        site = self.config['domain']
+        locations = [node.text for node in ET.parse(root / 'sitemap.xml').iterfind('.//{*}loc')]
+        self.assertEqual(len(locations), len(set(locations)))
+        self.assertNotIn(site + '/games/', locations)
+        for locale in self.config['locales']:
+            home = route(locale)
+            studio = route(locale, self.config['studioPath'] + '/index.html')
+            self.assertIn(site + home, locations)
+            self.assertIn(site + studio, locations)
+            entry = Page(root / localization.output_path(locale, 'index.html'))
+            self.assertEqual(entry.language, locale['code'])
+            self.assertIn(studio, [attrs['href'] for tag, attrs in entry.links if tag == 'a'])
+            self.assertEqual([attrs['href'] for tag, attrs in entry.links if attrs.get('rel') == 'canonical'], [site + home])
+            alternates = {attrs['hreflang']:attrs['href'] for tag,attrs in entry.links if attrs.get('rel') == 'alternate'}
+            self.assertEqual(alternates, {'x-default':site + '/', **{
+                loc['code']:site + route(loc) for loc in self.config['locales']
+            }})
+        self.assertEqual((root/'index.html').read_bytes(), (root/'games/index.html').read_bytes())
+        manifest = read_json(root / 'games/app.webmanifest')
+        self.assertEqual(manifest['start_url'], '/games/')
+        self.assertEqual(manifest.get('scope', '/games/'), '/games/')
 
     def test_changed_source_blocks_outdated_legal_translation(self):
         app = self.config['apps'][0]
@@ -101,7 +126,7 @@ class LocalizationTests(unittest.TestCase):
                     url = urlsplit(a.get('href', ''))
                     if tag != 'a' or url.scheme or 'hreflang' in a or not url.path or url.path.startswith('/assets/'):
                         continue
-                    if url.path == '/games/':
+                    if url.path == route(locales[entry['locale']]):
                         self.assertEqual(url.query, 'lang=' + entry['locale'])
                         continue
                     self.assertEqual(url.path.startswith('/es/'), entry['locale'] == 'es', a)
@@ -119,7 +144,7 @@ class LocalizationTests(unittest.TestCase):
     def test_app_display_name_is_rendered_on_existing_public_routes(self):
         for app in self.config['apps']:
             for locale in self.config['locales']:
-                routes = ['index.html']
+                routes = [self.config['studioPath'] + '/index.html']
                 if not app.get('catalogOnly', False):
                     legal, _ = localized_legal(app, locale['code'])
                     routes.append(f'{app["id"]}/index.html')
@@ -136,13 +161,13 @@ class LocalizationTests(unittest.TestCase):
                 continue
             for locale in self.config['locales']:
                 with self.subTest(app=app['id'], locale=locale['code']):
-                    path = ROOT / 'dist' / localization.output_path(locale, 'index.html')
+                    path = ROOT / 'dist' / localization.output_path(locale, self.config['studioPath'] + '/index.html')
                     text = path.read_text()
                     copy = read_json(ROOT / 'content' / locale['catalog'])['apps'][app['id']]
                     self.assertIn(f'id="{app["id"]}"', text)
                     self.assertIn(copy['status'], text)
                     self.assertIn(copy['description'], text)
-                    self.assertFalse((path.parent / app['id']).exists())
+                    self.assertFalse((ROOT / 'dist' / localization.output_path(locale, app['id'])).exists())
 
     def test_landing_uses_localized_media_with_user_controlled_playback(self):
         for app in self.config['apps']:
