@@ -125,8 +125,8 @@ export function paint(
       !m.lines.some(
         (l) => m.data.options.mode !== "cpu" || l.who === m.data.side,
       ));
-  const hint = root.querySelector<HTMLButtonElement>("#suggest");
-  if (hint) hint.disabled = m.ai || m.pending.length > 0;
+  const hintButton = root.querySelector<HTMLButtonElement>("#suggest");
+  if (hintButton) hintButton.disabled = m.ai || m.pending.length > 0;
 }
 export function animate(root: HTMLElement, m: Match) {
   if (m.id !== "chess" && m.id !== "draughts" && m.id !== "tafl") return;
