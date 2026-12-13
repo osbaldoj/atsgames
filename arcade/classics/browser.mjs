@@ -62,7 +62,10 @@ async function run(engine, width, height) {
     const games = await p.evaluate(() =>
       JSON.parse(document.body.dataset.games),
     );
-    assert.equal(games.length, visible.length + 13);
+    assert.deepEqual(
+      games.filter((g) => g.classic).map((g) => g.id),
+      visible.map((row) => row[0]),
+    );
     assert(!games.some((g) => loads.includes(g.url)));
     assert(
       await p

@@ -61,6 +61,10 @@ async function record(g) {
       p.waitForTimeout(Math.max(0, start + ms - Date.now()));
     for (let n = 0; n < Math.max(8, seq.length); n++) {
       await sleepUntil(300 + n * 670);
+      if (id === "mahjong-solitaire") {
+        if (n % 2 === 0) await p.click(".mj [data-op=hint]");
+        await p.locator(".mj .mj-hint:not(.mj-picked)").first().click();
+      }
       if (seq[n] != null)
         await p
           .locator(`[data-move="${seq[n]}"]`)

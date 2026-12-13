@@ -53,8 +53,8 @@ try {
       await page.waitForTimeout(150);
       assert.equal(await page.locator("canvas").count(), 1);
     }
-    const renderer = await page.evaluate(() => {
-      if (document.querySelector(".tabletop")) {
+    const renderer = await page.evaluate((engine) => {
+      if (engine === "board") {
         window.dispatchEvent(new Event("blur"));
         return "board";
       }
@@ -69,7 +69,7 @@ try {
       ext.loseContext();
       setTimeout(() => ext.restoreContext(), 280);
       return "webgl2";
-    });
+    }, g.engine);
     await page.waitForSelector("#resume");
     await page.waitForTimeout(500);
     await page.click("#resume");

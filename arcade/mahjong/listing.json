@@ -1,0 +1,24 @@
+{
+  "id": "mahjong-solitaire",
+  "source": "mahjong",
+  "title": "Mahjong Solitaire",
+  "description": [
+    "Pair free tiles in 30 mountain gardens. Play at your pace, race the clock or try today's layout.",
+    "Une parejas en 30 jardines de montaña. Juega a tu ritmo, a contrarreloj o con el diseño del día."
+  ],
+  "genre": ["Tile matching", "Parejas de fichas"],
+  "category": "puzzles",
+  "players": 1,
+  "offline": true,
+  "inputs": ["touch", "mouse", "keyboard"],
+  "controls": [
+    "Match identical uncovered tiles with an open left or right edge. Tap, or use arrows and Enter. X gives a hint and E undoes a move.",
+    "Une fichas iguales sin otra encima y con un lado libre. Toca o usa las flechas e Intro. X da una pista y E deshace la jugada."
+  ],
+  "orientations": ["portrait", "landscape"],
+  "status": "live",
+  "version": "1.0",
+  "readySelector": ".mj-board",
+  "cover": "cover.webp",
+  "shots": ["shot1.webp", "shot2.webp", "shot3.webp"]
+}

@@ -1,4 +1,5 @@
 {
+  "mahjong-solitaire":{"key":"mjRemaining","offset":0,"label":["Tiles left · {n}","Fichas · {n}"]},
   "voxel-golf":{"key":"resume","offset":1,"label":["Hole {n}","Hoyo {n}"]},
   "island-tycoon":{"key":"shipments","offset":0,"label":["Shipments · {n}","Envíos · {n}"]},
   "factory-idle":{"key":"shipments","offset":0,"label":["Orders · {n}","Pedidos · {n}"]},

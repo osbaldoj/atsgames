@@ -331,7 +331,7 @@ for (const game of catalog) {
   game.aliases = [
     ...new Set([...(game.aliases ?? []), ...(searchAliases[game.id] ?? [])]),
   ];
-  game.local = game.players === 2 && (game.classic || game.id === "voxel-golf");
+  game.local = game.players === 2 && !!(game.classic || info.local);
   game.hubs = collections
     .filter(
       (h) =>
