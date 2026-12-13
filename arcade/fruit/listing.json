@@ -1,0 +1,24 @@
+{
+  "id": "fruit-merge",
+  "source": "fruit",
+  "title": "Fruit Merge",
+  "description": [
+    "Grow a tiny orchard in a glass crate. Pair fruits, bank sunlight and ripen the perfect drop to start a chain.",
+    "Cultiva un huerto en una caja de cristal. Une frutas, acumula sol y madura la siguiente para formar cadenas."
+  ],
+  "genre": ["Physics puzzle", "Puzle de física"],
+  "category": "casual",
+  "players": 1,
+  "offline": true,
+  "inputs": ["touch", "mouse", "keyboard", "gamepad"],
+  "controls": [
+    "Drag to aim, release to drop. Arrows and Space or stick and A also work. After five merges, press X to ripen a fruit. Keep the pile below the line.",
+    "Arrastra para apuntar y suelta. También puedes usar flechas y Espacio o el stick y A. Tras cinco fusiones, pulsa X para madurar una fruta. Mantén la pila bajo la línea."
+  ],
+  "orientations": ["portrait", "landscape"],
+  "status": "live",
+  "version": "1.0",
+  "readySelector": "#fruit-merge",
+  "cover": "cover.webp",
+  "shots": ["shot1.webp", "shot2.webp", "shot3.webp"]
+}

@@ -1,0 +1,203 @@
+.kd {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  color: #fff;
+}
+.kd-state {
+  position: absolute;
+  left: var(--x);
+  top: var(--top);
+  background: #102333dc;
+  color: #ffe899;
+  border-radius: 14px;
+  padding: 10px 12px;
+  font-weight: 800;
+  font-size: clamp(14px, 3vw, 20px);
+  white-space: pre;
+}
+.kd button {
+  pointer-events: auto;
+  padding: 3px 6px;
+  min-height: 40px;
+  background: #284453;
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  line-height: 1.15;
+}
+.kd button:disabled {
+  opacity: 0.48;
+}
+.kd .kd-grid button {
+  position: absolute;
+  min-height: 0;
+  background: transparent;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+}
+.kd .kd-grid button:hover,
+.kd .kd-grid button:focus-visible {
+  background: #fff3;
+  outline: 2px solid white;
+  outline-offset: -3px;
+}
+.kd-dock {
+  position: absolute;
+  bottom: calc(env(safe-area-inset-bottom) + 5px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(96%, 740px);
+  padding: 7px;
+  background: linear-gradient(160deg, #112a36fa, #112133fa);
+  border: 1px solid #ffffff30;
+  border-radius: 18px;
+  font-size: clamp(12px, 1.7vw, 16px);
+  pointer-events: auto;
+}
+.kd-actions,
+.kd-line,
+.kd-choices {
+  display: flex;
+  gap: 4px;
+  align-items: stretch;
+}
+.kd-line {
+  align-items: center;
+  justify-content: space-between;
+  padding-right: 6px;
+  color: #fff3ba;
+}
+.kd .kd-line button {
+  min-height: 31px;
+  background: none;
+  color: #ffe89d;
+}
+.kd-tip {
+  font-size: 12px;
+  margin: 2px 4px 6px;
+  color: #e1f6ff;
+  min-height: 16px;
+}
+.kd-choices button,
+.kd-actions button {
+  flex: 1;
+  min-width: 0;
+}
+.kd-choices button {
+  padding: 3px 0;
+  background: #1a3646;
+  border-top: 3px solid var(--rune, #a1d6cc);
+  font-size: clamp(10px, 2.9vw, 14px);
+}
+.kd-choices [aria-pressed="true"] {
+  background: var(--rune);
+  color: #182034;
+}
+.kd-choices button small {
+  display: block;
+  font-size: 11px;
+  margin-top: 2px;
+}
+.kd-actions {
+  margin-top: 6px;
+}
+.kd [data-cmd="speed"] {
+  flex: 0 0 48px;
+}
+.kd [data-cmd="start"] {
+  background: #ffbc54;
+  color: #2a2030;
+  flex: 1.6;
+}
+.kd [data-cmd="freeze"] {
+  background: #267799;
+}
+.kd-menu {
+  position: absolute;
+  inset: 0;
+  background: #102333bd;
+  pointer-events: auto;
+  overflow: auto;
+  display: grid;
+  place-items: center;
+  padding: 55px 8px 10px;
+  touch-action: pan-y;
+}
+.kd-menu[hidden] {
+  display: none;
+}
+.kd-menu section {
+  background: #132937;
+  padding: 14px;
+  border-radius: 18px;
+  width: min(480px, 100%);
+  font-size: 14px;
+}
+.kd-menu h2 {
+  margin: 4px;
+}
+.kd-menu section > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin: 8px 0;
+}
+.kd-menu button {
+  margin: 2px;
+}
+@media (min-aspect-ratio: 7/5) {
+  .kd-dock {
+    top: calc(var(--top) + 50px);
+    bottom: auto;
+    left: auto;
+    right: var(--x);
+    transform: none;
+    width: clamp(230px, 28vw, 370px);
+  }
+  .kd-choices {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .kd-tip {
+    min-height: 30px;
+  }
+  .kd-choices button {
+    font-size: 13px;
+  }
+}
+@media (max-height: 370px) {
+  .kd button {
+    min-height: 32px;
+  }
+  .kd-dock {
+    font-size: 12px;
+  }
+  .kd-tip {
+    font-size: 11px;
+  }
+}
+.kd-grid {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.kd .kd-choices button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.05;
+}
+.kd-choices button small {
+  white-space: nowrap;
+}
+.kd .kd-choices button b {
+  color: inherit;
+}
+.kd .kd-choices button:focus-visible {
+  outline-offset: -2px;
+}

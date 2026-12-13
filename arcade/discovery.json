@@ -1,6 +1,6 @@
 {
   "highway-outlaws": {"engine": "webgl2", "pace": "short", "tags": ["chase", "driving", "speed", "reflex"], "similar": ["drift-king", "kart-racing"], "seeded": true},
-  "voxel-golf": {"local":true,"engine": "webgl2", "pace": "medium", "tags": ["precision", "sports", "outdoor", "islands"], "similar": ["kart-racing", "skate-rush"]},
+  "voxel-golf": {"local":true,"engine": "webgl2", "pace": "medium", "tags": ["precision", "sports", "outdoor", "islands"], "similar": ["eight-ball-pool","kart-racing", "skate-rush"]},
   "island-tycoon": {"engine": "webgl2", "pace": "long", "tags": ["islands", "resource", "building", "idle"], "similar": ["factory-idle", "island-survivor"]},
   "honey-dash": {"engine": "canvas", "pace": "short", "tags": ["reflex", "timing", "runner", "flying"], "similar": ["skate-rush", "tower-builder"], "seeded": true},
   "drift-king": {"engine": "webgl2", "pace": "short", "tags": ["driving", "precision", "speed", "circuits"]},
@@ -13,6 +13,10 @@
   "factory-idle": {"engine": "webgl2", "pace": "long", "tags": ["idle", "resource", "building", "production"]},
   "kart-racing": {"engine": "webgl2", "pace": "medium", "tags": ["sports", "driving", "circuits", "speed", "islands"]},
   "mahjong-solitaire": {"engine":"board", "pace":"medium","tags":["matching","pairs","spatial","layers","relaxing"],"similar":["pairs","pyramid","solitaire"]},
+  "fruit-merge":{"engine":"canvas","pace":"short","tags":["physics","matching","timing","precision","combos"],"similar":["tower-builder","mahjong-solitaire","honey-dash"]},
+  "cozy-farm":{"engine":"webgl2","pace":"long","tags":["farm","idle","crafting","relaxing","resource"],"similar":["island-tycoon","factory-idle","island-survivor"]},
+  "kingdom-defense":{"engine":"canvas","pace":"medium","tags":["strategy","fantasy","waves","upgrades","building"],"similar":["tiny-kingdom","last-stand","tower-builder"]},
+  "eight-ball-pool":{"engine":"canvas","local":true,"pace":"medium","tags":["sports","precision","physics","duel"],"similar":["voxel-golf","chess","tower-builder"]},
   "chess": {"engine": "board", "pace": "long", "tags": ["strategy", "capture", "abstract", "duel"], "similar": ["go", "draughts", "backgammon"]},
   "solitaire": {"engine": "board", "pace": "medium", "tags": ["foundation", "sorting", "tableau"], "seeded": true},
   "draughts": {"engine": "board", "pace": "medium", "tags": ["strategy", "capture", "abstract", "duel"]},

@@ -1,0 +1,15 @@
+{
+  "preferred": 100,
+  "preferredStep": 10,
+  "sameGenre": 18,
+  "mechanic": 7,
+  "presentation": 4,
+  "family": 4,
+  "duration": 3,
+  "local": 2,
+  "controls": 2,
+  "recentPenalty": 2,
+  "interestLimit": 3,
+  "returnLimit": 3,
+  "overlapPenalty": 2
+}

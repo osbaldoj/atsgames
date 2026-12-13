@@ -1,0 +1,21 @@
+{
+  "id": "kingdom-defense",
+  "title": "Kingdom Defense",
+  "genre": ["Tower defense", "Defensa de torres"],
+  "category": "strategy",
+  "players": 1,
+  "offline": true,
+  "inputs": ["touch", "mouse", "keyboard"],
+  "readySelector": ".kd-grid",
+  "version": "1.0",
+  "description": [
+    "Protect eight miniature kingdoms. Build with six runes, freeze a crowd and hold the last bend.",
+    "Protege ocho reinos en miniatura. Construye con seis runas, congela al grupo y defiende la última curva."
+  ],
+  "controls": [
+    "Choose a rune and a + site. Select a tower to upgrade its power or reach. Start a wave, then press X to freeze. Use Tab and Enter for actions.",
+    "Elige una runa y un sitio +. Toca una torre para mejorar poder o alcance. Inicia la oleada y usa X para congelar. Tab e Intro para las acciones."
+  ],
+  "cover": "cover.webp",
+  "shots": ["shot1.webp", "shot2.webp", "shot3.webp"]
+}

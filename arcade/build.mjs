@@ -315,6 +315,20 @@ for (const group of schedule.groups)
   for (const item of group)
     if (!editorial[item.id]?.seeded || !catalog.some((g) => g.id === item.id))
       throw Error("Invalid schedule");
+const editions = JSON.parse(await read("arcade/editions.json"));
+const releaseOrder = new Map();
+for (const edition of editions) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(edition.date))
+    throw Error("Bad release date");
+  for (const id of edition.games) {
+    if (!catalog.some((g) => g.id === id) || releaseOrder.has(id))
+      throw Error("Invalid release " + id);
+    releaseOrder.set(id, {
+      added: edition.date,
+      releaseOrder: releaseOrder.size + 1,
+    });
+  }
+}
 const videos = await fs.readdir("arcade/previews").catch(() => []);
 await fs.mkdir(root + "/previews", { recursive: true });
 for (const game of catalog) {
@@ -327,7 +341,7 @@ for (const game of catalog) {
     )
   )
     throw Error("Bad discovery row: " + game.id);
-  Object.assign(game, info);
+  Object.assign(game, info, releaseOrder.get(game.id));
   game.aliases = [
     ...new Set([...(game.aliases ?? []), ...(searchAliases[game.id] ?? [])]),
   ];

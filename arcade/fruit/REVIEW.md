@@ -1,0 +1,20 @@
+# Fruit Merge · revisión local
+
+Juego de física en Canvas 2D. Los once personajes, huertos y caja se dibujan en el navegador. El material de portada usa los mismos dibujos a escala mayor. Las tres tomas WEBP proceden de partidas de la simulación ordinaria. No se compraron ni importaron recursos. La música procede del mezclador de ATS y las señales se sintetizan al jugar.
+
+## Iteraciones
+
+1. **Caídas.** La proyección entre círculos reparte el desplazamiento según el área y solo aplica un impulso al acercarse. El paso fijo de 60 Hz se divide en dos, con cuatro rondas de contactos cada una. Dos frutas iguales producen una del nivel siguiente. La pareja de nivel máximo se retira y deja espacio.
+2. **Ritmo.** El primer tiro apunta a una pareja. Una ventana de 1,04 s permitía mantener el multiplicador máximo durante casi toda una serie rápida. Se redujo a 0,46 s para premiar cascadas. El factor se limita a cinco. El riesgo de perder empieza tras el primer contacto y exige 2,25 s continuos sobre la línea.
+3. **Decisiones.** Cada cinco fusiones, Madurar sube la fruta en espera un nivel. La guía calcula el primer contacto y deja que los rebotes posteriores dependan de la geometría. La cola muestra las tres siguientes. En el modo Diario, antes del primer tiro, el objetivo son 1500 puntos en 30 tiros. La semilla rota a las 00:00 UTC al comenzar una partida. La repetición usa el mismo orden de frutas.
+4. **Dibujo y legibilidad.** Cada nivel combina silueta, adornos, expresión y paleta. Se revisaron capturas de móvil y escritorio. El borde de madera se cortaba en 1024×768. El cálculo de escala ahora incluye el travesaño. Se oculta el diagrama lateral cuando queda poco espacio vertical.
+5. **Respuesta y audio.** Las caras parpadean y se comprimen en impactos. El efecto de ascenso usa brillo, acordes y puntuación. La primera captura mostró mensajes acumulados. Se conectó el reloj de efectos a la simulación y se revisaron las tres escenas. El modo de movimiento reducido conserva guía y puntos sin partículas. Queda pendiente escuchar la mezcla en altavoces físicos.
+6. **Progreso y revisión.** La primera barra mostraba un multiplicador de cero al terminar la cadena. Ahora muestra las fusiones acumuladas entre cadenas. Los huertos Ocaso y Luna se desbloquean tras 8 y 32 fusiones. Se conserva la mejor marca de cada modo, tema y contador en el perfil local. Reiniciar empieza con la caja inicial. No se guarda una pila a mitad de partida.
+
+## Pruebas
+
+- `node --import tsx arcade/fruit/test.ts` comprueba límites, reposo, bloqueo de lanzamientos repetidos, maduración, cascada de cinco, pareja máxima, final por desborde y 32 semillas diarias. El piloto determinista ganó 29 de 32 al primer intento. Con alternativas ganó 32 de 32. Resultados simulados, sin mediciones de jugadores ni garantía para otras semillas.
+- `node arcade/fruit/qa.mjs` ejecuta Chromium y WebKit con servidor local, CSP, perfiles desechables y el bucle de tiempo fijo. Se probaron once tamaños de 320×568 a 2560×1440, toque, teclado, pausa, cambio de modo, pérdida, repetición, desbloqueos, recarga y destrucción. El modo `--assets` actualiza expresamente los cuatro WEBP. `--serve` ofrece juego manual en localhost.
+- Se probó la integración de la ficha, partida real, reinicio, récord local, selección diaria y regreso al catálogo en Chromium y WebKit con vista móvil. Faltan iPhone, mando físico y sesiones largas de rendimiento en hardware modesto.
+
+Valoración editorial provisional **8,2/10 · B**. Los rostros, el gesto de caída y el recurso solar se entienden rápido. La guía de evolución solo cabe en paisajes amplios. Faltan pruebas físicas y validar si las partidas libres largas necesitan un guardado de reanudación.

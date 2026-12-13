@@ -1,0 +1,11 @@
+[
+  {
+    "date": "2026-12-13",
+    "games": ["cozy-farm", "fruit-merge", "eight-ball-pool", "kingdom-defense"]
+  },
+  { "date": "2026-12-13", "games": ["mahjong-solitaire"] },
+  {
+    "date": "2026-12-13",
+    "games": ["binary-grid", "inequalities", "sum-lines", "magic-square"]
+  }
+]

@@ -135,6 +135,25 @@ for (const engine of [chromium, webkit]) {
     await p.tap("#exit");
     await p.tap("#profile");
     await shot("profile");
+    await p.tap("#profile-done");
+    assert(!(await p.isVisible("dialog")));
+    const expected = await p.evaluate(() => {
+      const featured = Array.from(
+        document.querySelectorAll(".picks a"),
+        (a) => a.pathname.split("/")[2],
+      );
+      return JSON.parse(document.body.dataset.games)
+        .filter((g) => g.releaseOrder && !featured.includes(g.id))
+        .sort((a, b) => a.releaseOrder - b.releaseOrder)
+        .slice(0, 7)
+        .map((g) => g.id);
+    });
+    assert.deepEqual(
+      await p
+        .locator('[data-rail="new"] .pick-card a')
+        .evaluateAll((all) => all.map((a) => a.pathname.split("/")[2])),
+      expected,
+    );
     assert.deepEqual(errors, []);
     console.log(
       engine.name(),

@@ -1,0 +1,188 @@
+#homestead {
+  position: absolute;
+  inset: 0;
+  color: #fff9df;
+  text-shadow: none;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.32;
+}
+#homestead [hidden],
+.farm-flash:empty {
+  display: none !important;
+}
+#homestead button {
+  pointer-events: auto;
+  min-height: 45px;
+  font:
+    700 14px/1.25 Space,
+    system-ui;
+  color: #fff8db;
+  background: #36634a;
+  padding: 6px 10px;
+  border-radius: 12px;
+  white-space: normal;
+}
+#homestead button:active {
+  background: #6b9562;
+}
+#homestead button:disabled {
+  opacity: 1;
+  color: #d2e3d8;
+  background: #244238;
+}
+.farm-ledger,
+.farm-flash,
+.farm-store,
+.farm-controls {
+  position: absolute;
+  padding: 10px 14px;
+  border-radius: 17px;
+  background: #153529ed;
+  box-shadow: 0 4px 12px #0d211e22;
+  border: 1px solid #fff3;
+}
+.farm-ledger {
+  left: var(--x);
+  top: var(--top);
+}
+.farm-ledger b {
+  display: block;
+  font-size: 17px;
+  color: #ffe07c;
+}
+.farm-ledger span {
+  font-size: 13px;
+}
+.farm-flash {
+  left: 50%;
+  top: calc(var(--top) + 77px);
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 94%;
+  color: #fff6be;
+  text-align: center;
+}
+.farm-controls {
+  bottom: var(--bottom);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(420px, 94vw);
+  padding: 8px;
+}
+.farm-row {
+  display: grid;
+  grid-template-columns: 1fr 1.24fr 1fr;
+  gap: 5px;
+}
+#homestead #farm-order {
+  width: 100%;
+  margin-bottom: 7px;
+  background: #f7d569;
+  color: #3c280d;
+}
+#homestead #farm-order:disabled {
+  background: #244238;
+  color: #fff3cf;
+}
+#homestead #farm-tend:enabled,
+#homestead #farm-build:enabled {
+  background: #ffba4e;
+  color: #43230f;
+}
+#homestead #farm-tend[data-action="water"] {
+  background: #76e3f1;
+  color: #173c56;
+}
+#homestead #farm-tend[data-action="plant"] {
+  background: #bde56e;
+  color: #253623;
+}
+#homestead .farm-open {
+  box-shadow: inset 0 0 0 2px #ffcc65;
+}
+.farm-store {
+  bottom: var(--bottom);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(385px, 93vw);
+  display: grid;
+  gap: 7px;
+  pointer-events: auto;
+  max-height: calc(100% - var(--top) - var(--bottom) - 59px);
+  overflow: auto;
+}
+.farm-head {
+  font-size: 21px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+#homestead #farm-close {
+  width: 45px;
+  font-size: 24px;
+}
+#homestead #farm-build {
+  white-space: pre-line;
+}
+#homestead #farm-stock {
+  padding-bottom: 5px;
+  color: #ffecb4;
+}
+#homestead .farm-focus {
+  outline: 2px solid white;
+  outline-offset: 1px;
+}
+@media (max-width: 440px) {
+  #homestead button {
+    font-size: 13px;
+    padding: 5px 6px;
+  }
+}
+@media (max-height: 530px) and (min-aspect-ratio: 5/4) {
+  .farm-controls,
+  .farm-store {
+    right: var(--x);
+    left: auto;
+    transform: none;
+    bottom: 10px;
+    width: min(205px, 28vw);
+    padding: 7px;
+  }
+  .farm-row {
+    grid-template-columns: 1fr;
+  }
+  #homestead button {
+    font-size: 13px;
+    min-height: 42px;
+  }
+  .farm-store {
+    width: min(365px, 54vw);
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    max-height: calc(100% - var(--top) - 67px);
+  }
+  .farm-head,
+  #farm-stock,
+  #farm-build {
+    grid-column: 1/-1;
+  }
+  .farm-head {
+    font-size: 15px;
+  }
+  #homestead #farm-close {
+    min-height: 34px;
+    font-size: 15px;
+  }
+  #homestead #farm-stock {
+    padding-bottom: 1px;
+    font-size: 12px;
+  }
+  .farm-flash {
+    left: var(--x);
+    transform: none;
+    top: calc(var(--top) + 68px);
+    max-width: 30vw;
+    font-size: 12px;
+  }
+}

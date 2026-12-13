@@ -1,10 +1,19 @@
-import { isFavorite, recommend, heart, quick, controls } from "./discovery";
+import {
+  newGames,
+  isFavorite,
+  recommend,
+  heart,
+  quick,
+  controls,
+} from "./discovery";
 import { rank, streak, calendar } from "./daily";
 import collections from "../collections.json";
 import { q, svg, btn, type Copy } from "./core";
 import { avatars, badges, tier, type Profile } from "./profile";
 export type Listing = {
   classic?: boolean;
+  added?: string;
+  releaseOrder?: number;
   hubs: string[];
   engine: "webgl2" | "board" | "canvas";
   pace: "short" | "medium" | "long";
@@ -97,6 +106,7 @@ export function library(
     detail ? selected : (interests[0] ?? selected),
     interests,
     matchMedia("(pointer:coarse)").matches,
+    state,
   );
   const groups: [string, Listing[]][] = hub
     ? [
@@ -116,7 +126,7 @@ export function library(
         [t("All", "Todo"), catalog],
         [t("Favorites", "Favoritos"), byId(state.favorites)],
         [t("Recently played", "Recientes"), byId(state.recent)],
-        [t("New", "Novedades"), [...catalog].reverse().slice(0, 4)],
+        [t("New", "Novedades"), newGames(catalog)],
         [
           t("For you", "Para ti"),
           interests.length
@@ -234,6 +244,7 @@ export function profile(
   modal(`<h2>${t("Player", "Jugador")}</h2><div class="identity">${avatar(p.avatar)}<input id="nick" aria-label="${t("Nickname", "Apodo")}" maxlength="18" placeholder="${t("Guest", "Invitado")}"></div><div id="avatars">${avatars.map((name, n) => `<button class="icon" data-face="${n}" title="${name}" aria-label="${name}" aria-pressed="${n === p.avatar}" ${n > 2 && level < n - 1 ? "disabled" : ""}>${avatar(n)}</button>`).join("")}</div>
  <p>${t("Level", "Nivel")} ${level} · ${p.xp} XP · ${Math.floor(p.seconds / 60)} min · ${p.played} ${t("plays", "partidas")}</p>
  <div class="rank-line"><b>${rank(level)}</b><progress max="${(level * 2 - 1) * 80}" value="${p.xp - (level - 1) ** 2 * 80}"></progress><small>${level * level * 80 - p.xp} XP</small></div>
+ <small>${t("New icons at levels 2, 3 and 4.", "Nuevos iconos en los niveles 2, 3 y 4.")}</small>
  <label class="include-name"><input type="checkbox" id="include-name" ${p.includeName ? "checked" : ""}>${t("Include my nickname in challenge links", "Incluir mi apodo en enlaces de retos")}</label>
  <h3>ATS Daily · ${t("Streak", "Racha")} ${streak(p)} ${t("days", "días")}</h3>
  ${calendar(p)}
@@ -246,14 +257,14 @@ export function profile(
      .join(" · ") || "—"
  }</p>
  <h3>${t("Personal bests", "Récords personales")}</h3>
- ${catalog.flatMap((g) => (g.modes ?? [{ id: g.id, label: ["", ""] }]).map((m) => (p.games[m.id]?.best ? `<div class="challenge"><span>${g.title} ${m.label[i]}</span><b>${p.games[m.id].best}</b></div>` : ""))).join("") || "—"}
- <small>${t("New icons at levels 2, 3 and 4.", "Nuevos iconos en los niveles 2, 3 y 4.")}</small>
+ ${catalog.flatMap((g) => (g.modes ?? [{ id: g.id, label: ["", ""] }]).map((m) => (p.games[m.id]?.best ? `<div class="challenge"><span>${g.title} ${m.label[i]}</span><b>${p.games[m.id].best}</b></div>` : ""))).join("") || t("Set your first record to see it here.", "Aquí aparecerá tu primer récord.")}
  <h3>${t("Challenges", "Retos")}</h3>
  ${objectives.map(([label, n, max]) => `<div class="challenge">${label} <b>${Math.min(+n, +max)}/${max}</b></div>`).join("")}
  <small>${t("20 active seconds per title. Daily reset at 00:00 UTC. Weekly reset on Monday.", "20 segundos activos por título. Reinicio diario a las 00:00 UTC y semanal los lunes.")}</small>
  <h3>${t("Achievements", "Logros")}</h3>
  ${badges.map(([id, en, es]) => `<div class="challenge">${[en, es][i]}${p.unlocks.includes(id) ? (Number.isFinite(p.unlockedAt[id]) ? new Date(p.unlockedAt[id]).toLocaleDateString(p.language) : "") + svg("check") : ""}</div>`).join("")}
- <p>${t("Saved in this browser.", "Guardado en este navegador.")}</p>`);
+ <p>${t("Saved in this browser.", "Guardado en este navegador.")}</p><button id="profile-done">${t("Done", "Listo")}</button>`);
+  q("#profile-done").onclick = () => q<HTMLDialogElement>("dialog").close();
   const nick = q<HTMLInputElement>("#nick");
   const shareName = q<HTMLInputElement>("#include-name");
   shareName.onchange = () => {

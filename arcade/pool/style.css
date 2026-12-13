@@ -1,0 +1,368 @@
+.pool-game {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows: 52px 1fr auto;
+  padding: var(--top) var(--x) var(--bottom);
+  row-gap: 8px;
+  color: #fff;
+  pointer-events: none;
+  --glass: #273140;
+  --gold: #ffb259;
+}
+.pool-game button,
+.pool-game select,
+.pool-game input,
+.pool-game summary {
+  pointer-events: auto;
+}
+.pool-game button,
+.pool-game select {
+  background: var(--glass);
+  color: #fff;
+  border: 1px solid #ffffff24;
+  border-radius: 12px;
+  padding: 0 14px;
+  min-height: 44px;
+  font-size: 15px;
+}
+.pool-game button:disabled {
+  opacity: 0.62;
+  cursor: default;
+}
+.pb-title,
+.pb-turn,
+.pb-row,
+.pb-wheel,
+.pb-dialog section > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.pb-title {
+  justify-content: flex-start;
+}
+.pb-title small {
+  color: #d8dceb;
+  font-weight: bold;
+}
+#pb-options {
+  color: var(--gold);
+  gap: 6px;
+}
+.pb-console {
+  width: min(100%, 780px);
+  justify-self: center;
+  display: grid;
+  gap: 8px;
+  align-content: center;
+}
+.pb-turn {
+  justify-content: space-between;
+  min-height: 30px;
+  font-size: 14px;
+}
+.pb-turn b {
+  color: var(--gold);
+}
+.pb-turn span {
+  color: #d2d8de;
+  font-size: 13px;
+  text-align: right;
+}
+.pb-row {
+  justify-content: space-between;
+}
+.pb-force {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: stretch;
+  flex-direction: column;
+  gap: 0;
+  padding: 0;
+  font-size: 13px;
+  pointer-events: auto;
+  touch-action: none;
+}
+.pb-force span {
+  display: flex;
+  justify-content: space-between;
+  gap: 3px;
+}
+.pb-force b {
+  color: var(--gold);
+}
+.pb-force input {
+  width: 100%;
+  height: 30px;
+  accent-color: var(--gold);
+  margin: 0;
+}
+.pb-wheel {
+  gap: 3px;
+}
+.pb-wheel button {
+  min-width: 43px;
+  font:
+    700 27px/1 Arial,
+    sans-serif;
+  padding: 0;
+}
+#pb-spin {
+  width: 46px;
+  height: 46px;
+  flex-shrink: 0;
+  min-height: 0;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 33% 22%,
+    #fff,
+    #fffbed 44%,
+    #c9c7bf 76%,
+    #6a614c
+  );
+  position: relative;
+  touch-action: none;
+}
+#pb-spin i {
+  display: block;
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border-radius: 100%;
+  background: #e03937;
+  box-shadow: 0 0 0 1px #9f081d;
+  pointer-events: none;
+}
+#pb-shoot,
+#pb-start {
+  background: linear-gradient(140deg, #ffd278, #ff963c);
+  color: #271808;
+  border: 0;
+}
+#pb-shoot {
+  min-width: 95px;
+  font-size: 17px;
+}
+.pb-dialog {
+  pointer-events: auto;
+  position: absolute;
+  inset: 0;
+  background: #08101dcc;
+  display: grid;
+  place-items: center;
+  backdrop-filter: blur(4px);
+}
+.pb-dialog section {
+  width: min(94%, 420px);
+  max-height: 96%;
+  overflow: auto;
+  touch-action: pan-y;
+  background: #121c2a;
+  border: 1px solid #ffffff21;
+  border-radius: 24px;
+  padding: 19px;
+}
+.pb-dialog h2 {
+  font:
+    italic 900 32px/1 Race,
+    Arial,
+    sans-serif;
+  color: var(--gold);
+  margin: 0 0 11px;
+}
+.pb-dialog p {
+  font-size: 14px;
+  line-height: 1.4;
+  color: #c6d2da;
+  margin: 10px 0;
+}
+.pb-dialog label {
+  padding: 4px 0;
+  font-size: 14px;
+}
+.pb-dialog summary {
+  font-weight: 700;
+  color: var(--gold);
+  cursor: pointer;
+}
+.pb-dialog select {
+  width: 60%;
+}
+.pb-dialog section > div {
+  margin-top: 12px;
+}
+.pb-dialog button {
+  flex: 1;
+}
+@media (max-width: 640px) {
+  .pool-game {
+    padding-inline: max(
+      8px,
+      env(safe-area-inset-left),
+      env(safe-area-inset-right)
+    );
+    row-gap: 2px;
+  }
+  .pb-title {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+    position: relative;
+    left: 5px;
+  }
+  #pb-options {
+    font-size: 13px;
+    min-height: 38px;
+    padding: 0 9px;
+  }
+  .pb-title small {
+    font-size: 11px;
+    padding-left: 4px;
+  }
+  .pb-row {
+    gap: 6px;
+  }
+  .pb-turn {
+    font-size: 13px;
+  }
+  .pb-turn span {
+    font-size: 12px;
+    max-width: 55%;
+  }
+  .pb-wheel button {
+    min-width: 36px;
+  }
+  .pb-force {
+    min-width: 64px;
+    font-size: 11px;
+  }
+  #pb-shoot {
+    min-width: 66px;
+    padding: 0 10px;
+    font-size: 15px;
+  }
+  .pb-dialog button {
+    font-size: 13px;
+    padding: 0 7px;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .pool-game {
+    grid-template-rows: 52px 1fr;
+    grid-template-columns: 1fr 172px;
+    column-gap: 6px;
+  }
+  .pb-title {
+    grid-area: 1/1;
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 1;
+    display: block;
+  }
+  .pb-title small {
+    display: none;
+  }
+  #pb-options {
+    min-width: 38px;
+    padding: 0;
+  }
+  #pb-options span {
+    display: none;
+  }
+  .pb-felt {
+    grid-row: 1/3;
+    grid-column: 1;
+    margin-left: 36px;
+  }
+  .pb-console {
+    grid-row: 2;
+    grid-column: 2;
+    align-self: center;
+  }
+  .pb-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .pb-force,
+  #pb-shoot {
+    grid-column: 1/3;
+  }
+  .pb-force {
+    order: -1;
+  }
+  .pb-turn {
+    display: block;
+    font-size: 14px;
+    text-align: center;
+  }
+  .pb-turn span {
+    display: block;
+    text-align: center;
+    font-size: 12px;
+    max-width: 100%;
+  }
+  #pb-spin {
+    justify-self: center;
+  }
+  .pb-dialog section {
+    width: min(94%, 590px);
+    padding: 13px;
+  }
+  .pb-dialog h2 {
+    font-size: 21px;
+  }
+  .pb-dialog label {
+    display: inline-grid;
+    width: 32%;
+    font-size: 12px;
+  }
+  .pb-dialog select {
+    width: 100%;
+    padding: 0 4px;
+    font-size: 13px;
+  }
+  .pb-dialog p {
+    font-size: 12px;
+  }
+}
+
+.pb-targets {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+.pb-targets i {
+  display: grid;
+  place-items: center;
+  width: 21px;
+  height: 21px;
+  border-radius: 100%;
+  color: white;
+  border: 1px solid #fff6;
+  text-shadow:
+    0 1px 2px #000,
+    0 0 3px #000;
+  font:
+    700 11px Arial,
+    sans-serif;
+}
+.pb-targets i:first-child {
+  margin-left: 0;
+}
+#pb-options:focus {
+  outline-offset: 1px;
+}
+@media (max-width: 640px), (max-height: 540px) {
+  .pb-targets {
+    display: none;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .pb-turn {
+    min-height: 49px;
+  }
+}

@@ -68,7 +68,8 @@ try {
     engine === chromium ? await p.context().newCDPSession(p) : null;
   if (metrics) await metrics.send("Performance.enable");
   for (const game of listing) {
-    if (process.env.ONLY && !process.env.ONLY.includes(game.id)) continue;
+    if (process.env.ONLY && !process.env.ONLY.split(",").includes(game.id))
+      continue;
     await p.setViewportSize({ width: 390, height: 844 });
     await p.goto(root + "/games/" + game.id + "/");
     await p.waitForSelector("#play");

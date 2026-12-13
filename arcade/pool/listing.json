@@ -1,0 +1,24 @@
+{
+  "id": "eight-ball-pool",
+  "source": "pool",
+  "title": "8 Ball Pool",
+  "genre": ["Billiards", "Billar"],
+  "category": "sports",
+  "players": 2,
+  "description": [
+    "Line up the break, play with spin and clear your group. Take on three CPU levels, play a friend locally or practice.",
+    "Ajusta el saque, pon efecto y vacía tu grupo. Elige tres niveles de CPU, juega con alguien en la misma mesa o practica."
+  ],
+  "inputs": ["touch", "mouse", "keyboard"],
+  "controls": [
+    "Tap to aim, slide for power and press Shoot. Tap the cue ball control for spin. Use arrows and Space on a keyboard.",
+    "Toca para apuntar, desliza la fuerza y pulsa Tirar. Toca la bola blanca del panel para dar efecto. Usa flechas y Espacio con teclado."
+  ],
+  "orientations": ["portrait", "landscape"],
+  "offline": true,
+  "status": "live",
+  "version": "1.0",
+  "readySelector": ".pool-game",
+  "cover": "cover.webp",
+  "shots": ["shot1.webp", "shot2.webp", "shot3.webp"]
+}

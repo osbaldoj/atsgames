@@ -1,0 +1,23 @@
+{
+  "id": "cozy-farm",
+  "source": "farm",
+  "title": "Cozy Farm",
+  "cover": "cover.webp",
+  "genre": ["Farming", "Granja"],
+  "description": [
+    "Tend a little riverside farm. Grow pumpkins, feed the hens and bake bread for village orders.",
+    "Cultiva calabazas junto al río. Alimenta a las gallinas y hornea pan para los pedidos del pueblo."
+  ],
+  "controls": [
+    "Tap beds to plant, water and harvest. Arrows select, Enter tends one bed, Space delivers or tends all, X changes seeds, E opens the barn.",
+    "Toca parcelas para sembrar, regar y cosechar. Flechas para elegir, Intro para una parcela, Espacio para entregar o trabajar todas, X cambia la semilla y E abre el granero."
+  ],
+  "category": "strategy",
+  "readySelector": "#homestead",
+  "inputs": ["touch", "mouse", "keyboard", "gamepad"],
+  "orientations": ["portrait", "landscape"],
+  "players": 1,
+  "offline": true,
+  "version": "1.0",
+  "shots": ["shot1.webp", "shot2.webp", "shot3.webp"]
+}

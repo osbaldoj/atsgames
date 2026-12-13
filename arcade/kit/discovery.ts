@@ -1,3 +1,4 @@
+import weights from "../affinity.json";
 import { checkpoint, lastPlayed } from "./progress";
 import type { Listing } from "./library";
 import type { Profile } from "./profile";
@@ -8,29 +9,62 @@ export function recommend(
   source: Listing,
   history: Listing[],
   touch: boolean,
+  player?: Profile,
 ) {
   const interests = new Set(history.slice(0, 8).flatMap((g) => g.tags));
+  const avoid = new Set(history.slice(0, 3));
   const score = (g: Listing) => {
     const match = source.similar?.indexOf(g.id) ?? -1;
     const overlap = g.tags.filter((tag) => source.tags.includes(tag)).length;
     const style = g.engine === source.engine;
     return (
-      (match < 0 ? 0 : 100 - match * 10) +
-      Number(g.category === source.category) * 18 +
-      overlap * 7 +
-      Number(style) * 4 +
-      Number(!!source.classic === !!g.classic) * 4 +
-      Number(g.pace === source.pace) * 3 +
-      Number(g.local === source.local) * 2 +
-      Math.min(3, g.tags.filter((tag) => interests.has(tag)).length) -
-      Number(history.slice(0, 3).includes(g)) * 2
+      (match < 0 ? 0 : weights.preferred - match * weights.preferredStep) +
+      Number(g.category === source.category) * weights.sameGenre +
+      overlap * weights.mechanic +
+      Number(style) * weights.presentation +
+      Number(!!source.classic === !!g.classic) * weights.family +
+      Number(g.pace === source.pace) * weights.duration +
+      Number(g.local === source.local) * weights.local +
+      Number(g.inputs.some((k) => source.inputs.includes(k))) *
+        weights.controls +
+      Math.min(
+        weights.interestLimit,
+        g.tags.filter((tag) => interests.has(tag)).length,
+      ) +
+      Math.min(
+        weights.returnLimit,
+        Math.log2(
+          1 +
+            (player?.activity[g.id] ?? 0) +
+            (player?.games[g.id]?.victories ?? 0),
+        ),
+      ) -
+      Number(avoid.has(g)) * weights.recentPenalty
     );
   };
-  return catalog
+  const ranked = catalog
     .filter((g) => g.id !== source.id && (!touch || g.inputs.includes("touch")))
     .map((g) => ({ g, score: score(g) }))
-    .sort((a, b) => b.score - a.score)
-    .map((row) => row.g);
+    .sort((a, b) => b.score - a.score);
+  const picks: Listing[] = [];
+  while (picks.length < 6 && ranked.length) {
+    const row = ranked.shift()!;
+    picks.push(row.g);
+    for (const other of ranked)
+      if (
+        other.g.category === row.g.category &&
+        !source.similar?.includes(other.g.id)
+      )
+        other.score -= weights.overlapPenalty;
+    ranked.sort((a, b) => b.score - a.score);
+  }
+  return picks.concat(ranked.map((row) => row.g));
+}
+export function newGames(catalog: Listing[]) {
+  return catalog
+    .filter((g) => g.releaseOrder)
+    .sort((a, b) => a.releaseOrder! - b.releaseOrder!)
+    .slice(0, 7);
 }
 
 export const ordered = (catalog: Listing[], ids: string[]) => [
@@ -153,6 +187,13 @@ export function shelves(
       ? ""
       : rail("recent", t("Recently played", "Recientes"), history, p, t)) +
     daily +
+    rail(
+      "new",
+      t("Recently added", "Recién añadidos"),
+      newGames(choices),
+      p,
+      t,
+    ) +
     (saved.length
       ? rail("recent", t("Recently played", "Recientes"), history, p, t)
       : "") +
@@ -165,6 +206,7 @@ export function shelves(
             suggested[0],
             suggested,
             matchMedia("(pointer:coarse)").matches,
+            p,
           )
             .filter((g) => !suggested.includes(g))
             .slice(0, 6),
@@ -211,13 +253,6 @@ export function shelves(
       p,
       t,
       "puzzle-games",
-    ) +
-    rail(
-      "new",
-      t("Recently added", "Recién añadidos"),
-      choices.slice(-7).reverse(),
-      p,
-      t,
     )
   );
 }

@@ -45,6 +45,15 @@ async function record(g) {
       return document.fonts.ready;
     });
     let seq = g.classic ? await sample(p, id, actions) : [];
+    if (id === "kingdom-defense") {
+      await p.click('[data-rune="3"]');
+      await p.click('[data-site="23"]');
+      await p.click('[data-cmd="close"]');
+      await p.click('[data-rune="4"]');
+      await p.click('[data-site="25"]');
+      await p.click('[data-cmd="start"]');
+      await p.click('[data-cmd="speed"]');
+    }
     if (id === "fifteen") {
       const j = Number(await p.locator(".hole").getAttribute("data-move"));
       seq = [j < 12 ? j + 4 : j - 4, j, j % 4 ? j - 1 : j + 1, j];
@@ -65,6 +74,12 @@ async function record(g) {
         if (n % 2 === 0) await p.click(".mj [data-op=hint]");
         await p.locator(".mj .mj-hint:not(.mj-picked)").first().click();
       }
+      if (id === "fruit-merge")
+        await p.mouse.click(
+          size.width * [0.57, 0.5, 0.68, 0.27, 0.75, 0.53, 0.47, 0.53][n],
+          size.height * 0.52,
+        );
+      if (id === "eight-ball-pool" && n === 0) await p.click("#pb-shoot");
       if (seq[n] != null)
         await p
           .locator(`[data-move="${seq[n]}"]`)
