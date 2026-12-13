@@ -9,7 +9,14 @@ import {
 import { rank, streak, calendar } from "./daily";
 import collections from "../collections.json";
 import { q, svg, btn, type Copy } from "./core";
-import { avatars, badges, tier, type Profile } from "./profile";
+import { companion } from "./companion";
+import {
+  avatars,
+  finalAvatarLevel,
+  badges,
+  tier,
+  type Profile,
+} from "./profile";
 export type Listing = {
   classic?: boolean;
   added?: string;
@@ -210,6 +217,8 @@ export function library(
   }
 }
 export function avatar(n: number) {
+  const suit = avatars[n]?.suit;
+  if (suit != null) return companion(suit);
   const glyphs = [
     "M3 14Q11 3 21 10Q13 22 3 14ZM9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0",
     "M3 19l9-9m-8 5 8-9m3 1a4 4 0 1 0 5 5 4 4 0 0 0-5-5",
@@ -241,10 +250,10 @@ export function profile(
       4,
     ],
   ];
-  modal(`<h2>${t("Player", "Jugador")}</h2><div class="identity">${avatar(p.avatar)}<input id="nick" aria-label="${t("Nickname", "Apodo")}" maxlength="18" placeholder="${t("Guest", "Invitado")}"></div><div id="avatars">${avatars.map((name, n) => `<button class="icon" data-face="${n}" title="${name}" aria-label="${name}" aria-pressed="${n === p.avatar}" ${n > 2 && level < n - 1 ? "disabled" : ""}>${avatar(n)}</button>`).join("")}</div>
+  modal(`<h2>${t("Player", "Jugador")}</h2><div class="identity">${avatar(p.avatar)}<input id="nick" aria-label="${t("Nickname", "Apodo")}" maxlength="18" placeholder="${t("Guest", "Invitado")}"></div><div id="avatars">${avatars.map(({ name, level: unlock }, n) => `<button class="icon" data-face="${n}" title="${name} · ${t("Level", "Nivel")} ${unlock}" aria-label="${name}${level < unlock ? " · " + t("Level", "Nivel") + " " + unlock : ""}" aria-pressed="${n === p.avatar}" ${level < unlock ? "disabled" : ""}>${avatar(n)}</button>`).join("")}</div>
  <p>${t("Level", "Nivel")} ${level} · ${p.xp} XP · ${Math.floor(p.seconds / 60)} min · ${p.played} ${t("plays", "partidas")}</p>
  <div class="rank-line"><b>${rank(level)}</b><progress max="${(level * 2 - 1) * 80}" value="${p.xp - (level - 1) ** 2 * 80}"></progress><small>${level * level * 80 - p.xp} XP</small></div>
- <small>${t("New icons at levels 2, 3 and 4.", "Nuevos iconos en los niveles 2, 3 y 4.")}</small>
+ <small>${t("New icons at each level up to", "Nuevos iconos en cada nivel hasta el")} ${finalAvatarLevel}.</small>
  <label class="include-name"><input type="checkbox" id="include-name" ${p.includeName ? "checked" : ""}>${t("Include my nickname in challenge links", "Incluir mi apodo en enlaces de retos")}</label>
  <h3>ATS Daily · ${t("Streak", "Racha")} ${streak(p)} ${t("days", "días")}</h3>
  ${calendar(p)}

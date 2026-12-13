@@ -12,3 +12,19 @@
 - [ ] Hardware validation, real network playtests and human quality review.
 
 For a release check GitHub checks and Workers Builds on the current main commit, then run scripts/verify_public.py and the public browser suite as described in ARCADE.md. Check the ignored arcade-results/release-<commit>.json on the release machine for the exact receipt. Resume a game with its REVIEW.md and node arcade/qa/lab.mjs <folder> <port>.
+
+
+## Seguimiento de la segunda edición · 2026-12-13
+
+La base de comparación es 52fe973 con 41 juegos públicos. Los siguientes cortes se validaron por separado en GitHub y Cloudflare.
+
+| Cambio y evidencia | Intervención y versión | Medida observada o siguiente comprobación |
+|---|---|---|
+| Recientes incluía partidas sin continuidad | 55b964d separa sesiones y guardados, añade Rehacer y colecciones | 65/65 páginas. Mini conserva su historial al volver desde el enlace antiguo |
+| El vehículo podía cambiar la dificultad entre amigos | 1ec7720 fija Vega, añade apodo opcional, descargas y mate diario | 65/65. Verificada la conservación de la selección de uso libre |
+| El indicador de golf terminaba antes que algunos tiros | 7d7398f amplía predicción | 1335 → 1341 desenlaces sobre 1350 pruebas comparables |
+| Segunda entrada táctil interfería en Honey y los objetivos se agotaban | fed9f3f y 0f970bc fijan puntero, ofrecen rutas y añaden Mahjong | 66/66. Revisar abandono del primer minuto frente a 52fe973 durante 14 días equivalentes cuando exista muestra |
+| La zona de novedades dependía del orden del catálogo | a7fd0a7 introduce lotes de lanzamiento y cuatro juegos | 70/70. La fila coincide con los estrenos sin duplicar destacados |
+| Totales difíciles de relacionar y dos capturas ambiguas | Siguiente corte alinea las sumas y marca candidatos y cantidades. Integra Luma en el perfil | En ambos motores se validaron ocho sumas, selección, captura y movimiento reducido. Comparar solicitudes de ayuda por 100 inicios en dos semanas equivalentes cuando haya datos |
+
+Consultar la matriz para la evidencia por título. Los cinco candidatos editoriales de originales son Voxel Golf, Honey Dash, Skate Rush, Highway Outlaws y Kart Racing. No hay mediciones de jugadores para estimar el impacto comercial.

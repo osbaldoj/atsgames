@@ -996,6 +996,30 @@ dialog small,
   width: 32px;
   height: 32px;
 }
+.portrait.companion {
+  padding: 0;
+  stroke: none;
+}
+@keyframes companion-blink {
+  0%,
+  79%,
+  83%,
+  100% {
+    transform: scaleY(1);
+  }
+  81% {
+    transform: scaleY(0.1);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.reduce) .portrait .companion-eyes {
+    transform-origin: 0 0;
+    animation: companion-blink 5.6s ease-in-out infinite;
+  }
+  #avatars button:disabled .companion-eyes {
+    animation: none;
+  }
+}
 .art1 {
   background: #275954;
   stroke: #a9f2ff;

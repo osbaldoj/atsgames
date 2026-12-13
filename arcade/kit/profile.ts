@@ -1,9 +1,21 @@
+import { companionNames } from "./companion";
 const day = 86400000;
 const dateKey = (now: number) => Math.floor(now / day);
 export const tier = (xp: number) =>
   Math.floor(Math.sqrt(Math.max(0, xp) / 80)) + 1;
 export const key = "ats.arcade.v1";
-export const avatars = ["Orbit", "Comet", "Nova", "Eclipse", "Aurora", "Solar"];
+// Indices are persisted in guest saves. Only append new entries.
+export const avatars = [
+  ...["Orbit", "Comet", "Nova", "Eclipse", "Aurora", "Solar"].map(
+    (name, index) => ({ name, level: Math.max(1, index - 1), suit: null }),
+  ),
+  ...companionNames.map((name, suit) => ({
+    name,
+    level: suit === 0 ? 1 : 4 + suit,
+    suit,
+  })),
+];
+export const finalAvatarLevel = Math.max(...avatars.map((a) => a.level));
 function blank(language: string) {
   return {
     version: 2,

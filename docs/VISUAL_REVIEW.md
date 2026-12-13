@@ -29,3 +29,10 @@ Two separate catalog reviews highlighted skating in both shortlists, and mining 
 |13|Island Tycoon|7|8|7|7|8|8|8|7|Clear port route, limited late goals|
 
 The last three each received two extra review cycles. The first three received targeted work on shot prediction and medals, starting grids and rewards, and landing timing and anticipation. Also checked highway unlocks, Survivor guidance, cover thumbnails, featured navigation and game-specific musical phrases. The 8.5 target is not uniformly met. Confirm pacing and retention with players before a commercial release.
+
+
+## Seguimiento de la segunda edición · 2026-12-13
+
+Se revisaron los mosaicos de juego real de 41 fichas anteriores y 46 actuales en Chromium. Highway destaca por profundidad y contraste. En Golf se lee bien la bandera, aunque la guía larga requiere estudiar el seguimiento. Tycoon y Survivor comparten paleta de isla y necesitan siluetas más diferenciadas. La zona de control de Factory es pequeña en teléfonos. Las diez columnas de Spider y Forty Thieves concentran el riesgo de errores táctiles. En Mahjong se corrigió la geometría bloqueada por la política de estilos. En Defensa se ajustaron costes y márgenes verticales.
+
+La segunda revisión a 375×667 mostró las ocho sumas junto al tablero de Cuadrado mágico con las cuatro líneas del centro iluminadas. En Fanorona las dos alternativas muestran círculo y rombo sobre las fichas y en los botones con el número de capturas. En el perfil, las nueve opciones se distribuyen en dos filas y se conserva suficiente espacio para el nombre. Los tres problemas de INDEPENDENT_REVIEW se corrigieron con orden editorial de estrenos, cierre al pie y explicación junto al selector. Revisar todavía lector de pantalla y tamaño físico.

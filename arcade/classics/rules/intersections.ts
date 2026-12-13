@@ -115,7 +115,7 @@ export function intersections(fan: boolean) {
         side(s.turn, t) +
         " · " +
         (s.choice >= 0
-          ? t("Which side?", "¿Qué lado?")
+          ? t("Which side to capture?", "¿Qué lado capturas?")
           : choices(s)[0]?.take.length
             ? t("Capture", "Captura")
             : t("Step", "Paso"))
@@ -123,13 +123,23 @@ export function intersections(fan: boolean) {
     },
     view(s, t) {
       const list = choices(s);
-      const targets = list.filter((m) => m.a === s.pick).map((m) => m.b);
+      const selected = list.filter((m) => m.a === s.pick);
+      const targets = selected.map((m) => m.b);
+      const branches = selected.filter((m) => m.b === s.choice);
+      const label = (back: boolean) => {
+        const option = branches.find((m) => m.back === back);
+        const label = back ? t("Withdraw", "Alejar") : t("Approach", "Acercar");
+        return (back ? "◆ " : "● ") + label + " ×" + option?.take.length;
+      };
+      const highlight = (i: number) => {
+        if (s.pick < 0 && list.some((m) => m.a === i)) return "can-move";
+        const hit = branches.find((m) => m.take.includes(i));
+        return hit ? (hit.back ? "withdraw" : "approach") : "";
+      };
       return (
-        board(s, t, w, 5, edges, targets, (i) =>
-          s.pick < 0 && list.some((m) => m.a === i) ? "can-move" : "",
-        ) +
+        board(s, t, w, 5, edges, targets, highlight) +
         (s.choice >= 0
-          ? `<div class="decision">${action(101, t("Approach", "Acercar"))}${action(102, t("Withdraw", "Alejar"))}</div>`
+          ? `<div class="decision">${action(101, label(false))}${action(102, label(true))}</div>`
           : fan && s.trail.length
             ? action(100, t("End turn", "Terminar turno"))
             : "")

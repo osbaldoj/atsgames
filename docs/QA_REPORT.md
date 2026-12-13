@@ -25,3 +25,10 @@ Run npm run validate and npm run test:simulations. With the normal build on port
 All 19 simulation suites, 9 site tests and 4 range tests passed locally. The golf solver cleared 18 holes within par. The guide agreed with 1,335 simulated landings. Another 15 paths exceeded the guide horizon. Repeated the 182 browser layout samples and 78 offline restart cycles. Tested the featured carousel in both directions. Both browser engines preserved legacy guest data. The local room tests included reconnection and rematch for all three titles. The preview diagnostic panel showed real collision shapes on Highway and was removed on leaving play.
 
 The matrix checks the canvas and tool and HUD button bounds, page errors, network errors, an audio sample and suspension. It cannot detect every visual overlap. A second Firefox build also failed at startup. Physical and human testing is listed in KNOWN_ISSUES.md.
+
+
+## Seguimiento de la segunda edición · 2026-12-13
+
+Candidato local integrado. Chromium y WebKit, 46 títulos × diez tamaños por motor, de 375×667 a 2560×1440. Apertura táctil una vez por juego y motor y cambio de tamaño en partida. Se comprobó el lienzo, botones principales, señal Web Audio, suspensión y salida. Seis reinicios por juego y apertura sin red en Chromium, con pérdida y restauración de contexto donde corresponde. Las partidas largas y los finales se comprueban en casos concretos, no en todas las combinaciones.
+
+En a7fd0a7 pasaron validate y 17 grupos adicionales, entre ellos 27 suites de simulación, títulos regionales, guardados, catálogo, PWA, ajedrez, Daily, navegación y los cinco estrenos. Verificación pública 70/70 más siete recorridos de navegador. La ampliación de tableros comprueba ocho sumas antes y después de intercambiar, líneas involucradas, recuento y ejecución de captura, y límites de pantalla en 375, 844 y 1366. Se validó la persistencia de Luma y la preferencia de movimiento. Consultar ARCADE_V2_ROADMAP para repetir.

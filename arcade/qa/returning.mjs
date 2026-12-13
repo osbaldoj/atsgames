@@ -134,9 +134,24 @@ for (const engine of [chromium, webkit]) {
     await shot("pause");
     await p.tap("#exit");
     await p.tap("#profile");
+    await p.getByRole("button", { name: "Luma", exact: true }).tap();
+    assert(await p.locator('#avatars [title^="Luma GT"]').isDisabled());
     await shot("profile");
     await p.tap("#profile-done");
     assert(!(await p.isVisible("dialog")));
+    await p.reload();
+    const eyes = p.locator("#profile .companion-eyes");
+    await eyes.waitFor();
+    await p.emulateMedia({ reducedMotion: "reduce" });
+    assert.equal(
+      await eyes.evaluate((el) => getComputedStyle(el).animationName),
+      "none",
+    );
+    await p.emulateMedia({ reducedMotion: "no-preference" });
+    assert.equal(
+      await eyes.evaluate((el) => getComputedStyle(el).animationName),
+      "companion-blink",
+    );
     const expected = await p.evaluate(() => {
       const featured = Array.from(
         document.querySelectorAll(".picks a"),

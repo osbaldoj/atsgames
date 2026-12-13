@@ -25,7 +25,12 @@
     "test:mobile": "node arcade/qa/matrix.mjs && ENGINE=webkit node arcade/qa/matrix.mjs",
     "test:upgrade": "node arcade/qa/update.mjs",
     "rooms:dev": "ATS_ROOMS=1 ATS_QA=1 npm run preview:build && wrangler dev --config wrangler.rooms.jsonc --port 8819",
-    "test:rooms": "node arcade/qa/rooms.mjs && node arcade/qa/rooms.mjs tiny-kingdom && node arcade/qa/rooms.mjs kart-racing"
+    "test:rooms": "node arcade/qa/rooms.mjs && node arcade/qa/rooms.mjs tiny-kingdom && node arcade/qa/rooms.mjs kart-racing",
+    "arcade:health": "npm run build && python3 scripts/arcade_review.py health",
+    "arcade:review": "python3 scripts/arcade_review.py review",
+    "arcade:portfolio": "python3 scripts/arcade_review.py portfolio",
+    "arcade:qa": "npm run validate && npm run test:simulations && npm run test:catalog && npm run test:upgrade && node arcade/qa/returning.mjs && node arcade/qa/discovery.mjs && node --import tsx arcade/qa/challenges.mjs && node --import tsx arcade/qa/tactics.ts && node arcade/qa/mahjong.mjs && node arcade/defense/qa.mjs && node arcade/qa/boards.mjs && npm run test:games",
+    "arcade:performance": "npm run test:mobile"
   },
   "devDependencies": {
     "@types/node": "22.20.8",
