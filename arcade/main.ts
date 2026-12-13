@@ -57,6 +57,11 @@ const es = state.language === "es",
   i = +es,
   t: Copy = (a, b) => (es ? b : a);
 document.documentElement.lang = state.language;
+if (es) for (const g of catalog) if (g.spanish) g.title = g.spanish;
+const hub = "/games/classics/";
+const inHub = () => location.pathname === hub;
+const classicLink = () =>
+  `<a class="classics-link" href="${hub}">${t("Classics", "Clásicos")}</a>`;
 const input = new Input(),
   audio = new Sound(state.volume, state.music, state.sfx);
 const root = "/games/";
@@ -233,51 +238,84 @@ async function storage(
   };
   worker?.postMessage({ id: g.id, action }, [channel.port2]);
 }
+function header() {
+  return `<header><a class="brand" href="${es ? "/es/" : "/"}">ats<b>.</b><span>Arcade</span></a><nav>${!inHub() ? classicLink() : ""}
+ ${!standalone() ? action("install", svg("download") + t("Install", "Instalar")) : ""}
+ <button id="profile" class="icon" aria-label="${t("Player", "Jugador")}">${avatar(state.avatar)}</button>
+ ${btn("settings", "settings", t("Settings", "Ajustes"))}</nav></header>`;
+}
+function wireHeader() {
+  q("#settings").onclick = settings;
+  q("#profile").onclick = () => profile(state, t, modal, store);
+  if (q("#install")) q("#install").onclick = install;
+  offerUpdate();
+}
+function collection() {
+  const classic = inHub();
+  const titles = classic ? catalog.filter((g) => g.classic) : featured;
+  const name = classic ? t("Classics", "Clásicos") : "ATS Arcade";
+  const intro = classic
+    ? t(
+        "Boards, cards and puzzles. Play solo or pass the screen.",
+        "Tableros, cartas e ingenio. Juega a solas o comparte la pantalla.",
+      )
+    : t(
+        "Race, explore or solve a puzzle. Play right here, no account needed.",
+        "Carreras, aventuras y clásicos. Juega aquí mismo, sin crear una cuenta.",
+      );
+  selected = undefined;
+  document.title = classic ? name + " · ATS Arcade" : name;
+  q<HTMLLinkElement>('link[rel="canonical"]').href =
+    location.origin + location.pathname;
+  q<HTMLMetaElement>('meta[name="description"]').content = intro;
+  main.innerHTML =
+    header() +
+    `
+ ${classic ? `<a class="return" href="${root}">${svg("back")} ATS Arcade</a>` : ""}
+ <section class="lobby ${classic ? "traditional" : ""}"><div class="welcome"><h1>${name}<b>.</b></h1><p>${intro}</p><button id="explore" class="primary">${t("Explore games", "Explorar juegos")} ↓</button></div>
+ <div class="picks">${titles
+   .slice(0, 3)
+   .map(
+     (g) =>
+       `<a href="${url(g)}"><img src="${art(g.thumbnail ?? g.cover)}" alt=""><strong>${g.title}</strong></a>`,
+   )
+   .join("")}</div></section>
+ <span id="update" role="status"></span><section id="library" tabindex="-1" aria-label="${t("Games", "Juegos")}"></section>`;
+  wireHeader();
+  drawLibrary(catalog, titles[0], state, t);
+  q("#explore").onclick = () => {
+    q("#library").focus({ preventScroll: true });
+    q("#library").scrollIntoView({ behavior: reduce() ? "instant" : "smooth" });
+  };
+}
 function list(g: Listing) {
+  if (inHub() || location.pathname === root) {
+    collection();
+    return;
+  }
   selected = g;
   const fav = state.favorites.includes(g.id),
     best = state.games[g.id]?.best ?? 0;
-  const detail = location.pathname !== root;
-  event(detail ? "game_open" : "game_impression", { id: g.id });
-  main.innerHTML = `<header><a class="brand" href="${es ? "/es/" : "/"}">ats<b>.</b><span>Arcade</span></a><nav>
- ${!standalone() ? action("install", svg("download") + t("Install", "Instalar")) : ""}
- <button id="profile" class="icon" aria-label="${t("Player", "Jugador")}">${avatar(state.avatar)}</button>
- ${btn("settings", "settings", t("Settings", "Ajustes"))}</nav></header>
- ${detail ? `<a class="return" href="/games/">${svg("back")}${t("All games", "Todos los juegos")}</a>` : ""}
- <section class="hero ${g.id}"><img src="${art(g.cover)}" alt="">
- ${!detail && featured.length > 1 ? `<nav class="feature-switch" aria-label="${t("Featured", "Destacados")}">${btn("previous-game", "left", t("Previous game", "Juego anterior"))}${btn("next-game", "right", t("Next game", "Juego siguiente"))}</nav>` : ""}
+
+  event("game_open", { id: g.id });
+  main.innerHTML = `${header()}
+ <a class="return" href="${g.classic && !inHub() ? hub : root}">${svg("back")}${g.classic && !inHub() ? t("Classics", "Clásicos") : t("All games", "Todos los juegos")}</a>
+ <section class="hero ${g.id} ${g.classic ? "classic-hero" : ""}"><img src="${art(g.cover)}" alt="">
  <div class="info"><div class="eyebrow"><i></i>${g.genre[i]}</div>
- <h1>${g.title.split(" ").join("<br>")}</h1>
+ <h1>${g.classic ? g.title : g.title.split(" ").join("<br>")}</h1>
  <p>${g.description[i]}</p><div class="row">${action("play", t("Play now", "Jugar ahora"), true)}${btn("favorite", "heart", t("Favorite", "Favorito"))}</div>
  </div></section>
- <div class="below"><span>${svg("pad")}${g.players === 1 || ((typeof __ROOMS__ === "undefined" || !__ROOMS__) && g.id !== "voxel-golf") ? t("1 player", "1 jugador") : t("1–2 players", "1–2 jugadores")}${best ? " · " + t("Best ", "Récord ") + best : ""}</span>${"serviceWorker" in navigator && g.offline ? '<button id="offline" disabled hidden></button>' : ""}</div>
- ${detail ? `<div class="game-meta"><div><b>${t("Controls", "Controles")}</b> · ${(g.inputs ?? []).map((k) => (es ? (({ keyboard: "Teclado", touch: "Táctil", gamepad: "Mando", mouse: "Ratón" } as Record<string, string>)[k] ?? k) : k)).join(" / ")}<p>${g.controls?.[i] ?? g.genre[i]}</p>${!best ? "<small>" + t("Personal best", "Récord personal") + " · —</small>" : ""}</div><div class="row">${btn("game-options", "settings", t("Game settings", "Ajustes del juego"))}${action("share", t("Share", "Compartir"))}</div></div>` : ""}
+ <div class="below"><span>${svg("pad")}${g.classic && g.players === 2 ? t("2 local players", "2 jugadores locales") : g.players === 1 || ((typeof __ROOMS__ === "undefined" || !__ROOMS__) && g.id !== "voxel-golf") ? t("1 player", "1 jugador") : t("1–2 players", "1–2 jugadores")}${best ? " · " + t("Best ", "Récord ") + best : ""}</span>${"serviceWorker" in navigator && g.offline ? '<button id="offline" disabled hidden></button>' : ""}</div>
+ <div class="game-meta"><div><b>${t("Controls", "Controles")}</b> · ${(g.inputs ?? []).map((k) => (es ? (({ keyboard: "Teclado", touch: "Táctil", gamepad: "Mando", mouse: "Ratón" } as Record<string, string>)[k] ?? k) : k)).join(" / ")}<p>${g.controls?.[i] ?? g.genre[i]}</p>${!best ? "<small>" + t("Personal best", "Récord personal") + " · —</small>" : ""}</div><div class="row">${btn("game-options", "settings", t("Game settings", "Ajustes del juego"))}${action("share", t("Share", "Compartir"))}</div></div>
  <span id="update" role="status"></span>
  <div id="library"></div>
  ${g.shots.length ? `<section><h2>${t("Gameplay", "En partida")}</h2><div class="shots">${g.shots.map((s, j) => `<button><img loading="lazy" src="${art(s)}" alt="${g.title} · ${j + 1}"></button>`).join("")}</div></section>` : ""}
  `;
-  offerUpdate();
-  q<HTMLLinkElement>('link[rel="canonical"]').href =
-    location.origin + (detail ? url(g) : root);
-  if (detail)
-    q<HTMLMetaElement>('meta[name="description"]').content = g.description[i];
-  document.title =
-    location.pathname === root ? "ATS Arcade" : g.title + " · ATS Arcade";
-  if (!detail && featured.length > 1) {
-    for (const [id, dir] of [
-      ["#previous-game", -1],
-      ["#next-game", 1],
-    ] as const)
-      q(id).onclick = () => {
-        const index =
-          (featured.indexOf(g) + dir + featured.length) % featured.length;
-        list(featured[index]);
-        q(id).focus({ preventScroll: true });
-      };
-  }
-  q("#settings").onclick = settings;
-  q("#profile").onclick = () => profile(state, t, modal, store);
-  if (detail) {
+  q<HTMLLinkElement>('link[rel="canonical"]').href = location.origin + url(g);
+  q<HTMLMetaElement>('meta[name="description"]').content = g.description[i];
+  document.title = g.title + " · ATS Arcade";
+  wireHeader();
+  {
     if (
       typeof __ROOMS__ !== "undefined" &&
       __ROOMS__ &&
@@ -331,7 +369,7 @@ function list(g: Listing) {
       }
     };
   }
-  if (q("#install")) q("#install").onclick = install;
+
   const heart = q("#favorite");
   heart.setAttribute("aria-pressed", String(fav));
   heart.onclick = () => {
@@ -445,9 +483,10 @@ function panel(title: string, body: string, mode: "end" | "paused" | "error") {
       return;
     }
     event("game_restart");
-    void start(selected!);
+    void start(selected!, true);
   };
   if (paused) q("#resume").onclick = resume;
+  q("#hud").inert = true;
   q("#panel button").focus({ preventScroll: true });
 }
 function pause() {
@@ -460,6 +499,7 @@ function pause() {
 function resume() {
   if (phase !== "paused") return;
   q("#panel").innerHTML = "";
+  q("#hud").inert = false;
   audio.unlock();
   audio.play(selected!.id);
   event("game_resume");
@@ -486,7 +526,7 @@ function error(err: unknown) {
     "error",
   );
 }
-async function start(g: Listing) {
+async function start(g: Listing, restart = false) {
   stop();
   const token = generation,
     loadingAt = performance.now();
@@ -594,6 +634,8 @@ async function start(g: Listing) {
     const [module]: [Module, void] = await Promise.all([import(g.url), css]);
     if (token !== generation) return;
     const next = await module.create({
+      listing: { id: g.id, title: g.title, description: g.description[i] },
+      restart,
       room: party,
       seed: party
         ? party.seed
@@ -667,7 +709,7 @@ function navigate() {
   const at = focus.indexOf(document.activeElement as HTMLElement);
   const target =
     at < 0
-      ? (q("#play") ?? focus[0])
+      ? (q("#play") ?? q("#explore") ?? focus[0])
       : focus[(at + dir + focus.length) % focus.length];
   target?.focus();
   if (confirm) target?.click();

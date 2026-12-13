@@ -35,15 +35,15 @@ for (const engine of process.env.FIREFOX ? [firefox] : [chromium, webkit]) {
       ),
     );
     await p.reload();
-    await p.click("#next-game");
-    assert.match(await p.textContent("h1"), /Voxel/);
-    await p.click("#previous-game");
-    assert.match(await p.textContent("h1"), /Highway/);
+    await p.waitForSelector("#explore");
+    assert.match(await p.textContent("h1"), /ATS Arcade/);
+    assert.equal(await p.locator(".picks a").count(), 3);
+    await p.click("#explore");
     await p.click("#profile");
     await p.fill("#nick", "J");
     await p.click('[data-face="1"]');
     await p.click("#close");
-    await p.fill("#search", "golf");
+    await p.fill("#search", "voxel");
     assert.equal(await p.locator(".tile").count(), 1);
     assert.match(await p.innerText(".tile"), /256/);
     await p.selectOption("#genre", "racing");

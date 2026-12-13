@@ -13,13 +13,56 @@ for (const source of sources) {
   const g = JSON.parse(await read("arcade/" + source + "/listing.json"));
   games.push({ offline: true, ...g, source, status: "live" });
 }
+const classics = JSON.parse(await read("arcade/classics/catalog.json"));
+const capture =
+  process.env.ATS_CAPTURE === "1" && process.argv[2] === "dist-preview";
+for (const [
+  id,
+  group,
+  en,
+  es,
+  desc,
+  summary,
+  players,
+  engine = id,
+] of classics) {
+  const genre = {
+    board: ["Board", "Tablero"],
+    cards: ["Cards", "Cartas"],
+    puzzles: ["Puzzles", "Ingenio"],
+  }[group];
+  if (!genre || !/^[a-z][a-z0-9-]+$/.test(engine))
+    throw Error("Invalid classic");
+  games.push({
+    id,
+    source: "classics",
+    engine,
+    classic: true,
+    title: en,
+    spanish: es,
+    genre,
+    category: group,
+    players,
+    inputs: ["touch", "mouse", "keyboard"],
+    status: "live",
+    offline: true,
+    readySelector: ".tabletop",
+    description: [desc, summary],
+    controls: [
+      "Tap or use arrows and Enter. Open Rules for this variant.",
+      "Toca o usa flechas e Intro. Consulta Reglas para esta variante.",
+    ],
+    cover: id + "-cover.webp",
+    shots: [1, 2, 3].map((n) => id + "-" + n + ".webp"),
+  });
+}
 const featured = JSON.parse(await read("arcade/featured.json"));
 for (const [rank, id] of featured.entries()) {
   const game = games.find((g) => g.id === id);
   if (!game) throw Error("Missing featured title " + id);
   game.feature = rank + 1;
 }
-const seen = new Set(["main", "bin", "art"]);
+const seen = new Set(["main", "bin", "art", "classics"]);
 for (const g of games) {
   if (
     seen.has(g.id) ||
@@ -44,7 +87,12 @@ const output = await build({
   entryPoints: {
     main: "arcade/main.ts",
     ...Object.fromEntries(
-      games.map((g) => [g.id, "arcade/" + g.source + "/game.ts"]),
+      games.map((g) => [
+        g.id,
+        g.classic
+          ? "arcade/classics/rules/" + g.engine + ".ts"
+          : "arcade/" + g.source + "/game.ts",
+      ]),
     ),
   },
   bundle: true,
@@ -112,8 +160,12 @@ for (const g of games) {
     if (!/^[a-z0-9-]+[.]webp$/.test(file))
       throw Error("Unapproved artwork path");
     const unique = local ? g.id + "-" + file : file;
+    if (g.classic && capture) return unique;
     await fs.copyFile(
-      "arcade/" + (local ? g.source : "art") + "/" + file,
+      "arcade/" +
+        (g.classic ? "classics/captures" : local ? g.source : "art") +
+        "/" +
+        file,
       root + "/art/" + unique,
     );
     return unique;
@@ -125,7 +177,7 @@ for (const g of games) {
   });
   if (css) {
     const name =
-      g.id +
+      (g.classic ? "classics" : g.id) +
       "-" +
       createHash("sha256").update(css).digest("hex").slice(0, 10) +
       ".css";
@@ -177,13 +229,20 @@ for (const g of games) {
   if (g.bytes > 15 * 1024 * 1024)
     throw Error("Game exceeds initial size target: " + g.id);
   if (g.css) g.assets.push(g.css);
+  delete g.source;
+  delete g.engine;
+  if (g.classic && capture) {
+    g.shots = [];
+    g.cover = games[0].cover;
+    continue;
+  }
   g.assets.push(...g.shots.map((n) => "/games/art/" + n));
   g.thumbnail = g.id + "-tile.webp";
   await sharp(root + "/art/" + g.cover)
     .resize({ width: 520, withoutEnlargement: true })
     .webp({ quality: 80 })
     .toFile(root + "/art/" + g.thumbnail);
-  if (g !== games[0]) g.assets.push("/games/art/" + g.cover);
+  g.assets.push("/games/art/" + g.cover);
   g.downloadBytes = (
     await Promise.all(
       g.assets
@@ -192,14 +251,20 @@ for (const g of games) {
     )
   ).reduce((a, b) => a + b, 0);
   shell.push("/games/art/" + g.thumbnail);
-  if (g === games[0]) shell.push("/games/art/" + g.cover);
+
   delete g.source;
 }
 const site = JSON.parse(await read("content/site.json"));
 const encode = (value) =>
   value.replaceAll("&", "&amp;").replaceAll('"', "&quot;");
 const template = await read("arcade/page.html");
-for (const g of [null, ...games]) {
+const collection = {
+  id: "classics",
+  title: "Classics",
+  cover: games.find((g) => g.classic).cover,
+  description: ["Boards, cards and puzzles for one or two local players."],
+};
+for (const g of [null, collection, ...games]) {
   const path = g ? g.id + "/" : "";
   await fs.mkdir(root + "/" + path, { recursive: true });
   await save(
@@ -214,7 +279,12 @@ for (const g of [null, ...games]) {
             "Play original ATS Arcade games in your browser with touch, keyboard or controller.",
         ),
       )
-      .replace("$image", site.domain + "/games/art/" + (g ?? games[0]).cover)
+      .replace(
+        "$image",
+        site.domain +
+          "/games/art/" +
+          (g ?? games.find((g) => g.feature === 1)).cover,
+      )
       .replace("$main", url(entry("main")))
       .replace(
         "$catalog",
@@ -224,7 +294,8 @@ for (const g of [null, ...games]) {
 }
 const sitemap = process.argv[2] + "/sitemap.xml";
 
-const paths = ["", ...games.map((g) => g.id + "/")];
+shell.push("/games/classics/");
+const paths = ["", "classics/", ...games.map((g) => g.id + "/")];
 await fs.writeFile(
   sitemap,
   (await read(sitemap)).replace(

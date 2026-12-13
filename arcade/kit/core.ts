@@ -8,6 +8,8 @@ export type GameRoom = {
   seed: number;
 };
 export interface GameContext {
+  listing?: { id: string; title: string; description: string };
+  restart?: boolean;
   room?: GameRoom;
   reducedMotion: boolean;
   sensitivity: number;

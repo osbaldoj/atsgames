@@ -73,6 +73,9 @@ async function run(engine) {
       await shot(route === "/" ? "ats" : "ats-es");
     }
     await p.goto(base + "/games");
+    await p.waitForSelector("#explore");
+    assert.equal(await p.locator("#play,.hero,#offline").count(), 0);
+    await p.click('#library a[href*="highway-outlaws"]');
     await p.waitForSelector("#play");
     await p.evaluate(() => navigator.serviceWorker.ready.then(() => true));
     assert.equal(
@@ -157,6 +160,7 @@ async function run(engine) {
     }
     await p.tap("#pause");
     await p.tap("#exit");
+    await p.click('#library a[href*="highway-outlaws"]');
     await p.waitForSelector("#offline");
     await p.tap("#offline");
     await p.waitForFunction(() =>
@@ -170,6 +174,7 @@ async function run(engine) {
       await p.tap("#pause");
       await p.tap("#exit");
       await context.setOffline(false);
+      await p.click('#library a[href*="highway-outlaws"]');
     }
     await p.tap("#offline");
     await p.waitForFunction(() =>

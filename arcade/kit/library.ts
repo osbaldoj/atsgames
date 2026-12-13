@@ -1,6 +1,8 @@
 import { q, svg, btn, type Copy } from "./core";
 import { avatars, badges, tier, type Profile } from "./profile";
 export type Listing = {
+  classic?: boolean;
+  spanish?: string;
   id: string;
   title: string;
   genre: string[];
@@ -27,6 +29,9 @@ export const action = (id: string, label: string, primary = false) =>
 const card = (g: Listing, p: Profile) =>
   `<a class="tile" href="${url(g)}"><img loading="lazy" src="${art(g.thumbnail ?? g.cover)}" alt=""><span>${g.title}${p.favorites.includes(g.id) ? svg("heart") : ""}</span><small>${g.genre[+(p.language === "es")]}${p.games[g.id]?.best ? " · " + p.games[g.id].best : ""}</small></a>`;
 const genres: Record<string, string[]> = {
+  board: ["Board", "Tablero"],
+  cards: ["Cards", "Cartas"],
+  puzzles: ["Puzzles", "Ingenio"],
   racing: ["Racing", "Carreras"],
   action: ["Action", "Acción"],
   strategy: ["Strategy", "Estrategia"],
@@ -42,8 +47,10 @@ export function library(
 ) {
   const section = q("#library");
   const i = +(state.language === "es");
-  const detail = location.pathname !== "/games/";
+  const hub = location.pathname === "/games/classics/";
+  const detail = !hub && location.pathname !== "/games/";
   if (catalog.length < 2) return;
+  if (hub) catalog = catalog.filter((g) => g.classic);
   const byId = (ids: string[]) =>
     ids
       .map((id) => catalog.find((g) => g.id === id))
@@ -57,19 +64,27 @@ export function library(
   const related = catalog
     .filter((g) => g.id !== selected.id)
     .sort((a, b) => rank(b) - rank(a));
-  const groups: [string, Listing[]][] = [
-    [t("All games", "Todos los juegos"), catalog],
-    [t("Favorites", "Favoritos"), byId(state.favorites)],
-    [t("Recently played", "Recientes"), byId(state.recent)],
-    [t("New", "Novedades"), [...catalog].reverse().slice(0, 4)],
-    [
-      t("For you", "Para ti"),
-      interests.length
-        ? related.filter((g) => !state.recent.includes(g.id)).slice(0, 4)
-        : [],
-    ],
-  ];
-  const controls = `<div class="browse"><input maxlength="56" type="search" id="search" aria-label="${t("Search", "Buscar")}" placeholder="${t("Search games", "Buscar juegos")}"><select id="genre" aria-label="${t("Genre", "Género")}"><option value="">${t("Genres", "Géneros")}</option>${[...new Set(catalog.map((g) => g.category))].map((k) => `<option value="${k}">${genres[k]?.[i] ?? k}</option>`).join("")}</select></div>`;
+  const groups: [string, Listing[]][] = hub
+    ? [
+        [t("All", "Todos"), catalog],
+        ...["board", "cards", "puzzles"].map((cat): [string, Listing[]] => [
+          genres[cat][i],
+          catalog.filter((g) => g.category === cat),
+        ]),
+      ]
+    : [
+        [t("All", "Todo"), catalog],
+        [t("Favorites", "Favoritos"), byId(state.favorites)],
+        [t("Recently played", "Recientes"), byId(state.recent)],
+        [t("New", "Novedades"), [...catalog].reverse().slice(0, 4)],
+        [
+          t("For you", "Para ti"),
+          interests.length
+            ? related.filter((g) => !state.recent.includes(g.id)).slice(0, 4)
+            : [],
+        ],
+      ];
+  const controls = `<div class="browse"><input maxlength="56" type="search" id="search" aria-label="${t("Search", "Buscar")}" placeholder="${t("Search games", "Buscar juegos")}"><select id="genre" ${hub ? "hidden" : ""} aria-label="${t("Genre", "Género")}"><option value="">${t("Categories", "Categorías")}</option>${[...new Set(catalog.map((g) => g.category))].map((k) => `<option value="${k}">${genres[k]?.[i] ?? k}</option>`).join("")}</select></div>`;
   section.innerHTML = detail
     ? `<h2>${t("More to play", "Otros juegos")}</h2><div class="tiles">${related
         .slice(0, 4)
@@ -87,7 +102,10 @@ export function library(
     const visible = list.filter(
       (g) =>
         (!genre.value || genre.value === g.category) &&
-        [g.title, ...g.genre].join(" ").toLowerCase().includes(needle),
+        [g.title, g.spanish ?? "", ...g.genre]
+          .join(" ")
+          .toLowerCase()
+          .includes(needle),
     );
     grid.innerHTML =
       visible.map((g) => card(g, state)).join("") ||
@@ -107,7 +125,15 @@ export function library(
       genre.value = "";
       apply();
     };
-    if (nav.children.length === 1) button.click();
+    if (nav.children.length === 1) {
+      button.click();
+      if (!hub) {
+        const link = document.createElement("a");
+        link.href = "/games/classics/";
+        link.textContent = t("Classics", "Clásicos");
+        nav.append(link);
+      }
+    }
   }
 }
 export function avatar(n: number) {

@@ -104,7 +104,7 @@ for (const engine of [chromium, webkit]) {
     await snap("bay-wide", 844, 390);
     await p.tap("#pause");
     await p.tap("#exit");
-    await p.waitForSelector("#play");
+    await p.waitForSelector("#explore");
     console.log(engine.name(), await state(), issues);
     assert.deepEqual(issues, []);
   } finally {

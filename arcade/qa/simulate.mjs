@@ -4,6 +4,7 @@ const read = (name) =>
   JSON.parse(readFileSync("arcade/" + name + ".json", "utf8"));
 const folders = [...read("catalog").map((g) => g.source), ...read("releases")];
 const tests = [
+  "classics/test",
   "qa/profile",
   "golf/guide-check",
   "qa/physics",
