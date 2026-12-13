@@ -1,3 +1,5 @@
+import { cardDrag } from "./card-drag";
+import { finishPlan, takeCards, type CardAssist } from "./card-assist";
 import type { GameContext, Game, Copy } from "../kit/core";
 export const range = (n: number) => Array.from({ length: n }, (_, i) => i);
 export function random(seed: number) {
@@ -31,6 +33,7 @@ export type Rules<S extends State> = {
   view: (s: S, t: Copy) => string;
   hint: (s: S, t: Copy) => string;
   help: [string, string];
+  cards?: CardAssist<S>;
   key?: (key: string) => number | undefined;
 };
 export const side = (turn: number, t: Copy) =>
@@ -137,20 +140,31 @@ export function tabletop<S extends State>(rules: Rules<S>) {
     }
     hud.innerHTML = `<section class="tabletop ${listing!.id}"><div class="table-title">${listing!.title}</div>
  <div class="table-wrap"><div class="readout"><strong role="status" aria-live="polite"></strong><small></small></div>
- <div class="surface"></div><div class="table-bar"><button id="undo">↶ ${t("Undo", "Deshacer")}</button><button id="rules">${t("Rules", "Reglas")}</button></div></div></section>`;
+ <div class="surface"></div><div class="table-bar"><button id="undo">↶ ${t("Undo", "Deshacer")}</button>${rules.cards ? `<button id="finish-cards" hidden>${t("Finish", "Terminar")}</button>` : ""}<button id="rules">${t("Rules", "Reglas")}</button></div></div></section>`;
     const field = hud.querySelector<HTMLElement>(".surface")!,
       status = hud.querySelector("strong")!,
       count = hud.querySelector("small")!,
       undoButton = hud.querySelector<HTMLButtonElement>("#undo")!,
       rulesButton = hud.querySelector<HTMLButtonElement>("#rules")!;
+    const finishButton = hud.querySelector<HTMLButtonElement>("#finish-cards");
+    let plan: number[][] = [],
+      automatic = false,
+      delay = 0,
+      victoryPending = false;
+    let lastTap = -1,
+      lastTime = 0;
     const buttons = () => [
       ...field.querySelectorAll<HTMLButtonElement>("button[data-move]"),
     ];
-    function paint(invalid = false) {
+    function paint(invalid = false, selectionOnly = false) {
       const focus = (document.activeElement as HTMLElement)?.dataset?.move;
-      field.innerHTML = help
-        ? `<div class="rule-sheet"><h2>${listing!.title}</h2><p>${t(...rules.help)}</p><p>${t("Use arrows and Enter, or tap. Open Pause to restart.", "Usa flechas e Intro o toca. Para reiniciar, abre Pausa.")}</p></div>`
-        : rules.view(s, t);
+      if (selectionOnly && rules.cards) {
+        field.querySelector(".chosen")?.classList.remove("chosen");
+        field.querySelector(`[data-move="${s.pick}"]`)?.classList.add("chosen");
+      } else
+        field.innerHTML = help
+          ? `<div class="rule-sheet"><h2>${listing!.title}</h2><p>${t(...rules.help)}</p>${rules.cards ? `<p>${t(...rules.cards.tips)}</p>` : ""}<p>${t("Use arrows and Enter, or tap. Open Pause to restart.", "Usa flechas e Intro o toca. Para reiniciar, abre Pausa.")}</p></div>`
+          : rules.view(s, t);
       status.textContent =
         s.end ||
         (invalid
@@ -158,6 +172,13 @@ export function tabletop<S extends State>(rules: Rules<S>) {
           : rules.hint(s, t));
       count.textContent = t("Moves ", "Jugadas ") + s.steps;
       undoButton.disabled = help || (!undo.length && boundary === log.length);
+      if (finishButton) {
+        if (!automatic && !help && !selectionOnly) plan = finishPlan(rules, s);
+        finishButton.hidden = help || s.pick >= 0 || !plan.length || !!s.end;
+        finishButton.disabled = automatic;
+        undoButton.disabled ||= automatic;
+        rulesButton.disabled = automatic;
+      }
       rulesButton.textContent = help
         ? t("Back", "Volver")
         : t("Rules", "Reglas");
@@ -166,37 +187,132 @@ export function tabletop<S extends State>(rules: Rules<S>) {
           .querySelector<HTMLButtonElement>(`[data-move="${focus}"]`)
           ?.focus({ preventScroll: true });
     }
-    function apply(i: number) {
-      if (paused || help || finished) return;
-      const outcome = execute(i);
-      paint(outcome < 0);
-      if (outcome > 0) save();
-      ctx.audio.tone(
-        outcome < 0 ? 160 : outcome ? 560 : 395,
-        outcome < 0 ? 108 : 330,
-        0.095,
-        0.105,
-        "triangle",
+    function result() {
+      victoryPending = false;
+      ctx.finish(
+        s.tie || s.lost ? 0 : Math.max(1, 1000 - s.steps),
+        s.end!,
+        !s.tie && !s.lost,
       );
+    }
+    function apply(i: number, fromPlan = false, dragged = false) {
+      if (paused || help || finished || (automatic && !fromPlan)) return;
+      const animate =
+        rules.cards && !ctx.reducedMotion && !dragged
+          ? takeCards(field, rules.cards.flights(s, i))
+          : undefined;
+      let outcome = execute(i);
+      if (outcome < 0 && rules.cards && s.pick >= 0 && !fromPlan) {
+        // Allow switching selection without requiring another tap to deselect.
+        const next = structuredClone(previous);
+        if (rules.play(next, i, t) === 0 && next.pick === i) {
+          log.length = boundary;
+          s = structuredClone(previous);
+          outcome = execute(i);
+        }
+      }
+      if (outcome < 0 && fromPlan) {
+        automatic = false;
+        plan = [];
+      }
+      paint(outcome < 0, outcome <= 0);
+      if (outcome > 0) {
+        save();
+        animate?.(automatic ? 135 : 175);
+      }
+      if (!fromPlan || outcome > 0)
+        ctx.audio.tone(
+          outcome < 0 ? 160 : outcome ? 560 : 395,
+          outcome < 0 ? 108 : 330,
+          0.095,
+          0.105,
+          "triangle",
+        );
       if (s.end) {
         finished = true;
-        ctx.finish(
-          s.tie || s.lost ? 0 : Math.max(1, 1000 - s.steps),
-          s.end,
-          !s.tie && !s.lost,
-        );
+        if (animate) {
+          rulesButton.disabled = undoButton.disabled = true;
+          victoryPending = true;
+          delay = 0.24;
+        } else result();
       }
     }
+    if (finishButton)
+      finishButton.onclick = () => {
+        if (
+          paused ||
+          help ||
+          finished ||
+          automatic ||
+          !plan.length ||
+          s.pick >= 0
+        )
+          return;
+        automatic = true;
+        delay = 0;
+        finishButton.disabled =
+          undoButton.disabled =
+          rulesButton.disabled =
+            true;
+      };
+    function advance(dt: number) {
+      if (paused || (!automatic && !victoryPending)) return;
+      delay -= dt;
+      if (delay > 0) return;
+      if (victoryPending) {
+        automatic = false;
+        result();
+        return;
+      }
+      const step = plan.shift();
+      if (!step || finished) {
+        automatic = false;
+        return;
+      }
+      delay = ctx.reducedMotion
+        ? 0
+        : Math.min(0.19, Math.max(0.09, 3 / (plan.length + 1)));
+      for (const tap of step) {
+        apply(tap, true);
+        if (!automatic || finished) break;
+      }
+    }
+    const cancelDrag = rules.cards?.shortcut
+      ? cardDrag(
+          field,
+          (i) => {
+            if (automatic || finished || help || paused) return false;
+            if (s.pick !== i) {
+              const test = structuredClone(previous);
+              if (rules.play(test, i, t) !== 0 || test.pick !== i) return false;
+              if (s.pick >= 0) apply(s.pick);
+              apply(i);
+            }
+            lastTap = -1;
+            return s.pick === i;
+          },
+          (i) => apply(i, false, true),
+        )
+      : undefined;
     field.onclick = (e) => {
       const b = (e.target as HTMLElement).closest<HTMLElement>("[data-move]");
-      if (b) apply(Number(b.dataset.move));
+      if (!b || paused || automatic || finished) return;
+      const tap = Number(b.dataset.move);
+      const now = performance.now();
+      const double = s.pick === tap && lastTap === tap && now - lastTime <= 420;
+      const destination = double ? rules.cards?.shortcut?.(s) : undefined;
+      apply(destination ?? tap);
+      lastTap = s.pick === tap ? tap : -1;
+      lastTime = now;
     };
     rulesButton.onclick = () => {
+      lastTap = -1;
       help = !help;
       paint();
     };
     undoButton.onclick = () => {
-      if (paused || finished) return;
+      if (paused || finished || automatic) return;
+      lastTap = -1;
       if (log.length > boundary) s = structuredClone(previous);
       else {
         const entry = undo.pop();
@@ -268,9 +384,11 @@ export function tabletop<S extends State>(rules: Rules<S>) {
         paint();
       },
       resize: noop,
-      update: noop,
+      update: rules.cards ? advance : noop,
       draw: noop,
       pause() {
+        cancelDrag?.();
+        lastTap = -1;
         paused = true;
       },
       resume() {

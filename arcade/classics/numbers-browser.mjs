@@ -48,7 +48,7 @@ for (const engine of [chromium, webkit]) {
     await p.waitForSelector("#explore");
     await shot("numbers");
     await p.fill("#search", "SuDoKu");
-    assert.equal(await p.locator(".tile").count(), 2);
+    assert.equal(await p.locator(".tile").count(), 1);
     await tap('.tile[href="/games/number-grid/"]');
     await p.waitForSelector("#play");
     const seed = 12345;

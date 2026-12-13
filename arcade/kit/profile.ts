@@ -105,6 +105,7 @@ export class Session {
     public id: string,
     private player: Profile,
     private announce: (name: string) => void,
+    private titleOf: (id: string) => string = (id) => id,
   ) {}
   private award(id: string, points: number) {
     const p = this.player;
@@ -132,15 +133,21 @@ export class Session {
         [p.daily, 2, 30],
         [p.weekly, 4, 90],
       ] as const) {
-        if (period.ids.includes(id)) continue;
+        if (
+          period.ids.some(
+            (previous) => this.titleOf(previous) === this.titleOf(id),
+          )
+        )
+          continue;
         period.ids.push(id);
         if (period.ids.length === target) {
           p.xp += bonus;
           this.announce(target === 2 ? "daily" : "weekly");
         }
       }
-      if (Object.keys(p.activity).length >= 8) this.award("collection", 90);
-      if (Object.keys(p.activity).length >= 3) this.award("three", 45);
+      const titles = new Set(Object.keys(p.activity).map(this.titleOf));
+      if (titles.size >= 8) this.award("collection", 90);
+      if (titles.size >= 3) this.award("three", 45);
     }
     if (
       id === "voxel-golf" &&

@@ -50,3 +50,17 @@ test("handles HEAD without a response body", async () => {
   assert.equal(response.headers.get("Accept-Ranges"), "bytes");
   assert.equal(await response.text(), "");
 });
+
+test("arcade metadata localizes Spanish and applies the Japan naming rule only to HTML", async () => {
+  const assets = { ASSETS: { fetch() {
+    return new Response('<html lang="en"><title>Sudoku · ATS Arcade</title><p>Sudoku mini</p>',{headers:{"Content-Type":"text/html","ETag":"original"}});
+  }}};
+  for (const [country,language,name] of [["MX","es-MX","Sudoku"],["US","en-US","Sudoku"],["JP","en","Number Place"],["US","ja-JP","Number Place"]]) {
+    const request = new Request("https://atsgames.com/games/number-grid/?lang=es",{headers:{"Accept-Language":language}});
+    request.cf={country};
+    const response=await worker.fetch(request,assets);
+    assert.equal(await response.text(),'<html lang="es"><title>'+name+' · ATS Arcade</title><p>'+name+' mini</p>');
+    assert.equal(response.headers.get("ETag"),null);
+    assert.match(response.headers.get("Content-Security-Policy"), /frame-ancestors 'none'/);
+  }
+});

@@ -11,6 +11,17 @@ const init = (seed: number) => {
 };
 export const rules: Rules<ReturnType<typeof init>> = {
   init,
+  cards: {
+    tips: [
+      "Tap once to play. Finish appears when a continuous run clears every column.",
+      "Basta un toque para jugar. Terminar aparece si una secuencia continua vacía las columnas.",
+    ],
+    moves: (s) =>
+      s.piles.flatMap((p, i) =>
+        p.length && Math.abs(rank(p.at(-1)!) - rank(s.top)) === 1 ? [[i]] : [],
+      ),
+    flights: (_, i) => [[i, 8]],
+  },
   play(s, i, t) {
     if (i === 7) {
       if (!s.stock.length) return -1;

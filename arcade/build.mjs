@@ -26,7 +26,7 @@ for (const [
   summary,
   players,
   engine = id,
-  keywords,
+  { aliases, subtitle, mode } = {},
 ] of classics) {
   const genre = {
     board: ["Board", "Tablero"],
@@ -40,10 +40,12 @@ for (const [
     id,
     source: "classics",
     engine,
-    keywords,
+    aliases,
+    subtitle,
+    mode,
     classic: true,
     title: en,
-    spanish: es,
+    names: [en, es],
     genre,
     category: group,
     players,
@@ -52,10 +54,21 @@ for (const [
     offline: true,
     readySelector: ".tabletop",
     description: [desc, summary],
-    controls: [
-      "Tap or use arrows and Enter. Open Rules for this variant.",
-      "Toca o usa flechas e Intro. Consulta Reglas para esta variante.",
-    ],
+    controls:
+      group === "cards"
+        ? id === "card-run"
+          ? [
+              "Tap a neighboring rank. Finish plays a winning run.",
+              "Toca un valor consecutivo. Terminar juega una secuencia ganadora.",
+            ]
+          : [
+              "Drag or tap to move. Double-click or double-tap for a quick move. Finish appears when the board can be cleared.",
+              "Arrastra o toca para mover. Haz doble clic o doble toque para una jugada rápida. Terminar aparece cuando ya puedes ganar.",
+            ]
+        : [
+            "Tap or use arrows and Enter. Open Rules for this variant.",
+            "Toca o usa flechas e Intro. Consulta Reglas para esta variante.",
+          ],
     cover: id + "-cover.webp",
     shots: [1, 2, 3].map((n) => id + "-" + n + ".webp"),
   });
@@ -258,12 +271,45 @@ for (const g of games) {
 
   delete g.source;
 }
+// Each playable mode keeps its own module and save ID. Only the parent is listed.
+const catalog = games.filter((g) => !g.mode?.parent);
+for (const child of games.filter((g) => g.mode?.parent)) {
+  const parent = catalog.find((g) => g.id === child.mode.parent);
+  if (
+    !parent?.mode ||
+    parent.category !== child.category ||
+    parent.css !== child.css
+  )
+    throw Error("Invalid mode parent: " + child.id);
+  const modeOf = ({ id, url, mode: { key, label }, cover, shots }) => ({
+    id,
+    url,
+    key,
+    label,
+    cover,
+    shots,
+  });
+  parent.modes ??= [modeOf(parent)];
+  if (parent.modes.some((m) => m.key === child.mode.key))
+    throw Error("Duplicate mode");
+  parent.modes.push(modeOf(child));
+  parent.aliases = [
+    ...new Set([...(parent.aliases ?? []), ...(child.aliases ?? [])]),
+  ];
+  const extra = child.assets
+    .slice(1)
+    .filter((file) => !parent.assets.includes(file));
+  parent.assets.push(...extra);
+  for (const file of extra)
+    if (!capture)
+      parent.downloadBytes += (await fs.stat(process.argv[2] + file)).size;
+}
 const site = JSON.parse(await read("content/site.json"));
 const encode = (value) =>
   value.replaceAll("&", "&amp;").replaceAll('"', "&quot;");
 const template = await read("arcade/page.html");
 const hubs = collections.map(({ id, names, copy, category, picks }) => {
-  const members = games.filter(
+  const members = catalog.filter(
     (g) => g.classic && (!category || category === g.category),
   );
   if (
@@ -280,12 +326,13 @@ const hubs = collections.map(({ id, names, copy, category, picks }) => {
 });
 for (const g of [null, ...hubs, ...games]) {
   const path = g ? g.id + "/" : "";
+  const canonical = g?.mode?.parent ? g.mode.parent + "/" : path;
   await fs.mkdir(root + "/" + path, { recursive: true });
   await save(
     path + "index.html",
     template
       .replaceAll("$title", g ? g.title + " · ATS Arcade" : "ATS Arcade")
-      .replaceAll("$canonical", site.domain + "/games/" + path)
+      .replaceAll("$canonical", site.domain + "/games/" + canonical)
       .replaceAll(
         "$summary",
         encode(
@@ -302,14 +349,16 @@ for (const g of [null, ...hubs, ...games]) {
       .replace("$main", url(entry("main")))
       .replace(
         "$catalog",
-        JSON.stringify(games).replaceAll("&", "&amp;").replaceAll("'", "&#39;"),
+        JSON.stringify(catalog)
+          .replaceAll("&", "&amp;")
+          .replaceAll("'", "&#39;"),
       ),
   );
 }
 const sitemap = process.argv[2] + "/sitemap.xml";
 
 for (const h of hubs) shell.push("/games/" + h.id + "/");
-const paths = ["", ...[...hubs, ...games].map((g) => g.id + "/")];
+const paths = ["", ...[...hubs, ...catalog].map((g) => g.id + "/")];
 await fs.writeFile(
   sitemap,
   (await read(sitemap)).replace(
@@ -337,7 +386,15 @@ await save(
     '", shell=' +
     JSON.stringify(shell) +
     ", games=" +
-    JSON.stringify(games) +
+    JSON.stringify(
+      catalog.map(({ id, cover, thumbnail, assets, modes }) => ({
+        id,
+        cover,
+        thumbnail,
+        assets,
+        legacy: modes?.slice(1).map((m) => m.id),
+      })),
+    ) +
     ";\n" +
     sw,
 );

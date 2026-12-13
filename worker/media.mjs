@@ -1,10 +1,51 @@
+import classics from "../arcade/classics/catalog.json" with { type: "json" };
+import collections from "../arcade/collections.json" with { type: "json" };
+
+const translations = new Map([
+  ...classics.map(([id,,en,es,summary,description])=>[id,[en,es,summary,description]]),
+  ...collections.map(({id,names,copy})=>[id,[...names,...copy]])
+]);
+const escaped = value=>value.replaceAll("&","&amp;").replaceAll('"',"&quot;");
+async function arcade(request,ASSETS) {
+  const url = new URL(request.url);
+  const language=request.headers.get("Accept-Language")?.split(/[;,]/)[0]??"";
+  const jp=request.cf?.country==="JP" || /^ja(?:-|$)|-JP$/i.test(language);
+  const localized=url.searchParams.get("lang")==="es" && translations.get(url.pathname.split("/")[2]);
+  let asset=request;
+  if((jp||localized)&&url.pathname.endsWith("/")){
+    const headers=new Headers(request.headers);
+    headers.delete("If-None-Match");
+    headers.delete("If-Modified-Since");
+    asset=new Request(request,{headers});
+  }
+  const response=await ASSETS.fetch(asset);
+  const headers=new Headers(response.headers);
+  headers.set("Content-Security-Policy", "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; frame-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'");
+  if(!headers.get("Content-Type")?.startsWith("text/html")||response.status!==200)
+    return new Response(response.body,{status:response.status,headers});
+  headers.set("Cache-Control","private, no-cache");
+  headers.append("Vary","Accept-Language");
+  if(!jp&&!localized) return new Response(response.body,{headers});
+  for(const key of ["Content-Length","Content-Encoding","ETag","Last-Modified"])headers.delete(key);
+  if(request.method==="HEAD")return new Response(null,{headers});
+  let html=await response.text();
+  if(localized){
+    const [en,es,summary,description]=localized;
+    html=html.replace('<html lang="en">','<html lang="es">')
+      .replaceAll(en+" · ATS Arcade",es+" · ATS Arcade")
+      .replaceAll('content="'+escaped(summary)+'"','content="'+escaped(description)+'"');
+  }
+  // Only the generated HTML carries the public titles and search index.
+  if(jp) {
+    html=html.replace(/sudoku/gi,"Number Place");
+    headers.set("X-Arcade-Naming","number-place");
+  }
+  return new Response(html,{headers});
+}
 export default {
   async fetch(request, { ASSETS }) {
     if (new URL(request.url).pathname.startsWith("/games/")) {
-      const response = await ASSETS.fetch(request);
-      const headers = new Headers(response.headers);
-      headers.set("Content-Security-Policy", "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; frame-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'");
-      return new Response(response.body, {status:response.status,headers});
+      return arcade(request, ASSETS);
     }
     const range = request.headers.get("Range");
     const parts = request.method === "GET" && range?.match(/^bytes=(\d*)-(\d*)$/i);

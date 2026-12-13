@@ -9,7 +9,8 @@ fs.mkdirSync(dir, { recursive: true });
 const read = (f) =>
     JSON.parse(fs.readFileSync("arcade/classics/" + f + ".json")),
   actions = read("actions"),
-  list = read("catalog");
+  list = read("catalog"),
+  visible = list.filter((row) => !row[8]?.mode?.parent);
 async function run(engine, width, height) {
   const mobile = width < 700,
     es = mobile,
@@ -48,7 +49,7 @@ async function run(engine, width, height) {
         quality: 88,
       });
     };
-    await p.goto(root + "?lang=" + (es ? "es" : "en"));
+    const response = await p.goto(root + "?lang=" + (es ? "es" : "en"));
     await p.waitForSelector("#explore");
     assert.equal(
       await p.locator("#play,#offline,#favorite,.hero,.shots").count(),
@@ -57,7 +58,7 @@ async function run(engine, width, height) {
     const games = await p.evaluate(() =>
       JSON.parse(document.body.dataset.games),
     );
-    assert.equal(games.length, list.length + 13);
+    assert.equal(games.length, visible.length + 13);
     assert(!games.some((g) => loads.includes(g.url)));
     assert(
       await p
@@ -92,17 +93,17 @@ async function run(engine, width, height) {
         .click();
       assert.equal(
         await p.locator(".tile").count(),
-        list.filter((row) => row[1] === cat).length,
+        visible.filter((row) => row[1] === cat).length,
       );
     }
     await p.goto(root);
     await p.fill("#search", "sudoku");
-    assert.equal(await p.locator(".tile").count(), 2);
+    assert.equal(await p.locator(".tile").count(), 1);
     await act('a[href="/games/numbers/"]');
     await p.waitForSelector("#explore");
     assert.equal(
       await p.locator(".tile").count(),
-      list.filter((row) => row[1] === "numbers").length,
+      visible.filter((row) => row[1] === "numbers").length,
     );
     await shot("numbers");
     await act(".picks a");
@@ -116,7 +117,13 @@ async function run(engine, width, height) {
       if (test.length && !test.includes(id)) continue;
       await p.goto(root + id + "/");
       await p.waitForSelector("#play");
-      assert.equal(await p.textContent("h1"), es ? spanish : en);
+      const expected = es ? spanish : en;
+      assert.equal(
+        await p.textContent("h1"),
+        response.headers()["x-arcade-naming"] === "number-place"
+          ? expected.replace("Sudoku", "Number Place")
+          : expected,
+      );
       await act("#play");
       await p.waitForSelector(".tabletop");
       await act("#rules");

@@ -48,3 +48,16 @@ for (let i = 0; i < 600; i++) idle.advance(1, now, false);
 idle.finish(true, true);
 assert.equal(guest.xp, 0);
 assert.equal(guest.played, 0);
+
+const modes = migrate(null, "es");
+for (const id of ["mini-grid", "number-grid"]) {
+  const run = new Session(
+    id,
+    modes,
+    () => {},
+    () => "number-grid",
+  );
+  run.advance(21, now);
+}
+assert.equal(modes.daily.ids.length, 1);
+assert.equal(modes.weekly.ids.length, 1);

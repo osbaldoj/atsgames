@@ -223,6 +223,9 @@
   .readout {
     right: calc(100% + 12px);
   }
+  .table-bar:has(#finish-cards:not([hidden])) {
+    top: 25%;
+  }
   .table-bar {
     left: calc(100% + 12px);
   }
@@ -366,7 +369,32 @@
 .table-wrap:has(.cards) {
   width: min(100%, 100dvh - var(--top) - var(--bottom) - 197px, 850px);
 }
+.table-bar #finish-cards {
+  background: var(--glow);
+  color: var(--ink);
+  font-weight: 800;
+}
+.table-bar:has(#finish-cards:not([hidden])) {
+  gap: 6px;
+}
+.table-bar:has(#finish-cards:not([hidden])) button {
+  padding: 0 clamp(6px, 2vw, 14px);
+}
+.cards .paper.drop-target {
+  outline: 3px solid var(--glow);
+  outline-offset: -2px;
+}
+.cards .paper.flight {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  z-index: 5;
+  box-shadow: 0 7px 16px #06181555;
+}
 .cards {
+  position: relative;
+  touch-action: manipulation;
   --cols: 7;
   container-type: inline-size;
   --w: calc((100cqi - (var(--cols) - 1) * 0.8cqi) / var(--cols));

@@ -12,7 +12,9 @@ self.addEventListener("install", (e) =>
       // Upgrade only explicitly downloaded games. Keep the previous worker if the network drops.
       for (const game of games)
         if (
-          keys.some((k) => k.startsWith(prefix) && k.endsWith("-" + game.id))
+          [game.id, ...(game.legacy ?? [])].some((id) =>
+            keys.some((k) => k.startsWith(prefix) && k.endsWith("-" + id)),
+          )
         ) {
           await (
             await caches.open(local(game))
@@ -46,7 +48,14 @@ self.addEventListener("fetch", (e) => {
     (async () => {
       const path = url.pathname;
       // The shell includes the catalog. JS selects the correct route and updates its metadata.
-      if (req.mode === "navigate" && games.some((g) => g.assets[0] === path)) {
+      if (
+        req.mode === "navigate" &&
+        games.some(
+          (g) =>
+            g.assets[0] === path ||
+            g.legacy?.some((id) => path === "/games/" + id + "/"),
+        )
+      ) {
         const shell = await caches.match("/games/", { cacheName: core });
         if (shell) return shell;
       }

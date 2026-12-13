@@ -9,6 +9,9 @@ import { q, svg, btn, type Copy, type Game, type Module } from "./kit/core";
 declare const __QA__: boolean;
 import {
   library as drawLibrary,
+  owns,
+  findListing,
+  modeUrl,
   currentHub,
   hubPath,
   profile,
@@ -60,7 +63,31 @@ const es = state.language === "es",
   i = +es,
   t: Copy = (a, b) => (es ? b : a);
 document.documentElement.lang = state.language;
-if (es) for (const g of catalog) if (g.spanish) g.title = g.spanish;
+for (const g of catalog) {
+  if (g.names) g.title = g.names[i];
+  if (/^ja(?:-|$)|-JP$/i.test(navigator.language))
+    g.title = g.title.replaceAll("Sudoku", "Number Place");
+}
+function metadata(
+  title: string,
+  description: string,
+  path: string,
+  cover: string,
+) {
+  document.title = title;
+  const href = location.origin + path;
+  q<HTMLLinkElement>('link[rel="canonical"]').href = href;
+  for (const [selector, value] of [
+    ['name="description"', description],
+    ['property="og:title"', title],
+    ['property="og:description"', description],
+    ['property="og:url"', href],
+    ['property="og:image"', location.origin + art(cover)],
+    ['name="twitter:title"', title],
+    ['name="twitter:description"', description],
+  ])
+    q<HTMLMetaElement>("meta[" + selector + "]").content = value;
+}
 const hub = "/games/classics/";
 const inHub = currentHub;
 const classicLink = () =>
@@ -71,7 +98,7 @@ const root = "/games/";
 window.addEventListener("online", () => {
   if (phase === "browse") void registration?.update().catch(() => {});
 });
-let selected = catalog.find((g) => location.pathname.split("/")[2] === g.id);
+let selected = findListing(catalog, location.pathname.split("/")[2]);
 let game: Game | undefined,
   phase = "browse",
   beforeInstall: (Event & { prompt?: () => Promise<void> }) | undefined;
@@ -267,10 +294,12 @@ function collection() {
       "Carreras, aventuras y clásicos. Juega aquí mismo, sin crear una cuenta.",
     );
   selected = undefined;
-  document.title = classic ? name + " · ATS Arcade" : name;
-  q<HTMLLinkElement>('link[rel="canonical"]').href =
-    location.origin + location.pathname;
-  q<HTMLMetaElement>('meta[name="description"]').content = intro;
+  metadata(
+    classic ? name + " · ATS Arcade" : name,
+    intro,
+    location.pathname,
+    titles[0].cover,
+  );
   main.innerHTML =
     header() +
     `
@@ -291,25 +320,41 @@ function collection() {
     q("#library").scrollIntoView({ behavior: reduce() ? "instant" : "smooth" });
   };
 }
-function list(g: Listing) {
+function list(item: Listing) {
   if (inHub() || location.pathname === root) {
     collection();
     return;
   }
+  const query = new URL(location.href);
+  const legacy = item.modes?.find(
+    (m) => m.id !== item.id && query.pathname === root + m.id + "/",
+  );
+  const mode =
+    legacy ??
+    item.modes?.find((m) => m.key === query.searchParams.get("mode")) ??
+    item.modes?.[0];
+  if (legacy) {
+    query.pathname = url(item);
+    query.searchParams.set("mode", legacy.key);
+    history.replaceState(null, "", query);
+  }
+  const g = mode ? { ...item, ...mode } : item;
   selected = g;
   const parent = g.classic
     ? (collections.find((c) => c.category === g.category) ?? collections[0])
     : undefined;
-  const fav = state.favorites.includes(g.id),
+  const fav = state.favorites.some((id) => owns(item, id)),
     best = state.games[g.id]?.best ?? 0;
 
   event("game_open", { id: g.id });
   main.innerHTML = `${header()}
  <a class="return" href="${parent ? hubPath(parent.id) : root}">${svg("back")}${parent?.names[i] ?? t("All games", "Todos los juegos")}</a>
  <section class="hero ${g.id} ${g.classic ? "classic-hero" : ""}"><img src="${art(g.cover)}" alt="">
- <div class="info"><div class="eyebrow"><i></i>${g.genre[i]}</div>
+ <div class="info"><div class="eyebrow"><i></i>${mode ? g.genre[i] : (g.subtitle ?? g.genre)[i]}</div>
  <h1>${g.classic ? g.title : g.title.split(" ").join("<br>")}</h1>
- <p>${g.description[i]}</p><div class="row">${action("play", t("Play now", "Jugar ahora"), true)}${btn("favorite", "heart", t("Favorite", "Favorito"))}</div>
+ <p>${g.description[i]}</p>
+ ${item.modes ? `<div class="mode-switch" role="group" aria-label="${t("Board size", "Tamaño del tablero")}">${item.modes.map((m) => `<button data-mode="${m.key}" aria-pressed="${mode === m}">${m.label[i]}</button>`).join("")}</div>` : ""}
+ <div class="row">${action("play", t("Play now", "Jugar ahora"), true)}${btn("favorite", "heart", t("Favorite", "Favorito"))}</div>
  </div></section>
  <div class="below"><span>${svg("pad")}${g.classic && g.players === 2 ? t("2 local players", "2 jugadores locales") : g.players === 1 || ((typeof __ROOMS__ === "undefined" || !__ROOMS__) && g.id !== "voxel-golf") ? t("1 player", "1 jugador") : t("1–2 players", "1–2 jugadores")}${best ? " · " + t("Best ", "Récord ") + best : ""}</span>${"serviceWorker" in navigator && g.offline ? '<button id="offline" disabled hidden></button>' : ""}</div>
  <div class="game-meta"><div><b>${t("Controls", "Controles")}</b> · ${(g.inputs ?? []).map((k) => (es ? (({ keyboard: "Teclado", touch: "Táctil", gamepad: "Mando", mouse: "Ratón" } as Record<string, string>)[k] ?? k) : k)).join(" / ")}<p>${g.controls?.[i] ?? g.genre[i]}</p>${!best ? "<small>" + t("Personal best", "Récord personal") + " · —</small>" : ""}</div><div class="row">${btn("game-options", "settings", t("Game settings", "Ajustes del juego"))}${action("share", t("Share", "Compartir"))}</div></div>
@@ -317,9 +362,19 @@ function list(g: Listing) {
  <div id="library"></div>
  ${g.shots.length ? `<section><h2>${t("Gameplay", "En partida")}</h2><div class="shots">${g.shots.map((s, j) => `<button><img loading="lazy" src="${art(s)}" alt="${g.title} · ${j + 1}"></button>`).join("")}</div></section>` : ""}
  `;
-  q<HTMLLinkElement>('link[rel="canonical"]').href = location.origin + url(g);
-  q<HTMLMetaElement>('meta[name="description"]').content = g.description[i];
-  document.title = g.title + " · ATS Arcade";
+  metadata(g.title + " · ATS Arcade", g.description[i], url(item), g.cover);
+  for (const button of main.querySelectorAll<HTMLButtonElement>(
+    "[data-mode]",
+  )) {
+    button.onclick = () => {
+      if (mode?.key === button.dataset.mode) return;
+      const next = new URL(location.href);
+      next.searchParams.set("mode", button.dataset.mode!);
+      history.replaceState(null, "", next);
+      list(item);
+      q('[data-mode][aria-pressed="true"]').focus({ preventScroll: true });
+    };
+  }
   wireHeader();
   {
     if (
@@ -362,7 +417,7 @@ function list(g: Listing) {
     }
     q("#game-options").onclick = () => gameSettings(g);
     q("#share").onclick = async () => {
-      const link = location.origin + url(g);
+      const link = location.origin + modeUrl(item, g.id);
       try {
         if (navigator.share)
           await navigator.share({ title: g.title, url: link });
@@ -379,21 +434,21 @@ function list(g: Listing) {
   const heart = q("#favorite");
   heart.setAttribute("aria-pressed", String(fav));
   heart.onclick = () => {
-    const on = state.favorites.includes(g.id);
+    const on = state.favorites.some((id) => owns(item, id));
     state.favorites = on
-      ? state.favorites.filter((x) => x !== g.id)
-      : [...state.favorites, g.id];
+      ? state.favorites.filter((x) => !owns(item, x))
+      : [...state.favorites, item.id];
     if (!on) event("favorite_added", { id: g.id });
     store();
     heart.setAttribute("aria-pressed", String(!on));
-    drawLibrary(catalog, g, state, t);
+    drawLibrary(catalog, item, state, t);
   };
   q("#play").onclick = () => {
-    if (location.pathname !== url(g)) {
-      history.pushState(null, "", url(g));
+    if (location.pathname !== url(item)) {
+      history.pushState(null, "", modeUrl(item, g.id));
       event("game_open", { id: g.id });
     }
-    void start(g);
+    void start(mode ? { ...g, title: g.title + " · " + mode.label[i] } : g);
   };
   document
     .querySelectorAll<HTMLButtonElement>(".shots button")
@@ -402,9 +457,9 @@ function list(g: Listing) {
   if (offline)
     void navigator.serviceWorker.ready.then(() => {
       offline.hidden = false;
-      void storage(g, offline);
+      void storage(item, offline);
     });
-  drawLibrary(catalog, g, state, t);
+  drawLibrary(catalog, item, state, t);
 }
 const modestDevice =
   (navigator.hardwareConcurrency || 8) <= 4 ||
@@ -453,7 +508,7 @@ window.onpopstate = () => {
   party?.dispose();
   party = undefined;
   stop();
-  list(catalog.find((g) => url(g) === location.pathname) ?? catalog[0]);
+  list(findListing(catalog, location.pathname.split("/")[2]) ?? catalog[0]);
 };
 window.addEventListener("pagehide", () => {
   if (phase === "running") pause();
@@ -481,6 +536,17 @@ function panel(title: string, body: string, mode: "end" | "paused" | "error") {
   q("#panel").innerHTML =
     `<section><h2>${title}</h2><p>${body}</p>${paused ? action("resume", t("Resume", "Continuar"), true) : ""}${action("restart", t("Restart", "Reiniciar"), !paused)}${action("exit", t("Exit to Arcade", "Salir al catálogo"))}</section>`;
   q("#exit").onclick = home;
+  if (selected?.modes) {
+    const item = findListing(catalog, selected.id)!;
+    q("#exit").insertAdjacentHTML(
+      "beforebegin",
+      action("change-mode", t("Change size", "Cambiar tamaño")),
+    );
+    q("#change-mode").onclick = () => {
+      stop();
+      list(item);
+    };
+  }
   if (party)
     q("#restart").textContent = t("Return to lobby", "Volver a la sala");
   q("#restart").onclick = () => {
@@ -669,7 +735,7 @@ async function start(g: Listing, restart = false) {
       diagnostics = monitor();
     size();
     q("#panel").innerHTML = "";
-    state.recent = [g.id, ...state.recent.filter((id) => id !== g.id)].slice(
+    state.recent = [g.id, ...state.recent.filter((id) => !owns(g, id))].slice(
       0,
       8,
     );
@@ -678,14 +744,19 @@ async function start(g: Listing, restart = false) {
       id: g.id,
       loadMs: Math.round(performance.now() - loadingAt),
     });
-    session = new Session(g.id, state, (id) => {
-      event("achievement_unlocked", { id });
-      store();
-      notify(
-        badges.find((b) => b[0] === id)?.[i + 1] ??
-          t("Challenge complete", "Reto completado"),
-      );
-    });
+    session = new Session(
+      g.id,
+      state,
+      (id) => {
+        event("achievement_unlocked", { id });
+        store();
+        notify(
+          badges.find((b) => b[0] === id)?.[i + 1] ??
+            t("Challenge complete", "Reto completado"),
+        );
+      },
+      (id) => findListing(catalog, id)?.id ?? id,
+    );
     audio.play(g.id);
     game.start();
     run();

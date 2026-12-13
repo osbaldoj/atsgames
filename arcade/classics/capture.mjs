@@ -19,23 +19,29 @@ try {
   for (const [id] of read("catalog")) {
     if (process.argv.length > 2 && !process.argv.includes(id)) continue;
     await p.setViewportSize({ width: 1280, height: 720 });
-    await p.goto("http://localhost:8819/games/" + id + "/?seed=1324");
+    await p.goto(
+      (process.env.BASE || "http://localhost:8819") +
+        "/games/" +
+        id +
+        "/?seed=1324",
+    );
     await p.waitForSelector("#play");
-    await p.evaluate(() =>
-      localStorage.removeItem(
-        "ats.classic.1." + location.pathname.split("/")[2],
-      ),
+    await p.evaluate(
+      (id) => localStorage.removeItem("ats.classic.1." + id),
+      id,
     );
     await p.tap("#play");
     await p.waitForSelector(".tabletop");
     await p.evaluate(() => document.fonts.ready);
+    // Gallery assets are shared across languages and markets.
+    await p.addStyleTag({ content: ".table-title{visibility:hidden}" });
     const move = async (index) =>
       p
         .locator('[data-move="' + index + '"]')
         .first()
         .click();
     const shot = async (n) => {
-      await p.waitForTimeout(100);
+      await p.waitForTimeout(230);
       await sharp(await p.screenshot())
         .resize(1000)
         .webp({ quality: 85 })
@@ -58,6 +64,7 @@ try {
     await play(seq);
     await shot(3);
     console.log(id, await p.locator(".readout").innerText());
+    if (process.env.GALLERY_ONLY === "1") continue;
     await p.setViewportSize({ width: 390, height: 844 });
     await p.waitForTimeout(180);
     await p.screenshot({

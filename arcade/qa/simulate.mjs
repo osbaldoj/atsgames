@@ -6,6 +6,7 @@ const folders = [...read("catalog").map((g) => g.source), ...read("releases")];
 const tests = [
   "classics/test",
   "classics/numbers-test",
+  "classics/cards-test",
   "qa/profile",
   "golf/guide-check",
   "qa/physics",

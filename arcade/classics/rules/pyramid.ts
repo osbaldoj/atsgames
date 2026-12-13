@@ -13,8 +13,38 @@ const exposed = (s: S, i: number) => {
       ? s.p[i]
       : 0;
 };
+function partners(s: S, i: number) {
+  const value = exposed(s, i);
+  if (!value) return [];
+  return [...range(28), 29].filter(
+    (j) => j !== i && exposed(s, j) && rank(exposed(s, j)) + rank(value) === 13,
+  );
+}
 export const rules: Rules<S> = {
   init,
+  cards: {
+    tips: [
+      "Drag to match. Double-click or double-tap to pair a card with an exposed match.",
+      "Arrastra para emparejar. Haz doble clic o toca dos veces para retirar una pareja disponible.",
+    ],
+    shortcut: (s) => partners(s, s.pick)[0],
+    moves(s) {
+      const available = [...range(28), 29].filter((i) => exposed(s, i));
+      const king = available.find((i) => rank(exposed(s, i)) === 13);
+      if (king !== undefined) return [[king]];
+      return available.flatMap((i) =>
+        partners(s, i)
+          .filter((j) => j > i)
+          .map((j) => [i, j]),
+      );
+    },
+    flights: (s, i) =>
+      i === 28
+        ? [[28, 29]]
+        : s.pick >= 0 && rank(exposed(s, i)) !== 13
+          ? [[s.pick], [i]]
+          : [[i]],
+  },
   play(s, i, t) {
     if (i === 28) {
       if (!s.stock.length) return -1;

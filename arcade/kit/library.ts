@@ -3,8 +3,17 @@ import { q, svg, btn, type Copy } from "./core";
 import { avatars, badges, tier, type Profile } from "./profile";
 export type Listing = {
   classic?: boolean;
-  keywords?: string;
-  spanish?: string;
+  names?: string[];
+  aliases?: string[];
+  subtitle?: string[];
+  modes?: {
+    id: string;
+    key: string;
+    label: string[];
+    url: string;
+    cover: string;
+    shots: string[];
+  }[];
   id: string;
   title: string;
   genre: string[];
@@ -25,11 +34,19 @@ export type Listing = {
   readySelector: string;
 };
 export const url = (g: Listing) => "/games/" + g.id + "/";
+export const owns = (g: Listing, id: string) =>
+  g.id === id || !!g.modes?.some((m) => m.id === id);
+export const findListing = (catalog: Listing[], id: string) =>
+  catalog.find((g) => owns(g, id));
+export const modeUrl = (g: Listing, id: string) => {
+  const mode = g.modes?.find((m) => m.id === id);
+  return url(g) + (mode && mode.id !== g.id ? "?mode=" + mode.key : "");
+};
 export const art = (src: string) => "/games/art/" + src;
 export const action = (id: string, label: string, primary = false) =>
   `<button id="${id}" class="${primary ? "primary" : ""}">${primary ? svg("play") : ""}${label}</button>`;
 const card = (g: Listing, p: Profile) =>
-  `<a class="tile" href="${url(g)}"><img loading="lazy" src="${art(g.thumbnail ?? g.cover)}" alt=""><span>${g.title}${p.favorites.includes(g.id) ? svg("heart") : ""}</span><small>${g.genre[+(p.language === "es")]}${p.games[g.id]?.best ? " · " + p.games[g.id].best : ""}</small></a>`;
+  `<a class="tile" href="${modeUrl(g, p.recent.find((id) => owns(g, id)) ?? g.id)}"><img loading="lazy" src="${art(g.thumbnail ?? g.cover)}" alt=""><span>${g.title}${p.favorites.some((id) => owns(g, id)) ? svg("heart") : ""}</span><small>${(g.subtitle ?? g.genre)[+(p.language === "es")]}${p.games[g.id]?.best ? " · " + p.games[g.id].best : ""}</small></a>`;
 const genres: Record<string, string[]> = {
   board: ["Board", "Tablero"],
   cards: ["Cards", "Cartas"],
@@ -60,10 +77,13 @@ export function library(
     catalog = catalog.filter(
       (g) => g.classic && (!hub.category || hub.category === g.category),
     );
-  const byId = (ids: string[]) =>
-    ids
-      .map((id) => catalog.find((g) => g.id === id))
-      .filter(Boolean) as Listing[];
+  const byId = (ids: string[]) => [
+    ...new Set(
+      ids
+        .map((id) => findListing(catalog, id))
+        .filter((g): g is Listing => !!g),
+    ),
+  ];
   const interests = byId([...state.favorites, ...state.recent]).map(
     (g) => g.category,
   );
@@ -95,7 +115,9 @@ export function library(
         [
           t("For you", "Para ti"),
           interests.length
-            ? related.filter((g) => !state.recent.includes(g.id)).slice(0, 4)
+            ? related
+                .filter((g) => !state.recent.some((id) => owns(g, id)))
+                .slice(0, 4)
             : [],
         ],
       ];
@@ -112,16 +134,32 @@ export function library(
     search = q<HTMLInputElement>("#search"),
     genre = q<HTMLSelectElement>("#genre");
   let list = catalog;
+  const normalize = (s: string) =>
+    s
+      .normalize("NFD")
+      .replace(/\p{M}/gu, "")
+      .toLowerCase()
+      .replaceAll("×", "x")
+      .replace(/[^a-z0-9]+/g, "")
+      .replaceAll("sudoku", "numberplace");
+  const index = new Map(
+    catalog.map((g) => [
+      g,
+      [
+        g.title,
+        ...(g.names ?? []),
+        ...(g.aliases ?? []),
+        ...(g.subtitle ?? []),
+        ...g.genre,
+      ].map(normalize),
+    ]),
+  );
   const apply = () => {
-    const normalize = (s: string) =>
-      s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
     const needle = normalize(search.value.trim());
     const visible = list.filter(
       (g) =>
         (!genre.value || genre.value === g.category) &&
-        normalize(
-          [g.title, g.keywords ?? "", g.spanish ?? "", ...g.genre].join(" "),
-        ).includes(needle),
+        index.get(g)!.some((term) => term.includes(needle)),
     );
     grid.innerHTML =
       visible.map((g) => card(g, state)).join("") ||

@@ -3,6 +3,7 @@
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
+import re
 import hashlib
 import json
 from pathlib import Path
@@ -20,10 +21,14 @@ def verify(page, directory, base_url):
         request = urllib.request.Request(url, headers={'User-Agent': 'ATSReleaseCheck/1.0'})
         with urllib.request.urlopen(request, timeout=20) as response:
             content = response.read()
+            expected = page.read_bytes()
+            if route.startswith("games/") and response.headers.get("X-Arcade-Naming") == "number-place":
+                expected = re.sub(b"sudoku", b"Number Place", expected, flags=re.I)
+                result["naming"] = "number-place"
             result.update(status=response.status, finalURL=response.url)
         parser = Links()
         parser.feed(content.decode('utf-8'))
-        result.update(matchesBuild=content == page.read_bytes(), scripts=parser.scripts,
+        result.update(matchesBuild=content == expected, scripts=parser.scripts,
                       sha256=hashlib.sha256(content).hexdigest())
         result['passed'] = result['status'] == 200 and result['matchesBuild'] and allowed_scripts(parser, page.relative_to(directory))
     except Exception as error:

@@ -109,7 +109,75 @@ export function patience(mode: Mode) {
   const matches = (a: number, b: number) =>
     rank(a) === rank(b) + 1 &&
     (spider || (forty ? suit(a) === suit(b) : suit(a) % 2 !== suit(b) % 2));
+  function foundation(s: S, i: number) {
+    if ((i >= bases && i < cells) || i === stock) return;
+    const src = pile(s, i),
+      v = src?.at(-1);
+    if (!v || v < 0 || (i < waste && i % 100 !== src.length - 1)) return;
+    const target = s.bases.findIndex(
+      (p, j) => j % 4 === suit(v) && p.length + 1 === rank(v),
+    );
+    if (target >= 0) return bases + target;
+  }
+  function joins(s: S, i: number) {
+    const from = Math.floor(i / 100);
+    const v = s.piles[from]?.[i % 100];
+    if (!v || v < 0) return [];
+    return s.piles.flatMap((p, c) =>
+      c !== from && p.length && matches(p.at(-1)!, v)
+        ? [100 * c + p.length - 1]
+        : [],
+    );
+  }
+  function finalMoves(s: S) {
+    if (s.draw.length || s.piles.some((p) => p[0] < 0)) return [];
+    if (spider) {
+      // Join entire ordered fragments only. Never rearrange the tableau to solve a puzzle.
+      return s.piles.flatMap((p, c) =>
+        !p.length || p.slice(1).some((v, j) => !matches(p[j], v))
+          ? []
+          : joins(s, c * 100).map((to) => [c * 100, to]),
+      );
+    }
+    const sources = [
+      waste,
+      ...s.free.map((_, j) => cells + j),
+      ...s.piles.flatMap((p, c) => (p.length ? [100 * c + p.length - 1] : [])),
+    ];
+    for (const i of sources) {
+      const to = foundation(s, i);
+      if (to !== undefined) return [[i, to]];
+    }
+    return [];
+  }
   const rules: Rules<S> = {
+    cards: {
+      tips: spider
+        ? [
+            "Drag to move. Double-click or double-tap a run to join a matching column.",
+            "Arrastra para mover. Haz doble clic o toca dos veces una serie para unirla a otra columna compatible.",
+          ]
+        : [
+            "Drag to move. Double-click or double-tap an exposed card to send it to its foundation.",
+            "Arrastra para mover. Haz doble clic o toca dos veces una carta libre para subirla a su base.",
+          ],
+      shortcut: (s) => (spider ? joins(s, s.pick)[0] : foundation(s, s.pick)),
+      moves: finalMoves,
+      flights(s, i) {
+        if (i === stock) {
+          if (spider) return s.piles.map((p, c) => [stock, 100 * c + p.length]);
+          return s.draw.length ? [[stock, waste]] : [[waste, stock]];
+        }
+        if (s.pick < 0 || s.pick === i || i === waste) return [];
+        if (i >= bases) return [[s.pick, i]];
+        const dest = pile(s, i);
+        if (!dest) return [];
+        const length =
+          s.pick >= waste ? 1 : pile(s, s.pick).length - (s.pick % 100);
+        const start = i - (i % 100) + dest.length;
+        return range(length).map((j) => [s.pick + j, start + j]);
+      },
+    },
     init,
     help: descriptions[mode],
     play(s, i, t) {
