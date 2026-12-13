@@ -1,0 +1,71 @@
+import { tabletop, initial, range, type Rules } from "../table";
+import { card, deck, rank } from "./patience";
+const init = (seed: number) => {
+  const stock = deck(seed);
+  return { ...initial(), p: stock.splice(0, 28), stock, waste: [] as number[] };
+};
+type S = ReturnType<typeof init>;
+const exposed = (s: S, i: number) => {
+  const r = Math.floor((Math.sqrt(8 * i + 1) - 1) / 2);
+  return i === 29
+    ? (s.waste.at(-1) ?? 0)
+    : r === 6 || (!s.p[i + r + 1] && !s.p[i + r + 2])
+      ? s.p[i]
+      : 0;
+};
+export const rules: Rules<S> = {
+  init,
+  play(s, i, t) {
+    if (i === 28) {
+      if (!s.stock.length) return -1;
+      s.waste.push(s.stock.pop()!);
+      s.pick = -1;
+      return 1;
+    }
+    const a = exposed(s, i);
+    if (!a) return -1;
+    if (i === s.pick) {
+      s.pick = -1;
+      return 0;
+    }
+    if (rank(a) !== 13) {
+      if (s.pick < 0) {
+        s.pick = i;
+        return 0;
+      }
+      if (rank(exposed(s, s.pick)) + rank(a) !== 13) return -1;
+      if (s.pick === 29) s.waste.pop();
+      else s.p[s.pick] = 0;
+    }
+    if (i === 29) s.waste.pop();
+    else s.p[i] = 0;
+    s.pick = -1;
+    if (s.p.every((v) => v === 0))
+      s.end = t("Pyramid cleared", "Pirámide despejada");
+    return 1;
+  },
+  hint: (s, t) =>
+    s.pick >= 0
+      ? t("Find ", "Busca ") + (13 - rank(exposed(s, s.pick)))
+      : t("Pair to 13", "Suma 13") + " · " + s.p.filter(Boolean).length,
+  view(s, t) {
+    return `<div class="cards pyramid">${range(7)
+      .map(
+        (r) =>
+          `<div class="tier">${range(r + 1)
+            .map((c) => {
+              const i = (r * (r + 1)) / 2 + c;
+              return `<div class="${!s.p[i] ? "gone" : exposed(s, i) ? "free" : "buried"}">${s.p[i] ? card(i, s.p[i], s.pick === i) : ""}</div>`;
+            })
+            .join("")}</div>`,
+      )
+      .join(
+        "",
+      )}<div class="tier">${card(28, s.stock.length ? -1 : 0, false, "·", t("Draw", "Robar"))}${card(29, s.waste.at(-1) ?? 0, s.pick === 29)}<strong>${s.stock.length}</strong></div></div>`;
+  },
+  help: [
+    "Remove uncovered pairs worth 13. Aces count as one, jacks as 11, queens as 12. Tap a king alone. Draw once through the deck and use the top discard. Empty the pyramid.",
+    "Retira parejas descubiertas que sumen 13. El as vale 1, la jota 11 y la dama 12. Toca un rey para retirarlo solo. Usa el último descarte y una pasada del mazo. Vacía la pirámide.",
+  ],
+};
+export const create = tabletop(rules);

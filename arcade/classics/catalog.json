@@ -1,8 +1,19 @@
 [
-["chess","board","Chess","Ajedrez","Share a board and trap the king. Includes castling, promotion and en passant.","Comparte el tablero y acorrala al rey. Incluye enroque, coronación y captura al paso.",2],
-["solitaire","cards","Classic Solitaire","Solitario clásico","Turn one card at a time. Uncover seven columns and build four suits.","Destapa las siete columnas y completa los cuatro palos con robo de una carta.",1,"patience"],
-["draughts","board","English Draughts","Damas inglesas","Chain diagonal jumps and crown a king at the far edge.","Encadena saltos en diagonal y corona una dama al llegar al extremo opuesto.",2],
-["fifteen","puzzles","Sliding 15","Rompecabezas del 15","Slide the numbered tiles into reading order. Every shuffle has a way home.","Ordena las fichas del 1 al 15. Cada mezcla se genera con movimientos reversibles.",1],
-["three-in-row","board","Three in a Row","Tres en raya","Take turns claiming squares. Connect three marks before your opponent.","Por turnos, ocupa las casillas y alinea tres marcas antes que tu rival.",2],
-["hanoi","puzzles","Towers of Hanoi","Torres de Hanói","Move the four rings to the last post. Can you do it in 15 moves?","Lleva los cuatro discos al último poste. ¿Puedes hacerlo en 15 movimientos?",1]
+["chess", "board", "Chess", "Ajedrez", "Share a board and trap the king. Includes castling, promotion and en passant.", "Comparte el tablero y acorrala al rey. Incluye enroque, coronación y captura al paso.", 2],
+["solitaire", "cards", "Classic Solitaire", "Solitario clásico", "Turn one card at a time. Uncover seven columns and build four suits.", "Destapa las siete columnas y completa los cuatro palos con robo de una carta.", 1, "patience"],
+["draughts", "board", "English Draughts", "Damas inglesas", "Chain diagonal jumps and crown a king at the far edge.", "Encadena saltos en diagonal y corona una dama al llegar al extremo opuesto.", 2],
+["fifteen", "puzzles", "Sliding 15", "Rompecabezas del 15", "Slide the numbered tiles into reading order. Every shuffle has a way home.", "Ordena las fichas del 1 al 15. Cada mezcla se genera con movimientos reversibles.", 1],
+["three-in-row", "board", "Three in a Row", "Tres en raya", "Take turns claiming squares. Connect three marks before your opponent.", "Por turnos, ocupa las casillas y alinea tres marcas antes que tu rival.", 2],
+["hanoi", "puzzles", "Towers of Hanoi", "Torres de Hanói", "Move the four rings to the last post. Can you do it in 15 moves?", "Lleva los cuatro discos al último poste. ¿Puedes hacerlo en 15 movimientos?", 1],
+["spider", "cards", "One Suit Solitaire", "Solitario de un palo", "Move descending runs across ten columns. Make eight complete suits.", "Mueve secuencias entre diez columnas y completa ocho series del rey al as.", 1, "patience"],
+["cells", "cards", "Four Reserve Cells", "Cuatro celdas libres", "Plan ahead with four temporary spaces and eight open columns.", "Planea tus jugadas con cuatro reservas y ocho columnas a la vista.", 1, "patience"],
+["pyramid", "cards", "Pyramid of Thirteen", "Pirámide de trece", "Clear the pyramid by matching pairs that add up to thirteen.", "Vacía la pirámide con parejas que sumen trece.", 1],
+["card-run", "cards", "One Up or Down", "Una más o una menos", "Clear seven columns with a chain of neighboring ranks.", "Vacía siete columnas encadenando valores consecutivos.", 1],
+["yukon", "cards", "Open Tail Solitaire", "Solitario en grupos", "Pick up whole groups even if the cards are out of order.", "Llévate un grupo de cartas aunque estén desordenadas y completa los cuatro palos.", 1, "patience"],
+["forty", "cards", "Forty Card Tableau", "Mesa de cuarenta", "Ten columns, two decks and one pass through the stock. Move by suit.", "Diez columnas, dos barajas y una pasada por el mazo. Mueve por palo.", 1, "patience"],
+["number-grid", "puzzles", "Number Grid 9×9", "Cuadrícula 9×9", "Find the only solution using each digit once per row, column and region.", "Encuentra la solución única sin repetir números por fila, columna o región.", 1],
+["pegs", "puzzles", "Peg Solitaire", "Solitario de clavijas", "Jump across the cross-shaped board until just one peg remains.", "Salta sobre las clavijas del tablero en cruz hasta que solo quede una.", 1],
+["dots", "board", "Dots and Boxes", "Puntos y cajas", "Connect two dots at a time and capture more boxes than your rival.", "Une dos puntos por turno y cierra más cajas que tu rival.", 2],
+["pairs", "puzzles", "Find Eight Pairs", "Encuentra ocho parejas", "Turn over the tiles and remember where the matching shapes hide.", "Voltea las fichas y recuerda dónde se esconden las figuras iguales.", 1],
+["magic-square", "puzzles", "Magic Square", "Cuadrado mágico", "Make every row, column and diagonal add up to fifteen.", "Haz que cada fila, columna y diagonal sume quince.", 1]
 ]

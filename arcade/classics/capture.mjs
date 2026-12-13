@@ -1,3 +1,4 @@
+import { sample } from "./sample.mjs";
 import { chromium } from "playwright";
 import fs from "node:fs";
 import sharp from "sharp";
@@ -43,7 +44,7 @@ try {
     const play = async (seq) => {
       for (let i of seq) await move(i);
     };
-    const seq = moves[id].slice();
+    const seq = await sample(p, id, moves);
     if (id === "fifteen") {
       let j = +(await p.locator(".hole").getAttribute("data-move"));
       for (let k = 0; k < 4; k++) {

@@ -96,3 +96,84 @@ assert(run(kl, k, [0, 2100]).end);
 console.log(
   "Perft 197281, mate, stalemate, castling through check, en passant, promotion, repetition, forced chain, line/draw, Hanoi, 100 slides and shuffles, Klondike passed",
 );
+
+import { rules as numeric, build, solutions } from "./rules/number-grid";
+import { rules as pegs, options } from "./rules/pegs";
+import { rules as pairs } from "./rules/pairs";
+import { rules as magic } from "./rules/magic-square";
+import { rules as boxes } from "./rules/dots";
+import { rules as pyramid } from "./rules/pyramid";
+import { rules as golf } from "./rules/card-run";
+for (const seed of range(40)) {
+  const { board, solution } = build(seed);
+  assert.equal(solutions(board), 1);
+  const test = numeric.init(seed);
+  for (const [i, v] of board.entries())
+    if (!v) run(numeric, test, [i, 81 + solution[i]]);
+  assert(test.end);
+  const p = pairs.init(seed);
+  for (const v of range(8)) run(pairs, p, [p.b.indexOf(v), p.b.lastIndexOf(v)]);
+  assert(p.end);
+  const m = magic.init(seed);
+  for (const [i, v] of [8, 1, 6, 3, 5, 7, 4, 9, 2].entries())
+    if (!m.end && m.b[i] !== v) run(magic, m, [i, m.b.indexOf(v)]);
+  assert(m.end);
+}
+const edges = run(boxes, boxes.init(1), [1, 7, 9, 15]);
+assert.equal(edges.turn, -1);
+for (let i = 1; i < 49; i += 2) if (!edges.b[i]) run(boxes, edges, [i]);
+assert(edges.end);
+const seen = new Set<number>();
+function search(b: number[], n: number): number[] | null {
+  if (n === 1) return [];
+  const bits = b.reduce((a, v) => a * 2 + v, 0);
+  if (seen.has(bits)) return null;
+  seen.add(bits);
+  for (const [a, m, c] of options(b)) {
+    b[a] = b[m] = 0;
+    b[c] = 1;
+    const result = search(b, n - 1);
+    b[a] = b[m] = 1;
+    b[c] = 0;
+    if (result) return [a, c, ...result];
+  }
+  return null;
+}
+const solution = search(pegs.init(0).b, 32);
+assert(solution && solution.length === 62);
+const done = run(pegs, pegs.init(0), solution);
+assert(done.end && !done.lost);
+const py = pyramid.init(3);
+py.p[21] = 8;
+py.p[22] = 5;
+py.p[23] = 13;
+assert.equal(pyramid.play(py, 0, en), -1);
+run(pyramid, py, [21, 22, 23]);
+assert.equal(py.p.filter(Boolean).length, 25);
+const table = golf.init(4);
+table.top = 13;
+table.piles = [[1], [12]];
+assert.equal(golf.play(table, 0, en), -1);
+run(golf, table, [1]);
+assert.equal(table.top, 12);
+const sp = patience("spider"),
+  spider = sp.init(1);
+run(sp, spider, [2000]);
+assert.equal(spider.draw.length, 40);
+spider.piles[0] = range(12).map((i) => 13 - i);
+spider.piles[1] = [1];
+run(sp, spider, [100, 11]);
+assert.equal(spider.complete, 1);
+assert.equal(sp.play(spider, 2000, en), -1);
+const reserve = patience("cells");
+assert(run(reserve, reserve.init(7), [6, 2200]).free[0].length);
+const forty = patience("forty");
+assert.equal(forty.play(forty.init(8), 0, en), -1);
+const yu = patience("yukon"),
+  ys = yu.init(10);
+ys.piles[0] = [5, 10];
+ys.piles[1] = [19];
+assert.deepEqual(run(yu, ys, [0, 100]).piles[1], [19, 5, 10]);
+console.log(
+  "40 unique number puzzles, magic squares and pairs, 31 peg jumps, nine boxes and six additional card variants passed",
+);

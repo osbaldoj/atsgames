@@ -1,3 +1,4 @@
+import { sample } from "./sample.mjs";
 import { chromium, webkit } from "playwright";
 import fs from "node:fs";
 import assert from "node:assert/strict";
@@ -38,7 +39,7 @@ async function run(engine, width, height) {
       mobile ? p.locator(sel).first().tap() : p.locator(sel).first().click();
     const move = (i) => act('[data-move="' + i + '"]');
     const shot = async (name) => {
-      if(engine === webkit) return;
+      if (engine === webkit) return;
       await p.evaluate(() => document.fonts.ready);
       await p.waitForTimeout(190);
       await p.screenshot({
@@ -105,7 +106,7 @@ async function run(engine, width, height) {
       await act("#rules");
       await p.waitForSelector(".rule-sheet");
       await act("#rules");
-      const seq = actions[id].slice();
+      const seq = await sample(p, id, actions);
       if (id === "fifteen") {
         const j = Number(await p.locator(".hole").getAttribute("data-move"));
         seq.push(j < 12 ? j + 4 : j - 4);
