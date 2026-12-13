@@ -90,6 +90,7 @@ export async function create(ctx: GameContext): Promise<Game> {
     garage = q("#garage");
   const meter = q<HTMLProgressElement>("#garageMeter");
   const goal = q<HTMLProgressElement>("#garageGoal");
+  const standard = !!ctx.variant;
   let lineup = available(ctx.saved.distance || 0);
   let lastBest = -1;
   const earned: string[] = [];
@@ -131,14 +132,18 @@ export async function create(ctx: GameContext): Promise<Game> {
         (target
           ? " · " + (target.record - best) + t(" m to go", " m restantes")
           : "");
-      q<HTMLButtonElement>("#swap").disabled = lineup.length === 1;
-      q("#swap").textContent =
-        lineup.length > 1 ? "‹  " + r.model.name + "  ›" : r.model.name;
+      q<HTMLButtonElement>("#swap").disabled = standard || lineup.length === 1;
+      q("#swap").textContent = standard
+        ? r.model.name + t(" · Challenge", " · Reto")
+        : lineup.length > 1
+          ? "‹  " + r.model.name + "  ›"
+          : r.model.name;
     }
   }
   const startCoins = ctx.saved.coins || 0;
-  let car = (ctx.saved.car || 0) % lineup.length,
+  let car = standard ? 0 : (ctx.saved.car || 0) % lineup.length,
     paint = (ctx.saved.paint || 0) % paints.length;
+  let usedUpgrade = false;
   function updateCar() {
     view.customize(paint, car);
     r.model = lineup[car];
@@ -148,7 +153,7 @@ export async function create(ctx: GameContext): Promise<Game> {
   updateCar();
   garage.onclick = () => {
     shop.hidden = !shop.hidden;
-    if (shop.hidden) ctx.save({ car, paint });
+    if (shop.hidden) ctx.save(standard ? { paint } : { car, paint });
     else {
       garage.classList.remove("unlocked");
       unlockProgress(true);
@@ -167,12 +172,13 @@ export async function create(ctx: GameContext): Promise<Game> {
     ctx.save({
       coins: startCoins + r.coins,
       distance: Math.max(ctx.saved.distance || 0, Math.floor(r.distance)),
-      car,
+      ...(standard ? {} : { car }),
       paint,
     });
   }
   let ended = 0,
-    lastArmor = -1;
+    lastArmor = -1,
+    charged = r.charge >= 50;
   return {
     start() {
       hint.textContent =
@@ -209,6 +215,7 @@ export async function create(ctx: GameContext): Promise<Game> {
         audio.noise(0.3, 0.145, 1900, move * 0.52);
       if (move)
         repeat = 0.43 / Math.sqrt(r.model.grip * (ctx.sensitivity || 1));
+      if (car !== 0) usedUpgrade = true;
       r.step({
         move,
         brake: input.brake || +input.down("brake"),
@@ -256,6 +263,12 @@ export async function create(ctx: GameContext): Promise<Game> {
           : "";
       bar.value = r.charge;
       boost.classList.toggle("charged", r.charge >= 50);
+      if (r.charge >= 50 && !charged) {
+        audio.tone(440, 660, 0.12, 0.07, "triangle");
+        audio.tone(660, 880, 0.15, 0.06, "triangle", 0.08);
+        if (msg <= 0) show(t("Nitro ready", "Nitro listo"));
+      }
+      charged = r.charge >= 50;
       hud.classList.toggle("impact", view.shake > 0.55);
       hud.classList.toggle("turbo", r.boost > 0);
       hint.textContent =
@@ -279,6 +292,7 @@ export async function create(ctx: GameContext): Promise<Game> {
       renderer.dispose();
       renderer.forceContextLoss();
     },
+    canChallenge: () => !usedUpgrade,
     snapshot: () => ({
       distance: r.distance,
       car,

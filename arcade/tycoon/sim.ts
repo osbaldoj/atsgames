@@ -9,12 +9,20 @@ export const initial = {
   land: 0,
   garden: 0,
   beacon: 0,
+  fleet: 0,
   shipments: 0,
   last: 0,
 };
 export type Town = typeof initial;
 type Stock = "wood" | "boards" | "shells";
-type Building = "crew" | "mill" | "port" | "land" | "garden" | "beacon";
+type Building =
+  | "crew"
+  | "mill"
+  | "port"
+  | "land"
+  | "garden"
+  | "beacon"
+  | "fleet";
 export type Plan = {
   id: Building;
   label: [string, string];
@@ -23,6 +31,13 @@ export type Plan = {
   cost: (s: Town) => Partial<Record<Stock, number>>;
   effect: [string, string];
 };
+export const routes = [
+  { shells: 96, banner: 0x17dac3 },
+  { shells: 240, banner: 0xff8b34 },
+  { shells: 540, banner: 0xf9db31 },
+];
+export const exportValue = (s: Town) =>
+  (4 + s.garden) * (1 + s.beacon) + 2 * s.fleet;
 export const plans: Plan[] = [
   {
     id: "crew",
@@ -79,6 +94,14 @@ export const plans: Plan[] = [
       "Ilumina la bahía y duplica ingresos",
     ],
   },
+  {
+    id: "fleet",
+    label: ["Trade route", "Ruta comercial"],
+    limit: routes.length,
+    unlock: (s) => !!s.beacon,
+    cost: (s) => ({ shells: routes[s.fleet]?.shells ?? Infinity }),
+    effect: ["+2 shells per export", "+2 conchas por envío"],
+  },
 ];
 export function restore(data: Record<string, number>, now: number) {
   const town = { ...initial };
@@ -112,7 +135,7 @@ export function tick(t: Town, seconds: number) {
         Math.max(0, Math.floor((t.boards - reserve) / 2)),
       );
       t.boards -= 2 * exports;
-      t.shells += exports * (4 + t.garden) * (1 + t.beacon);
+      t.shells += exports * exportValue(t);
       t.shipments += exports;
     }
   }

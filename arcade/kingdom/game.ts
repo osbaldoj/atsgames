@@ -87,13 +87,21 @@ export async function create(ctx: GameContext): Promise<Game> {
       b && b.level === 3
         ? t("Max level", "Nivel máximo")
         : t("Upgrade", "Mejorar") + " · " + (b ? cost(b.level) : 0);
+    const linked = b && sim.sites[selected].links.includes(cursor);
     hint.textContent =
       b && sendSize(b.units) < 1
         ? t("Waiting for recruits", "Reclutando tropas")
         : b
           ? t("Send ", "Enviar ") +
             sendSize(b.units) +
-            t(" · Choose a neighbor", " · Elige un vecino")
+            (linked
+              ? " → " +
+                Math.floor(sim.bases[cursor].units) +
+                " " +
+                t("troops", "tropas")
+              : " · " +
+                sim.sites[selected].links.length +
+                t(" routes", " rutas"))
           : player === 1
             ? t("Choose a blue castle", "Elige un castillo azul")
             : t("Choose a red castle", "Elige un castillo rojo");

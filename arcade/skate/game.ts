@@ -6,7 +6,9 @@ export async function create(ctx: GameContext): Promise<Game> {
   const { canvas, input, audio, hud, t } = ctx,
     view = new Street(canvas);
   let skin = ctx.saved.skin || 0,
-    route = ctx.saved.route || 0,
+    route = ctx.variant
+      ? Math.max(0, ctx.seed - 1) % places.length
+      : (ctx.saved.route || 0) % places.length,
     active = false,
     msg = "",
     timer = 0;
@@ -56,8 +58,11 @@ export async function create(ctx: GameContext): Promise<Game> {
     g = new Ride(route, skin, cue);
     g.awards = earned;
     panel.innerHTML = `<button id="sk-track">${places[route][lang]} ↻</button><button id="sk-shirt">${t("Look", "Estilo")} ↻</button><button id="sk-start">${t("Ride", "Patina")}</button>`;
-    panel.querySelector<HTMLButtonElement>("#sk-track")!.onclick = () => {
-      route = (route + 1) % 4;
+    const selector = panel.querySelector<HTMLButtonElement>("#sk-track")!;
+    selector.disabled = !!ctx.variant;
+    if (ctx.variant) selector.textContent = places[route][lang];
+    selector.onclick = () => {
+      route = (route + 1) % places.length;
       select();
     };
     panel.querySelector<HTMLButtonElement>("#sk-shirt")!.style.background =
@@ -70,7 +75,7 @@ export async function create(ctx: GameContext): Promise<Game> {
   }
   function start() {
     active = true;
-    ctx.save({ route, skin });
+    ctx.save(ctx.variant ? { skin } : { route, skin });
     msg = t("Jump · Flip in the air", "Salta · Haz trucos en el aire");
     timer = 2.8;
     panel.innerHTML = `<button data-act="secondary">${t("Flip", "Truco")}</button><button data-act="brake">${t("Grind", "Riel")}</button><button data-act="boost">${t("Jump", "Salta")}</button>`;
@@ -82,7 +87,7 @@ export async function create(ctx: GameContext): Promise<Game> {
       if (!active) {
         const direction =
           Number(input.tap("right")) - Number(input.tap("left"));
-        if (direction) {
+        if (direction && !ctx.variant) {
           route = (route + direction + places.length) % places.length;
           select();
         }
@@ -139,6 +144,13 @@ export async function create(ctx: GameContext): Promise<Game> {
       view.draw(g, 1, ctx.reducedMotion);
       if (active) {
         const forecast = g.forecast;
+        const flip = panel.querySelector<HTMLButtonElement>(
+          '[data-act="secondary"]',
+        )!;
+        const risky = !!forecast && forecast.seconds + g.cfg.grace < g.cfg.flip;
+        const canFlip = !g.on && g.spin <= 0 && !risky;
+        flip.classList.toggle("sk-now", canFlip);
+        flip.classList.toggle("sk-risk", risky && g.spin <= 0);
         panel
           .querySelector('[data-act="boost"]')
           ?.classList.toggle("sk-now", !!g.approaching?.ready);
@@ -206,6 +218,7 @@ export async function create(ctx: GameContext): Promise<Game> {
     destroy() {
       stick.destroy();
     },
+    replay: () => ({ seed: route + 1, level: 1 }),
     snapshot: () => ({
       x: g.x,
       y: g.y,

@@ -21,6 +21,19 @@ export async function create(ctx: GameContext): Promise<Game> {
     upgrade = q("level"),
     route = q("route"),
     expand = q("expand");
+  const focusSlow = document.createElement("button");
+  focusSlow.id = "slowStation";
+  focusSlow.onclick = () => select(p.bottleneck(Math.floor(selected / stages)));
+  q("plantActions").after(focusSlow);
+  q("prevMachine").setAttribute(
+    "aria-label",
+    t("Previous machine", "Máquina anterior"),
+  );
+  q("nextMachine").setAttribute(
+    "aria-label",
+    t("Next machine", "Máquina siguiente"),
+  );
+  receipt.setAttribute("role", "status");
   let notice = 0,
     confirm = 0;
   function announce(label: string) {
@@ -64,11 +77,18 @@ export async function create(ctx: GameContext): Promise<Game> {
       levelMax +
       "<br><small>" +
       p.rate(selected).toFixed(1) +
-      "/s · " +
-      t("Slowest", "Más lento") +
-      " · " +
-      plans[slow % stages].name[lang] +
+      "/s" +
+      (slow === selected ? " · " + t("Slowest", "Más lento") : "") +
       "</small>";
+    focusSlow.hidden = slow === selected;
+    const slowName = plans[slow % stages].name[lang];
+    focusSlow.textContent = t("Slowest", "Más lento") + " ↗ " + slowName;
+    focusSlow.setAttribute(
+      "aria-label",
+      t("Select slowest machine", "Elegir máquina más lenta") +
+        " · " +
+        slowName,
+    );
     route.textContent =
       selected === p.power
         ? t("Powered", "Con energía")

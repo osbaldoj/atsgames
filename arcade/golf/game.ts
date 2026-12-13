@@ -1,3 +1,4 @@
+import { shotLimit } from "./sim";
 import { Guide } from "./guide";
 import { ribbon, medal, worldEnd } from "./round";
 import { courseName } from "./worlds";
@@ -421,7 +422,7 @@ export async function create(ctx: GameContext): Promise<Game> {
         complete(true);
       } else if (
         result === "water" ||
-        time - shotTime > 8 ||
+        time - shotTime > shotLimit ||
         result === "rest"
       ) {
         if (result !== "rest") {
@@ -485,9 +486,11 @@ export async function create(ctx: GameContext): Promise<Game> {
             ? t("Water ahead", "Riesgo de agua")
             : guide.landing === "cup"
               ? t("On target", "En línea")
-              : guide.banks
-                ? t("Bank shot", "Rebote")
-                : "";
+              : guide.landing === "unknown"
+                ? t("Long roll", "Trayectoria larga")
+                : guide.banks
+                  ? t("Bank shot", "Rebote") + " ×" + guide.banks
+                  : "";
       if (cue.textContent !== hint) cue.textContent = hint;
       const warning = guide.group.visible && guide.landing === "water";
       cue.classList.toggle("risk", warning);

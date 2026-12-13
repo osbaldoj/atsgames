@@ -12,6 +12,9 @@ export async function create(ctx: GameContext): Promise<Game> {
     wind = hud.querySelector("#gust")!,
     msg = hud.querySelector("#tmsg")!,
     button = hud.querySelector<HTMLButtonElement>("#dropFloor")!;
+  const alignment = t("Drop now!", "¡Suelta ya!");
+  const dropLabel = t("Drop floor", "Soltar piso");
+  button.setAttribute("aria-label", dropLabel);
   function ui() {
     const floors = s.count - (s.failed ? 1 : 0);
     label.innerHTML =
@@ -36,9 +39,7 @@ export async function create(ctx: GameContext): Promise<Game> {
             " km/h"
           : "");
     button.textContent =
-      input.method === "pad"
-        ? t("A · Drop", "A · Soltar")
-        : t("Drop floor", "Soltar piso");
+      input.method === "pad" ? t("A · Drop", "A · Soltar") : dropLabel;
   }
   function drop() {
     if (input.playing && s.drop()) audio.tone(760, 120, 0.3, 0.13, "triangle");
@@ -98,6 +99,18 @@ export async function create(ctx: GameContext): Promise<Game> {
       }
     },
     draw(dt) {
+      const aligned =
+        !s.failed &&
+        s.flight < 0 &&
+        s.cool <= 0 &&
+        Math.abs(s.predicted - s.top.x) < s.tolerance;
+      button.classList.toggle("aligned", aligned);
+      const next = aligned
+        ? alignment
+        : input.method === "pad"
+          ? t("A · Drop", "A · Soltar")
+          : dropLabel;
+      if (button.textContent !== next) button.textContent = next;
       view.draw(dt, fall);
     },
     resize(n) {

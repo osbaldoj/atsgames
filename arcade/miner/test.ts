@@ -53,3 +53,22 @@ for (let seed = 1; seed < 40; seed++) {
   assert(restored.purchase("laser"));
   assert(!restored.purchase("laser"));
 }
+
+for (let sector = 0; sector < 3; sector++) {
+  const s = new Flight(7, { sector });
+  for (let kind = 0; kind < 2; kind++) {
+    const rock = s.rocks[0];
+    rock.kind = kind;
+    s.z = rock.z + 2;
+    const before = s.cargo;
+    while (s.cargo === before && s.timer < 2) s.update(0, 0);
+    assert.equal(s.cargo, before + 1);
+    assert.equal(s.surveyBonus, kind === 0 ? 0 : (sector + 1) * 6);
+  }
+  const expected = s.payout;
+  s.home = true;
+  for (let frame = 0; frame < 60; frame++) s.update(0, 0);
+  assert.equal(s.saved.earned, expected);
+  assert.equal(s.saved.bank, expected);
+  assert.equal(s.surveyBonus, 0);
+}

@@ -118,3 +118,27 @@
     padding: 6px;
   }
 }
+
+#plant #slowStation {
+  width: 100%;
+  margin-top: 5px;
+  min-height: 44px;
+  font-size: 13px;
+  color: #fff3ce;
+  background: #274362;
+}
+#plant #parts small {
+  font-size: 13px;
+  color: #b8f4fb;
+}
+@media (min-height: 521px) {
+  #plant #receipt {
+    bottom: calc(var(--bottom) + 196px);
+  }
+}
+@media (max-height: 520px) and (min-aspect-ratio: 5/4) {
+  #plant #slowStation {
+    min-height: 36px;
+    font-size: 12px;
+  }
+}

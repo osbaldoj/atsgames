@@ -1,3 +1,4 @@
+export const shotLimit = 8;
 export type Point = [number, number];
 export type Obstacle = [
   number,

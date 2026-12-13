@@ -4,7 +4,15 @@ import * as T from "three";
 import { Model, dispose, light } from "../kit/scene";
 import { q, svg, type GameContext, type Game } from "../kit/core";
 import { Stick } from "../kit/stick";
-import { Flight, minerals, random, ships, upgrades, type Effect } from "./sim";
+import {
+  Flight,
+  survey,
+  minerals,
+  random,
+  ships,
+  upgrades,
+  type Effect,
+} from "./sim";
 export async function create(ctx: GameContext): Promise<Game> {
   const { canvas, input, t, audio, hud } = ctx;
   const r = new T.WebGLRenderer({ canvas, antialias: true }),
@@ -23,7 +31,8 @@ export async function create(ctx: GameContext): Promise<Game> {
     part = q<HTMLButtonElement>("#part");
   const plume = new Plume();
   scene.add(plume.mesh);
-  let kick = 0,
+  let announcedSurvey = false,
+    kick = 0,
     trail = 0,
     timer = 0,
     yaw = 0,
@@ -39,7 +48,17 @@ export async function create(ctx: GameContext): Promise<Game> {
       plume.emit(a, minerals[n].color, ctx.reducedMotion ? 3 : 16);
       audio.noise(0.12, 0.12, 3600, (a.x - flight.x) / 3);
       audio.tone(440 + n * 70, 880, 0.16, 0.13, "triangle");
-      if (n === 3) {
+      if (flight.surveyBonus && !announcedSurvey) {
+        announcedSurvey = true;
+        message(
+          t("Survey bonus", "Bono de estudio") +
+            " +" +
+            flight.surveyBonus +
+            " cr",
+        );
+        audio.tone(660, 990, 0.28, 0.1, "sine", 0.13);
+        audio.tone(990, 1320, 0.32, 0.08, "sine", 0.29);
+      } else if (n === 3) {
         message(t("Prism discovered", "Prisma descubierto"));
         audio.tone(880, 1760, 0.4, 0.16, "sine", 0.08);
       }
@@ -70,13 +89,14 @@ export async function create(ctx: GameContext): Promise<Game> {
     if (e === "cache") {
       message(t("Lost relay · +36 cr", "Baliza perdida · +36 cr"));
       audio.tone(659, 1318, 0.49, 0.2, "sine", 0.17);
-      plume.emit(flight, 0xffff9a, 18);
+      plume.emit(flight, 0xffff9a, ctx.reducedMotion ? 3 : 18);
     }
     if (e === "advance") {
       field();
       message(flight.map.name[lang]);
     }
     if (e === "sell") {
+      announcedSurvey = false;
       plume.emit(flight, 0x42fff1, ctx.reducedMotion ? 3 : 24);
       for (const [i, hz] of [440, 554, 660].entries())
         audio.tone(hz, hz, 0.38, 0.16, "sine", i * 0.085);
@@ -210,11 +230,17 @@ export async function create(ctx: GameContext): Promise<Game> {
       if (timer <= 0)
         tip.textContent =
           flight.cargo === flight.capacity
-            ? flight.value + " cr · " + t("Return to sell", "Vuelve a vender")
+            ? flight.payout + " cr · " + t("Return to sell", "Vuelve a vender")
             : flight.signal < 7
               ? t("Lost signal nearby", "Señal cercana")
               : flight.cargo
-                ? t("Cargo", "Carga") + " · " + flight.value + " cr"
+                ? flight.payout +
+                  " cr · " +
+                  (flight.surveyBonus
+                    ? t("Survey ✓", "Estudio ✓")
+                    : t("Mix ores", "Mezcla minerales") +
+                      " +" +
+                      survey.rewardPerSector * (flight.saved.sector + 1))
                 : "";
     },
     draw(dt) {

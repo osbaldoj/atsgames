@@ -1,6 +1,6 @@
 import * as T from "three";
 import { Model } from "../kit/scene";
-import type { Town } from "./sim";
+import { routes, type Town } from "./sim";
 const cream = 0xffebc1,
   log = 0x8d492c,
   red = 0xe54821,
@@ -224,6 +224,13 @@ export function land(t: Town) {
     if (i % 3 === 0)
       for (const s of [-1, 1])
         m.cylinder(log, s * 0.82, -0.78, r - 0.55 + 0.4 * i, 0.11, 0.115, 2.49);
+  }
+  for (let i = 0; i < t.fleet; i++) {
+    const z = r + i * 0.95;
+    m.cylinder(log, 0.84, 1.15, z, 0.048, 0.064, 2.2);
+    m.box(routes[i].banner, 1.26, 1.95, z, 0.86, 0.55, 0.08);
+    m.box(cream, 1.48, 1.95, z, 0.1, 0.56, 0.09);
+    m.rock(0xffcf46, 0.84, 2.3, z, 0.1, 0.1, 0.1);
   }
   return m.mesh();
 }

@@ -1,4 +1,4 @@
-import { Castaway, materials, isles } from "./sim";
+import { Castaway, materials, isles, plans } from "./sim";
 import { Tropic } from "./art";
 import { Stick } from "../kit/stick";
 import type { GameContext, Game } from "../kit/core";
@@ -57,6 +57,16 @@ export async function create(ctx: GameContext): Promise<Game> {
     bag = hud.querySelector<HTMLElement>(".cs-bag")!,
     task = hud.querySelector<HTMLElement>(".cs-task")!,
     use = hud.querySelector<HTMLButtonElement>("#cs-use")!;
+  say.setAttribute("role", "status");
+  const stockLabels = materials.map(([en, spanish]) => t(en, spanish));
+  const inventory = stockLabels.map((label) => {
+    const el = document.createElement("span");
+    el.textContent = label;
+    bag.append(el);
+    return el;
+  });
+  let lastStock = "",
+    lastStage = -1;
   return {
     start() {},
     update() {
@@ -104,26 +114,38 @@ export async function create(ctx: GameContext): Promise<Game> {
     },
     draw() {
       view.paint(g, ctx.reducedMotion);
-      say.textContent = until > g.time ? speech || intro() : "";
+      const message = until > g.time ? speech || intro() : "";
+      if (say.textContent !== message) say.textContent = message;
       if (!g.current) return;
       const o = g.nearby;
       status.textContent =
         "♥ " + Math.ceil(g.stamina) + " · ◆ " + g.discoveries + "/3";
-      bag.textContent = g.stock
-        .map((v, i) => materials[i][es] + " " + v)
-        .join(" · ");
-      task.textContent =
-        "➜ " +
-        (g.stage + 1) +
-        "/8 " +
-        g.current.name[es] +
-        " · " +
-        g.current.need
-          .map((v, i) =>
-            v ? materials[i][es] + " " + g.stock[i] + "/" + v : "",
-          )
-          .filter(Boolean)
-          .join(" · ");
+      const key = g.stock.join(",");
+      if (lastStock !== key || lastStage !== g.stage) {
+        lastStock = key;
+        lastStage = g.stage;
+        inventory.forEach((el, i) => {
+          const count = g.stock[i];
+          const need = g.current.need[i] || 0;
+          el.hidden = !count && !need;
+          el.className = need && count >= need ? "cs-ready" : "";
+          el.textContent =
+            stockLabels[i] +
+            " " +
+            count +
+            (need ? "/" + need : "") +
+            (need && count >= need ? " ✓" : "");
+        });
+        task.textContent =
+          "➜ " +
+          (g.stage + 1) +
+          "/" +
+          plans.length +
+          " " +
+          g.current.name[es] +
+          " · " +
+          (g.missing < 0 ? t("Ready!", "¡Listo!") : stockLabels[g.missing]);
+      }
       use.classList.toggle("cs-bite", g.bite && !!g.focus);
       use.textContent = g.focus
         ? g.sweet

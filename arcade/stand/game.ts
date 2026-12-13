@@ -220,18 +220,26 @@ export async function create(ctx: GameContext): Promise<Game> {
           "s";
       }
       toast.classList.toggle("gs-warn", g.warning);
+      const guardian = live && g.foes.find((e) => e.kind >= 8 && e.hp > 0);
       info.textContent =
         "LV " + g.level + " · " + Math.ceil(g.hp) + " ♥ · " + g.ko + " ◆";
       progress.value = g.xp / g.threshold;
-      boss.textContent = live
-        ? Math.floor(g.time / 60) +
-          ":" +
-          String(Math.floor(g.time) % 60).padStart(2, "0") +
+      boss.textContent = guardian
+        ? t("Guardian", "Guardián") +
+          " " +
+          (guardian.kind - 7) +
           " · " +
-          g.bosses +
-          "/3 " +
-          t("guardians", "guardianes")
-        : t("Select a mage", "Elige un mago");
+          Math.ceil((100 * guardian.hp) / guardian.max) +
+          "%"
+        : live
+          ? Math.floor(g.time / 60) +
+            ":" +
+            String(Math.floor(g.time) % 60).padStart(2, "0") +
+            " · " +
+            g.bosses +
+            "/3 " +
+            t("guardians", "guardianes")
+          : t("Select a mage", "Elige un mago");
     },
     resize(dpr) {
       view.resize(dpr);

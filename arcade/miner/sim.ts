@@ -4,6 +4,8 @@ export const minerals = [
   { color: 0xe692ff, value: 14 },
   { color: 0xf5ffe3, value: 32 },
 ];
+// A second ore type rewards piloting between deposits before selling.
+export const survey = { types: 2, rewardPerSector: 6 };
 export const sectors = [
   { name: ["Azure Belt", "Cinturón azul"], target: 55, size: 17, storms: 2 },
   { name: ["Amber Drift", "Deriva ámbar"], target: 110, size: 21, storms: 4 },
@@ -63,6 +65,15 @@ export class Flight {
   hp = 3;
   value = 0;
   cargo = 0;
+  private manifest = new Set<number>();
+  get surveyBonus() {
+    return this.manifest.size >= survey.types
+      ? (this.saved.sector + 1) * survey.rewardPerSector
+      : 0;
+  }
+  get payout() {
+    return this.value + this.surveyBonus;
+  }
   score = 0;
   home = false;
   saved: Save;
@@ -197,11 +208,12 @@ export class Flight {
       this.home = false;
       this.hp = 3;
       if (this.cargo) {
-        this.saved.bank += this.value;
-        this.saved.earned += this.value;
+        const amount = this.payout;
+        this.saved.bank += amount;
+        this.saved.earned += amount;
         this.saved.delivered += this.cargo;
-        this.score += this.value;
-        const amount = this.value;
+        this.score += amount;
+        this.manifest.clear();
         this.cargo = this.value = 0;
         this.effect("sell", amount);
         if (this.saved.earned >= this.map.target) {
@@ -269,6 +281,7 @@ export class Flight {
       (this.saved.sector === 2 && this.timer % 5 < 2 ? 1.65 : 1);
     if (this.cut >= 0.37) {
       this.cut = 0;
+      this.manifest.add(rock.kind);
       this.cargo++;
       this.value += minerals[rock.kind].value;
       if (rock.kind === 3) this.saved.finds++;

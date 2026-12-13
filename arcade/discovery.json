@@ -9,7 +9,7 @@
   "space-miner": {"engine": "webgl2", "pace": "long", "tags": ["exploration", "resource", "upgrades", "flight"]},
   "island-survivor": {"engine": "webgl2", "pace": "long", "tags": ["islands", "resource", "crafting", "exploration", "survival"]},
   "tiny-kingdom": {"engine": "webgl2", "pace": "medium", "tags": ["islands", "territory", "strategy", "fantasy"]},
-  "skate-rush": {"engine": "canvas", "pace": "short", "tags": ["sports", "outdoor", "timing", "runner", "reflex"]},
+  "skate-rush": {"seeded": true, "engine": "canvas", "pace": "short", "tags": ["sports", "outdoor", "timing", "runner", "reflex"]},
   "factory-idle": {"engine": "webgl2", "pace": "long", "tags": ["idle", "resource", "building", "production"]},
   "kart-racing": {"engine": "webgl2", "pace": "medium", "tags": ["sports", "driving", "circuits", "speed", "islands"]},
   "chess": {"engine": "board", "pace": "long", "tags": ["strategy", "capture", "abstract", "duel"], "similar": ["go", "draughts", "backgammon"]},

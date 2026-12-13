@@ -1,5 +1,5 @@
 import * as T from "three";
-import { advance, height, hit, type Ball, type Hole } from "./sim";
+import { advance, height, hit, shotLimit, type Ball, type Hole } from "./sim";
 
 const colors = {
   direct: 0xfff9df,
@@ -26,7 +26,7 @@ export class Guide {
   dots = new T.InstancedMesh(
     new T.SphereGeometry(0.084, 8, 6),
     new T.MeshBasicMaterial(),
-    52,
+    96,
   );
   start = circle(0.32, 0.38, 0xfffbe6);
   end = circle(0.28, 0.38, colors.direct);
@@ -96,7 +96,7 @@ export class Guide {
     let x = b.x,
       z = b.z,
       shade = colors.direct;
-    for (let i = 1; i <= 240 && power >= 0.6; i++) {
+    for (let i = 1; i <= shotLimit * 60 && power >= 0.6; i++) {
       const warp = preview.warp;
       const result = advance(h, preview, time + i / 60);
       if (result === "water" || result === "cup" || result === "rest") {
@@ -117,7 +117,12 @@ export class Guide {
         this.banks++;
       }
       if (preview.warp !== warp) shade = colors.portal;
-      if (Math.hypot(preview.x - x, preview.z - z) < 0.39) continue;
+      // Once the instanced dot budget is exhausted, still predict the landing.
+      if (
+        path.count >= path.instanceMatrix.count ||
+        Math.hypot(preview.x - x, preview.z - z) < 0.39
+      )
+        continue;
       x = preview.x;
       z = preview.z;
       const y = height(h, z) + 0.14;
@@ -128,7 +133,6 @@ export class Guide {
       }
       path.setColorAt(path.count, this.color.set(shade));
       path.setMatrixAt(path.count++, this.transform.makeTranslation(x, y, z));
-      if (path.count === path.instanceMatrix.count) break;
     }
     path.instanceMatrix.needsUpdate = true;
     if (path.instanceColor) path.instanceColor.needsUpdate = true;

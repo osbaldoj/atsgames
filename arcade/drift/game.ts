@@ -28,6 +28,7 @@ export async function create(ctx: GameContext): Promise<Game> {
     route = q(".dkRoute");
   let dot: SVGCircleElement,
     method = "";
+  let banked = 0;
   function refresh() {
     if (stage) audio.tone(426, 366, 0.09, 0.1, "triangle");
     stage?.destroy();
@@ -135,6 +136,7 @@ export async function create(ctx: GameContext): Promise<Game> {
         },
         dt,
       );
+      if (r.bank > bank) banked = Math.floor(r.bank) - Math.floor(bank);
       if (r.crashes !== last) {
         audio.noise(0.49, 0.42, 2650, Math.sign(r.offset) * 0.6);
         audio.tone(128, 37, 0.29, 0.25, "triangle");
@@ -217,7 +219,7 @@ export async function create(ctx: GameContext): Promise<Game> {
               " ×" +
               r.combo.toFixed(1)
             : r.cash
-              ? t("Banked", "Sumado")
+              ? t("Banked", "Sumado") + " +" + banked
               : r.zone
                 ? r.road.turn(r.pos, 13) > 0
                   ? "‹ DRIFT"

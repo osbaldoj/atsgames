@@ -48,9 +48,11 @@ export async function create(ctx: GameContext): Promise<Game> {
     h = 0,
     press = false,
     held = false,
+    pointer: number | null = null,
     clock = 0;
   const meter = hud.querySelector(".bee-meter span")!,
     look = hud.querySelector("button")!;
+  progress.setAttribute("aria-label", t("Nectar charge", "Carga de néctar"));
   const count = wardrobe.filter((cost) => cost <= bank).length;
   const cycle = () => {
     skin = (skin + 1) % count;
@@ -62,18 +64,31 @@ export async function create(ctx: GameContext): Promise<Game> {
   canvas.addEventListener(
     "pointerdown",
     (e) => {
+      if (pointer !== null) return;
+      pointer = e.pointerId;
       canvas.setPointerCapture(e.pointerId);
       held = press = true;
     },
     { signal: scope.signal },
   );
-  for (const name of ["pointerup", "pointercancel"])
-    canvas.addEventListener(name, () => (held = false), {
-      signal: scope.signal,
-    });
+  for (const name of [
+    "pointerup",
+    "pointercancel",
+    "lostpointercapture",
+  ] as const)
+    canvas.addEventListener(
+      name,
+      (e) => {
+        if (e.pointerId !== pointer) return;
+        pointer = null;
+        held = false;
+      },
+      { signal: scope.signal },
+    );
   return {
     start() {},
     pause() {
+      pointer = null;
       held = press = false;
     },
     resume() {},
@@ -131,8 +146,8 @@ export async function create(ctx: GameContext): Promise<Game> {
             ] + " ↻";
       meter.textContent = run.active
         ? run.power
-          ? t("Comet", "Cometa")
-          : t("Nectar", "Néctar")
+          ? t("Comet", "Cometa") + " · " + Math.ceil(run.power) + " s"
+          : t("Nectar", "Néctar") + " · " + run.nectar + "/" + progress.max
         : bank + " ◆";
       title.textContent = String(run.score).padStart(5, "0");
       stats.textContent = "♥".repeat(run.life) + "  ·  " + run.honey + " ◆";

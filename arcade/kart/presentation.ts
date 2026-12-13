@@ -82,9 +82,12 @@ export class RaceHUD {
     else if (r.elapsed > 0.58) {
       if (k.lap > 0 && r.elapsed - k.lapStart < 1.5)
         message =
-          k.lap === laps - 1
+          (k.lap === laps - 1
             ? t("Final lap", "Última vuelta")
-            : t("Lap ", "Vuelta ") + (k.lap + 1);
+            : t("Lap ", "Vuelta ") + (k.lap + 1)) +
+          " · ★ " +
+          k.best.toFixed(2) +
+          " s";
       else if (k.slow) message = t("Slow", "Lento");
       else if (k.jump) message = t("Air", "Aire");
       else if (k.inside) message = t("Shortcut", "Atajo");

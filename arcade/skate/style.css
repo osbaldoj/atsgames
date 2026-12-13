@@ -123,3 +123,9 @@
   color: #0f352a;
   box-shadow: 0 0 0 3px #e4fff3;
 }
+
+#skate .sk-act button.sk-risk {
+  background: #ffd2bd;
+  color: #6a2107;
+  box-shadow: inset 0 -4px 0 #df5b2b;
+}

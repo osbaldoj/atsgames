@@ -54,11 +54,12 @@ export async function create(ctx: GameContext): Promise<Game> {
       if (d.id !== seat) dot.before(el);
       return el;
     });
+    q<HTMLButtonElement>("#selectCar").disabled = unlocked.length === 1;
     q("#selectTrack").textContent =
       "‹ " + (track + 1) + " · " + tracks[track].name + " ›";
     q("#selectCar").textContent =
       pilots[pilot].name +
-      (unlocked.length < 6
+      (unlocked.length < pilots.length
         ? " · " +
           t("Next", "Siguiente") +
           " " +
@@ -72,7 +73,9 @@ export async function create(ctx: GameContext): Promise<Game> {
       ? t("Cup", "Copa") +
         " · " +
         ((saved.cup || 0) + 1) +
-        "/6 · " +
+        "/" +
+        tracks.length +
+        " · " +
         (saved.points || 0) +
         " pts"
       : t("Single race", "Carrera rápida");

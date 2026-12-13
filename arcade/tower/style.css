@@ -62,3 +62,8 @@
     bottom: var(--bottom);
   }
 }
+
+.tower #dropFloor.aligned {
+  background: #43ffce;
+  color: #093a34;
+}

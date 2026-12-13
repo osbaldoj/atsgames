@@ -3,7 +3,16 @@ import * as T from "three";
 import { Shore } from "../kit/island";
 import { dispose } from "../kit/scene";
 import { q, svg, type GameContext, type Game } from "../kit/core";
-import { cap, plans, tick, restore, buy, canBuy, harvest } from "./sim";
+import {
+  cap,
+  exportValue,
+  plans,
+  tick,
+  restore,
+  buy,
+  canBuy,
+  harvest,
+} from "./sim";
 import { land, boat, sailor, reefs } from "./model";
 export async function create(ctx: GameContext): Promise<Game> {
   const { input, hud, canvas, t, save, audio } = ctx;
@@ -68,7 +77,7 @@ export async function create(ctx: GameContext): Promise<Game> {
     notice.textContent = label;
     flash = seconds;
   }
-  const route = plans.filter((p) => p.id !== "garden");
+  const route = plans.filter((p) => p.id !== "garden" && p.id !== "fleet");
   let celebration = 0;
   function refresh() {
     const list = available(),
@@ -84,7 +93,11 @@ export async function create(ctx: GameContext): Promise<Game> {
       q<HTMLButtonElement>(key).disabled = list.length <= 1;
     if (s.beacon) {
       mission.textContent =
-        t("Beacon lit · Exports ×2", "Faro activo · Ventas ×2") +
+        t("Lighthouse", "Faro") +
+        " · " +
+        exportValue(s) +
+        " " +
+        t("shells/trip", "conchas/viaje") +
         " · " +
         s.shipments +
         " " +
@@ -164,6 +177,16 @@ export async function create(ctx: GameContext): Promise<Game> {
       );
       for (const [j, note] of [659, 830, 988, 1318].entries())
         audio.tone(note, note, 0.66, 0.13, "triangle", 0.43 + j * 0.13);
+    } else if (p.id === "fleet") {
+      show(
+        t("Route open!", "¡Ruta abierta!") +
+          " · " +
+          exportValue(s) +
+          " " +
+          t("shells/trip", "conchas/viaje"),
+      );
+      audio.tone(390, 440, 0.4, 0.12, "triangle", 0.4);
+      audio.tone(585, 660, 0.48, 0.12, "triangle", 0.45);
     } else show(p.label[i] + " ✓");
     for (let j = 0; j < 4; j++)
       audio.tone(
@@ -183,10 +206,7 @@ export async function create(ctx: GameContext): Promise<Game> {
       const n = s.shipments - shipped;
       if (n > 0) {
         if (flash <= 0 && n < 20) {
-          show(
-            "+" + (4 + s.garden) * (s.beacon + 1) * n + " " + names.shells,
-            1.2,
-          );
+          show("+" + exportValue(s) * n + " " + names.shells, 1.2);
           audio.tone(510, 710, 0.23, 0.09);
         }
         if (s.shipments > (ctx.saved.best || 0)) save({ best: s.shipments });

@@ -1,5 +1,5 @@
 import { Guide } from "./guide";
-import { holes, hit, ball, advance } from "./sim";
+import { holes, hit, ball, advance, shotLimit } from "./sim";
 import { worldEnd, ribbon, medal } from "./round";
 import assert from "node:assert/strict";
 const g = new Guide(false);
@@ -15,15 +15,15 @@ for (const [id, h] of holes.entries()) {
         g.show(h, b, angle, power, start);
         hit(b, angle, power);
         let outcome = "unknown";
-        for (let n = 1; n <= 240; n++) {
+        for (let n = 1; n <= shotLimit * 60; n++) {
           const result = advance(h, b, start + n / 60);
           if (result === "water" || result === "rest" || result === "cup") {
             outcome = result;
             break;
           }
         }
-        if (g.landing === "unknown") continue;
         assert.equal(g.landing, outcome, "Mismatch at hole " + (id + 1));
+        if (g.landing === "unknown") continue;
         if (g.landing === "cup") cups++;
         if (g.landing === "water") waters++;
         checked++;

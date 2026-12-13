@@ -80,3 +80,18 @@
     bottom: 19%;
   }
 }
+
+.cs-bag {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  max-width: calc(100% - 2 * var(--x));
+}
+.cs-ready {
+  color: #a4ff99;
+}
+@media (max-height: 510px) {
+  .cs-bag {
+    max-width: calc(100% - 185px);
+  }
+}
