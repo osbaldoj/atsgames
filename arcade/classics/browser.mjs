@@ -38,6 +38,10 @@ async function run(engine, width, height) {
     });
     const act = async (sel) =>
       mobile ? p.locator(sel).first().tap() : p.locator(sel).first().click();
+    const openFirstPick = async () => {
+      await act(".picks a");
+      await p.waitForSelector("#play");
+    };
     const move = (i) => act('[data-move="' + i + '"]');
     const shot = async (name) => {
       if (engine === webkit) return;
@@ -74,7 +78,7 @@ async function run(engine, width, height) {
     await p.waitForTimeout(600);
     assert(await p.evaluate(() => scrollY > 0));
     await p.evaluate(() => scrollTo(0, 0));
-    await act(".picks a");
+    await openFirstPick();
     assert(games.some((g) => p.url() === root + g.id + "/"));
     await act(".return");
     await p.waitForSelector("#explore");
@@ -103,8 +107,7 @@ async function run(engine, width, height) {
       visible.filter((row) => row[1] === "numbers").length,
     );
     await shot("numbers");
-    await act(".picks a");
-    await p.waitForSelector("#play");
+    await openFirstPick();
     assert.equal(p.url(), root + "number-grid/");
     await act(".return");
     await p.waitForSelector("#explore");
