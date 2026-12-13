@@ -23,12 +23,15 @@ export type State = {
   lost?: boolean;
 };
 export const initial = (): State => ({ pick: -1, turn: 1, steps: 0 });
+// Keep pre-game configuration through undo and reload, without counting a move.
+export const SETUP = 2;
 export type Rules<S extends State> = {
   init: (seed: number) => S;
-  play: (s: S, i: number, t: Copy) => number; // negative rejects, zero changes selection, positive commits
+  play: (s: S, i: number, t: Copy) => number; // negative rejects, zero changes selection, one commits, SETUP replaces initial state
   view: (s: S, t: Copy) => string;
   hint: (s: S, t: Copy) => string;
   help: [string, string];
+  key?: (key: string) => number | undefined;
 };
 export const side = (turn: number, t: Copy) =>
   turn === 1 ? t("Ivory", "Marfil") : t("Onyx", "Ónix");
@@ -69,6 +72,13 @@ export function tabletop<S extends State>(rules: Rules<S>) {
       previous = structuredClone(s);
     function execute(i: number) {
       const outcome = rules.play(s, i, t);
+      if (outcome === SETUP) {
+        log = [i];
+        boundary = log.length;
+        previous = structuredClone(s);
+        undo.length = 0;
+        return outcome;
+      }
       if (outcome >= 0) log.push(i);
       if (outcome > 0) {
         undo.push({ len: boundary, state: previous });
@@ -218,7 +228,15 @@ export function tabletop<S extends State>(rules: Rules<S>) {
         }
         return;
       }
-      if (!e.key.startsWith("Arrow") || help) return;
+      if (help) return;
+      const move = rules.key?.(e.key);
+      if (move !== undefined) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (!e.repeat) apply(move);
+        return;
+      }
+      if (!e.key.startsWith("Arrow")) return;
       e.stopPropagation();
       e.preventDefault();
       const all = buttons(),

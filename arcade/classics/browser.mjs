@@ -84,7 +84,7 @@ async function run(engine, width, height) {
     await act(".classics-link");
     await p.waitForSelector("#search");
     await shot("classics");
-    const cats = ["board", "cards", "puzzles"];
+    const cats = ["board", "cards", "puzzles", "numbers"];
     for (const [j, cat] of cats.entries()) {
       await p
         .locator(".shelf nav button")
@@ -95,6 +95,22 @@ async function run(engine, width, height) {
         list.filter((row) => row[1] === cat).length,
       );
     }
+    await p.goto(root);
+    await p.fill("#search", "sudoku");
+    assert.equal(await p.locator(".tile").count(), 2);
+    await act('a[href="/games/numbers/"]');
+    await p.waitForSelector("#explore");
+    assert.equal(
+      await p.locator(".tile").count(),
+      list.filter((row) => row[1] === "numbers").length,
+    );
+    await shot("numbers");
+    await act(".picks a");
+    await p.waitForSelector("#play");
+    assert.equal(p.url(), root + "number-grid/");
+    await act(".return");
+    await p.waitForSelector("#explore");
+    assert.equal(p.url(), root + "numbers/");
     const test = process.argv.slice(2);
     for (const [id, , en, spanish] of list) {
       if (test.length && !test.includes(id)) continue;

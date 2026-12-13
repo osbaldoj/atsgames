@@ -143,5 +143,14 @@
     23,
     22,
     101
+  ],
+  "mini-grid": [],
+  "inequalities": [],
+  "binary-grid": [],
+  "sum-lines": [
+    0,
+    7,
+    13,
+    24
   ]
 }

@@ -1,7 +1,9 @@
+import collections from "../collections.json";
 import { q, svg, btn, type Copy } from "./core";
 import { avatars, badges, tier, type Profile } from "./profile";
 export type Listing = {
   classic?: boolean;
+  keywords?: string;
   spanish?: string;
   id: string;
   title: string;
@@ -32,6 +34,7 @@ const genres: Record<string, string[]> = {
   board: ["Board", "Tablero"],
   cards: ["Cards", "Cartas"],
   puzzles: ["Puzzles", "Ingenio"],
+  numbers: ["Numbers", "Números"],
   racing: ["Racing", "Carreras"],
   action: ["Action", "Acción"],
   strategy: ["Strategy", "Estrategia"],
@@ -39,6 +42,9 @@ const genres: Record<string, string[]> = {
   adventure: ["Adventure", "Aventura"],
   sports: ["Sports", "Deportes"],
 };
+export const hubPath = (id: string) => "/games/" + id + "/";
+export const currentHub = () =>
+  collections.find((c) => hubPath(c.id) === location.pathname);
 export function library(
   catalog: Listing[],
   selected: Listing,
@@ -47,10 +53,13 @@ export function library(
 ) {
   const section = q("#library");
   const i = +(state.language === "es");
-  const hub = location.pathname === "/games/classics/";
+  const hub = currentHub();
   const detail = !hub && location.pathname !== "/games/";
   if (catalog.length < 2) return;
-  if (hub) catalog = catalog.filter((g) => g.classic);
+  if (hub)
+    catalog = catalog.filter(
+      (g) => g.classic && (!hub.category || hub.category === g.category),
+    );
   const byId = (ids: string[]) =>
     ids
       .map((id) => catalog.find((g) => g.id === id))
@@ -67,10 +76,16 @@ export function library(
   const groups: [string, Listing[]][] = hub
     ? [
         [t("All", "Todos"), catalog],
-        ...["board", "cards", "puzzles"].map((cat): [string, Listing[]] => [
-          genres[cat][i],
-          catalog.filter((g) => g.category === cat),
-        ]),
+        ...Array.from(new Set(catalog.map((g) => g.category)))
+          .sort(
+            (a, b) =>
+              Object.keys(genres).indexOf(a) - Object.keys(genres).indexOf(b),
+          )
+          .filter(() => !hub.category)
+          .map((cat): [string, Listing[]] => [
+            genres[cat][i],
+            catalog.filter((g) => g.category === cat),
+          ]),
       ]
     : [
         [t("All", "Todo"), catalog],
@@ -98,14 +113,15 @@ export function library(
     genre = q<HTMLSelectElement>("#genre");
   let list = catalog;
   const apply = () => {
-    const needle = search.value.trim().toLowerCase();
+    const normalize = (s: string) =>
+      s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+    const needle = normalize(search.value.trim());
     const visible = list.filter(
       (g) =>
         (!genre.value || genre.value === g.category) &&
-        [g.title, g.spanish ?? "", ...g.genre]
-          .join(" ")
-          .toLowerCase()
-          .includes(needle),
+        normalize(
+          [g.title, g.keywords ?? "", g.spanish ?? "", ...g.genre].join(" "),
+        ).includes(needle),
     );
     grid.innerHTML =
       visible.map((g) => card(g, state)).join("") ||
@@ -127,12 +143,13 @@ export function library(
     };
     if (nav.children.length === 1) {
       button.click();
-      if (!hub) {
-        const link = document.createElement("a");
-        link.href = "/games/classics/";
-        link.textContent = t("Classics", "Clásicos");
-        nav.append(link);
-      }
+      if (!hub)
+        for (const c of collections) {
+          const link = document.createElement("a");
+          link.href = hubPath(c.id);
+          link.textContent = c.names[i];
+          nav.append(link);
+        }
     }
   }
 }

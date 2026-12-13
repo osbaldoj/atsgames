@@ -523,27 +523,6 @@
 .table-wrap:has(.digit-keys, .sums) {
   width: min(100%, 100dvh - 248px, 650px);
 }
-.digits button {
-  background: #243b4b;
-  border: 1px solid #ffffff19;
-  color: #7ff7dc;
-  font-weight: 650;
-  font-size: 6.6cqi;
-}
-.digits .given {
-  color: #fff1d3;
-  background: #1b293a;
-}
-.digits .peer {
-  background: #33576a;
-}
-.digits button:nth-child(3n):not(:nth-child(9n)) {
-  border-right: 2px solid #f6cf94;
-}
-.digits button:nth-child(n + 19):nth-child(-n + 27),
-.digits button:nth-child(n + 46):nth-child(-n + 54) {
-  border-bottom: 2px solid #f6cf94;
-}
 .digit-keys,
 .sums {
   display: flex;
@@ -933,5 +912,281 @@
   }
   .oware .table-wrap {
     width: min(100dvh, 100vw - 366px);
+  }
+}
+
+.mini-grid {
+  --hue: #693c28;
+  --panel: #3c2c2e;
+  --shade: #291e24;
+  --related: #654034;
+  --accent: #ffba69;
+}
+.inequalities {
+  --hue: #373369;
+  --panel: #383568;
+  --shade: #232344;
+  --related: #4a4885;
+  --accent: #c7b8ff;
+}
+.binary-grid {
+  --hue: #1b3764;
+}
+.sum-lines {
+  --hue: #324c35;
+}
+.table-wrap:has(.digits) {
+  --key-height: 44px;
+  width: min(100%, 100dvh - var(--top) - var(--bottom) - 328px, 580px);
+}
+.digits button {
+  background: var(--panel, #23384a);
+  color: #83ffdf;
+  font-weight: 680;
+  border: 1px solid #ffffff12;
+}
+.digits .given {
+  color: #fff5dd;
+  background: var(--shade, #142539);
+}
+.digits .peer {
+  background: var(--related, #315363);
+}
+.digits .chosen {
+  background: #8e4326;
+  box-shadow: inset 0 0 0 2px #ffbf54;
+  color: white;
+}
+.digits .right-line {
+  border-right: 2px solid #f7d49a;
+}
+.digits .lower-line {
+  border-bottom: 2px solid #f7d49a;
+}
+.candidates {
+  position: absolute;
+  inset: 2px;
+  justify-items: center;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-auto-rows: 1fr;
+  align-items: center;
+  line-height: 1;
+  font-size: calc(29cqi / var(--n));
+  font-weight: 600;
+}
+.levels,
+.helpers,
+.level-meter {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.levels,
+.level-meter {
+  margin-bottom: 10px;
+  height: var(--key-height);
+}
+.level-meter {
+  gap: 12px;
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--accent, #7bf4d8);
+}
+.level-meter progress {
+  flex: 1;
+  min-width: 0;
+  accent-color: currentColor;
+  height: 9px;
+}
+.helpers {
+  margin-top: 8px;
+}
+.levels button,
+.helpers button {
+  flex: 1;
+  font-size: 14px;
+  min-height: var(--key-height);
+  padding: 0 4px;
+  background: #ffffff13;
+  border: 1px solid #ffffff22;
+}
+.levels button[aria-pressed="true"],
+.helpers button[aria-pressed="true"],
+.digit-keys button.marked {
+  background: var(--accent, #7bf4d8);
+  color: #152230;
+}
+.table-wrap .digit-keys button {
+  min-height: var(--key-height);
+  font-size: clamp(17px, 3vh, 23px);
+  border-radius: 8px;
+}
+.cells.comparisons {
+  padding: 5px;
+  gap: clamp(10px, 1.7vh, 16px);
+  background: #14152f;
+  overflow: visible;
+}
+.cells.comparisons button {
+  border-radius: 8px;
+}
+.compare {
+  font: 800 4.6cqi/1 system-ui;
+  position: absolute;
+  left: 100%;
+  top: 50%;
+  width: clamp(10px, 1.7vh, 16px);
+  transform: translateY(-50%);
+  color: #ffe49a;
+  pointer-events: none;
+  z-index: 2;
+}
+.compare.down {
+  left: 50%;
+  top: 100%;
+  height: clamp(10px, 1.7vh, 16px);
+  display: grid;
+  place-items: center;
+  transform: translateX(-50%) rotate(90deg);
+}
+.table-wrap:has(.binary, .sum-grid) {
+  width: min(100%, 100dvh - var(--top) - var(--bottom) - 222px, 560px);
+}
+.cells.binary,
+.cells.sum-grid {
+  gap: 5px;
+  padding: 5px;
+}
+.cells.binary button,
+.cells.sum-grid button {
+  border-radius: 12%;
+  background: #253955;
+  font-size: 8cqi;
+  line-height: 1;
+}
+.binary button[data-value="0"] {
+  background: #79ddec;
+  color: #102844;
+}
+.binary button[data-value="1"] {
+  background: #ffb164;
+  color: #381b15;
+}
+.binary .given::after {
+  content: "";
+  position: absolute;
+  bottom: 7%;
+  left: 45%;
+  width: 10%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: currentColor;
+}
+.binary .conflict {
+  box-shadow: inset 0 0 0 4px #ed4863;
+}
+.binary-guide,
+.sum-guide {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 20px;
+  color: #dfebff;
+  font-size: 14px;
+}
+.binary-guide span {
+  color: #79ddec;
+  font-size: 18px;
+  font-weight: 700;
+}
+.binary-guide span:last-child {
+  color: #ffb164;
+}
+.cells.sum-grid {
+  background: #102323;
+}
+.cells.sum-grid button {
+  background: #fbe8c4;
+  color: #291b18;
+  font-size: 7.7cqi;
+}
+.cells.sum-grid .crossed {
+  background: #263537;
+  color: #a1b1b9;
+}
+.crossed::after {
+  content: "";
+  position: absolute;
+  inset: 48% 9%;
+  background: #e99779;
+  transform: rotate(-42deg);
+}
+.sum-goal,
+.sigma {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.08;
+  font-size: 5.7cqi;
+  color: #ffca76;
+}
+.sum-goal small {
+  font-size: 3.8cqi;
+  color: #f3f1e3;
+}
+.sum-goal.met {
+  background: #216353;
+  color: white;
+  border-radius: 10%;
+}
+.sum-goal.low {
+  background: #7a3639;
+  color: white;
+  border-radius: 10%;
+}
+.sum-guide b {
+  color: #ffca76;
+}
+@media (max-height: 690px) and (orientation: portrait) {
+  .table-wrap:has(.digits) {
+    --key-height: 36px;
+    gap: 5px;
+    width: min(100%, 100dvh - var(--top) - var(--bottom) - 286px);
+  }
+  .table-wrap:has(.binary, .sum-grid) {
+    gap: 6px;
+    width: min(100%, 100dvh - var(--top) - var(--bottom) - 207px);
+  }
+}
+@media (max-height: 600px) and (orientation: landscape) {
+  .table-wrap:has(.digits) {
+    --key-height: 34px;
+    width: min(100dvh - 100px, 100vw - 356px);
+  }
+  .table-wrap:has(.digits) .helpers {
+    position: absolute;
+    left: calc(100% + 12px);
+    top: 12%;
+    flex-direction: column;
+    width: min(155px, (100vw - 100%)/2 - 24px);
+  }
+  .table-wrap:has(.digits) .helpers button {
+    width: 100%;
+  }
+  .table-wrap:has(.digits) .table-bar {
+    top: 62%;
+  }
+  .table-wrap:has(.digits) .levels,
+  .table-wrap:has(.digits) .level-meter {
+    margin-bottom: 4px;
+  }
+  .table-wrap:has(.digits) .digit-keys {
+    margin-top: 8px;
+  }
+  .table-wrap:has(.binary, .sum-grid) {
+    width: min(100dvh - 67px, 100vw - 350px);
   }
 }

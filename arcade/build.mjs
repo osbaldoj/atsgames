@@ -13,6 +13,7 @@ for (const source of sources) {
   const g = JSON.parse(await read("arcade/" + source + "/listing.json"));
   games.push({ offline: true, ...g, source, status: "live" });
 }
+const collections = JSON.parse(await read("arcade/collections.json"));
 const classics = JSON.parse(await read("arcade/classics/catalog.json"));
 const capture =
   process.env.ATS_CAPTURE === "1" && process.argv[2] === "dist-preview";
@@ -25,10 +26,12 @@ for (const [
   summary,
   players,
   engine = id,
+  keywords,
 ] of classics) {
   const genre = {
     board: ["Board", "Tablero"],
     cards: ["Cards", "Cartas"],
+    numbers: ["Numbers", "Números"],
     puzzles: ["Puzzles", "Ingenio"],
   }[group];
   if (!genre || !/^[a-z][a-z0-9-]+$/.test(engine))
@@ -37,6 +40,7 @@ for (const [
     id,
     source: "classics",
     engine,
+    keywords,
     classic: true,
     title: en,
     spanish: es,
@@ -62,7 +66,7 @@ for (const [rank, id] of featured.entries()) {
   if (!game) throw Error("Missing featured title " + id);
   game.feature = rank + 1;
 }
-const seen = new Set(["main", "bin", "art", "classics"]);
+const seen = new Set(["main", "bin", "art", ...collections.map((c) => c.id)]);
 for (const g of games) {
   if (
     seen.has(g.id) ||
@@ -258,13 +262,23 @@ const site = JSON.parse(await read("content/site.json"));
 const encode = (value) =>
   value.replaceAll("&", "&amp;").replaceAll('"', "&quot;");
 const template = await read("arcade/page.html");
-const collection = {
-  id: "classics",
-  title: "Classics",
-  cover: games.find((g) => g.classic).cover,
-  description: ["Boards, cards and puzzles for one or two local players."],
-};
-for (const g of [null, collection, ...games]) {
+const hubs = collections.map(({ id, names, copy, category, picks }) => {
+  const members = games.filter(
+    (g) => g.classic && (!category || category === g.category),
+  );
+  if (
+    !members.length ||
+    picks?.some((key) => !members.some((g) => g.id === key))
+  )
+    throw Error("Invalid collection " + id);
+  return {
+    id,
+    title: names[0],
+    description: copy,
+    cover: (members.find((g) => g.id === picks?.[0]) ?? members[0]).cover,
+  };
+});
+for (const g of [null, ...hubs, ...games]) {
   const path = g ? g.id + "/" : "";
   await fs.mkdir(root + "/" + path, { recursive: true });
   await save(
@@ -294,8 +308,8 @@ for (const g of [null, collection, ...games]) {
 }
 const sitemap = process.argv[2] + "/sitemap.xml";
 
-shell.push("/games/classics/");
-const paths = ["", "classics/", ...games.map((g) => g.id + "/")];
+for (const h of hubs) shell.push("/games/" + h.id + "/");
+const paths = ["", ...[...hubs, ...games].map((g) => g.id + "/")];
 await fs.writeFile(
   sitemap,
   (await read(sitemap)).replace(

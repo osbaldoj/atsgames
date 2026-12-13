@@ -1,3 +1,4 @@
+import collections from "./collections.json";
 import { monitor } from "./kit/diagnostics";
 import { Party } from "./kit/rooms";
 declare const __ROOMS__: boolean;
@@ -8,6 +9,8 @@ import { q, svg, btn, type Copy, type Game, type Module } from "./kit/core";
 declare const __QA__: boolean;
 import {
   library as drawLibrary,
+  currentHub,
+  hubPath,
   profile,
   avatar,
   action,
@@ -59,7 +62,7 @@ const es = state.language === "es",
 document.documentElement.lang = state.language;
 if (es) for (const g of catalog) if (g.spanish) g.title = g.spanish;
 const hub = "/games/classics/";
-const inHub = () => location.pathname === hub;
+const inHub = currentHub;
 const classicLink = () =>
   `<a class="classics-link" href="${hub}">${t("Classics", "Clásicos")}</a>`;
 const input = new Input(),
@@ -239,7 +242,7 @@ async function storage(
   worker?.postMessage({ id: g.id, action }, [channel.port2]);
 }
 function header() {
-  return `<header><a class="brand" href="${es ? "/es/" : "/"}">ats<b>.</b><span>Arcade</span></a><nav>${!inHub() ? classicLink() : ""}
+  return `<header><a class="brand" href="${es ? "/es/" : "/"}">ats<b>.</b><span>Arcade</span></a><nav>${location.pathname !== hub ? classicLink() : ""}
  ${!standalone() ? action("install", svg("download") + t("Install", "Instalar")) : ""}
  <button id="profile" class="icon" aria-label="${t("Player", "Jugador")}">${avatar(state.avatar)}</button>
  ${btn("settings", "settings", t("Settings", "Ajustes"))}</nav></header>`;
@@ -252,17 +255,17 @@ function wireHeader() {
 }
 function collection() {
   const classic = inHub();
-  const titles = classic ? catalog.filter((g) => g.classic) : featured;
-  const name = classic ? t("Classics", "Clásicos") : "ATS Arcade";
-  const intro = classic
-    ? t(
-        "Boards, cards and puzzles. Play solo or pass the screen.",
-        "Tableros, cartas e ingenio. Juega a solas o comparte la pantalla.",
-      )
-    : t(
-        "Race, explore or solve a puzzle. Play right here, no account needed.",
-        "Carreras, aventuras y clásicos. Juega aquí mismo, sin crear una cuenta.",
-      );
+  const titles = classic
+    ? (classic.picks?.map((id) => catalog.find((g) => g.id === id)!) ??
+      catalog.filter((g) => g.classic))
+    : featured;
+  const name = classic?.names[i] ?? "ATS Arcade";
+  const intro =
+    classic?.copy[i] ??
+    t(
+      "Race, explore or solve a puzzle. Play right here, no account needed.",
+      "Carreras, aventuras y clásicos. Juega aquí mismo, sin crear una cuenta.",
+    );
   selected = undefined;
   document.title = classic ? name + " · ATS Arcade" : name;
   q<HTMLLinkElement>('link[rel="canonical"]').href =
@@ -294,12 +297,15 @@ function list(g: Listing) {
     return;
   }
   selected = g;
+  const parent = g.classic
+    ? (collections.find((c) => c.category === g.category) ?? collections[0])
+    : undefined;
   const fav = state.favorites.includes(g.id),
     best = state.games[g.id]?.best ?? 0;
 
   event("game_open", { id: g.id });
   main.innerHTML = `${header()}
- <a class="return" href="${g.classic && !inHub() ? hub : root}">${svg("back")}${g.classic && !inHub() ? t("Classics", "Clásicos") : t("All games", "Todos los juegos")}</a>
+ <a class="return" href="${parent ? hubPath(parent.id) : root}">${svg("back")}${parent?.names[i] ?? t("All games", "Todos los juegos")}</a>
  <section class="hero ${g.id} ${g.classic ? "classic-hero" : ""}"><img src="${art(g.cover)}" alt="">
  <div class="info"><div class="eyebrow"><i></i>${g.genre[i]}</div>
  <h1>${g.classic ? g.title : g.title.split(" ").join("<br>")}</h1>

@@ -1,0 +1,14 @@
+[
+  {
+    "id": "classics",
+    "names": ["Classics", "Clásicos"],
+    "copy": ["Boards, cards and puzzles. Play solo or pass the screen.", "Tableros, cartas e ingenio. Juega a solas o comparte la pantalla."]
+  },
+  {
+    "id": "numbers",
+    "names": ["Numbers", "Números"],
+    "copy": ["Try a 9×9 grid, a quick 6×6 or a different kind of number puzzle.", "Resuelve un 9×9, prueba un 6×6 rápido o juega con sumas y desigualdades."],
+    "category": "numbers",
+    "picks": ["number-grid", "mini-grid", "inequalities"]
+  }
+]

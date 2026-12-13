@@ -46,25 +46,12 @@ export async function sample(page, id, actions) {
     }
     return play;
   }
-  if (id === "number-grid") {
-    return page.evaluate(() => {
-      const b = Array.from(document.querySelectorAll(".digits button"), (el) =>
-        Number(el.textContent),
+  if (await page.locator(".digits").count()) return [102, 102, 102];
+  if (id === "binary-grid")
+    return page
+      .locator(".binary .edit")
+      .evaluateAll((els) =>
+        els.slice(0, 3).map((el) => Number(el.dataset.move)),
       );
-      const pos = b.indexOf(0);
-      const n = Array.from({ length: 9 }, (_, i) => i + 1).find(
-        (n) =>
-          !b.some(
-            (v, j) =>
-              v === n &&
-              (j % 9 === pos % 9 ||
-                Math.floor(j / 9) === Math.floor(pos / 9) ||
-                (Math.floor(j / 27) === Math.floor(pos / 27) &&
-                  Math.floor((j % 9) / 3) === Math.floor((pos % 9) / 3))),
-          ),
-      );
-      return [pos, n + 81];
-    });
-  }
   return seq;
 }

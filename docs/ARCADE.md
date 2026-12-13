@@ -12,7 +12,7 @@ Fast guest play, original games and local progress. No advertising, accounts, ex
 
 ## Collections
 
-The root /games/ and /games/classics/ are discovery screens. Link directly to /games/<slug>/ for the game detail and Play action. Select lobby picks through arcade/featured.json. Keep these separate from the Classics catalog, which supplies its own bilingual names, rules, shared table controls, capture workflow and move replay. See [Classics](CLASSICS.md) before adding a board or changing a saved move format.
+The root /games/ and the collections in arcade/collections.json, including /games/classics/ and /games/numbers/, are discovery screens. Link directly to /games/<slug>/ for the game detail and Play action. Select lobby picks through arcade/featured.json. Keep these separate from the Classics catalog, which supplies its own bilingual names, rules, shared table controls, capture workflow and move replay. See [Classics](CLASSICS.md) before adding a board or changing a saved move format.
 
 ## Author a game
 

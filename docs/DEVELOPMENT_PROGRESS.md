@@ -8,6 +8,7 @@
 - [x] Wave 5 independent ranking, flagship passes, two targeted rounds each on the lowest three, arrangement changes, fresh art, library navigation, local simulation and cross-browser tests. See QA_REPORT.md and VISUAL_REVIEW.md.
 - [x] Catalog home and Classics at 5167191, 526ba5a and 3f5ca47. Verified the first six and the next eleven on production. Navigation and the original 13 games remain available.
 - [x] Eight additional local boards implemented. See [the release register](CLASSICS.md) for provenance, variants and QA.
+- [x] Numbers collection, four additional games and 9×9 notes, hints and difficulty controls. Keep the original 9×9 ID and default seed sequence.
 - [ ] Hardware validation, real network playtests and human quality review.
 
 For a release check GitHub checks and Workers Builds on the current main commit, then run scripts/verify_public.py and the public browser suite as described in ARCADE.md. Check the ignored arcade-results/release-<commit>.json on the release machine for the exact receipt. Resume a game with its REVIEW.md and node arcade/qa/lab.mjs <folder> <port>.

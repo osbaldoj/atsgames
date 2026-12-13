@@ -2,7 +2,7 @@
 ["chess", "board", "Chess", "Ajedrez", "Share a board and trap the king. Includes castling, promotion and en passant.", "Comparte el tablero y acorrala al rey. Incluye enroque, coronación y captura al paso.", 2],
 ["solitaire", "cards", "Classic Solitaire", "Solitario clásico", "Turn one card at a time. Uncover seven columns and build four suits.", "Destapa las siete columnas y completa los cuatro palos con robo de una carta.", 1, "patience"],
 ["draughts", "board", "English Draughts", "Damas inglesas", "Chain diagonal jumps and crown a king at the far edge.", "Encadena saltos en diagonal y corona una dama al llegar al extremo opuesto.", 2],
-["fifteen", "puzzles", "Sliding 15", "Rompecabezas del 15", "Slide the numbered tiles into reading order. Every shuffle has a way home.", "Ordena las fichas del 1 al 15. Cada mezcla se genera con movimientos reversibles.", 1],
+["fifteen", "numbers", "Sliding 15", "Rompecabezas del 15", "Slide the numbered tiles into reading order. Every shuffle has a way home.", "Ordena las fichas del 1 al 15. Cada mezcla se genera con movimientos reversibles.", 1],
 ["three-in-row", "board", "Three in a Row", "Tres en raya", "Take turns claiming squares. Connect three marks before your opponent.", "Por turnos, ocupa las casillas y alinea tres marcas antes que tu rival.", 2],
 ["hanoi", "puzzles", "Towers of Hanoi", "Torres de Hanói", "Move the four rings to the last post. Can you do it in 15 moves?", "Lleva los cuatro discos al último poste. ¿Puedes hacerlo en 15 movimientos?", 1],
 ["spider", "cards", "One Suit Solitaire", "Solitario de un palo", "Move descending runs across ten columns. Make eight complete suits.", "Mueve secuencias entre diez columnas y completa ocho series del rey al as.", 1, "patience"],
@@ -11,11 +11,11 @@
 ["card-run", "cards", "One Up or Down", "Una más o una menos", "Clear seven columns with a chain of neighboring ranks.", "Vacía siete columnas encadenando valores consecutivos.", 1],
 ["yukon", "cards", "Open Tail Solitaire", "Solitario en grupos", "Pick up whole groups even if the cards are out of order.", "Llévate un grupo de cartas aunque estén desordenadas y completa los cuatro palos.", 1, "patience"],
 ["forty", "cards", "Forty Card Tableau", "Mesa de cuarenta", "Ten columns, two decks and one pass through the stock. Move by suit.", "Diez columnas, dos barajas y una pasada por el mazo. Mueve por palo.", 1, "patience"],
-["number-grid", "puzzles", "Number Grid 9×9", "Cuadrícula 9×9", "Find the only solution using each digit once per row, column and region.", "Encuentra la solución única sin repetir números por fila, columna o región.", 1],
+["number-grid", "numbers", "Number Grid 9×9", "Cuadrícula 9×9", "Play by classic sudoku rules. Pick a difficulty, pencil in candidates and use a hint when stuck.", "Juega con las reglas del sudoku clásico. Elige nivel, anota candidatos y pide una pista si te atoras.", 1, "number-grid", "sudoku"],
 ["pegs", "puzzles", "Peg Solitaire", "Solitario de clavijas", "Jump across the cross-shaped board until just one peg remains.", "Salta sobre las clavijas del tablero en cruz hasta que solo quede una.", 1],
 ["dots", "board", "Dots and Boxes", "Puntos y cajas", "Connect two dots at a time and capture more boxes than your rival.", "Une dos puntos por turno y cierra más cajas que tu rival.", 2],
 ["pairs", "puzzles", "Find Eight Pairs", "Encuentra ocho parejas", "Turn over the tiles and remember where the matching shapes hide.", "Voltea las fichas y recuerda dónde se esconden las figuras iguales.", 1],
-["magic-square", "puzzles", "Magic Square", "Cuadrado mágico", "Make every row, column and diagonal add up to fifteen.", "Haz que cada fila, columna y diagonal sume quince.", 1],
+["magic-square", "numbers", "Magic Square", "Cuadrado mágico", "Make every row, column and diagonal add up to fifteen.", "Haz que cada fila, columna y diagonal sume quince.", 1],
 ["go", "board", "Go 9×9", "Go 9×9", "Surround stones and claim territory on a compact board.", "Rodea piedras y delimita territorio en un tablero compacto.", 2],
 ["backgammon", "board", "Backgammon", "Backgammon", "Use both dice to bring all fifteen pieces home before your rival.", "Aprovecha los dados para sacar tus quince fichas antes que el rival.", 2],
 ["mill", "board", "Nine Men’s Morris", "Molino de nueve", "Make a line of three and remove an opposing piece.", "Alinea tres fichas para retirar una de tu rival.", 2],
@@ -23,5 +23,9 @@
 ["halma", "board", "Compact Halma", "Halma compacto", "Chain hops from one corner to the opposite camp on an eight by eight board.", "Encadena saltos de una esquina al campo opuesto en un tablero de ocho por ocho.", 2],
 ["alquerque", "board", "Alquerque", "Alquerque", "Follow the lines and jump your rival on a five by five board.", "Sigue las líneas y salta sobre el rival en un tablero de cinco por cinco.", 2, "intersections"],
 ["tafl", "board", "King’s Corner Escape", "El rey y las esquinas", "Defend the king or close his escape routes in this seven by seven tafl game.", "Defiende al rey o corta su escape en esta variante de tafl de siete por siete.", 2],
-["fanorona", "board", "Fanorona", "Fanorona", "Capture a line by moving toward it or away from it.", "Captura una línea rival acercándote o alejándote de ella.", 2, "intersections"]
+["fanorona", "board", "Fanorona", "Fanorona", "Capture a line by moving toward it or away from it.", "Captura una línea rival acercándote o alejándote de ella.", 2, "intersections"],
+["mini-grid", "numbers", "Number Grid 6×6", "Cuadrícula 6×6", "A quick sudoku with six digits and 2×3 boxes. Try all three levels.", "Un sudoku corto con seis cifras y bloques de 2×3. Prueba los tres niveles.", 1, "mini-grid", "sudoku mini"],
+["inequalities", "numbers", "Greater or Smaller 5×5", "Mayor o menor 5×5", "Place 1 to 5 without repeats. The open end of each sign faces the larger number.", "Coloca del 1 al 5 sin repetir. El lado abierto de cada signo mira al número mayor.", 1],
+["binary-grid", "numbers", "Zeros and Ones 6×6", "Ceros y unos 6×6", "Balance zeros and ones in every line. Avoid triples and identical rows or columns.", "Equilibra ceros y unos en cada línea. Evita tríos seguidos y filas o columnas idénticas.", 1],
+["sum-lines", "numbers", "Row and Column Sums", "Sumas por fila y columna", "Cross out numbers until every line adds up to its target. One selection fits all ten sums.", "Tacha números hasta alcanzar cada total. Solo una selección cumple las diez sumas.", 1]
 ]
