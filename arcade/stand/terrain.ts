@@ -64,6 +64,18 @@ export function terrain(map: number, index: number) {
       m.cylinder(p[5], dx, 0.38, dz, 0.125, 0.16, 0.075, 6);
     }
   }
+  // Flat waymarks distinguish otherwise repeated groves. Keep paths clear.
+  if (index === 3 || index === 5) {
+    const a = index === 3 ? Math.PI / 4 : -Math.PI / 4;
+    for (let j = -4; j <= 4; j++) {
+      const size = j % 2 === 0 ? 0.85 : 0.65;
+      const px = Math.sin(a) * j * 1.1;
+      const pz = Math.cos(a) * j * 1.1;
+      m.box(p[3], px, 0.012, pz, size, 0.042, 0.59, 0, a);
+      m.box(p[2], px, 0.04, pz, size - 0.07, 0.03, 0.52, 0, a);
+      if (j % 3 === 0) m.box(p[4], px, 0.06, pz, 0.23, 0.018, 0.2, 0, a);
+    }
+  }
   if (index === 0) {
     for (let j = 0; j < 12; j++) {
       const a = (j * Math.PI) / 6;

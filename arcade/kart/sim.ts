@@ -7,6 +7,7 @@ export type Control = {
   drift: boolean;
   use: boolean;
 };
+export const driftBurst = { min: 0.35, charged: 1.22, extra: 0.35 };
 export const neutral = (): Control => ({
   steer: 0,
   gas: 0,
@@ -212,7 +213,10 @@ export class Race {
     else if (c.drift && k.drift && !k.jump)
       k.drift = Math.max(0, k.drift - dt * 0.34);
     else if (k.drift > 0) {
-      if (k.drift > 0.35) this.speed(k, Math.min(1.55, k.drift + 0.28));
+      if (k.drift > driftBurst.min) {
+        const bonus = k.drift >= driftBurst.charged ? driftBurst.extra : 0;
+        this.speed(k, Math.min(1.55, k.drift + 0.28) + bonus);
+      }
       k.drift = 0;
     }
     const speed = bot

@@ -277,7 +277,7 @@ export class Apiary {
       c.restore();
     }
     this.oval(-27, 2, 12, 4, dark);
-    const yellow = ["#ffbc14", "#ff8da2", "#75eece"][skin];
+    const yellow = ["#ffbc14", "#ff8da2", "#75eece", "#ad85ff"][skin];
     this.oval(-5, 0, 27, 21, dark);
     this.oval(-5, -1, 25, 18, yellow);
     this.oval(-16, -1, 6, 17, dark);
@@ -298,6 +298,13 @@ export class Apiary {
     }
     this.curve(13, 5, 16, 10, 20, 5, dark, 2);
     if (skin === 1) this.flower(5, -19, 8, "#ff7187", 0.2);
+    if (skin === 3) {
+      for (let i = -1; i <= 1; i++) {
+        this.oval(6 + i * 8, -20, 4, 7, "#5a308c", i * 0.48);
+        this.oval(6 + i * 8, -21, 2.8, 4.7, "#dbb4ff", i * 0.48);
+      }
+      this.oval(6, -16, 6, 3.8, "#fffada");
+    }
     if (skin === 2) {
       this.oval(10, -18, 11, 5, "#297862", 0.35);
       this.oval(16, -20, 7, 5, "#8cff70", -0.55);
@@ -331,6 +338,28 @@ export class Apiary {
           this.oval(gx, edge, 18 * size, 7 * size, "#8d3f67");
           this.flower(gx, g.secret * sy, 19 * size, "#ffd3fd", time);
         } else this.thorn(gx, edge, sign, size, time);
+      }
+      if (g.petal && !g.passed) {
+        const py = (y + g.petal) * sy;
+        const s = Math.min(size, sy);
+        for (let i = 3; i > 0; i--) {
+          this.oval(
+            gx - i * 29 * sx,
+            py - g.petal * sy * i * 0.16,
+            (6 - i) * s,
+            (6 - i) * s,
+            "#fff5ff",
+          );
+        }
+        this.oval(
+          gx,
+          py,
+          (24 + 2 * Math.sin(time * 4)) * s,
+          23 * s,
+          "#fff1ff91",
+        );
+        this.flower(gx, py, 19 * s, "#4d257d", time * 0.6);
+        this.flower(gx, py, 15 * s, "#be8fff", time * 0.6);
       }
       for (const d of g.trail)
         if (!d.taken) {

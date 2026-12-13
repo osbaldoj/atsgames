@@ -80,3 +80,12 @@ for (const route of [0, 1, 2, 3]) {
   console.log("Cue pilot", route, warnings, landings, g.clean, g.hearts);
   assert(g.won && g.clean >= 4);
 }
+
+// Two flips fit in a full jump. A third risks losing the landing.
+const double = new Ride();
+double.step(true, true, true);
+while (double.spin > 0) double.step(false, true);
+double.step(false, true, true);
+while (!double.on) double.step(false, true);
+assert.equal(double.bestAir, 2);
+assert.equal(double.hearts, 3);

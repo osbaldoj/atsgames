@@ -1,6 +1,6 @@
 import { footprints } from "./collision";
 declare const __QA__: boolean;
-import { cars, available, paints } from "./garage";
+import { cars, available, paintCount, closeCalls } from "./garage";
 import { WebGLRenderer } from "three";
 import { Race, ready, type Signal } from "./sim";
 import { DriveView } from "./render";
@@ -59,7 +59,16 @@ export async function create(ctx: GameContext): Promise<Game> {
         audio.tone(1350, 1840, 0.21, 0.06, "triangle", 0.06);
         break;
       case "near":
-        show(t("Close call!", "¡Por poco!") + " ×" + r.chain);
+        if (
+          r.near === closeCalls.target &&
+          (ctx.saved.closeCalls || 0) < closeCalls.target
+        ) {
+          ctx.save({ closeCalls: r.near });
+          earned.push(t("Neon paint", "Pintura neón"));
+          show(t("Neon paint unlocked!", "¡Pintura neón disponible!"), 1.6);
+          garage.classList.add("unlocked");
+          audio.tone(880, 1320, 0.4, 0.11, "sine", 0.15);
+        } else show(t("Close call!", "¡Por poco!") + " ×" + r.chain);
         audio.noise(0.29, 0.22, 1800, r.x / 5);
         audio.tone(380, 890, 0.29);
         break;
@@ -140,14 +149,23 @@ export async function create(ctx: GameContext): Promise<Game> {
           : r.model.name;
     }
   }
+  const choices = () => paintCount(ctx.saved.closeCalls || 0);
   const startCoins = ctx.saved.coins || 0;
   let car = standard ? 0 : (ctx.saved.car || 0) % lineup.length,
-    paint = (ctx.saved.paint || 0) % paints.length;
+    paint = (ctx.saved.paint || 0) % choices();
   let usedUpgrade = false;
   function updateCar() {
     view.customize(paint, car);
     r.model = lineup[car];
-    q("#respray").textContent = t("Paint", "Pintura") + " · " + (paint + 1);
+    q("#respray").textContent =
+      t("Paint", "Pintura") +
+      " · " +
+      (paint + 1) +
+      "/" +
+      choices() +
+      ((ctx.saved.closeCalls || 0) < closeCalls.target
+        ? " · " + t("Near", "Roces") + " " + r.near + "/" + closeCalls.target
+        : "");
     unlockProgress(true);
   }
   updateCar();
@@ -156,7 +174,7 @@ export async function create(ctx: GameContext): Promise<Game> {
     if (shop.hidden) ctx.save(standard ? { paint } : { car, paint });
     else {
       garage.classList.remove("unlocked");
-      unlockProgress(true);
+      updateCar();
     }
   };
   q("#goDrive").onclick = () => garage.click();
@@ -165,12 +183,13 @@ export async function create(ctx: GameContext): Promise<Game> {
     updateCar();
   };
   q("#respray").onclick = () => {
-    paint = (paint + 1) % paints.length;
+    paint = (paint + 1) % choices();
     updateCar();
   };
   function checkpoint() {
     ctx.save({
       coins: startCoins + r.coins,
+      closeCalls: Math.max(ctx.saved.closeCalls || 0, r.near),
       distance: Math.max(ctx.saved.distance || 0, Math.floor(r.distance)),
       ...(standard ? {} : { car }),
       paint,

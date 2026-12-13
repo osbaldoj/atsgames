@@ -119,6 +119,7 @@ export class Ride {
   hearts = 3;
   railMeters = 0;
   clean = 0;
+  bestAir = 0;
   flips = 0;
   air = 0;
   spin = 0;
@@ -266,6 +267,7 @@ export class Ride {
     this.flash = 0.2;
     if (this.spin > this.cfg.grace) this.bail();
     else if (this.air > 0.18) {
+      this.bestAir = Math.max(this.bestAir, this.flips);
       if (rail) this.gain(4, 120);
       if (this.flips > 0) this.gain(this.trick, 125 * this.flips);
       if (this.stomp > 0) {

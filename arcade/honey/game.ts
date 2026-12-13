@@ -1,5 +1,5 @@
 import { type GameContext, type Game } from "../kit/core";
-import { Flight } from "./sim";
+import { Flight, petalTrail } from "./sim";
 import { Apiary } from "./art";
 export async function create(ctx: GameContext): Promise<Game> {
   const { canvas, hud, t, input, audio } = ctx,
@@ -7,9 +7,18 @@ export async function create(ctx: GameContext): Promise<Game> {
     view = new Apiary(c);
   const wardrobe = [0, 12, 42],
     bank = ctx.saved.honey || 0;
+  const found = ctx.saved.petals || 0;
+  let showPetal = 0;
   let skin = ctx.saved.skin || 0,
     showSecret = 0;
   const run = new Flight(ctx.seed, (s) => {
+    if (s === "petal") {
+      showPetal = 1.6;
+      ctx.save({ petals: found + run.petals });
+      audio.tone(660, 880, 0.21, 0.1, "triangle");
+      audio.tone(990, 1320, 0.27, 0.1, "sine", 0.11);
+      if (!ctx.reducedMotion) view.burst(run.y, "#d7a9ff");
+    }
     if (s === "take") {
       const note = 522 * Math.pow(2, [0, 4, 7, 12, 16][run.chain % 5] / 12);
       audio.tone(note * 0.72, note, 0.16, 0.17);
@@ -53,9 +62,12 @@ export async function create(ctx: GameContext): Promise<Game> {
   const meter = hud.querySelector(".bee-meter span")!,
     look = hud.querySelector("button")!;
   progress.setAttribute("aria-label", t("Nectar charge", "Carga de néctar"));
-  const count = wardrobe.filter((cost) => cost <= bank).length;
+  const looks = wardrobe.map((_, i) => i).filter((i) => wardrobe[i] <= bank);
+  if (found >= petalTrail.unlock) looks.push(wardrobe.length);
+  if (!looks.includes(skin)) skin = looks[0];
+  const count = looks.length;
   const cycle = () => {
-    skin = (skin + 1) % count;
+    skin = looks[(looks.indexOf(skin) + 1) % count];
     ctx.save({ skin });
     audio.tone(410, 695);
   };
@@ -64,7 +76,7 @@ export async function create(ctx: GameContext): Promise<Game> {
   canvas.addEventListener(
     "pointerdown",
     (e) => {
-      if (pointer !== null) return;
+      if (!input.playing || pointer !== null) return;
       pointer = e.pointerId;
       canvas.setPointerCapture(e.pointerId);
       held = press = true;
@@ -110,11 +122,13 @@ export async function create(ctx: GameContext): Promise<Game> {
         life: run.life,
         passed: run.passed,
         honey: run.honey,
+        petals: run.petals,
       };
     },
     update(dt) {
       clock += dt;
       showSecret -= dt;
+      showPetal -= dt;
       if (!run.active && (input.tap("secondary") || input.tap("right")))
         cycle();
       const rise = input.tap("boost") || press;
@@ -130,7 +144,18 @@ export async function create(ctx: GameContext): Promise<Game> {
         ctx.save({ honey: (ctx.saved.honey || 0) + run.honey });
         ctx.finish(
           run.score,
-          run.honey + " " + t("honey drops", "gotas de miel"),
+          run.honey +
+            " " +
+            t("honey drops", "gotas de miel") +
+            (run.petals
+              ? " · " +
+                t("Petals", "Pétalos") +
+                " " +
+                (found + run.petals) +
+                (found + run.petals < petalTrail.unlock
+                  ? "/" + petalTrail.unlock
+                  : "")
+              : ""),
         );
       }
     },
@@ -141,9 +166,12 @@ export async function create(ctx: GameContext): Promise<Game> {
       look.textContent =
         count === 1
           ? t("New look at 12 ◆", "Nuevo traje a las 12 ◆")
-          : [t("Amber", "Ámbar"), t("Blossom", "Flor"), t("Mint", "Menta")][
-              skin
-            ] + " ↻";
+          : [
+              t("Amber", "Ámbar"),
+              t("Blossom", "Flor"),
+              t("Mint", "Menta"),
+              t("Violet", "Violeta"),
+            ][skin] + " ↻";
       meter.textContent = run.active
         ? run.power
           ? t("Comet", "Cometa") + " · " + Math.ceil(run.power) + " s"
@@ -162,16 +190,25 @@ export async function create(ctx: GameContext): Promise<Game> {
         info.textContent =
           showSecret > 0
             ? t("Hidden bloom +300", "Flor secreta +300")
-            : run.cool > 0
-              ? t("Ouch!", "¡Ay!")
-              : run.power
-                ? t("Golden comet!", "¡Cometa dorado!")
-                : run.chain >= 5
-                  ? "×" +
-                    Math.min(5, 1 + Math.floor(run.chain / 5)) +
-                    " " +
-                    t("combo", "racha")
-                  : "";
+            : showPetal > 0
+              ? found + run.petals === petalTrail.unlock
+                ? t("Violet unlocked!", "¡Violeta disponible!")
+                : t("Petals", "Pétalos") +
+                  " · " +
+                  (found + run.petals) +
+                  (found + run.petals < petalTrail.unlock
+                    ? "/" + petalTrail.unlock
+                    : "")
+              : run.cool > 0
+                ? t("Ouch!", "¡Ay!")
+                : run.power
+                  ? t("Golden comet!", "¡Cometa dorado!")
+                  : run.chain >= 5
+                    ? "×" +
+                      Math.min(5, 1 + Math.floor(run.chain / 5)) +
+                      " " +
+                      t("combo", "racha")
+                    : "";
     },
   };
 }

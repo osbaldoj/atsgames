@@ -1,5 +1,5 @@
 import { q, type Copy } from "../kit/core";
-import type { Race } from "./sim";
+import { driftBurst, type Race } from "./sim";
 import { laps, pilots } from "./content";
 
 export const panel = `<div class="krScore"><strong></strong><span></span><div></div></div>
@@ -92,7 +92,9 @@ export class RaceHUD {
       else if (k.jump) message = t("Air", "Aire");
       else if (k.inside) message = t("Shortcut", "Atajo");
       else if (k.boost) message = "Turbo";
-      else if (k.drift > 0.35) message = t("Release!", "¡Suelta!");
+      else if (k.drift >= driftBurst.charged)
+        message = t("Release · Turbo+", "¡Suelta! · Turbo+");
+      else if (k.drift > driftBurst.min) message = t("Release!", "¡Suelta!");
     }
     if (this.flag.textContent !== message) this.flag.textContent = message;
   }

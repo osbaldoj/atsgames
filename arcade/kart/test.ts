@@ -85,3 +85,14 @@ for (let l = 0; l < 3; l++) {
     mean("time"),
   );
 }
+
+function boostOnRelease(seconds: number) {
+  const r = new Race(0, 0, 32);
+  r.elapsed = 0;
+  r.human.drift = seconds;
+  r.human.speed = 20;
+  r.step([neutral()], 1 / 60);
+  return r.human.boost;
+}
+assert.equal(boostOnRelease(0.2), 0);
+assert(boostOnRelease(1.25) > boostOnRelease(0.8));

@@ -46,3 +46,18 @@ for (const cfg of [
   }
   console.log("tap height", 360 - min, frames);
 }
+
+// Follow the optional violet route with an ordinary on/off control signal.
+for (let seed = 1; seed <= 24; seed++) {
+  const f = new Flight(seed);
+  let hold = false;
+  while (f.passed < 11 && f.life) {
+    const gate = f.gates.find((g) => !g.passed)!;
+    const previous = hold;
+    if (Math.round(f.time * 60) % 6 === 0)
+      hold = f.y + f.speed * 0.09 > center(gate, f.time) + gate.petal + 22;
+    f.step(hold, !f.active || (hold && !previous));
+  }
+  assert.equal(f.life, 3);
+  assert.equal(f.petals, 3);
+}

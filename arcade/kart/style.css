@@ -277,3 +277,10 @@
     top: calc(var(--top) + 101px);
   }
 }
+
+#kart .krButtons button.krCharged[data-act="boost"] {
+  background: #7bf9fb;
+  box-shadow:
+    0 0 0 3px #fff9,
+    0 0 16px #73fff4;
+}

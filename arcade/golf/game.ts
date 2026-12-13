@@ -1,4 +1,3 @@
-import { shotLimit } from "./sim";
 import { Guide } from "./guide";
 import { ribbon, medal, worldEnd } from "./round";
 import { courseName } from "./worlds";
@@ -10,6 +9,7 @@ import { dispose } from "../kit/scene";
 import { course } from "./course";
 import {
   holes,
+  shotLimit,
   ferryX,
   turnRate,
   shotPower,
@@ -109,19 +109,22 @@ export async function create(ctx: GameContext): Promise<Game> {
     cue = q("#shotCue"),
     bar = q<HTMLProgressElement>(".putt progress"),
     swing = q<HTMLButtonElement>("#swing");
+  bar.setAttribute("aria-label", t("Shot power", "Fuerza del tiro"));
   const instructions = t(
     "Pull back to aim · Release to hit",
     "Arrastra hacia atrás y suelta",
   );
-  const skins = [0xfffdf3, 0xff7042, 0xffc519, 0xef51e2];
+  const skins = [0xfffdf3, 0xff7042, 0xffc519, 0xef51e2, 0x39eaff];
   const skin = q<HTMLButtonElement>("#golfSkin"),
     checkpoint = q<HTMLButtonElement>("#checkpoint");
   let paint = ctx.saved.skin || 0;
-  const unlocked = () =>
-    1 +
-    [1, 6, 12].filter(
-      (n) => holes.filter((_, i) => !!ctx.saved["hole" + i]).length >= n,
-    ).length;
+  const unlocked = () => {
+    const cleared = holes.filter((_, i) => !!ctx.saved["hole" + i]).length;
+    const parTour = holes.every(
+      (h, i) => ctx.saved["hole" + i] > 0 && ctx.saved["hole" + i] <= h.par,
+    );
+    return 1 + [1, 6, 12].filter((n) => cleared >= n).length + Number(parTour);
+  };
   skin.onclick = () => {
     paint = (paint + 1) % unlocked();
     ctx.save({ skin: paint });
@@ -260,14 +263,13 @@ export async function create(ctx: GameContext): Promise<Game> {
     },
     opts,
   );
-  canvas.addEventListener(
-    "pointercancel",
-    () => {
-      if (drag) aim();
-      drag = undefined;
-    },
-    opts,
-  );
+  function cancelAim(event: PointerEvent) {
+    if (!drag || event.pointerId !== dragID) return;
+    aim();
+    drag = undefined;
+  }
+  canvas.addEventListener("pointercancel", cancelAim, opts);
+  canvas.addEventListener("lostpointercapture", cancelAim, opts);
   function complete(sunk: boolean) {
     const award = sunk ? limit(h.par - strokes + 3, 1, 3) : 0;
     stars[player] += award;
@@ -416,7 +418,8 @@ export async function create(ctx: GameContext): Promise<Game> {
         audio.noise(0.39, 0.33, 1440, b.x / 4);
       }
       if (result === "bounce") audio.noise(0.09, 0.13, 1870, b.x / 4);
-      if (result === "bounce") audio.tone(310, 90, 0.09, 0.16);
+      if (result === "bounce")
+        audio.tone(240 + 12 * Math.hypot(b.vx, b.vz), 90, 0.09, 0.13);
       if (result === "cup") {
         b = ball(h.goal);
         complete(true);

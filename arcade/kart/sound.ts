@@ -1,5 +1,5 @@
 import type { GameContext } from "../kit/core";
-import type { Driver } from "./sim";
+import { driftBurst, type Driver } from "./sim";
 export class Cues {
   private last?: Driver;
   private count = 4;
@@ -48,6 +48,10 @@ export class Cues {
     if (p.hits < k.hits || (!p.slow && k.slow)) {
       a.tone(186, 72, 0.31, 0.19, "triangle");
       a.noise(0.43, 0.25, 850);
+    }
+    if (k.drift >= driftBurst.charged && p.drift < driftBurst.charged) {
+      a.tone(660, 880, 0.13, 0.08, "triangle");
+      a.tone(988, 1320, 0.16, 0.075, "sine", 0.09);
     }
     if (k.jumps > p.jumps) a.tone(423, 779, 0.33, 0.1, "triangle");
     if (k.boosts > p.boosts) {

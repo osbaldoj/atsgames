@@ -43,7 +43,12 @@ export async function create(ctx: GameContext): Promise<Game> {
         );
     }
 
-    msg = tricks[i][lang] + (n ? " +" + n : "");
+    const multi = i >= 1 && i <= 3 && g.flips >= 2;
+    if (multi) audio.tone(790, 1190, 0.27, 0.11, "triangle", 0.16);
+    msg =
+      (multi ? "×" + g.flips + " " : "") +
+      tricks[i][lang] +
+      (n ? " +" + n : "");
     timer = 0.78;
   }
   hud.innerHTML =
@@ -57,6 +62,7 @@ export async function create(ctx: GameContext): Promise<Game> {
   function select() {
     g = new Ride(route, skin, cue);
     g.awards = earned;
+    progress.setAttribute("aria-label", places[route][lang]);
     panel.innerHTML = `<button id="sk-track">${places[route][lang]} ↻</button><button id="sk-shirt">${t("Look", "Estilo")} ↻</button><button id="sk-start">${t("Ride", "Patina")}</button>`;
     const selector = panel.querySelector<HTMLButtonElement>("#sk-track")!;
     selector.disabled = !!ctx.variant;
@@ -132,12 +138,26 @@ export async function create(ctx: GameContext): Promise<Game> {
         const best = ctx.saved["pts" + route] || 0;
         ctx.save({
           ["pts" + route]: Math.max(best, g.score),
+          ["flips" + route]: Math.max(
+            g.bestAir,
+            ctx.saved["flips" + route] || 0,
+          ),
           ["goals" + route]: Math.max(
             ctx.saved["goals" + route] || 0,
             g.won ? stars : 0,
           ),
         });
-        ctx.finish(g.score, places[route][lang] + " · " + stars + "/3", g.won);
+        ctx.finish(
+          g.score,
+          places[route][lang] +
+            " · " +
+            stars +
+            "/3" +
+            (g.bestAir > 1
+              ? " · " + t("Air combo", "Combo aéreo") + " ×" + g.bestAir
+              : ""),
+          g.won,
+        );
       }
     },
     draw() {
@@ -195,7 +215,10 @@ export async function create(ctx: GameContext): Promise<Game> {
           (ctx.saved["pts" + route] || 0) +
           " · " +
           (ctx.saved["goals" + route] || 0) +
-          "/3"
+          "/3" +
+          ((ctx.saved["flips" + route] || 0) >= 2
+            ? " · ✦" + ctx.saved["flips" + route]
+            : "")
         : g.score + " ×" + Math.max(1, g.streak) + " · " + "♥".repeat(g.hearts);
       say.textContent = active
         ? g.spin > 0

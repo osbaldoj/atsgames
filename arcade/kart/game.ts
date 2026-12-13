@@ -4,7 +4,7 @@ import { RaceLink } from "./link";
 import { WebGLRenderer } from "three";
 import { q, svg, type GameContext, type Game } from "../kit/core";
 import { clamp, wrap } from "../drift/circuit";
-import { Race } from "./sim";
+import { Race, driftBurst } from "./sim";
 import { pilots, tracks, powers, laps, levels, medals } from "./content";
 import { Stage } from "./view";
 
@@ -32,6 +32,7 @@ export async function create(ctx: GameContext): Promise<Game> {
  <button id="launch">${svg("play")}${t("Race", "Competir")}</button></div>
  <div class="krButtons" hidden><div><button data-act="left" aria-label="${t("Left", "Izquierda")}">${svg("left")}</button><button data-act="right" aria-label="${t("Right", "Derecha")}">${svg("right")}</button></div>
  <div><button data-act="brake">${t("Brake", "Freno")}</button><button data-act="gas">Gas</button><button data-act="boost">Drift</button></div></div><button class="krItem" data-act="use" hidden></button></div>`;
+  const driftControl = q(".krButtons [data-act=boost]");
   const setup = q(".krSetup"),
     buttons = q(".krButtons"),
     presentation = new RaceHUD(t, seat),
@@ -249,6 +250,7 @@ export async function create(ctx: GameContext): Promise<Game> {
       const k = r.drivers[seat];
       cues.update(k, r.elapsed, dt, track);
       presentation.update(r);
+      driftControl.classList.toggle("krCharged", k.drift >= driftBurst.charged);
       buttons.hidden = !!k.finish;
       map.hidden = r.ended;
       item.hidden = k.item < 0 || !!k.finish;

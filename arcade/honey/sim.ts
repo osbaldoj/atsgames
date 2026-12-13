@@ -11,8 +11,24 @@ export const paths = [
   [0, -1, -1, 0],
   [-1, 0, 0, -1],
 ];
-type Signal = "take" | "hit" | "power" | "gate" | "secret";
+// Side trails trade the easy center line for a cosmetic. The original score,
+// seeded obstacle stream and challenge physics stay independent of these pickups.
+export const petalTrail = {
+  period: 4,
+  first: 2,
+  edge: 55,
+  radius: 30,
+  unlock: 3,
+};
+export function petalOffset(index: number, half: number) {
+  const step = (index - petalTrail.first) / petalTrail.period;
+  return Number.isInteger(step) && step >= 0
+    ? (step % 2 ? -1 : 1) * (half - petalTrail.edge)
+    : 0;
+}
+type Signal = "petal" | "take" | "hit" | "power" | "gate" | "secret";
 export type Gate = {
+  petal: number;
   secret: number;
   index: number;
   x: number;
@@ -39,6 +55,7 @@ export class Flight {
   cool = 0;
   points = 0;
   honey = 0;
+  petals = 0;
   passed = 0;
   active = false;
   index = 0;
@@ -79,13 +96,15 @@ export class Flight {
         y: base + ((prev?.base ?? base) - base) * (2 - j) * 0.16,
         taken: false,
       }));
+      const half = Math.max(111, 142 - i * 1.4);
       this.gates.push({
+        petal: petalOffset(i, half),
         secret,
         index: i,
         x: this.next,
         base,
         sway: secret ? 0 : i % 3 === 2 || zone === 2 ? 26 : 0,
-        half: Math.max(111, 142 - i * 1.4),
+        half,
         passed: false,
         trail,
       });
@@ -131,6 +150,13 @@ export class Flight {
       }
       if (!g.passed && dx <= 0) {
         g.passed = true;
+        if (
+          g.petal &&
+          Math.abs(this.y - center(g, this.time) - g.petal) <= petalTrail.radius
+        ) {
+          this.petals++;
+          this.emit("petal");
+        }
         this.passed++;
         if (g.secret && Math.abs(this.y - g.secret) < 44) {
           this.points += 300;
