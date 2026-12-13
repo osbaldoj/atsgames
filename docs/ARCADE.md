@@ -1,5 +1,7 @@
 # ATS Arcade · Web catalog
 
+Consulta [Tableros, IA, práctica, salas y validación](BOARD_ARCADE.md) para los doce juegos competitivos.
+
 Fast guest play, original games and local progress. No advertising, accounts, external analytics or payments. The existing corporate generator, video handler and Cloudflare deployment remain authoritative.
 
 ## Development and release

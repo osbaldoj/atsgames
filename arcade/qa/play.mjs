@@ -64,11 +64,17 @@ async function run(engine) {
       );
     };
     for (const route of ["/", "/es/"]) {
-      const res = await p.goto(base + route);
+      const home = await p.goto(base + route);
+      assert(
+        home.headers()["content-security-policy"].includes("worker-src 'self'"),
+      );
+      await p.waitForSelector("#explore");
+      assert.equal(await p.locator("script[type=module]").count(), 1);
+      const res = await p.goto(base + route + "studio/");
       assert(
         res.headers()["content-security-policy"].includes("script-src 'none'"),
       );
-      await p.locator('a[href^="/games/"]').first().waitFor();
+      await p.locator(`a[href^="${route}?lang="]`).first().waitFor();
       assert.equal(await p.locator("script").count(), 0);
       await shot(route === "/" ? "ats" : "ats-es");
     }

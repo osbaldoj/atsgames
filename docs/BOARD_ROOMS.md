@@ -22,7 +22,7 @@ node arcade/boards/online/browser.mjs
 
 El primer programa simula almacenamiento y el paso del tiempo. Verifica los siete controles, recarga del objeto, incremento, alarmas, tiempo agotado y caducidad. El segundo prueba el Worker mediante HTTP, incluidos origen, sala llena, credenciales, turnos, duplicados, selección incompleta, jaque mate, tablas, revancha y abandono. El tercero reproduce acciones en cada entrada disponible del registro y compara las vistas de ambos asientos. El último enfrenta Chromium y WebKit táctil y conserva capturas en `arcade-results/boards/rooms`.
 
-La primera validación de ajedrez usó Wrangler local y `--isolated`. Se verificaron la entrada de dos jugadores, una interrupción de red, una recarga, el mate del loco, el regreso desde «Partidas», el cambio de colores de la revancha y un empate pactado. Core Image decodificó la URL pública desde una captura de WebKit de 375 × 667. Las doce familias de reglas pasaron una comprobación adicional con almacenamiento simulado. Al ampliar el registro de la vista previa se debe repetir la prueba HTTP del registro y la prueba de navegador sin `--isolated` para cubrir el menú generado.
+La primera validación de ajedrez usó Wrangler local y `--isolated`. Se verificaron la entrada de dos jugadores, una interrupción de red, una recarga, el mate del loco, el regreso desde «Partidas», el cambio de colores de la revancha y un empate pactado. Core Image decodificó la URL pública desde una captura de WebKit de 375 × 667. Las doce familias de reglas pasaron una comprobación adicional con almacenamiento simulado. La verificación final pasó también por HTTP para los doce juegos y por el menú generado en Chromium y WebKit sin `--isolated`.
 
 ## Invitaciones y credenciales
 
