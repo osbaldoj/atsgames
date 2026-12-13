@@ -1,3 +1,4 @@
+import {prefersTouch} from "./input";
 import weights from "../affinity.json";
 import { checkpoint, lastPlayed } from "./progress";
 import type { Listing } from "./library";
@@ -205,7 +206,7 @@ export function shelves(
             choices,
             suggested[0],
             suggested,
-            matchMedia("(pointer:coarse)").matches,
+            prefersTouch(),
             p,
           )
             .filter((g) => !suggested.includes(g))

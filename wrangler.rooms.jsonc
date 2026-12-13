@@ -3,7 +3,7 @@
   "main":"worker/rooms/index.mjs",
   "compatibility_date":"2026-10-23",
   "assets":{"directory":"./dist-preview","binding":"ASSETS","not_found_handling":"404-page","run_worker_first":["/assets/video/*","/games/*"]},
-  "durable_objects":{"bindings":[{"name":"ROOMS","class_name":"Match"}]},
-  "migrations":[{"tag":"arcade-v1","new_sqlite_classes":["Match"]}],
+  "durable_objects":{"bindings":[{"name":"ROOMS","class_name":"Match"},{"name":"BOARD_ROOMS","class_name":"BoardRoom"}]},
+  "migrations":[{"tag":"arcade-v1","new_sqlite_classes":["Match"]},{"tag":"boards-v2","new_sqlite_classes":["BoardRoom"]}],
   "workers_dev":false
 }

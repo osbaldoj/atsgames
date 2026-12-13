@@ -22,6 +22,10 @@ for (const engine of [chromium, webkit]) {
       await p.goto(root + id + "/");
       await p.tap("#play");
       await p.waitForSelector(".tabletop");
+      if (await p.locator("#launch").count()) {
+        await p.tap('[data-mode-choice="local"]');
+        await p.tap("#launch");
+      }
       await p.evaluate(() => document.fonts.ready);
     }
     async function check(name) {

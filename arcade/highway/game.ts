@@ -21,7 +21,7 @@ export async function create(ctx: GameContext): Promise<Game> {
       ? footprints(view.scene)
       : null;
   hud.innerHTML = `<div class="drive"><div class="score"><small>${t("SCORE", "PUNTOS")}</small><strong id="score">000000</strong><b id="chain"></b><div id="health"></div></div>
- <div class="speed"><strong id="speed"></strong> km/h <span id="dist"></span></div>
+ <div class="speed"><strong id="speed"></strong> km/h <span id="dist"></span><div class="lanes" role="img"><i></i><i></i><i></i></div></div>
  <div class="notice" aria-live="polite"></div><div id="alert"></div>
  <div class="controls"><div><button data-act="left" aria-label="${t("Left", "Izquierda")}">${svg("left")}</button><button data-act="right" aria-label="${t("Right", "Derecha")}">${svg("right")}</button></div>
  <div><button data-act="brake">${t("Brake", "Freno")}</button><button data-act="boost">${svg("boost")}Nitro<progress max="100"></progress></button></div></div>
@@ -34,6 +34,7 @@ export async function create(ctx: GameContext): Promise<Game> {
     speed = q("#speed"),
     score = q("#score"),
     health = q("#health"),
+    lanes = q(".lanes"),
     dist = q("#dist"),
     alert = q("#alert"),
     chain = q("#chain"),
@@ -41,7 +42,10 @@ export async function create(ctx: GameContext): Promise<Game> {
   const boost = q("[data-act=boost]"),
     bar = q<HTMLProgressElement>("[data-act=boost] progress");
   const controls = {
-    touch: t("Swipe or tap to steer", "Desliza o toca para girar"),
+    touch: t(
+      "Swipe or tap ← → to switch lanes",
+      "Desliza o toca ← → para cambiar de carril",
+    ),
     pad: t("Stick · LT brake · A nitro", "Stick · LT freno · A nitro"),
     keyboard: t(
       "← → steer · S brake · Space nitro",
@@ -196,6 +200,7 @@ export async function create(ctx: GameContext): Promise<Game> {
     });
   }
   let ended = 0,
+    lastLane = NaN,
     lastArmor = -1,
     charged = r.charge >= 50;
   return {
@@ -260,6 +265,18 @@ export async function create(ctx: GameContext): Promise<Game> {
       chain.textContent = r.chain > 1 ? " ×" + r.chain : "";
       dist.textContent = Math.floor(r.distance) + " m · " + r.coins + " ◆";
       speed.classList.toggle("redline", r.boost > 0);
+      if (lastLane !== r.lane) {
+        const labels = [
+          t("Left lane", "Carril izquierdo"),
+          t("Center lane", "Carril central"),
+          t("Right lane", "Carril derecho"),
+        ];
+        lanes.setAttribute("aria-label", labels[r.lane + 1]);
+        Array.from(lanes.children).forEach((bar, index) =>
+          bar.classList.toggle("active", index === r.lane + 1),
+        );
+        lastLane = r.lane;
+      }
       if (lastArmor !== r.armor) {
         health.innerHTML = [1, 2, 3]
           .map((i) => `<i class="${i <= r.armor ? "ok" : ""}"></i>`)
@@ -290,10 +307,11 @@ export async function create(ctx: GameContext): Promise<Game> {
       charged = r.charge >= 50;
       hud.classList.toggle("impact", view.shake > 0.55);
       hud.classList.toggle("turbo", r.boost > 0);
-      hint.textContent =
-        r.time < 3
+      const tip =
+        r.time < 5 && !r.warning && !pursuing
           ? (controls[input.method as keyof typeof controls] ?? controls.touch)
           : "";
+      if (hint.textContent !== tip) hint.textContent = tip;
     },
     resize(dpr) {
       view.resize(dpr);

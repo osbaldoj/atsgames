@@ -1,3 +1,4 @@
+import { prefersTouch } from "./input";
 import {
   newGames,
   isFavorite,
@@ -19,6 +20,8 @@ import {
 } from "./profile";
 export type Listing = {
   classic?: boolean;
+  opponent?: boolean;
+  brain?: string;
   added?: string;
   releaseOrder?: number;
   hubs: string[];
@@ -113,7 +116,7 @@ export function library(
     catalog,
     detail ? selected : (interests[0] ?? selected),
     interests,
-    matchMedia("(pointer:coarse)").matches,
+    prefersTouch(),
     state,
   );
   const groups: [string, Listing[]][] = hub

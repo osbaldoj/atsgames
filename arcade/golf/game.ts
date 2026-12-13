@@ -107,15 +107,13 @@ export async function create(ctx: GameContext): Promise<Game> {
   const label = q("#stroke"),
     players = q<HTMLButtonElement>("#players"),
     msg = q("#gmsg"),
+    controls = q(".putt"),
     help = q("#help"),
     cue = q("#shotCue"),
     bar = q<HTMLProgressElement>(".putt progress"),
     swing = q<HTMLButtonElement>("#swing");
   bar.setAttribute("aria-label", t("Shot power", "Fuerza del tiro"));
-  const instructions = t(
-    "Pull back to aim · Release to hit",
-    "Arrastra hacia atrás y suelta",
-  );
+  const instructions = t("Drag back to aim", "Arrastra para apuntar");
   const skins = [0xfffdf3, 0xff7042, 0xffc519, 0xef51e2, 0x39eaff];
   const skin = q<HTMLButtonElement>("#golfSkin"),
     checkpoint = q<HTMLButtonElement>("#checkpoint");
@@ -233,7 +231,8 @@ export async function create(ctx: GameContext): Promise<Game> {
         pending ||
         rolling ||
         wait ||
-        !e.isPrimary
+        !e.isPrimary ||
+        e.button !== 0
       )
         return;
       if (drag) return;
@@ -496,18 +495,22 @@ export async function create(ctx: GameContext): Promise<Game> {
       guide.showWin(fxX, fxY, fxZ, fxMode === 0 ? 1 - fx : 0);
       const advice = !mine()
         ? t("Other player’s turn", "Turno del rival")
-        : input.method === "keyboard"
-          ? t(
-              "← → Aim · ↑ ↓ Power · Space",
-              "← → Apunta · ↑ ↓ Fuerza · Espacio",
-            )
-          : input.method === "pad"
-            ? t("Stick · A to hit", "Stick · A para tirar")
-            : instructions;
+        : drag
+          ? power < 0.6
+            ? t("Drag farther", "Estira un poco más")
+            : t("Release to hit", "Suelta para golpear")
+          : input.method === "keyboard"
+            ? t(
+                "← → Aim · ↑ ↓ Power · Space",
+                "← → Apunta · ↑ ↓ Fuerza · Espacio",
+              )
+            : input.method === "pad"
+              ? t("Stick · A to hit", "Stick · A para tirar")
+              : instructions;
       const hint = !guide.group.visible
         ? ""
         : power < 0.6
-          ? t("Pull back to aim", "Arrastra para apuntar")
+          ? ""
           : guide.landing === "water"
             ? t("Water ahead", "Riesgo de agua")
             : guide.landing === "cup"
@@ -517,6 +520,7 @@ export async function create(ctx: GameContext): Promise<Game> {
                 : guide.banks
                   ? t("Bank shot", "Rebote") + " ×" + guide.banks
                   : "";
+      controls.classList.toggle("aiming", !!drag);
       if (cue.textContent !== hint) cue.textContent = hint;
       const warning = guide.group.visible && guide.landing === "water";
       cue.classList.toggle("risk", warning);

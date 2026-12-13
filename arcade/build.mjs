@@ -14,6 +14,7 @@ for (const source of sources) {
   games.push({ offline: true, ...g, source, status: "live" });
 }
 const collections = JSON.parse(await read("arcade/collections.json"));
+const boardModes = JSON.parse(await read("arcade/boards/manifest.json"));
 const classics = JSON.parse(await read("arcade/classics/catalog.json"));
 const capture =
   process.env.ATS_CAPTURE === "1" && process.argv[2] === "dist-preview";
@@ -44,6 +45,7 @@ for (const [
     subtitle,
     mode,
     classic: true,
+    opponent: boardModes[id] ? true : undefined,
     title: en,
     names: [en, es],
     genre,
@@ -103,12 +105,15 @@ for (const g of games) {
 const output = await build({
   entryPoints: {
     main: "arcade/main.ts",
+    opponent: "arcade/boards/worker.ts",
     ...Object.fromEntries(
       games.map((g) => [
         g.id,
-        g.classic
-          ? "arcade/classics/rules/" + g.engine + ".ts"
-          : "arcade/" + g.source + "/game.ts",
+        g.opponent
+          ? "arcade/boards/game.ts"
+          : g.classic
+            ? "arcade/classics/rules/" + g.engine + ".ts"
+            : "arcade/" + g.source + "/game.ts",
       ]),
     ),
   },
@@ -189,12 +194,21 @@ for (const g of games) {
   };
   g.cover = await copy(g.cover);
   g.shots = await Promise.all(g.shots.map(copy));
-  const css = await read("arcade/" + g.source + "/style.css").catch((e) => {
+  let css = await read("arcade/" + g.source + "/style.css").catch((e) => {
     if (e.code !== "ENOENT") throw e;
   });
+  if (g.opponent) {
+    for (const file of [
+      "style",
+      "puzzles/style",
+      "backgammon/style",
+      ...(process.env.ATS_ROOMS === "1" ? ["online/style"] : []),
+    ])
+      css += "\n" + (await read("arcade/boards/" + file + ".css"));
+  }
   if (css) {
     const name =
-      (g.classic ? "classics" : g.id) +
+      (g.opponent ? "boards" : g.classic ? "classics" : g.id) +
       "-" +
       createHash("sha256").update(css).digest("hex").slice(0, 10) +
       ".css";
@@ -237,15 +251,28 @@ const shell = [
     "sans.woff2",
   ].map((n) => "/games/" + n),
 ];
+const enginePath = "engines/sf19";
+await fs.cp("arcade/" + enginePath, root + "/" + enginePath, {
+  recursive: true,
+});
 for (const g of games) {
   const path = entry(g.id),
-    group = [...new Set(deps(path))];
+    group = [
+      ...new Set([
+        ...deps(path),
+        ...(g.opponent ? deps(entry("opponent")) : []),
+      ]),
+    ];
+  if (g.opponent) g.brain = url(entry("opponent"));
   g.url = url(path);
   g.assets = ["/games/" + g.id + "/", ...group.map(url)];
   g.bytes = group.reduce((n, p) => n + files[p].bytes, 0);
   if (g.bytes > 15 * 1024 * 1024)
     throw Error("Game exceeds initial size target: " + g.id);
   if (g.css) g.assets.push(g.css);
+  if (g.id === "chess")
+    for (const file of (await fs.readdir(root + "/" + enginePath)).sort())
+      g.assets.push("/games/" + enginePath + "/" + file);
   delete g.source;
   delete g.engine;
   if (g.classic && capture) {

@@ -27,7 +27,11 @@ body {
   --x: max(16px, env(safe-area-inset-left), env(safe-area-inset-right));
 }
 main {
-  width: min(1400px, 92%);
+  width: min(
+    1400px,
+    92%,
+    100% - 2 * max(env(safe-area-inset-left), env(safe-area-inset-right)) - 18px
+  );
   margin: auto;
   padding-bottom: var(--bottom);
 }
@@ -91,8 +95,8 @@ select {
     background 0.17s,
     transform 0.17s;
 }
-button:hover,
-select:hover {
+html[data-input="mouse"] button:hover,
+html[data-input="mouse"] select:hover {
   background: #353842;
 }
 button:active {
@@ -198,7 +202,7 @@ p {
 [aria-pressed="true"] svg {
   fill: currentColor;
 }
-.primary:hover {
+html[data-input="mouse"] .primary:hover {
   background: #ff996a;
 }
 #favorite {
@@ -295,7 +299,7 @@ canvas,
   position: fixed;
   inset: 0;
   overflow: hidden;
-  touch-action: none;
+  touch-action: manipulation;
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
@@ -321,7 +325,7 @@ canvas,
 #panel {
   background: #040716a8;
   display: grid;
-  place-items: center;
+  place-items: safe center;
   z-index: 3;
   padding: var(--top) var(--x) var(--bottom);
   overflow: auto;
@@ -332,6 +336,7 @@ canvas,
 #panel section {
   background: #10121bf5;
   width: min(380px, 100%);
+  overflow-wrap: anywhere;
   padding: 24px;
   border-radius: 14px;
   text-align: center;
@@ -968,7 +973,7 @@ dialog small,
   width: 18px;
 }
 @media (hover: hover) {
-  .tile:hover img {
+  html[data-input="mouse"] .tile:hover img {
     transform: translateY(-4px);
   }
 }
@@ -985,7 +990,8 @@ dialog small,
   color: #d5d6dd;
   font-size: 14px;
   margin: 0 0 14px;
-  min-height: 42px;
+  min-height: 44px;
+  max-width: 100%;
   width: max-content;
 }
 .portrait {
@@ -1213,7 +1219,8 @@ dialog {
   border: 1px solid #ffffff42;
   backdrop-filter: blur(8px);
 }
-.feature-switch button:is(:hover, :focus-visible) {
+html[data-input="mouse"] .feature-switch button:hover,
+.feature-switch button:focus-visible {
   background: #202947;
 }
 @media (max-width: 760px) {
@@ -1231,7 +1238,7 @@ dialog {
   color: #ff9764;
   padding: 0 10px;
 }
-.classics-link:hover {
+html[data-input="mouse"] .classics-link:hover {
   color: #fff;
 }
 .classic-hub {
@@ -1368,7 +1375,7 @@ dialog {
   line-height: 1.06;
   letter-spacing: -0.04em;
 }
-.picks a:hover {
+html[data-input="mouse"] .picks a:hover {
   transform: translateY(-4px);
 }
 #library .shelf nav a {
@@ -1452,25 +1459,13 @@ dialog {
 #library .entry .save-heart[aria-pressed="true"] svg {
   fill: var(--accent);
 }
-@media (max-width: 365px) {
-  header:has(#find-games) .classics-link {
-    display: none;
-  }
-}
-@media (max-width: 460px) {
-  header:has(#find-games) nav button {
-    min-width: 40px;
-    width: 40px;
-    padding: 0;
-  }
-}
 /* Editorial lead and horizontally scrollable shelves. */
 .spotlight.picks {
   grid-template-columns: minmax(0, 2.45fr) minmax(0, 1fr);
   grid-template-rows: repeat(2, minmax(0, 1fr));
   gap: 14px;
   margin: 0;
-  height: clamp(380px, 36vw, 530px);
+  min-height: clamp(380px, 36vw, 530px);
 }
 .spotlight .lead,
 .spotlight > a {
@@ -1634,14 +1629,14 @@ video.ready {
   color: #c1c3cf;
   font-size: 14px;
 }
-.rail-head a:hover {
+html[data-input="mouse"] .rail-head a:hover {
   color: var(--accent);
 }
 .rail-nav[hidden] {
   display: none;
 }
 .rail-nav button:disabled {
-  opacity: 0.42;
+  opacity: 0.52;
   cursor: default;
 }
 .rail-nav {
@@ -1724,14 +1719,15 @@ video.ready {
   color: var(--accent);
 }
 @media (hover: hover) and (pointer: fine) {
-  :is(.entry, .pick-card):not(:hover, :focus-within)
+  html[data-input="mouse"]
+    :is(.entry, .pick-card):not(:hover, :focus-within)
     :is(.quick, .save-heart:not([aria-pressed="true"])) {
     opacity: 0;
   }
-  :is(.entry, .pick-card):hover .film small {
+  html[data-input="mouse"] :is(.entry, .pick-card):hover .film small {
     opacity: 1;
   }
-  :is(.entry, .pick-card):hover .film {
+  html[data-input="mouse"] :is(.entry, .pick-card):hover .film {
     transform: scale(1.025);
   }
 }
@@ -1752,7 +1748,7 @@ video.ready {
   border-radius: 14px;
   padding: 16px;
 }
-.daily a:hover {
+html[data-input="mouse"] .daily a:hover {
   border-color: var(--accent);
 }
 .day-title {
@@ -1929,7 +1925,7 @@ video.ready {
   .rail-head h2 {
     font-size: 22px;
   }
-  .rail-nav {
+  html[data-input="touch"] .rail-nav {
     display: none;
   }
   .rail-head a {
@@ -1994,7 +1990,7 @@ video.ready {
   .strip {
     grid-auto-columns: 57%;
   }
-  .rail-nav {
+  html[data-input="touch"] .rail-nav {
     display: none;
   }
   .browse select {
@@ -2031,7 +2027,7 @@ video.ready {
   margin: 9px 0 0 auto;
   font-weight: 600;
 }
-.open-daily:hover {
+html[data-input="mouse"] .open-daily:hover {
   color: var(--accent);
 }
 .daily-intro {
@@ -2175,4 +2171,472 @@ dialog .include-name input {
 #profile-done {
   width: 100%;
   margin-top: 16px;
+}
+
+/* Browse surfaces follow the usable content width, including split view and notches. */
+body:not(.playing) > main {
+  container: arcade / inline-size;
+}
+main > header {
+  gap: clamp(4px, 2%, 12px);
+}
+main > header .brand {
+  min-height: 44px;
+  min-width: 44px;
+}
+main > header nav {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+main > header nav button {
+  flex-shrink: 0;
+}
+main > .return {
+  margin-bottom: 8px;
+}
+main:has(> .return) > header {
+  padding-bottom: 4px;
+}
+#library nav :is(button, a),
+.rail-head a,
+.open-daily,
+.mission a {
+  display: inline-flex;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
+}
+#library nav a,
+.rail-head a {
+  white-space: nowrap;
+}
+#library nav,
+.strip,
+.shots {
+  overscroll-behavior-inline: contain;
+  scroll-padding-inline: 8px;
+}
+#library nav {
+  padding: 3px 4px;
+}
+#library nav :focus-visible {
+  outline-offset: -1px;
+}
+#library input::placeholder {
+  color: #bdc1cc;
+}
+#library input,
+dialog input,
+dialog select {
+  font-size: max(16px, 1em);
+}
+#library .browse select {
+  min-width: 0;
+}
+.rail-head h2 {
+  overflow-wrap: anywhere;
+}
+.rail-head {
+  flex-wrap: wrap;
+}
+.daily :is(div, a) {
+  min-width: 0;
+}
+.daily a small {
+  line-height: 1.4;
+}
+.daily a strong {
+  color: #ffac79;
+}
+.daily-intro p {
+  margin-bottom: 0;
+}
+.daily-log .calendar {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.game-meta > div:first-child,
+.below > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.info h1,
+.spotlight h1,
+.lobby h1 {
+  overflow-wrap: anywhere;
+  line-height: 0.96;
+}
+.info .row {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.info #play {
+  padding-inline: clamp(12px, 5cqi, 30px);
+  font-size: clamp(16px, 4.5cqi, 18px);
+}
+dialog {
+  max-height: min(90dvh, 100dvh - var(--top) - var(--bottom));
+  max-width: min(94%, 460px, 100vw - var(--x) * 2);
+  overscroll-behavior: contain;
+}
+dialog h2 {
+  padding-right: 38px;
+  overflow-wrap: anywhere;
+}
+dialog :is(select, input) {
+  max-width: 100%;
+  min-width: 0;
+}
+#library .browse select,
+dialog select {
+  min-height: 46px;
+  appearance: none;
+  -webkit-appearance: none;
+  background-image:
+    linear-gradient(45deg, transparent 50%, #dde2ed 50%),
+    linear-gradient(135deg, #dde2ed 50%, transparent 50%);
+  background-position:
+    calc(100% - 15px) center,
+    calc(100% - 10px) center;
+  background-repeat: no-repeat;
+  background-size: 5px 5px;
+  padding-right: 28px;
+}
+dialog input[type="range"] {
+  height: 44px;
+}
+dialog label {
+  padding-block: 6px;
+}
+@container arcade (width < 36rem) {
+  main > header nav {
+    gap: 4px;
+  }
+  main > header nav button,
+  main > header #install {
+    width: 44px;
+    padding: 0;
+    min-height: 44px;
+  }
+  .hero > .info {
+    padding-inline: clamp(14px, 5cqi, 22px);
+    padding-bottom: 18px;
+  }
+  .hero:not(.classic-hero) h1 {
+    font-size: clamp(40px, 15cqi, 78px);
+  }
+  .daily-intro {
+    gap: 14px;
+  }
+  .day-title h2 {
+    font-size: clamp(18px, 6cqi, 24px);
+  }
+  .day-title small,
+  .day-title span {
+    line-height: 1.4;
+  }
+  .daily a {
+    gap: 10px;
+  }
+  .lead .row button {
+    font-size: clamp(12px, 4cqi, 16px);
+  }
+  .lead .row {
+    gap: 6px;
+  }
+  .lead .row button svg {
+    flex: none;
+  }
+  .tactic-wrap {
+    padding: 12px;
+  }
+  .hero .info .eyebrow {
+    letter-spacing: 1.5px;
+  }
+  .spotlight.picks {
+    min-height: 0;
+  }
+}
+@container arcade (width < 21rem) {
+  main > header {
+    gap: 4px;
+  }
+  main > header .brand {
+    font-size: 28px;
+  }
+  main > header .classics-link {
+    font-size: 12px;
+    padding: 0;
+  }
+  main > header nav {
+    gap: 3px;
+  }
+  #library .browse {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #library .browse :is(input, select) {
+    width: 100%;
+    max-width: none;
+  }
+  .hero:not(.classic-hero) h1 {
+    font-size: clamp(38px, 14cqi, 53px);
+  }
+  .hero > .info p {
+    font-size: 14px;
+  }
+  .hero > .info {
+    padding-inline: 14px;
+  }
+  .hero > img,
+  .hero > video,
+  .hero:before {
+    height: clamp(140px, 30dvh, 185px);
+  }
+  .lead .row button {
+    padding-inline: 8px;
+  }
+  .spotlight .lead {
+    padding-inline: 12px;
+  }
+  .daily-intro {
+    padding: 12px;
+  }
+}
+@media (hover: none), (pointer: coarse) {
+  html:not([data-input="mouse"]):not([data-input="keyboard"]):not(
+      [data-input="pad"]
+    )
+    .rail-nav {
+    display: none;
+  }
+}
+@media (any-pointer: coarse) {
+  html[data-input="mouse"]
+    :is(.entry, .pick-card):not(:hover, :focus-within)
+    :is(.quick, .save-heart:not([aria-pressed="true"])) {
+    opacity: 1;
+  }
+}
+@media (orientation: landscape) and (max-height: 32rem) {
+  main > header {
+    padding-block: max(5px, env(safe-area-inset-top)) 8px;
+  }
+  main > .return {
+    margin-bottom: 3px;
+  }
+  @container arcade (min-width:31rem) {
+    .spotlight.picks {
+      grid-template-columns: minmax(0, 2.3fr) minmax(0, 1fr);
+      grid-template-rows: 1fr 1fr;
+      gap: 10px;
+      min-height: 0;
+      height: auto;
+    }
+    .spotlight .lead {
+      grid-column: 1;
+      grid-row: span 2;
+      min-height: max(240px, 100dvh - var(--top) - var(--bottom) - 52px);
+      padding: 50px 14px 14px;
+    }
+    .spotlight .lead h1 {
+      font-size: clamp(32px, 6.1cqi, 54px);
+      margin-block: 6px;
+      max-width: none;
+    }
+    .spotlight > .lead p,
+    .hero .info p {
+      font-size: 14px;
+      line-height: 1.32;
+      margin: 6px 0 10px;
+    }
+    .hero-inputs {
+      margin: 0 0 9px;
+    }
+    .spotlight .eyebrow {
+      font-size: 11px;
+      letter-spacing: 1px;
+    }
+    .spotlight > a {
+      aspect-ratio: auto;
+      padding: 10px;
+    }
+    .spotlight > a strong {
+      font-size: clamp(14px, 2.3cqi, 19px);
+    }
+    .lead .row {
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .lead .row button {
+      font-size: 14px;
+      padding: 0 10px;
+      min-height: 44px;
+      gap: 4px;
+    }
+    .reel {
+      right: 7px;
+      top: 7px;
+    }
+    .hero {
+      display: flex;
+      min-height: max(206px, 100dvh - var(--top) - var(--bottom) - 106px);
+    }
+    .hero > img,
+    .hero:before,
+    .hero > video {
+      position: absolute;
+      inset: 0;
+      height: 100%;
+      object-position: 75% 50%;
+    }
+    .hero:before {
+      background: linear-gradient(
+        90deg,
+        #080d1ff5 0%,
+        #0d1022dd 36%,
+        transparent
+      );
+    }
+    .hero .info {
+      margin: 0;
+      padding: 16px;
+      width: min(75%, 490px);
+    }
+    .hero .info h1 {
+      font-size: clamp(32px, 6cqi, 58px);
+      margin: 9px 0;
+      transform: none;
+      line-height: 0.94;
+    }
+    .hero .info h1 br {
+      display: none;
+    }
+    .hero .info .eyebrow {
+      font-size: 11px;
+    }
+    .hero #play,
+    .hero #favorite {
+      height: 46px;
+      min-height: 46px;
+    }
+    .hero #favorite {
+      width: 46px;
+    }
+    .hero:has(> video.ready) .info {
+      opacity: 0;
+      pointer-events: none;
+    }
+    .daily-intro {
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      padding: 16px;
+    }
+    .daily-intro h1 {
+      font-size: 40px;
+    }
+    .daily-intro p {
+      font-size: 14px;
+    }
+    .daily-intro .eyebrow {
+      font-size: 11px;
+    }
+    .lobby.traditional {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      align-items: center;
+      gap: 10px;
+      padding: 16px;
+    }
+    .lobby.traditional h1 {
+      font-size: clamp(30px, 6cqi, 48px);
+    }
+    .lobby.traditional .picks {
+      gap: 4px;
+      margin-top: 0;
+    }
+  }
+}
+
+/* Keep native zoom available. Limit single-finger dragging only on play controls. */
+.playing main {
+  margin: 0;
+  background: #0b0c10;
+}
+.playing canvas,
+.playing [data-act] {
+  touch-action: pinch-zoom;
+}
+#panel {
+  overscroll-behavior: contain;
+  touch-action: pan-y pinch-zoom;
+}
+#panel section {
+  margin: auto;
+  min-width: 0;
+  box-shadow: 0 16px 60px #0008;
+  border: 1px solid #ffffff20;
+}
+#panel p {
+  color: #d6dce9;
+}
+#panel .panel-actions {
+  display: grid;
+  gap: 9px;
+}
+#panel .panel-actions button {
+  margin: 0;
+  padding-inline: 10px;
+  line-height: 1.2;
+}
+#tools button:focus-visible {
+  outline-offset: -3px;
+}
+#tools #full[aria-pressed="true"] {
+  color: #ffc49a;
+}
+.home-hint {
+  position: absolute;
+  top: calc(var(--top) + 54px);
+  left: 50%;
+  translate: -50% 0;
+  z-index: 2;
+  width: min(90%, 380px);
+  padding: 12px 16px;
+  border: 1px solid #ffffff50;
+  border-radius: 14px;
+  background: #11131ae8;
+  pointer-events: none;
+  text-align: center;
+  font-size: 14px;
+  line-height: 1.4;
+  box-shadow: 0 5px 24px #0004;
+}
+@media (max-height: 30rem) and (orientation: landscape) {
+  #panel section:has(.panel-actions) {
+    width: min(100%, 650px);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(190px, 42%);
+    column-gap: 18px;
+    align-items: center;
+    padding: 16px;
+  }
+  #panel section:has(.panel-actions) h2 {
+    align-self: end;
+  }
+  #panel section:has(.panel-actions) p {
+    align-self: start;
+  }
+  #panel .panel-actions {
+    grid-column: 2;
+    grid-row: 1/3;
+    gap: 6px;
+  }
+}
+@media (max-width: 23rem) {
+  dialog {
+    padding: 15px;
+  }
+  dialog label {
+    flex-wrap: wrap;
+  }
 }

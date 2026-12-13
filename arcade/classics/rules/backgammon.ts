@@ -12,11 +12,34 @@ import {
 import { action } from "../network";
 const positions = range(24);
 const die = (rand: () => number) => 1 + Math.floor(6 * rand());
-const init = (seed: number) => {
-  const rand = random(seed);
-  let a = die(rand),
-    b = die(rand);
-  while (a === b) b = die(rand);
+// Legacy saves contain taps and a seed. Keep the old generator solely for replay.
+function dice(seed: number, roll: number, fair: boolean) {
+  const streamSeed = (seed + Math.imul(roll, 2654435761)) >>> 0;
+  const legacy = random(streamSeed);
+  // Scramble the independent roll counter before drawing. Reject the four
+  // excess unsigned integers instead of weighting any of the six faces.
+  let state = streamSeed;
+  function next() {
+    if (!fair) return die(legacy);
+    while (true) {
+      state = (state + 0x6d2b79f5) >>> 0;
+      let x = Math.imul(state ^ (state >>> 16), 0x85ebca6b);
+      x = Math.imul(x ^ (x >>> 13), 0xc2b2ae35);
+      const u = (x ^ (x >>> 16)) >>> 0;
+      if (u < 4294967292) return 1 + (u % 6);
+    }
+  }
+  let a = next(),
+    b = next();
+  while (!roll && a === b) {
+    if (fair) a = next();
+    b = next();
+  }
+  return a === b ? [a, a, a, a] : [a, b];
+}
+function start(seed: number, fair: boolean) {
+  const opening = dice(seed, 0, fair);
+  const [a, b] = opening;
   const board = positions.map(() => 0 as number);
   for (const [point, size] of [
     [0, 2],
@@ -35,12 +58,30 @@ const init = (seed: number) => {
     b: board,
     bar: [0, 0],
     off: [0, 0],
-    dice: [a, b],
+    dice: opening,
+    fair,
   };
-};
+}
+const init = (seed: number) => start(seed, false);
+export const newMatch = (seed: number) => start(seed, true);
+export type Position = Pick<
+  ReturnType<typeof init>,
+  "turn" | "b" | "bar" | "off" | "dice" | "pick"
+>;
 type S = ReturnType<typeof init>;
+export function points(s: Position) {
+  const winner = s.off.indexOf(15);
+  if (winner < 0) return 0;
+  const loser = 1 - winner;
+  if (s.off[loser]) return 1;
+  const stuck =
+    loser === 1
+      ? s.b.slice(18).some((v) => v < 0)
+      : s.b.slice(0, 6).some((v) => v > 0);
+  return s.bar[loser] || stuck ? 3 : 2;
+}
 type Move = { a: number; b: number; value: number };
-function choices(s: S) {
+function choices(s: Position) {
   const turn = s.turn,
     seat = +(turn < 0);
   const moves: Move[] = [];
@@ -61,7 +102,7 @@ function choices(s: S) {
     }
   return moves;
 }
-function apply(s: S, m: Move) {
+export function apply<T extends Position>(s: T, m: Move): T {
   const { a, b, value } = m,
     seat = +(s.turn < 0);
   const next = {
@@ -86,7 +127,7 @@ function apply(s: S, m: Move) {
   return next;
 }
 // A move is playable only if it uses the most possible dice this turn.
-function length(s: S): number {
+function length(s: Position): number {
   let best = 0;
   for (const m of choices(s)) {
     best = Math.max(best, 1 + length(apply(s, m)));
@@ -94,7 +135,7 @@ function length(s: S): number {
   }
   return best;
 }
-export function legal(s: S) {
+export function legal(s: Position) {
   const all = choices(s),
     counts = all.map((m) => 1 + length(apply(s, m))),
     max = Math.max(...counts);
@@ -107,12 +148,10 @@ export function legal(s: S) {
 export const rules: Rules<S> = {
   init,
   play(s, i, t) {
+    if (s.end) return -1;
     const list = legal(s);
     if (i === 26 && list.length === 0) {
-      const rand = random(s.seed + Math.imul(++s.roll, 2654435761)),
-        a = die(rand),
-        b = die(rand);
-      s.dice = a === b ? [a, a, a, a] : [a, b];
+      s.dice = dice(s.seed, ++s.roll, !!s.fair);
       s.turn *= -1;
       s.pick = -1;
       return 1;
@@ -127,7 +166,16 @@ export const rules: Rules<S> = {
     const move = list.find((m) => m.a === s.pick && m.b === i);
     if (!move) return -1;
     Object.assign(s, apply(s, move));
-    if (s.off.includes(15)) s.end = wins(s.turn, t);
+    if (s.off.includes(15)) {
+      const result = points(s);
+      s.end =
+        wins(s.turn, t) +
+        (result === 3
+          ? " · Backgammon ×3"
+          : result === 2
+            ? " · Gammon ×2"
+            : "");
+    }
     return 1;
   },
   hint: (s, t) =>
@@ -140,10 +188,17 @@ export const rules: Rules<S> = {
       targets = moves.filter((m) => m.a === s.pick).map((m) => m.b);
     const point = (i: number) => {
       const v = s.b[i];
+      const size = Math.abs(v);
+      const pile = size
+        ? '<span class="gammon-pile" aria-hidden="true"></span>'.repeat(
+            Math.min(size - 1, 4),
+          ) + `<b>${size}</b>`
+        : "";
       return button(
         i,
-        `<small>${i + 1}</small>${v ? `<b>${Math.abs(v)}</b>` : ""}`,
+        `<small>${i + 1}</small>${pile}`,
         (v < 0 ? "night" : "day") +
+          (Math.abs(v) > 1 ? " stack" : "") +
           (moves.some((m) => m.a === i) ? " origin" : "") +
           mark(i, s.pick, targets),
         t("Point ", "Punto ") +
@@ -151,20 +206,33 @@ export const rules: Rules<S> = {
           (v ? " · " + side(Math.sign(v), t) + " " + Math.abs(v) : ""),
       );
     };
-    return `<div class="gammon">${[0, 6, 12, 18]
-      .map(
-        (start) =>
-          `<div>${range(6)
-            .map((n) => point(start + n))
-            .join("")}</div>`,
-      )
-      .join(
-        "",
-      )}</div><div class="bars">${button(24, t("Bar ", "Barra ") + s.bar.join("/"), "action" + (s.pick === 24 ? " chosen" : "") + (moves.some((m) => m.a === 24) ? " origin" : ""))}${button(25, t("Off ", "Fuera ") + s.off.join("/"), "action" + (targets.includes(25) ? " exit-point" : ""))}</div>${moves.length ? "" : action(26, t("Next player · Roll", "Siguiente · Tirar"))}`;
+    const bar = button(
+      24,
+      t("Bar ", "Barra ") + s.bar.join("/"),
+      "action" +
+        (s.pick === 24 ? " chosen" : "") +
+        (moves.some((m) => m.a === 24) ? " origin" : ""),
+    );
+    const off = button(
+      25,
+      t("Off ", "Fuera ") + s.off.join("/"),
+      "action" + (targets.includes(25) ? " exit-point" : ""),
+    );
+    const tray =
+      moves.length || s.end
+        ? `<div class="gammon-dice" aria-hidden="true">${s.dice.map((value) => `<i>${value}</i>`).join("")}</div>`
+        : action(26, t("Roll →", "Tirar →"));
+    const groups = [0, 6, 12, 18].map(
+      (start) =>
+        `<div>${range(6)
+          .map((n) => point(start + n))
+          .join("")}</div>`,
+    );
+    return `<div class="gammon">${groups.join("")}</div><div class="bars">${bar}${tray}${off}</div>`;
   },
   help: [
-    "Ivory moves from 1 to 24 and Onyx reverses. Select a highlighted starting point and a destination. Use both dice when possible, otherwise the higher. Doubles give four moves. A lone rival goes to the bar and must return first. Bring all 15 home to the last six points and bear them off. Ivory counts come first. No stakes.",
-    "Marfil va del 1 al 24 y Ónix al revés. Elige origen marcado y destino. Usa ambos dados si puedes, si no, el mayor. Dobles dan cuatro pasos. Una ficha sola va a la barra y debe reingresar primero. Reúne las 15 en tus seis puntos finales para sacarlas. Marfil figura primero. Sin apuestas.",
+    "Ivory moves from 1 to 24 and Onyx reverses. Select a highlighted starting point and a destination. Use both dice when possible, otherwise the higher. Doubles give four moves. A lone rival goes to the bar and must return first. Bring all 15 home to the last six points and bear them off. Ivory counts come first. Win before your rival bears off to score a gammon. If they also have a checker on the bar or in your home, score a backgammon. Single game, no stakes.",
+    "Marfil va del 1 al 24 y Ónix al revés. Elige origen marcado y destino. Usa ambos dados si puedes, si no, el mayor. Dobles dan cuatro pasos. Una ficha sola va a la barra y debe reingresar primero. Reúne las 15 en tus seis puntos finales para sacarlas. Marfil figura primero. Si tu rival no ha sacado fichas, ganas un gammon. Si además tiene fichas en la barra o en tu casa, un backgammon. Partida individual sin apuestas.",
   ],
 };
 export const create = tabletop(rules);

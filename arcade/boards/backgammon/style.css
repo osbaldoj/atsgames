@@ -1,0 +1,192 @@
+/* Four large tap-friendly quadrants fold into a traditional board once
+   twelve points fit side by side. The point IDs stay the same at both sizes. */
+.backgammon .gammon {
+  display: flex;
+  flex-wrap: wrap;
+  padding: 1.8%;
+  background: linear-gradient(130deg, #83553a, #4a2b22 55%, #6f4532);
+  box-shadow:
+    inset 0 2px #c79460,
+    0 5px #2b1b1c,
+    0 10px 24px #0004;
+}
+.backgammon .gammon > div {
+  width: 100%;
+  background: radial-gradient(ellipse at center, #37615e, #203d40);
+  border: 1px solid #32201a;
+  border-radius: 7px;
+  overflow: hidden;
+}
+.backgammon .gammon button {
+  background: none;
+  margin: 1px;
+  border-radius: 5px;
+  aspect-ratio: 0.97;
+  color: #fff4d8;
+  line-height: 1;
+  gap: 3%;
+  font-size: 4cqi;
+}
+.backgammon .gammon button:before {
+  position: absolute;
+  inset: 3% 1.5%;
+  content: "";
+  background: linear-gradient(#fff4be, #d4a463);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  opacity: 0.8;
+}
+.backgammon .gammon button:nth-child(even):before {
+  background: linear-gradient(#ec8753, #c65a37);
+}
+.backgammon .gammon small {
+  position: relative;
+  color: #151521;
+  font-size: max(11px, 3.25cqi);
+  font-weight: 800;
+  margin-top: 3%;
+}
+.backgammon .gammon button {
+  justify-content: flex-start;
+  padding-top: 3%;
+}
+.backgammon .gammon :is(b, .gammon-pile) {
+  position: relative;
+  width: 59%;
+  margin-top: 5%;
+  color: #3b2216;
+  background: radial-gradient(circle at 34% 22%, #fff9ee, #ffdda2);
+  border: 1px solid #fffce3;
+  box-shadow:
+    inset 0 0 0 2px #6b3c131e,
+    0 2px #b57345,
+    0 3px 4px #0007;
+  --edge: #9c603b;
+  --disk: #ffe8bd;
+}
+.backgammon .gammon .night :is(b, .gammon-pile) {
+  background: radial-gradient(circle at 34% 22%, #364762, #111728 75%);
+  border: 1px solid #8396a6;
+  color: #fff;
+  --edge: #13131d;
+  --disk: #45546a;
+  box-shadow:
+    inset 0 0 0 2px #fff1,
+    0 2px #100f18,
+    0 3px 4px #0007;
+}
+.backgammon .gammon button.stack b {
+  box-shadow:
+    inset 0 0 0 2px #39261728,
+    0 2px var(--edge),
+    0 4px var(--disk),
+    0 6px var(--edge),
+    0 7px 6px #0006;
+}
+.backgammon .gammon .origin {
+  outline: 3px solid #73ffcf;
+  background: #56f2c440;
+}
+.backgammon .gammon .chosen {
+  outline: 3px solid #ffbc48;
+  box-shadow: none;
+  background: #d8894644;
+}
+.backgammon .gammon .target:not(:empty):after {
+  inset: 3%;
+  border-radius: 5px;
+  border: 3px solid #fff072;
+  box-shadow: 0 0 0 2px #442510;
+  outline: 0;
+}
+.backgammon .bars {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  margin-top: 11px;
+  gap: 5px;
+}
+.backgammon .bars .action {
+  font-size: clamp(12px, 3.5vw, 16px);
+  padding: 0 4px;
+}
+.backgammon .bars [data-move="26"],
+.backgammon .bars .exit-point {
+  background: #ff9751;
+  color: #230d09;
+}
+.gammon-dice {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 32px);
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+.gammon-dice i {
+  position: relative;
+  display: grid;
+  place-items: center;
+  font-style: normal;
+  border-radius: 17%;
+  aspect-ratio: 1;
+  background: #ffeccf;
+  color: #171623;
+  font-weight: 900;
+  box-shadow: 0 3px #a06435;
+}
+.backgammon .gammon .gammon-pile {
+  display: none;
+}
+@container (min-width:500px) {
+  .backgammon .gammon > div {
+    width: 50%;
+  }
+  .backgammon .gammon > div:first-child {
+    order: 1;
+  }
+  .backgammon .gammon > div:nth-child(-n + 2) {
+    direction: rtl;
+  }
+  .backgammon .gammon > div:nth-child(n + 3) {
+    order: 2;
+  }
+  .backgammon .gammon button {
+    direction: ltr;
+    aspect-ratio: 0.25;
+    font-size: 2.9cqi;
+  }
+  .backgammon .gammon > div:nth-child(n + 3) button {
+    flex-direction: column-reverse;
+    padding-bottom: 3%;
+  }
+  .backgammon .gammon > div:nth-child(n + 3) button:before {
+    transform: rotate(180deg);
+  }
+  .backgammon .gammon small {
+    font-size: 2.4cqi;
+    margin-block: 7%;
+  }
+  .backgammon .gammon :is(b, .gammon-pile) {
+    width: 84%;
+    margin-block: 0;
+    border-radius: 50%;
+    aspect-ratio: 1;
+    flex-shrink: 0;
+  }
+  .backgammon .gammon .gammon-pile {
+    display: grid;
+    margin-bottom: -17%;
+  }
+  .backgammon .gammon > div:nth-child(n + 3) .gammon-pile {
+    margin-top: -17%;
+    margin-bottom: 0;
+  }
+  .backgammon .gammon button.stack b {
+    box-shadow:
+      inset 0 0 0 2px #39261728,
+      0 2px var(--edge),
+      0 3px 4px #0006;
+  }
+  .backgammon .gammon button {
+    gap: 0;
+  }
+}

@@ -13,6 +13,7 @@ export function intersections(fan: boolean) {
   const w = fan ? 9 : 5,
     edges = lattice(w, 5, true),
     sites = range(w * 5),
+    links = sites.map((i) => neighbors(i, edges)),
     mid = Math.floor(sites.length / 2);
   const init = () => ({
     ...initial(),
@@ -40,7 +41,7 @@ export function intersections(fan: boolean) {
     }[] = [];
     for (const a of sites) {
       if (s.b[a] !== s.turn || (s.trail.length && s.pick !== a)) continue;
-      for (const b of neighbors(a, edges)) {
+      for (const b of links[a]) {
         const dir = b - a,
           x = (b % w) - (a % w),
           y = Math.floor(b / w) - Math.floor(a / w);

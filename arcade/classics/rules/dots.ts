@@ -8,8 +8,8 @@ import {
   wins,
   type Rules,
 } from "../table";
-const centers = range(49).filter((i) => Math.floor(i / 7) % 2 && i % 2 === 0);
-const around = (i: number) => [i - 1, i + 1, i - 7, i + 7];
+export const centers = range(49).filter((i) => Math.floor(i / 7) % 2 && i % 2 === 0);
+export const around = (i: number) => [i - 1, i + 1, i - 7, i + 7];
 const init = () => ({ ...initial(), b: range(49).fill(0) });
 export const rules: Rules<ReturnType<typeof init>> = {
   init,

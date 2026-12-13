@@ -9,14 +9,21 @@ import {
 } from "./kit/daily";
 import { downloads } from "./kit/downloads";
 import { stats } from "./kit/progress";
-import { shelves, spotlight, recommend, isFavorite } from "./kit/discovery";
+import {
+  controls,
+  shelves,
+  spotlight,
+  recommend,
+  isFavorite,
+} from "./kit/discovery";
 import { bindPreviews, stopPreview } from "./kit/preview";
 import collections from "./collections.json";
 import { monitor } from "./kit/diagnostics";
 import { Party } from "./kit/rooms";
 declare const __ROOMS__: boolean;
 let party: Party | undefined;
-import { Input } from "./kit/input";
+import { Input, prefersTouch } from "./kit/input";
+import { PlayArea, standalone } from "./kit/play-area";
 import { Sound } from "./kit/sound";
 import { q, svg, btn, type Copy, type Game, type Module } from "./kit/core";
 declare const __QA__: boolean;
@@ -51,8 +58,7 @@ const state = migrate(raw, navigator.language.startsWith("es") ? "es" : "en");
 periods(state, Date.now());
 let session: Session | undefined,
   ended = false,
-  clock = 0,
-  lastMethod = "";
+  clock = 0;
 const reduce = () =>
   state.motion === "reduce" ||
   (state.motion === "system" &&
@@ -105,6 +111,7 @@ const hub = "/games/classics/";
 const inHub = currentHub;
 const classicLink = () =>
   `<a class="classics-link" href="${hub}">${t("Classics", "Clásicos")}</a>`;
+const area = new PlayArea(main, t);
 const input = new Input(),
   audio = new Sound(state.volume, state.music, state.sfx);
 const root = "/games/";
@@ -154,7 +161,7 @@ function settings() {
  <label>${t("Graphics", "Gráficos")}<select id="quality">${["auto", "low", "medium", "high"].map((v, j) => `<option value="${v}" ${v === state.graphics ? "selected" : ""}>${(es ? ["Auto", "Bajos", "Medios", "Altos"] : ["Auto", "Low", "Medium", "High"])[j]}</option>`).join("")}</select></label>
  <label>${t("Language", "Idioma")}<select id="lang"><option value="en">English</option><option value="es" ${es ? "selected" : ""}>Español</option></select></label>
  ${"serviceWorker" in navigator ? action("manage-downloads", t("Manage downloads", "Administrar descargas")) : ""}
- <p>${t("Scores and settings are saved on this device.", "Las marcas y los ajustes se guardan en este dispositivo.")}</p>`);
+ <p>${t("Your scores and settings stay on this device.", "Tus récords y ajustes se guardan en este dispositivo.")}</p>`);
   const manager = q("#manage-downloads");
   if (manager)
     manager.onclick = () =>
@@ -190,9 +197,6 @@ function settings() {
     location.reload();
   };
 }
-const standalone = () =>
-  matchMedia("(display-mode: standalone)").matches ||
-  (navigator as Navigator & { standalone?: boolean }).standalone;
 window.addEventListener("beforeinstallprompt", (e) => {
   e.preventDefault();
   beforeInstall = e;
@@ -291,7 +295,7 @@ async function storage(
   worker?.postMessage({ id: g.id, action }, [channel.port2]);
 }
 function header() {
-  return `<header><a class="brand" href="${es ? "/es/" : "/"}">ats<b>.</b><span>Arcade</span></a><nav>${location.pathname !== hub ? classicLink() : ""}
+  return `<header><a class="brand" aria-label="ATS Arcade" href="${es ? "/es/" : "/"}">ats<b>.</b><span>Arcade</span></a><nav>${location.pathname !== hub ? classicLink() : ""}
  ${location.pathname === root ? btn("find-games", "search", t("Search games", "Buscar juegos")) : ""}
  ${!standalone() ? action("install", svg("download") + t("Install", "Instalar")) : ""}
  <button id="profile" class="icon" aria-label="${t("Player", "Jugador")}">${avatar(state.avatar)}</button>
@@ -429,8 +433,7 @@ main.addEventListener("click", (e) => {
     const item = findListing(catalog, next.pathname.split("/")[2]);
     if (!item) return;
     history.pushState({ fromArcade: location.pathname === root }, "", next);
-    list(item);
-    q("#play").click();
+    list(item, e);
   } else if (rotate) {
     editorialOffset =
       (editorialOffset + Number(rotate) + featured.length) % featured.length;
@@ -474,7 +477,7 @@ main.addEventListener("click", (e) => {
     }
   }
 });
-function list(item: Listing) {
+function list(item: Listing, quick?: MouseEvent) {
   if (inHub() || location.pathname === root) {
     collection();
     return;
@@ -528,14 +531,14 @@ function list(item: Listing) {
  <section data-preview="${g.preview ?? ""}" class="hero ${g.id} ${g.classic ? "classic-hero" : ""}"><img src="${art(g.cover)}" alt="">
  ${g.preview ? `<button id="preview" aria-label="${t("Gameplay preview", "Vista previa")}">${svg("play")}</button>` : ""}
  <div class="info"><div class="eyebrow"><i></i>${mode ? g.genre[i] : (g.subtitle ?? g.genre)[i]}</div>
- <h1>${g.classic ? g.title : g.title.split(" ").join("<br>")}</h1>
+ <h1>${g.classic ? g.title : g.title.split(" ").join(" <br>")}</h1>
  <p>${g.description[i]}</p>
  ${mission ? `<div class="mission">${mission} <a href="${modeUrl(item, g.id)}">${t("Normal game", "Partida normal")}</a></div>` : ""}
  ${item.modes ? `<div class="mode-switch" role="group" aria-label="${t("Board size", "Tamaño del tablero")}">${item.modes.map((m) => `<button data-mode="${m.key}" aria-pressed="${mode === m}">${m.label[i]}</button>`).join("")}</div>` : ""}
  <div class="row">${action("play", special ? t("Play challenge", "Jugar reto") : t("Play now", "Jugar ahora"), true)}${btn("favorite", "heart", t("Favorite", "Favorito"))}</div>
  </div></section>
- <div class="below"><span>${svg("pad")}${g.classic && g.players === 2 ? t("2 local players", "2 jugadores locales") : g.players === 1 || ((typeof __ROOMS__ === "undefined" || !__ROOMS__) && !g.local) ? t("1 player", "1 jugador") : t("1–2 players", "1–2 jugadores")}${best ? " · " + t("Best ", "Récord ") + best : ""}</span>${"serviceWorker" in navigator && g.offline ? '<button id="offline" disabled hidden></button>' : ""}</div>
- <div class="game-meta"><div><b>${t("Controls", "Controles")}</b> · ${(g.inputs ?? []).map((k) => (es ? (({ keyboard: "Teclado", touch: "Táctil", gamepad: "Mando", mouse: "Ratón" } as Record<string, string>)[k] ?? k) : k)).join(" / ")}<p>${g.controls?.[i] ?? g.genre[i]}</p><small>${stats(g, state, t)}</small>${!best ? "<small>" + t("Personal best", "Récord personal") + " · —</small>" : ""}</div><div class="row">${btn("game-options", "settings", t("Game settings", "Ajustes del juego"))}${action("share", t("Share", "Compartir"))}</div></div>
+ <div class="below"><span>${svg("pad")}${g.opponent ? t("1–2 players · Vs. computer or local", "1–2 jugadores · Contra la máquina o en local") : g.classic && g.players === 2 ? t("2 local players", "2 jugadores locales") : g.players === 1 || ((typeof __ROOMS__ === "undefined" || !__ROOMS__) && !g.local) ? t("1 player", "1 jugador") : t("1–2 players", "1–2 jugadores")}${best ? " · " + t("Best ", "Récord ") + best : ""}</span>${"serviceWorker" in navigator && g.offline ? '<button id="offline" disabled hidden></button>' : ""}</div>
+ <div class="game-meta"><div><b>${t("Controls", "Controles")}</b> · ${controls(g, t)}<p>${g.controls?.[i] ?? g.genre[i]}</p><small>${stats(g, state, t)}</small>${!best ? "<small>" + t("Personal best", "Récord personal") + " · —</small>" : ""}</div><div class="row">${btn("game-options", "settings", t("Game settings", "Ajustes del juego"))}${action("share", t("Share", "Compartir"))}</div></div>
  <span id="update" role="status"></span>
  <div id="library"></div>
  ${g.shots.length ? `<section><h2>${t("Gameplay", "En partida")}</h2><div class="shots">${g.shots.map((s, j) => `<button><img loading="lazy" src="${art(s)}" alt="${g.title} · ${j + 1}"></button>`).join("")}</div></section>` : ""}
@@ -623,13 +626,22 @@ function list(item: Listing) {
     heart.setAttribute("aria-pressed", String(!on));
     drawLibrary(catalog, item, state, t);
   };
-  q("#play").onclick = () => {
+  const launch = (eventSource: MouseEvent) => {
     if (location.pathname !== url(item)) {
       history.pushState(null, "", modeUrl(item, g.id));
       event("game_open", { id: g.id });
     }
-    void start(mode ? { ...g, title: g.title + " · " + mode.label[i] } : g);
+    void start(
+      mode ? { ...g, title: g.title + " · " + mode.label[i] } : g,
+      false,
+      eventSource,
+    );
   };
+  if (quick) {
+    launch(quick);
+    return;
+  }
+  q("#play").onclick = launch;
   document
     .querySelectorAll<HTMLButtonElement>(".shots button")
     .forEach((b) => (b.onclick = () => modal(b.innerHTML)));
@@ -652,8 +664,24 @@ function size() {
     ] ?? (modestDevice ? 1.15 : 1.65);
   game?.resize(dpr);
 }
-window.addEventListener("resize", size);
-function stop() {
+// Both browser chrome and fullscreen can resize a running game. Coalesce
+// updates and leave pinch zoom to the browser.
+let resizeFrame = 0;
+function scheduleResize() {
+  if (resizeFrame) return;
+  resizeFrame = requestAnimationFrame(() => {
+    resizeFrame = 0;
+    if (game) size();
+  });
+}
+window.addEventListener("resize", scheduleResize);
+window.visualViewport?.addEventListener("resize", () => {
+  if (window.visualViewport?.scale === 1) scheduleResize();
+});
+document.addEventListener("fullscreenchange", scheduleResize);
+document.addEventListener("webkitfullscreenchange", scheduleResize);
+function stop(keepArea = false) {
+  if (!keepArea) area.leave();
   stripObserver.disconnect();
   stopPreview();
   generation++;
@@ -682,7 +710,6 @@ function stop() {
 function home() {
   party?.dispose();
   party = undefined;
-  if (document.fullscreenElement) void document.exitFullscreen();
   stop();
   history.replaceState(null, "", root);
   list(catalog[0]);
@@ -717,7 +744,7 @@ function panel(title: string, body: string, mode: "end" | "paused" | "error") {
   audio.stop();
   const paused = mode === "paused";
   q("#panel").innerHTML =
-    `<section><h2>${title}</h2><p>${body}</p>${paused ? action("resume", t("Resume", "Continuar"), true) : ""}${action("restart", t("Restart", "Reiniciar"), !paused)}${action("exit", t("Exit to Arcade", "Salir al catálogo"))}</section>`;
+    `<section aria-labelledby="panel-title"><h2 id="panel-title">${title}</h2><p>${body}</p><div class="panel-actions">${paused ? action("resume", t("Resume", "Continuar"), true) : ""}${action("restart", t("Restart", "Reiniciar"), !paused)}${action("exit", t("Back to Arcade", "Volver al catálogo"))}</div></section>`;
   q("#exit").onclick = home;
   if (selected?.modes) {
     const item = findListing(catalog, selected.id)!;
@@ -740,8 +767,14 @@ function panel(title: string, body: string, mode: "end" | "paused" | "error") {
     event("game_restart");
     void start(selected!, true);
   };
-  if (paused) q("#resume").onclick = resume;
+  if (paused)
+    q("#resume").onclick = (event) => {
+      area.enter(event);
+      resume();
+    };
   q("#hud").inert = true;
+  q("#tools").inert = true;
+  q("#panel").scrollTop = 0;
   q("#panel button").focus({ preventScroll: true });
 }
 function pause() {
@@ -755,6 +788,7 @@ function resume() {
   if (phase !== "paused") return;
   q("#panel").innerHTML = "";
   q("#hud").inert = false;
+  q("#tools").inert = false;
   audio.unlock();
   audio.play(selected!.id);
   event("game_resume");
@@ -774,7 +808,7 @@ function incompatible(g: Listing) {
     catalog.filter((other) => other.engine !== "webgl2"),
     g,
     [],
-    matchMedia("(pointer:coarse)").matches,
+    prefersTouch(),
   ).slice(0, 3);
   panel(
     t("3D graphics unavailable", "Gráficos 3D no disponibles"),
@@ -810,8 +844,8 @@ function error(err: unknown) {
     "error",
   );
 }
-async function start(g: Listing, restart = false) {
-  stop();
+async function start(g: Listing, restart = false, gesture?: Event) {
+  stop(true);
   const token = generation,
     loadingAt = performance.now();
   selected = g;
@@ -842,7 +876,7 @@ async function start(g: Listing, restart = false) {
   // Observe stylesheet failures immediately, including offline starts canceled before import.
   void css.catch(() => {});
   audio.unlock();
-  main.innerHTML = `<canvas></canvas><div id="hud"></div><div id="tools">${btn("audio", state.volume ? "sound" : "mute", t("Sound", "Sonido"))}${document.fullscreenEnabled ? btn("full", "full", t("Fullscreen", "Pantalla completa")) : ""}${btn("pause", "pause", t("Pause", "Pausa"))}</div><div id="panel"><section>${t("Loading", "Cargando")}… ${g.title}</section></div>`;
+  main.innerHTML = `<canvas></canvas><div id="hud"></div><div id="tools">${btn("audio", state.volume ? "sound" : "mute", t("Sound", "Sonido"))}${area.supported && !standalone() ? btn("full", "full", t("Fullscreen", "Pantalla completa")) : ""}${btn("pause", "pause", t("Pause", "Pausa"))}</div><div id="panel"><section>${t("Loading", "Cargando")}… ${g.title}</section></div>`;
   document.body.classList.add("playing");
   const canvas = q<HTMLCanvasElement>("canvas");
   canvas.addEventListener("webglcontextlost", (e) => {
@@ -852,13 +886,7 @@ async function start(g: Listing, restart = false) {
   });
   canvas.addEventListener("webglcontextrestored", size);
   q("#pause").onclick = pause;
-  if (q("#full"))
-    q("#full").onclick = () =>
-      void (
-        document.fullscreenElement
-          ? document.exitFullscreen()
-          : document.documentElement.requestFullscreen()
-      ).catch(() => {});
+  area.mount(gesture);
   const priorVolume = state.volume || 0.48;
   q("#audio").onclick = () => {
     state.volume = state.volume ? 0 : priorVolume;
@@ -1006,6 +1034,27 @@ async function start(g: Listing, restart = false) {
     if (token !== generation) return;
     const next = await module.create({
       listing: { id: g.id, title: g.title, description: g.description[i] },
+      brain: g.brain,
+      quit: home,
+      badge: (id) => session?.award(id),
+      report: (fields) => event("board_match", { id: g.id, ...fields }),
+      boardResult: (won, practice) => {
+        if (token !== generation) return;
+        ended = true;
+        event("game_end", { id: g.id });
+        if (!practice) {
+          if (won) {
+            saved.victories = (saved.victories || 0) + 1;
+            if (
+              catalog.filter((x) => x.opponent && state.games[x.id]?.victories)
+                .length >= 5
+            )
+              session?.award("board-five");
+          }
+          session?.finish(false, won);
+          store();
+        }
+      },
       restart,
       room: party,
       seed: runSeed,
@@ -1121,10 +1170,6 @@ function frame(now: number) {
       input.pointers.size > 0;
     session?.advance(dt, Date.now(), engaged);
     audio.tick(session?.seconds ?? 0);
-    if (input.method !== lastMethod) {
-      lastMethod = input.method;
-      event("control_method", { method: lastMethod });
-    }
     clock += dt;
     if (clock > 10) {
       store();

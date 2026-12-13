@@ -1,3 +1,5 @@
+import { routeBoardRoom } from "./boards.mjs";
+export { BoardRoom } from "./boards.mjs";
 import site from "../media.mjs";
 import { Referee } from "./golf.mjs";
 const enabled = ["voxel-golf", "tiny-kingdom", "kart-racing"];
@@ -20,6 +22,7 @@ const invalid = () => new Response("Unavailable", { status: 400 });
 export default {
   async fetch(request, env) {
     const u = new URL(request.url);
+    if (u.pathname.startsWith("/games/board-rooms/")) return routeBoardRoom(request,env);
     if (!u.pathname.startsWith("/games/rooms/"))
       return site.fetch(request, env);
     const [, , , game, id] = u.pathname.split("/");

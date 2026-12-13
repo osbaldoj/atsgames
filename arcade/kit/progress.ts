@@ -7,6 +7,16 @@ type Read = (key: string) => string | null;
 const readLocal: Read = (key) => localStorage.getItem(key);
 export function hasMoves(id: string, read: Read = readLocal) {
   try {
+    const current = read("ats.board.2." + id);
+    if (current) {
+      const match = JSON.parse(current);
+      if (
+        Array.isArray(match?.turns) &&
+        match.turns.length > 0 &&
+        match.turns.length <= 2000
+      )
+        return true;
+    }
     const data = JSON.parse(read("ats.classic.1." + id) ?? "null");
     return (
       Number.isSafeInteger(data?.seed) &&

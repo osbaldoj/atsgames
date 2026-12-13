@@ -1,5 +1,6 @@
 declare const __QA__: boolean;
 export type EventName =
+  | "board_match"
   | "game_impression"
   | "game_open"
   | "game_start"

@@ -1,8 +1,8 @@
 import { range, initial, tabletop, side, wins, type Rules } from "../table";
 import { board, lattice, neighbors, action, other } from "../network";
-const edges = lattice(9, 9),
+export const edges = lattice(9, 9),
   links = range(81).map((i) => neighbors(i, edges));
-function group(b: number[], i: number) {
+export function group(b: number[], i: number) {
   const area = new Set([i]),
     border = new Set<number>();
   for (const j of area)

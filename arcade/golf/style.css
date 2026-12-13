@@ -191,3 +191,39 @@ body:has(.course #gmsg.gold:not(:empty)) > .reward {
     max-width: 52%;
   }
 }
+
+.course .putt {
+  background: #081d31ef;
+  border: 1px solid #8ac7df66;
+  border-radius: 15px;
+  font-size: clamp(12px, 1.6vw, 15px);
+  line-height: 1.22;
+}
+.course .putt progress {
+  min-width: 0;
+  height: 12px;
+}
+.course #swing {
+  min-height: 46px;
+  padding-inline: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.course .putt.aiming {
+  border-color: #ffd57a;
+}
+.course .putt.aiming #swing {
+  background: #ffca63;
+}
+@media (max-height: 510px) and (orientation: landscape) {
+  .course .putt {
+    padding: 7px 8px;
+    max-width: min(26%, 204px);
+  }
+  .course #help {
+    display: block;
+    text-wrap: balance;
+  }
+  .course #swing {
+    padding-inline: 6px;
+  }
+}

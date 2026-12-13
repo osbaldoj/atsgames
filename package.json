@@ -30,7 +30,13 @@
     "arcade:review": "python3 scripts/arcade_review.py review",
     "arcade:portfolio": "python3 scripts/arcade_review.py portfolio",
     "arcade:qa": "npm run validate && npm run test:simulations && npm run test:catalog && npm run test:upgrade && node arcade/qa/returning.mjs && node arcade/qa/discovery.mjs && node --import tsx arcade/qa/challenges.mjs && node --import tsx arcade/qa/duels.ts && node --import tsx arcade/qa/extra-games.ts && node --import tsx arcade/qa/tactics.ts && node arcade/qa/mahjong.mjs && node arcade/defense/qa.mjs && node arcade/qa/boards.mjs && npm run test:games",
-    "arcade:performance": "npm run test:mobile"
+    "arcade:performance": "npm run test:mobile",
+    "chess:perft": "tsx arcade/boards/chess/test.ts",
+    "ai:test": "npm run chess:perft && tsx arcade/boards/search/test.ts && tsx arcade/boards/backgammon/test.ts",
+    "ai:tournament": "tsx arcade/boards/search/tournament.ts",
+    "ai:benchmark": "tsx arcade/boards/search/benchmark.ts",
+    "ai:validate": "npm run ai:test && tsc --noEmit && node --import tsx arcade/boards/qa.mjs",
+    "test:boards": "node --import tsx arcade/boards/qa.mjs && ENGINE=webkit node --import tsx arcade/boards/qa.mjs"
   },
   "devDependencies": {
     "@types/node": "22.20.8",

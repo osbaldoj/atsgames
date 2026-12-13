@@ -69,26 +69,33 @@ export function bindPreviews(root: HTMLElement, automatic: boolean) {
     automatic &&
     !(navigator as Navigator & { connection?: { saveData: boolean } })
       .connection?.saveData;
-  if (canAuto && matchMedia("(hover:hover) and (pointer:fine)").matches) {
-    if (lead?.classList.contains("lead"))
+  if (canAuto) {
+    const hover = () =>
+      matchMedia("(any-hover:hover) and (any-pointer:fine)").matches &&
+      document.documentElement.dataset.input !== "touch";
+    if (lead?.classList.contains("lead") && hover())
       timer = window.setTimeout(() => {
-        if (lead.getBoundingClientRect().bottom > 0) play(lead);
+        if (hover() && lead.getBoundingClientRect().bottom > 0) play(lead);
       }, 750);
     root.addEventListener(
       "pointerover",
       (e) => {
+        if (e.pointerType !== "mouse") return;
         const el = (e.target as Element).closest<HTMLElement>(
           "[data-preview]:not(.hero,.lead)",
         );
         if (!el || el.contains(e.relatedTarget as Node | null)) return;
         clearTimeout(timer);
-        timer = window.setTimeout(() => play(el), 320);
+        timer = window.setTimeout(() => {
+          if (hover()) play(el);
+        }, 320);
       },
       options,
     );
     root.addEventListener(
       "pointerout",
       (e) => {
+        if (e.pointerType !== "mouse") return;
         const el = (e.target as Element).closest<HTMLElement>(
           "[data-preview]:not(.hero,.lead)",
         );

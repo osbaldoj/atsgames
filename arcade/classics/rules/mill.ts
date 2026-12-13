@@ -18,13 +18,14 @@ export const lines = [
   [12, 26, 40],
   [6, 27, 48],
 ];
-const edges: Edge[] = lines.flatMap(
+export const edges: Edge[] = lines.flatMap(
   ([a, b, c]) =>
     [
       [a, b],
       [b, c],
     ] as Edge[],
 );
+export const paths = range(49).map((i) => neighbors(i, edges));
 const init = () => ({
   ...initial(),
   b: range(49).map((i) => (lines.some((l) => l.includes(i)) ? 0 : NaN)),
@@ -33,10 +34,10 @@ const init = () => ({
   quiet: 0,
 });
 type S = ReturnType<typeof init>;
-const made = (s: S, i: number) =>
+export const made = (s: S, i: number) =>
   lines.some((l) => l.includes(i) && l.every((j) => s.b[i] === s.b[j]));
 const count = (s: S) => s.b.filter((v) => v === s.turn).length;
-const targets = (s: S, i: number) =>
+export const targets = (s: S, i: number) =>
   s.take
     ? s.b.flatMap((v, j) =>
         v === -s.turn &&
@@ -44,7 +45,7 @@ const targets = (s: S, i: number) =>
           ? [j]
           : [],
       )
-    : (s.remaining || count(s) === 3 ? range(49) : neighbors(i, edges)).filter(
+    : (s.remaining || count(s) === 3 ? range(49) : paths[i]).filter(
         (j) => s.b[j] === 0,
       );
 export const rules: Rules<S> = {

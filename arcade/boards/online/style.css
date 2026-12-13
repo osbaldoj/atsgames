@@ -1,0 +1,253 @@
+.tabletop.board-room {
+  overflow: auto;
+  display: block;
+  isolation: isolate;
+  background: radial-gradient(ellipse at 23% 8%, #173136, #0e141d 59%, #090c12);
+  padding: calc(var(--top) + 50px) var(--x) var(--bottom);
+}
+.board-room .room-panel {
+  width: min(100%, 1000px);
+  margin: auto;
+  position: relative;
+  line-height: 1.32;
+}
+.board-room .room-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+.board-room .room-head strong {
+  font-size: clamp(14px, 2vw, 19px);
+}
+.board-room .room-btn {
+  font-size: 14px;
+  background: #263040;
+  border: 1px solid #ffffff24;
+  color: #fff;
+  padding: 10px 16px;
+  min-height: 42px;
+  border-radius: 12px;
+}
+.board-room .room-btn.emphasis {
+  color: #180d09;
+  background: #ff9358;
+}
+.board-room .room-notice:not(:empty) {
+  background: #fff0cc;
+  color: #170d09;
+  border-radius: 10px;
+  padding: 12px;
+  overflow-wrap: anywhere;
+  margin-bottom: 10px;
+  user-select: text;
+}
+.board-room .room-card {
+  padding: clamp(14px, 3vw, 24px);
+  border: 1px solid #ffffff21;
+  background: #121a24;
+  border-radius: 20px;
+  box-shadow: 0 17px 50px #0003;
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  min-width: 0;
+}
+.board-room .room-body > .room-card {
+  max-width: 500px;
+  margin: auto;
+}
+.board-room .room-card h2,
+.board-room .room-card p {
+  margin: 0;
+}
+.board-room .room-card small,
+.board-room .room-seat small {
+  display: block;
+  color: #b2c6d6;
+  font-size: 13px;
+}
+.board-room .room-card details {
+  border-top: 1px solid #ffffff22;
+  padding-top: 10px;
+}
+.board-room .room-card summary {
+  font-weight: 700;
+  cursor: pointer;
+  padding: 4px 0;
+}
+.board-room .room-card details[open] > * + * {
+  margin-top: 10px;
+}
+.board-room .room-card label {
+  display: grid;
+  grid-template-columns: 2fr 3fr;
+  font-size: 14px;
+  gap: 8px;
+}
+.board-room .room-card :is(input, select) {
+  border-radius: 10px;
+  border: 1px solid #ffffff30;
+  background: #0b111a;
+  color: white;
+  font: inherit;
+  font-size: 16px;
+  min-height: 42px;
+  min-width: 0;
+  width: 100%;
+  padding: 8px 10px;
+  user-select: text;
+}
+.board-room .room-card [name="code"] {
+  text-transform: uppercase;
+  font: 14px monospace;
+}
+.board-room .room-card .room-btn {
+  width: 100%;
+}
+.board-room .room-shelf:empty {
+  display: none;
+}
+.board-room .room-shelf .room-btn {
+  justify-content: space-between;
+  margin-top: 6px;
+  overflow-wrap: anywhere;
+}
+.board-room .room-shelf b,
+.board-room .room-card strong {
+  color: #76e1ce;
+}
+.board-room .room-invite {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+}
+.board-room .room-invite code {
+  display: block;
+  margin-bottom: 12px;
+  font-size: 16px;
+  user-select: text;
+}
+.board-room .room-seat {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 14px;
+  background: #ffffff0a;
+  border-radius: 12px;
+  justify-content: space-between;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.board-room .room-seat.moving {
+  background: #6adfc422;
+  outline: 1px solid #6adfc488;
+}
+.board-room .room-seat time {
+  font:
+    bold 18px ui-monospace,
+    monospace;
+}
+.board-room .room-game {
+  display: grid;
+  grid-template-columns: minmax(0, min(63%, max(360px, 100dvh - 260px))) minmax(
+      230px,
+      340px
+    );
+  align-items: center;
+  justify-content: center;
+  gap: clamp(18px, 3vw, 42px);
+}
+.board-room .room-field {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.board-room .room-field .surface {
+  min-width: 0;
+  width: 100%;
+  height: auto;
+}
+.board-room .room-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.board-room .room-actions .room-btn {
+  width: auto;
+  flex: 1;
+  font-size: 13px;
+  padding: 7px 10px;
+}
+.board-room .room-moves {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 12px;
+  font-size: 14px;
+  max-height: 162px;
+  overflow: auto;
+  color: #c5dbea;
+}
+.board-room .room-hint:empty {
+  display: none;
+}
+.board-room[aria-busy="true"] :is(.surface, .room-btn:not([data-room="exit"])) {
+  pointer-events: none;
+  cursor: wait;
+}
+@media (max-width: 700px) {
+  .tabletop.board-room {
+    padding-inline: max(
+      10px,
+      env(safe-area-inset-left),
+      env(safe-area-inset-right)
+    );
+  }
+  .board-room .room-game {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .board-room .room-game > * {
+    width: min(100%, max(352px, 100dvh - 265px));
+  }
+  .board-room .room-head .room-btn {
+    font-size: 13px;
+    padding: 5px 10px;
+  }
+  .board-room .room-head {
+    margin-bottom: 10px;
+  }
+  .board-room .room-seat {
+    padding: 6px 12px;
+    font-size: 14px;
+  }
+  .board-room .room-seat small {
+    display: inline;
+    margin-left: 8px;
+  }
+  .board-room .room-field {
+    gap: 9px;
+  }
+  .board-room .room-card {
+    gap: 8px;
+  }
+  .board-room .room-moves {
+    max-height: 100px;
+  }
+}
+.board-room .room-invite svg {
+  stroke: none;
+  width: 135px;
+  height: 135px;
+}
+.board-room .room-card label {
+  padding: 2px 0;
+}
+.board-room {
+  touch-action: pan-y;
+}

@@ -12,7 +12,7 @@ import {
   type Rules,
 } from "../table";
 import { offset, other, tie } from "../network";
-const corners = [0, 6, 42, 48],
+export const corners = [0, 6, 42, 48],
   throne = 24;
 const special = (i: number) => corners.includes(i) || i === throne;
 const init = () => ({
@@ -36,7 +36,7 @@ const dirs = [
   [-1, 0],
 ];
 type S = ReturnType<typeof init>;
-function reach(s: S, a: number) {
+export function reach(s: S, a: number) {
   const targets: number[] = [];
   for (const [x, y] of dirs)
     for (let n = 1; n <= 6; n++) {

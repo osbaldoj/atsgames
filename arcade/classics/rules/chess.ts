@@ -27,6 +27,7 @@ export function init() {
     rights: [0, 7, 56, 63],
     ep: -1,
     quiet: 0,
+    fullmove: 1,
     history: [] as string[],
     promote: -1,
     last: [] as number[],
@@ -34,9 +35,9 @@ export function init() {
   s.history.push(position(s));
   return s;
 }
-type S = ReturnType<typeof init>;
-type Move = { a: number; b: number; take?: number; rook?: number };
-function position(s: S) {
+export type S = ReturnType<typeof init>;
+export type Move = { a: number; b: number; take?: number; rook?: number };
+export function position(s: S) {
   return [
     s.b.join(","),
     s.turn,
@@ -63,26 +64,48 @@ function offset(i: number, dx: number, dy: number) {
     y = (i >> 3) + dy;
   return x < 0 || x > 7 || y < 0 || y > 7 ? -1 : y * 8 + x;
 }
-export function check(s: S, turn = s.turn, king = s.b.indexOf(turn * 6)) {
-  if (king < 0) return true;
-  if (jumps.some(([x, y]) => s.b[offset(king, x, y)] === -turn * 2))
-    return true;
-  return steps.some(([x, y], k) => {
+// Precompute empty-board geometry once. Both legality tests and tactical overlays
+// use the same attack map, including attacks by pinned pieces.
+const rays = range(64).map((a) =>
+  steps.map(([dx, dy]) => {
+    const ray: number[] = [];
     for (let n = 1; n < 8; n++) {
-      const p = offset(king, x * n, y * n);
+      const p = offset(a, dx * n, dy * n);
       if (p < 0) break;
-      const v = s.b[p] * -turn;
-      if (v)
-        return (
-          v === 5 ||
-          v === (k >= 4 ? 3 : 4) ||
-          (n === 1 && (v === 6 || (v === 1 && k >= 4 && y === -turn)))
-        );
+      ray.push(p);
     }
-    return false;
-  });
+    return ray;
+  }),
+);
+const knight = range(64).map((a) =>
+  jumps.map(([x, y]) => offset(a, x, y)).filter((i) => i >= 0),
+);
+function threatened(board: number[], target: number, side: number) {
+  if (target < 0) return true;
+  const riders = knight[target];
+  for (let k = 0; k < riders.length; k++)
+    if (board[riders[k]] === side * 2) return true;
+  const dirs = rays[target];
+  for (let k = 0; k < 8; k++) {
+    const ray = dirs[k];
+    for (let n = 0; n < ray.length; n++) {
+      const v = board[ray[n]] * side;
+      if (!v) continue;
+      if (
+        v === 5 ||
+        v === (k >= 4 ? 3 : 4) ||
+        (!n && (v === 6 || (v === 1 && k >= 4 && steps[k][1] === side)))
+      )
+        return true;
+      break;
+    }
+  }
+  return false;
 }
-function apply(s: S, m: Move, promotion = 5) {
+export function check(s: S, turn = s.turn, king = s.b.indexOf(turn * 6)) {
+  return threatened(s.b, king, -turn);
+}
+export function apply(s: S, m: Move, promotion = 5) {
   const { a, b, take, rook } = m,
     man = s.b[a],
     pawn = Math.abs(man) === 1;
@@ -90,6 +113,7 @@ function apply(s: S, m: Move, promotion = 5) {
     ...s,
     b: s.b.slice(),
     turn: -s.turn,
+    fullmove: s.fullmove + +(s.turn < 0),
     ep: pawn && Math.abs(a - b) === 16 ? (a + b) / 2 : -1,
     quiet: pawn || s.b[b] ? 0 : s.quiet + 1,
     rights: s.rights.filter(
@@ -127,21 +151,17 @@ export function legal(s: S) {
       }
       return;
     }
-    const dirs =
-      type === 2
-        ? jumps
-        : type === 3
-          ? steps.slice(4)
-          : type === 4
-            ? steps.slice(0, 4)
-            : steps;
-    for (const [x, y] of dirs)
-      for (let j = 1; j <= (type === 6 || type === 2 ? 1 : 7); j++) {
-        const b = offset(a, x * j, y * j);
-        if (b < 0 || board[b] * turn > 0) break;
+    if (type === 2) {
+      for (const b of knight[a]) if (board[b] * turn <= 0) moves.push({ a, b });
+      return;
+    }
+    for (let k = type === 3 ? 4 : 0; k < (type === 4 ? 4 : 8); k++) {
+      for (const b of rays[a][k]) {
+        if (board[b] * turn > 0) break;
         moves.push({ a, b });
-        if (board[b]) break;
+        if (board[b] || type === 6) break;
       }
+    }
     if (type === 6 && a === (turn > 0 ? 60 : 4) && !check(s))
       for (const d of [-1, 1]) {
         const rook = a + (d < 0 ? -4 : 3);
@@ -156,7 +176,31 @@ export function legal(s: S) {
           moves.push({ a, b: a + 2 * d, rook });
       }
   });
-  return moves.filter((m) => !check(apply(s, m), turn));
+  // Test pins and discovered attacks on one scratch board. The caller's
+  // position is never mutated, including castling and en passant.
+  const scratch = board.slice(),
+    king = board.indexOf(turn * 6);
+  let count = 0;
+  for (const m of moves) {
+    const { a, b, take, rook } = m;
+    scratch[a] = 0;
+    scratch[b] = board[a];
+    if (take !== undefined) scratch[take] = 0;
+    if (rook !== undefined) {
+      scratch[rook] = 0;
+      scratch[(a + b) / 2] = turn * 4;
+    }
+    if (!threatened(scratch, a === king ? b : king, -turn)) moves[count++] = m;
+    scratch[a] = board[a];
+    scratch[b] = board[b];
+    if (take !== undefined) scratch[take] = board[take];
+    if (rook !== undefined) {
+      scratch[rook] = board[rook];
+      scratch[(a + b) / 2] = 0;
+    }
+  }
+  moves.length = count;
+  return moves;
 }
 export function perft(s: S, depth: number): number {
   if (!depth) return 1;
@@ -170,29 +214,58 @@ export function perft(s: S, depth: number): number {
     0,
   );
 }
+// A draw by material means mate is impossible even with cooperation.
+// Two knights can mate with help. A lone knight can mate if the defender
+// has a non-queen blocker. General locked-pawn fortresses are not inferred.
+export function canMate(s: S, turn: number) {
+  let ownKnights = 0,
+    ownBishops = 0,
+    blocker = false,
+    bishopColors = 0;
+  for (let i = 0; i < 64; i++) {
+    const v = s.b[i] * turn;
+    if (!v || Math.abs(v) === 6) continue;
+    if (v > 0 && v !== 2 && v !== 3) return true;
+    if (v === 2) ownKnights++;
+    if (v === 3) ownBishops++;
+    if (v < 0 && v !== -5) blocker = true;
+    if (Math.abs(v) === 3) bishopColors |= 1 << (((i >> 3) + i) & 1);
+    else if (Math.abs(v) <= 2) bishopColors = 3;
+  }
+  if (ownKnights) return ownKnights + ownBishops > 1 || blocker;
+  return !!ownBishops && bishopColors === 3;
+}
+export function dead(s: S) {
+  return !canMate(s, 1) && !canMate(s, -1);
+}
+function repetitions(s: S) {
+  const key = s.history.at(-1);
+  let n = 0;
+  for (let i = s.history.length - 1; i >= 0; i -= 2)
+    if (key === s.history[i]) n++;
+  return n;
+}
+export function claimable(s: S) {
+  return !s.end && (s.quiet >= 100 || repetitions(s) >= 3);
+}
 export function result(s: S, t: Parameters<typeof side>[1]) {
   const hasMoves = legal(s).length > 0;
   if (!hasMoves && check(s)) {
     s.end = t("Checkmate · ", "Jaque mate · ") + wins(-s.turn, t);
     return;
   }
-  const pieces = s.b
-    .map((v, i) => ({ v: Math.abs(v), i }))
-    .filter((p) => p.v > 0 && p.v !== 6);
-  const dead =
-    pieces.length === 0 ||
-    (pieces.length === 1 && [2, 3].includes(pieces[0].v)) ||
-    pieces.every(
-      (p) => p.v === 3 && checker(p.i, 8) === checker(pieces[0].i, 8),
-    );
-  if (
-    !hasMoves ||
-    dead ||
-    s.quiet >= 100 ||
-    s.history.filter((h) => h === s.history.at(-1)).length >= 3
-  ) {
+  const draw = !hasMoves
+    ? t("Stalemate", "Rey ahogado")
+    : dead(s)
+      ? t("Draw · Insufficient material", "Tablas · Material insuficiente")
+      : s.quiet >= 150
+        ? t("Draw · 75 moves", "Tablas · 75 jugadas")
+        : repetitions(s) >= 5
+          ? t("Draw · Fivefold repetition", "Tablas · Quinta repetición")
+          : "";
+  if (draw) {
     s.tie = true;
-    s.end = !hasMoves ? t("Stalemate", "Rey ahogado") : t("Draw", "Tablas");
+    s.end = draw;
   }
 }
 // Original outlines in a square coordinate system.
@@ -205,13 +278,15 @@ const bodies = [
   "M20 46L12 15L23 25L32 7L41 25L52 15L44 46ZM19 36H45",
   "M19 46Q26 35 17 29Q8 13 32 20Q56 13 47 29Q38 35 45 46ZM32 5V21M25 11H39M21 35H43",
 ];
-const piece = (v: number) =>
+export const piece = (v: number) =>
   v
     ? `<svg aria-hidden="true" class="man ${v < 0 ? "ebony" : ""}" viewBox="0 0 64 64"><path d="${bodies[Math.abs(v)]}"/><path d="M17 45H47L52 55H12Z"/></svg>`
     : "";
 export const rules: Rules<S> = {
   init,
   play(s, i, t) {
+    if (s.end || !Number.isInteger(i) || i < 0 || (s.promote < 0 && i > 63))
+      return -1;
     let promo = 5;
     if (s.promote >= 0) {
       if (i < 66 || i > 69) return -1;
@@ -288,8 +363,8 @@ export const rules: Rules<S> = {
     );
   },
   help: [
-    "Ivory plays first. Choose a piece to see legal squares. Protect your king and leave the other king in check with no escape. Castle by moving the king two squares. En passant lasts one reply. Choose a promotion. Three repetitions, 50 moves each without a capture or pawn move, stalemate and standard material draws end the game automatically.",
-    "Marfil empieza. Toca una pieza para ver sus destinos legales. Protege tu rey y deja al otro en jaque sin salida. Para enrocar mueve el rey dos casillas. La captura al paso dura una respuesta. Elige al coronar. Hay tablas automáticas por triple repetición, 50 jugadas por lado sin captura ni peón, ahogado o falta habitual de material.",
+    "Ivory plays first. Choose a piece to see legal squares. Protect your king and leave the other king in check with no escape. Castle by moving the king two squares. En passant lasts one reply. Choose a promotion. Claim a draw on the third repetition or after 50 moves each without a capture or pawn move. Five repetitions or 75 moves each automatically draw, unless the final move checkmates.",
+    "Marfil empieza. Toca una pieza para ver sus destinos legales. Protege tu rey y deja al otro en jaque sin salida. Para enrocar mueve el rey dos casillas. La captura al paso dura una respuesta. Elige al coronar. Reclama tablas por triple repetición o 50 jugadas por lado sin captura ni peón. Con cinco repeticiones o 75 jugadas por lado son automáticas, salvo jaque mate.",
   ],
 };
 export const create = tabletop(rules);

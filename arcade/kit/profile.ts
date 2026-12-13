@@ -131,6 +131,15 @@ export const badges = [
   ["sail", "Escape the archipelago", "Escapa del archipiélago"],
   ["collection", "Play eight games", "Juega ocho títulos"],
   ["beacon", "Beacon keeper", "Guardián del faro"],
+  ["chess-win", "First chess win", "Primera victoria en ajedrez"],
+  ["black-win", "Win with black", "Gana con negras"],
+  ["unaided", "Win without hints", "Gana sin pistas"],
+  ["board-five", "Win five board games", "Gana en cinco juegos de mesa"],
+  ["puzzle-ten", "Solve ten puzzles", "Resuelve diez problemas"],
+  ["jump-chain", "Double jump in Checkers", "Doble salto en damas"],
+  ...["Pip", "Luna", "Bolt", "Sage", "Nova", "Orion", "Singularity"].map(
+    (name) => ["rival-" + name, "Beat " + name, "Vence a " + name],
+  ),
 ];
 export class Session {
   seconds = 0;
@@ -144,7 +153,7 @@ export class Session {
     private announce: (name: string) => void,
     private titleOf: (id: string) => string = (id) => id,
   ) {}
-  private award(id: string, points: number) {
+  award(id: string, points = 35) {
     const p = this.player;
     if (p.unlocks.includes(id)) return;
     p.unlocks.push(id);
@@ -216,7 +225,7 @@ export class Session {
     if (victory && this.id === "island-survivor") this.award("sail", 60);
     if (victory && ["number-grid", "mini-grid"].includes(this.id))
       this.award("sudoku", 55);
-    if (victory && this.id === "chess") this.award("mate", 55);
+
     if (victory) this.award("win", 45);
   }
 }

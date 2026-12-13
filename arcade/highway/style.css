@@ -74,3 +74,72 @@
     font-size: 13px;
   }
 }
+
+.drive .speed {
+  background: #101422da;
+  padding: 4px 10px;
+  border-radius: 12px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.drive .lanes {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  justify-content: center;
+  margin-top: 4px;
+}
+.drive .lanes i {
+  width: 20px;
+  height: 4px;
+  background: #ffffff4a;
+  border-radius: 4px;
+}
+.drive .lanes i.active {
+  background: #ff8743;
+  height: 6px;
+}
+.drive .hint {
+  background: #0c1121e8;
+  font-size: clamp(12px, 2.6vw, 15px);
+  max-width: calc(100% - 136px);
+  text-align: center;
+  text-wrap: balance;
+}
+.drive .controls button {
+  border: 1px solid #ffffff60;
+  background-color: #101422de;
+}
+.drive .controls .charged {
+  background-color: #ff773a;
+}
+.drive .controls button:active {
+  background-color: #ffd391;
+  color: #151724;
+}
+@media (max-width: 760px) and (orientation: portrait) {
+  .drive .speed {
+    bottom: var(--bottom);
+    width: max-content;
+    font-size: 11px;
+    padding: 5px;
+  }
+  .drive .speed strong {
+    font-size: 18px;
+  }
+  .drive .speed span {
+    font-size: 11px;
+  }
+  .drive .lanes i {
+    width: 14px;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .drive .hint {
+    max-width: calc(100% - 322px);
+    bottom: var(--bottom);
+    font-size: 12px;
+    padding: 5px 10px;
+  }
+}

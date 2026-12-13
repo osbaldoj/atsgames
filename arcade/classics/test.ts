@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { rules as chess, perft, legal, result } from "./rules/chess";
+import { rules as chess, perft, legal, result, claimable } from "./rules/chess";
 import { rules as draughts, moves } from "./rules/draughts";
 import { rules as three } from "./rules/three-in-row";
 import { rules as hanoi } from "./rules/hanoi";
@@ -44,11 +44,13 @@ promo.b[8] = 1;
 promo.b[0] = 0;
 assert.equal(run(chess, promo, [8, 0, 66]).b[0], 2);
 assert(
-  run(
-    chess,
-    chess.init(0),
-    [62, 45, 6, 21, 45, 62, 21, 6, 62, 45, 6, 21, 45, 62, 21, 6],
-  ).tie,
+  claimable(
+    run(
+      chess,
+      chess.init(0),
+      [62, 45, 6, 21, 45, 62, 21, 6, 62, 45, 6, 21, 45, 62, 21, 6],
+    ),
+  ),
 );
 const d = draughts.init(0);
 d.b.fill(0);

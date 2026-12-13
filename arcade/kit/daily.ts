@@ -59,7 +59,7 @@ export function daily(
     day === p.challengeDay
       ? p.completed.filter((id) => tasks.some((task) => task.id === id))
       : [];
-  return `<section class="daily ${optional ? "extra-games" : "daily-main"}" aria-label="${optional ? t("Extra challenges", "Retos extra") : "ATS Daily"}"><div class="day-title"><h2>${optional ? t("Extra games", "Retos extra") : "ATS Daily"}<b>.</b></h2><span>${done.length}/${tasks.length} · ${optional ? t("Optional", "Opcionales") : t("Complete all", "Completa los tres") + " +" + config.bonus + " XP"}</span><small>${t("Resets at", "Reinicio a las")} 00:00 UTC</small></div>
+  return `<section class="daily ${optional ? "extra-games" : "daily-main"}" aria-label="${optional ? t("Extra challenges", "Retos extra") : "ATS Daily"}"><div class="day-title"><h2>${optional ? t("Extra games", "Retos extra") : "ATS Daily"}<b>.</b></h2><span>${done.length}/${tasks.length} · ${optional ? t("Optional", "Opcionales") : t("All three", "Los tres") + " · +" + config.bonus + " XP"}</span><small>${t("Resets at", "Se renueva a las")} 00:00 UTC</small></div>
  ${tasks
    .map((task) => {
      const g = catalog.find((g) => g.id === task.id)!;
@@ -83,7 +83,7 @@ export function calendar(p: Profile, days = 7) {
 export function dailyPage(p: Profile, catalog: Listing[], t: Copy) {
   return `<section class="daily-page"><div class="daily-intro"><div><div class="eyebrow"><i></i>${new Date().toLocaleDateString(p.language, { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" })}</div><h1>ATS Daily<b>.</b></h1>
  <p>${t("Earn XP across three games. One completed challenge keeps your streak going.", "Gana XP en tres juegos. Completa un reto para mantener tu racha.")}</p></div>
- <div class="daily-log"><strong>${t("Streak", "Racha")} · ${streak(p)} ${t("days", "días")}</strong>${calendar(p, 14)}<small>${t("Days with a completed challenge · UTC", "Días con retos superados · UTC")}</small></div></div>
+ <div class="daily-log"><strong>${t("Streak", "Racha")} · ${streak(p)} ${streak(p)===1?t("day","día"):t("days", "días")}</strong>${calendar(p, 14)}<small>${t("Days you completed a challenge · UTC", "Días en que superaste un reto · UTC")}</small></div></div>
  ${daily(p, catalog, t)}${daily(p, catalog, t, true)}<section id="tactics"></section><h2>${t("Practice games", "Juegos para practicar")}</h2></section>`;
 }
 export function awardDaily(

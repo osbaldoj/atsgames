@@ -11,6 +11,11 @@ export type GameRoom = {
 export interface GameContext {
   listing?: { id: string; title: string; description: string };
   restart?: boolean;
+  brain?: string;
+  quit?: () => void;
+  badge?: (id: string) => void;
+  boardResult?: (victory: boolean, practice: boolean) => void;
+  report?: (fields: Record<string, string | number | boolean>) => void;
   variant?: "daily" | "friend";
   fixedLevel?: number;
   race?: RaceSetup;

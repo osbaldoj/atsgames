@@ -9,7 +9,7 @@ import {
   square,
   type Rules,
 } from "../table";
-const lines = [
+export const lines = [
   [0, 4, 8],
   [2, 4, 6],
   ...range(3).flatMap((i) => [

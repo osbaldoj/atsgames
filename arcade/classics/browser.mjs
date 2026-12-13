@@ -129,9 +129,17 @@ async function run(engine, width, height) {
       );
       await act("#play");
       await p.waitForSelector(".tabletop");
+      if (await p.locator("#launch").count()) {
+        await act('[data-mode-choice="local"]');
+        await act("#launch");
+      }
       await act("#rules");
       await p.waitForSelector(".rule-sheet");
-      await act("#rules");
+      await act(
+        (await p.locator(".board-pop").count())
+          ? '[data-action="close"]'
+          : "#rules",
+      );
       const seq = await sample(p, id, actions);
       if (id === "fifteen") {
         const j = Number(await p.locator(".hole").getAttribute("data-move"));
@@ -209,7 +217,8 @@ async function run(engine, width, height) {
           : [0, 1, 4, 3, 8])
           await move(i);
         await p.waitForSelector("#restart");
-        if (id === "chess") assert.match(await p.innerText("#panel"), /mate/i);
+        if (id === "chess")
+          assert.match(await p.innerText(".board-pop"), /mate/i);
         await act("#restart");
         await p.waitForSelector(".tabletop");
       }

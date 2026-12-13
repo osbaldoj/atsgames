@@ -12,7 +12,7 @@ import {
   type Rules,
 } from "../table";
 import { offset, other, tie } from "../network";
-const home = (i: number) =>
+export const home = (i: number) =>
   (i % 8) + (i >> 3) < 3 ? -1 : (i % 8) + (i >> 3) > 11 ? 1 : 0;
 const init = () => ({
   ...initial(),
