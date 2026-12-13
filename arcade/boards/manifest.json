@@ -1,3 +1,146 @@
 {
-  "chess": { "levels": [0,1,2,3,4,5,6], "colors": [["White","Blancas"],["Black","Negras"]], "rotate":true, "clock":true }
+  "chess": {
+    "levels": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "colors": [
+      [
+        "White",
+        "Blancas"
+      ],
+      [
+        "Black",
+        "Negras"
+      ]
+    ],
+    "rotate": true,
+    "clock": true
+  },
+  "draughts": {
+    "levels": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "rotate": true
+  },
+  "three-in-row": {
+    "levels": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "rotate": true,
+    "colors": [
+      [
+        "X",
+        "X"
+      ],
+      [
+        "O",
+        "O"
+      ]
+    ]
+  },
+  "dots": {
+    "levels": [
+      0,
+      1,
+      2,
+      3
+    ]
+  },
+  "go": {
+    "levels": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ]
+  },
+  "backgammon": {
+    "levels": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ]
+  },
+  "mill": {
+    "levels": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ]
+  },
+  "oware": {
+    "levels": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ]
+  },
+  "halma": {
+    "levels": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "rotate": true
+  },
+  "alquerque": {
+    "levels": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ]
+  },
+  "tafl": {
+    "levels": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "rotate": true,
+    "colors": [
+      [
+        "Defenders",
+        "Defensores"
+      ],
+      [
+        "Attackers",
+        "Atacantes"
+      ]
+    ]
+  },
+  "fanorona": {
+    "levels": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ]
+  }
 }
