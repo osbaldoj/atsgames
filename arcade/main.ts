@@ -502,6 +502,11 @@ function list(item: Listing) {
           t("Beat this score", "Supera esta marca") +
           " · " +
           special.score +
+          (special.race
+            ? t(" · Track ", " · Pista ") +
+              (special.race.track + 1) +
+              t(" · Fixed setup", " · Ajustes fijos")
+            : "") +
           " · " +
           t("Unverified", "Sin verificar")
         : query.hash.startsWith("#duel=") || query.searchParams.has("daily")
@@ -901,10 +906,11 @@ async function start(g: Listing, restart = false) {
           : score === special.score
             ? t("Tie", "Empate")
             : t("Try again", "Inténtalo de nuevo"));
-    const record = score > (saved.best ?? 0);
+    const recordKey = game?.recordKey?.() ?? "best";
+    const record = score > (saved[recordKey] ?? 0);
     if (victory) saved.victories = (saved.victories || 0) + 1;
     session?.finish(record, victory);
-    if (record) save({ best: score });
+    if (record) save({ [recordKey]: score });
     else store();
     panel(
       victory
@@ -918,7 +924,7 @@ async function start(g: Listing, restart = false) {
         "<br>" +
         t("Best", "Récord") +
         " " +
-        (saved.best || 0),
+        (saved[recordKey] || 0),
       "end",
     );
     if (g.seeded && score > 0 && !party && game?.canChallenge?.() !== false) {
@@ -931,6 +937,7 @@ async function start(g: Listing, restart = false) {
           score,
           replay.level,
           state.includeName ? state.nickname : "",
+          replay.race,
         );
       q("#exit").insertAdjacentHTML(
         "beforebegin",
@@ -1003,7 +1010,9 @@ async function start(g: Listing, restart = false) {
       room: party,
       seed: runSeed,
       variant: special?.kind,
-      fixedLevel: special?.kind === "friend" ? special.level : undefined,
+      race: special?.race,
+      dailyTarget: special?.kind === "daily" ? special.task.target : undefined,
+      fixedLevel: special?.level,
       reducedMotion: reduce(),
       sensitivity: pref.sensitivity,
       hud: q("#hud"),

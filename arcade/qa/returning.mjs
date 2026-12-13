@@ -85,7 +85,10 @@ for (const engine of [chromium, webkit]) {
     await p.waitForSelector(".daily-log");
     await shot("daily");
     assert.equal(await p.locator(".calendar span").count(), 14);
-    assert.equal(await p.locator(".daily a").count(), 3);
+    assert.equal(await p.locator(".daily-main a").count(), 3);
+    assert.equal(await p.locator(".extra-games a").count(), 3);
+    await p.locator(".extra-games").scrollIntoViewIfNeeded();
+    await shot("extras");
     await open("mini-grid/");
     await p.waitForSelector('[data-mode="6x6"][aria-pressed="true"]');
     await p.tap("#play");

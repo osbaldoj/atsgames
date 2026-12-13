@@ -311,7 +311,7 @@ const template = await read("arcade/page.html");
 const searchAliases = JSON.parse(await read("arcade/aliases.json"));
 const editorial = JSON.parse(await read("arcade/discovery.json"));
 const schedule = JSON.parse(await read("arcade/daily.json"));
-for (const group of schedule.groups)
+for (const group of [...schedule.groups, schedule.extras])
   for (const item of group)
     if (!editorial[item.id]?.seeded || !catalog.some((g) => g.id === item.id))
       throw Error("Invalid schedule");

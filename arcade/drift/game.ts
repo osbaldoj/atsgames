@@ -10,6 +10,11 @@ export async function create(ctx: GameContext): Promise<Game> {
   let track = (saved.track || 0) % tracks.length,
     ride = (saved.ride || 0) % unlocked.length,
     setup = (saved.setup || 0) % setups.length;
+  if (ctx.race) {
+    track = ctx.race.track;
+    ride = ctx.race.vehicle;
+    setup = ctx.fixedLevel ?? 0;
+  }
   let stage: Stage,
     r: Drift,
     active = false,
@@ -29,6 +34,7 @@ export async function create(ctx: GameContext): Promise<Game> {
   let dot: SVGCircleElement,
     method = "";
   let banked = 0;
+  const goal = () => ctx.dailyTarget ?? goals[track];
   function refresh() {
     if (stage) audio.tone(426, 366, 0.09, 0.1, "triangle");
     stage?.destroy();
@@ -41,18 +47,22 @@ export async function create(ctx: GameContext): Promise<Game> {
     route.innerHTML = r.road.map();
     dot = route.querySelector("circle")!;
     q("#selectTrack").textContent =
-      "‹ " + (track + 1) + " · " + tracks[track].name + " ›";
+      (ctx.race ? t("Track ", "Pista ") : "‹ ") +
+      (track + 1) +
+      " · " +
+      tracks[track].name +
+      (ctx.race ? "" : " ›");
     q(".dkGoal").textContent =
       t("Target", "Meta") +
       " " +
-      goals[track] +
+      goal() +
       "   ·   " +
       t("Best", "Récord") +
       " " +
       (saved["track" + track] || 0);
     q("#selectCar").textContent =
       rides[ride].name +
-      (unlocked.length < rides.length
+      (!ctx.race && unlocked.length < rides.length
         ? " · " +
           t("Next", "Siguiente") +
           " " +
@@ -79,18 +89,28 @@ export async function create(ctx: GameContext): Promise<Game> {
   };
   q("#launch").onclick = () => {
     audio.noise(0.4, 0.19, 1000);
-    ctx.save({ ride, track, setup });
+    if (!ctx.race) ctx.save({ ride, track, setup });
     modal.hidden = true;
     buttons.hidden = false;
     active = true;
     input.edges.clear();
   };
   refresh();
+  if (ctx.race)
+    for (const button of modal.querySelectorAll<HTMLButtonElement>(
+      "button:not(#launch)",
+    ))
+      button.disabled = true;
   return {
+    replay: () => ({
+      seed: ctx.seed,
+      level: setup,
+      race: { track, vehicle: ride },
+    }),
     start() {},
     update(dt) {
       if (!active) {
-        if (input.tap("left")) {
+        if (input.tap("left") && !ctx.race) {
           track = wrap(track - 1, tracks.length);
           refresh();
         }
@@ -113,7 +133,7 @@ export async function create(ctx: GameContext): Promise<Game> {
               r.clean.toFixed(1) +
               " s " +
               t("drifting", "derrapando"),
-            r.score >= goals[track],
+            r.score >= goal(),
           );
         }
         return;
@@ -172,7 +192,7 @@ export async function create(ctx: GameContext): Promise<Game> {
       }
       if (r.time <= 0) {
         finish = 1.15;
-        const success = r.score >= goals[track];
+        const success = r.score >= goal();
         for (let i = 0; i < 4; i++) {
           const hz = success
             ? [330, 494, 660, 880][i]
@@ -206,7 +226,7 @@ export async function create(ctx: GameContext): Promise<Game> {
           )[i - 2];
         });
       }
-      const target = r.score >= goals[track] ? "✓" : "/" + goals[track];
+      const target = r.score >= goal() ? "✓" : "/" + goal();
       score.innerHTML = `<b>${r.score}</b> ${target} · ${Math.ceil(r.time)} s<br>${Math.ceil(r.speed * 3.6)} km/h`;
       read.textContent = finish
         ? t("Time", "Tiempo")

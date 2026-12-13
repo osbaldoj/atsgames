@@ -18,8 +18,8 @@ Corte del 13 de diciembre de 2026. Las casillas abiertas indican trabajo pendien
    - [ ] 11. Panel local de pruebas con embudos, retención y análisis por versión. Sin ingesta pública ni conclusiones sobre audiencia.
 4. Retención y juego compartido
    - [x] 06. Perfil invitado, progreso, niveles, misiones, historial, avatares y logros fechados.
-   - [ ] 07. Tres retos UTC, calendario, práctica y mate del día. Ampliar con repartos de solitario verificados y golf.
-   - [ ] 08. Enlaces con semilla, apodo opcional y controles de versión. Faltan más modos, repeticiones y QR.
+   - [ ] 07. Tres retos UTC, calendario, práctica y mate del día. Tres extras opcionales con repartos verificados, hoyos y pistas. Falta historial ampliado.
+   - [ ] 08. Enlaces con semilla, apodo opcional y controles de versión. El grupo inicial de ocho juegos admite retos. Faltan repeticiones y QR.
    - [ ] 09. Récords locales. Clasificaciones entre usuarios requieren servicio y verificación de puntuaciones.
 5. Juegos existentes
    - [ ] 15. Revisados los 41, cambios por juego en la matriz. Separar en el historial las seis revisiones nuevas por original y tres iteraciones adicionales por cada candidato comercial. Las revisiones anteriores del proyecto no cuentan como nuevas.

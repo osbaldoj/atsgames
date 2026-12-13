@@ -26,6 +26,7 @@ export type Listing = {
   pace: "short" | "medium" | "long";
   local: boolean;
   seeded?: boolean;
+  raceOptions?: { tracks: number; vehicles: number; levels: number };
   tags: string[];
   similar?: string[];
   preview?: string;

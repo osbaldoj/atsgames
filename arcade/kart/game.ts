@@ -23,7 +23,7 @@ export async function create(ctx: GameContext): Promise<Game> {
     dpr = 1,
     active = false,
     finish = 0,
-    cup = !!saved.inCup && !!saved.cup && !room,
+    cup = !!saved.inCup && !!saved.cup && !room && !ctx.race,
     method = "";
   hud.innerHTML = `<div id="kart">${panel}<div class="krMap"></div>
  <div class="krSetup"><h2>Kart Racing</h2>
@@ -57,10 +57,14 @@ export async function create(ctx: GameContext): Promise<Game> {
     });
     q<HTMLButtonElement>("#selectCar").disabled = unlocked.length === 1;
     q("#selectTrack").textContent =
-      "‹ " + (track + 1) + " · " + tracks[track].name + " ›";
+      (ctx.race ? t("Track ", "Pista ") : "‹ ") +
+      (track + 1) +
+      " · " +
+      tracks[track].name +
+      (ctx.race ? "" : " ›");
     q("#selectCar").textContent =
       pilots[pilot].name +
-      (unlocked.length < pilots.length
+      (!ctx.race && unlocked.length < pilots.length
         ? " · " +
           t("Next", "Siguiente") +
           " " +
@@ -100,25 +104,37 @@ export async function create(ctx: GameContext): Promise<Game> {
     refresh();
   };
   q("#launch").onclick = () => {
-    if (!room) ctx.save({ pilot, level, track, inCup: +cup });
+    if (!room && !ctx.race) ctx.save({ pilot, level, track, inCup: +cup });
     setup.hidden = true;
     buttons.hidden = false;
     active = true;
     input.edges.clear();
   };
   if (cup) track = saved.cup || 0;
+  if (ctx.race) {
+    track = ctx.race.track;
+    pilot = ctx.race.vehicle;
+    level = ctx.fixedLevel ?? 0;
+  }
   if (room) {
     track = wrap(room.seed, tracks.length);
     pilot = 0;
     level = 1;
   }
   refresh();
+  if (ctx.race)
+    for (const button of setup.querySelectorAll<HTMLButtonElement>(
+      "button:not(#launch)",
+    ))
+      button.disabled = true;
   if (room) {
     r.elapsed = -0.5;
     link = new RaceLink(room, r);
     q("#launch").click();
   }
   return {
+    canChallenge: () => !cup && !room,
+    replay: () => ({ seed: ctx.seed, level, race: { track, vehicle: pilot } }),
     start() {},
     resize(v) {
       dpr = v;
@@ -126,7 +142,7 @@ export async function create(ctx: GameContext): Promise<Game> {
     },
     update(dt) {
       if (!active) {
-        if (input.tap("left") && !cup) {
+        if (input.tap("left") && !cup && !ctx.race) {
           track = wrap(track - 1, tracks.length);
           refresh();
         }

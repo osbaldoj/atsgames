@@ -1,5 +1,6 @@
 import type { Input } from "./input";
 import type { Sound } from "./sound";
+export type RaceSetup = { track: number; vehicle: number };
 export type Copy = (en: string, es: string) => string;
 export type GameRoom = {
   seat: 0 | 1;
@@ -12,6 +13,8 @@ export interface GameContext {
   restart?: boolean;
   variant?: "daily" | "friend";
   fixedLevel?: number;
+  race?: RaceSetup;
+  dailyTarget?: number;
   room?: GameRoom;
   reducedMotion: boolean;
   sensitivity: number;
@@ -34,7 +37,8 @@ export interface Game {
   resume(): void;
   destroy(): void;
   canChallenge?: () => boolean;
-  replay?: () => { seed: number; level: number };
+  recordKey?: () => string;
+  replay?: () => { seed: number; level: number; race?: RaceSetup };
   snapshot(): unknown;
 }
 export type Module = { create: (ctx: GameContext) => Promise<Game> };

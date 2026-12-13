@@ -1,0 +1,67 @@
+[
+  {
+    "hole": 1,
+    "angle": 0,
+    "power": 10
+  },
+  {
+    "hole": 2,
+    "angle": 0.58,
+    "power": 12
+  },
+  {
+    "hole": 3,
+    "angle": -0.05,
+    "power": 10
+  },
+  {
+    "hole": 4,
+    "angle": -0.36,
+    "power": 11
+  },
+  {
+    "hole": 5,
+    "angle": -0.23,
+    "power": 12
+  },
+  {
+    "hole": 6,
+    "angle": 0.58,
+    "power": 13
+  },
+  {
+    "hole": 8,
+    "angle": 0,
+    "power": 15
+  },
+  {
+    "hole": 10,
+    "angle": 0.3,
+    "power": 14
+  },
+  {
+    "hole": 11,
+    "angle": 0,
+    "power": 9
+  },
+  {
+    "hole": 12,
+    "angle": 0.03,
+    "power": 14
+  },
+  {
+    "hole": 13,
+    "angle": 0,
+    "power": 9
+  },
+  {
+    "hole": 15,
+    "angle": -0.07,
+    "power": 11
+  },
+  {
+    "hole": 17,
+    "angle": -0.18,
+    "power": 14
+  }
+]

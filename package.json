@@ -29,7 +29,7 @@
     "arcade:health": "npm run build && python3 scripts/arcade_review.py health",
     "arcade:review": "python3 scripts/arcade_review.py review",
     "arcade:portfolio": "python3 scripts/arcade_review.py portfolio",
-    "arcade:qa": "npm run validate && npm run test:simulations && npm run test:catalog && npm run test:upgrade && node arcade/qa/returning.mjs && node arcade/qa/discovery.mjs && node --import tsx arcade/qa/challenges.mjs && node --import tsx arcade/qa/tactics.ts && node arcade/qa/mahjong.mjs && node arcade/defense/qa.mjs && node arcade/qa/boards.mjs && npm run test:games",
+    "arcade:qa": "npm run validate && npm run test:simulations && npm run test:catalog && npm run test:upgrade && node arcade/qa/returning.mjs && node arcade/qa/discovery.mjs && node --import tsx arcade/qa/challenges.mjs && node --import tsx arcade/qa/duels.ts && node --import tsx arcade/qa/extra-games.ts && node --import tsx arcade/qa/tactics.ts && node arcade/qa/mahjong.mjs && node arcade/defense/qa.mjs && node arcade/qa/boards.mjs && npm run test:games",
     "arcade:performance": "npm run test:mobile"
   },
   "devDependencies": {

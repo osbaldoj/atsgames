@@ -74,8 +74,10 @@ export async function create(ctx: GameContext): Promise<Game> {
     if (flecks.instanceColor) flecks.instanceColor.needsUpdate = true;
   }
   view.scene.add(sphere, shadow, guide.group, guide.pulse, flecks);
-  let index =
-      __QA__ && !ctx.room
+  const single = !!ctx.variant && ctx.fixedLevel === 2 && !ctx.room;
+  let index = single
+      ? (ctx.seed - 1 + holes.length) % holes.length
+      : __QA__ && !ctx.room
         ? limit(
             Math.floor(Number(localStorage.getItem("ats.lab.golf")) || 0),
             0,
@@ -130,8 +132,10 @@ export async function create(ctx: GameContext): Promise<Game> {
     ctx.save({ skin: paint });
     ui();
   };
+  let resumed = false;
   checkpoint.onclick = () => {
     if (ctx.saved.resume > 0 && ctx.saved.resume < holes.length) {
+      resumed = true;
       index = ctx.saved.resume - 1;
       stars[0] = ctx.saved.stars || 0;
       totals[0] = ctx.saved.strokes || 0;
@@ -165,6 +169,7 @@ export async function create(ctx: GameContext): Promise<Game> {
     skin.textContent = t("Ball", "Bola") + " " + (paint + 1) + "/" + unlocked();
     skin.hidden = unlocked() === 1 || !!wait || rolling;
     checkpoint.hidden =
+      !!ctx.variant ||
       !!ctx.room ||
       count !== 1 ||
       index !== 0 ||
@@ -172,7 +177,8 @@ export async function create(ctx: GameContext): Promise<Game> {
       !ctx.saved.resume;
     checkpoint.textContent =
       t("Resume", "Seguir") + " · " + (1 + (ctx.saved.resume || 0));
-    players.hidden = !!ctx.room || index > 0 || strokes > 0 || player > 0;
+    players.hidden =
+      !!ctx.variant || !!ctx.room || index > 0 || strokes > 0 || player > 0;
   }
   players.onclick = () => {
     count = 3 - count;
@@ -311,9 +317,23 @@ export async function create(ctx: GameContext): Promise<Game> {
     ui();
   }
   function next() {
+    if (single) {
+      const sunk = stars[0] > 0;
+      msg.textContent = "";
+      ctx.finish(
+        sunk ? 10 - strokes : 0,
+        t("Hole ", "Hoyo ") +
+          (index + 1) +
+          " · " +
+          strokes +
+          t(" strokes", " golpes"),
+        sunk,
+      );
+      return;
+    }
     player = (player + 1) % count;
     if (!player) index++;
-    if (count === 1)
+    if (count === 1 && !ctx.variant)
       ctx.save({
         resume: index % holes.length,
         stars: stars[0],
@@ -348,6 +368,9 @@ export async function create(ctx: GameContext): Promise<Game> {
     ui();
   }
   return {
+    replay: () => ({ seed: ctx.seed, level: single ? 2 : 1 }),
+    recordKey: () => (single ? "dailyHole" + index : "best"),
+    canChallenge: () => count === 1 && !resumed && !ctx.room,
     start() {
       aim();
       ui();

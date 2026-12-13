@@ -1,7 +1,7 @@
 import config from "../daily.json";
 import type { Listing } from "./library";
 import type { Profile } from "./profile";
-import type { Copy } from "./core";
+import type { Copy, RaceSetup } from "./core";
 export const today = (now = Date.now()) => Math.floor(now / 86400000);
 export const rank = (level: number) =>
   config.ranks.filter(([min]) => level >= Number(min)).at(-1)![1];
@@ -13,17 +13,53 @@ export const schedule = (day: number) =>
   }));
 export const streak = (p: Profile, day = today()) =>
   p.streakDay >= day - 1 ? p.streak : 0;
-type Task = ReturnType<typeof schedule>[number];
+type Task = {
+  id: string;
+  day: number;
+  seed: number;
+  xp: number;
+  target?: number;
+  level?: number;
+  race?: RaceSetup;
+  goal?: string[];
+};
+export const extras = (day: number): Task[] =>
+  config.extras.map((entry) => {
+    const seed = entry.seeds[day % entry.seeds.length];
+    return {
+      id: entry.id,
+      day,
+      seed,
+      xp: entry.xp,
+      target: entry.target,
+      goal: entry.goal,
+      level: entry.level,
+      race: entry.race ? { track: seed - 1, vehicle: 0 } : undefined,
+    };
+  });
 export function objective(task: Task, t: Copy) {
-  return "target" in task
+  if (task.goal)
+    return (
+      t(task.goal[0], task.goal[1]) +
+      (task.level === undefined ? "" : " " + task.seed)
+    );
+  return task.target !== undefined
     ? t("Score " + task.target + "+", "Logra " + task.target + " puntos")
     : t("Solve the puzzle", "Resuelve el tablero");
 }
-export function daily(p: Profile, catalog: Listing[], t: Copy) {
+export function daily(
+  p: Profile,
+  catalog: Listing[],
+  t: Copy,
+  optional = false,
+) {
   const day = today(),
-    tasks = schedule(day);
-  const done = day === p.challengeDay ? p.completed : [];
-  return `<section class="daily" aria-label="ATS Daily"><div class="day-title"><h2>ATS Daily<b>.</b></h2><span>${done.length}/${tasks.length} · ${t("Complete all", "Completa los tres")} +${config.bonus} XP</span><small>${t("Resets at", "Reinicio a las")} 00:00 UTC</small></div>
+    tasks = optional ? extras(day) : schedule(day);
+  const done =
+    day === p.challengeDay
+      ? p.completed.filter((id) => tasks.some((task) => task.id === id))
+      : [];
+  return `<section class="daily ${optional ? "extra-games" : "daily-main"}" aria-label="${optional ? t("Extra challenges", "Retos extra") : "ATS Daily"}"><div class="day-title"><h2>${optional ? t("Extra games", "Retos extra") : "ATS Daily"}<b>.</b></h2><span>${done.length}/${tasks.length} · ${optional ? t("Optional", "Opcionales") : t("Complete all", "Completa los tres") + " +" + config.bonus + " XP"}</span><small>${t("Resets at", "Reinicio a las")} 00:00 UTC</small></div>
  ${tasks
    .map((task) => {
      const g = catalog.find((g) => g.id === task.id)!;
@@ -48,7 +84,7 @@ export function dailyPage(p: Profile, catalog: Listing[], t: Copy) {
   return `<section class="daily-page"><div class="daily-intro"><div><div class="eyebrow"><i></i>${new Date().toLocaleDateString(p.language, { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" })}</div><h1>ATS Daily<b>.</b></h1>
  <p>${t("Earn XP across three games. One completed challenge keeps your streak going.", "Gana XP en tres juegos. Completa un reto para mantener tu racha.")}</p></div>
  <div class="daily-log"><strong>${t("Streak", "Racha")} · ${streak(p)} ${t("days", "días")}</strong>${calendar(p, 14)}<small>${t("Days with a completed challenge · UTC", "Días con retos superados · UTC")}</small></div></div>
- ${daily(p, catalog, t)}<section id="tactics"></section><h2>${t("Practice games", "Juegos para practicar")}</h2></section>`;
+ ${daily(p, catalog, t)}${daily(p, catalog, t, true)}<section id="tactics"></section><h2>${t("Practice games", "Juegos para practicar")}</h2></section>`;
 }
 export function awardDaily(
   p: Profile,
@@ -60,7 +96,7 @@ export function awardDaily(
   if (
     day !== task.day ||
     p.challengeDay > day ||
-    ("target" in task ? score < task.target : !victory)
+    (task.target !== undefined ? score < task.target : !victory)
   )
     return 0;
   if (day !== p.challengeDay) {
@@ -69,8 +105,11 @@ export function awardDaily(
   }
   if (p.completed.includes(task.id)) return 0;
   p.completed.push(task.id);
-  const xp =
-    task.xp + (p.completed.length === config.groups.length ? config.bonus : 0);
+  const main = schedule(day);
+  const earnsBonus =
+    main.some((m) => m.id === task.id) &&
+    main.every((m) => p.completed.includes(m.id));
+  const xp = task.xp + (earnsBonus ? config.bonus : 0);
   p.xp += xp;
   if (day > p.streakDay) {
     p.streak = streak(p, day) + 1;
@@ -82,8 +121,17 @@ export function awardDaily(
 export function challenge(g: Listing, url: URL, day = today()) {
   if (!g.seeded) return;
   if (url.searchParams.get("daily") === String(day)) {
-    const task = schedule(day).find((task) => task.id === g.id);
-    if (task) return { task, seed: task.seed, kind: "daily" as const };
+    const task: Task | undefined = [...schedule(day), ...extras(day)].find(
+      (task) => task.id === g.id,
+    );
+    if (task)
+      return {
+        task,
+        seed: task.seed,
+        race: task.race,
+        level: task.level,
+        kind: "daily" as const,
+      };
   }
   const [payload, encoded, ...extra] = url.hash.split("~");
   if (extra.length) return;
@@ -96,13 +144,27 @@ export function challenge(g: Listing, url: URL, day = today()) {
       return;
     }
   }
-  const match = /^#duel=1\.(\d{1,10})\.(\d{1,9})\.([012])$/.exec(payload);
+  const options = g.raceOptions;
+  const match = options
+    ? /^#duel=2\.(\d{1,10})\.(\d{1,9})\.(\d)\.(\d{1,2})\.(\d{1,2})$/.exec(
+        payload,
+      )
+    : /^#duel=1\.(\d{1,10})\.(\d{1,9})\.([012])$/.exec(payload);
+  if (
+    options &&
+    match &&
+    (+match[3] >= options.levels ||
+      +match[4] >= options.tracks ||
+      +match[5] >= options.vehicles)
+  )
+    return;
   if (match && +match[1] <= 4294967295 && +match[2] > 0)
     return {
       seed: +match[1],
       score: +match[2],
       level: +match[3],
       name,
+      race: options ? { track: +match[4], vehicle: +match[5] } : undefined,
       kind: "friend" as const,
     };
 }
@@ -122,6 +184,7 @@ export function invitation(
   score: number,
   level: number,
   nickname = "",
+  race?: RaceSetup,
 ) {
   const name = playerName(nickname);
   const query = g.modes?.find((m) => m.id === g.id);
@@ -130,12 +193,13 @@ export function invitation(
     (g.modes?.[0].id ?? g.id) +
     "/" +
     (query ? "?mode=" + query.key : "") +
-    "#duel=1." +
+    (race ? "#duel=2." : "#duel=1.") +
     (seed >>> 0) +
     "." +
     score +
     "." +
     level +
+    (race ? "." + race.track + "." + race.vehicle : "") +
     (name ? "~" + encodeURIComponent(name) : "")
   );
 }
