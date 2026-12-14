@@ -1,3 +1,4 @@
+import { collectionTitle, gameTitle } from "../arcade/metadata.mjs";
 import { rankings, route as fruitRoute } from "./fruit-rankings.mjs";
 import {community} from "./metrics/community.mjs";
 import { collect, popular, expire } from "./metrics/collector.mjs";
@@ -8,8 +9,8 @@ import collections from "../arcade/collections.json" with { type: "json" };
 
 const entryPaths = new Set(site.locales.map(({prefix}) => prefix ? "/" + prefix + "/" : "/"));
 const translations = new Map([
-  ...classics.map(([id,,en,es,summary,description])=>[id,[en,es,summary,description]]),
-  ...collections.map(({id,names,copy})=>[id,[...names,...copy]])
+  ...classics.map(([id,,en,es,summary,description])=>[id,[gameTitle(en,0),gameTitle(es,1),summary,description]]),
+  ...collections.map(c=>[c.id,[collectionTitle(c,0),collectionTitle(c,1),...c.copy]])
 ]);
 const escaped = value=>value.replaceAll("&","&amp;").replaceAll('"',"&quot;");
 async function arcade(request,ASSETS) {
@@ -42,8 +43,9 @@ async function arcade(request,ASSETS) {
   if(localized){
     const [en,es,summary,description]=localized;
     html=html.replace('<html lang="en">','<html lang="es">')
-      .replaceAll(en+" · ATS Arcade",es+" · ATS Arcade")
-      .replaceAll('content="'+escaped(summary)+'"','content="'+escaped(description)+'"');
+      .replaceAll(escaped(en),escaped(es))
+      .replaceAll('content="'+escaped(summary)+'"','content="'+escaped(description)+'"')
+      .replaceAll('<p>'+escaped(summary)+'</p>','<p>'+escaped(description)+'</p>');
   }
   // Only the generated HTML carries the public titles and search index.
   if(jp) {

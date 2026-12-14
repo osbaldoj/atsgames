@@ -53,13 +53,13 @@ test("handles HEAD without a response body", async () => {
 
 test("arcade metadata localizes Spanish and applies the Japan naming rule only to HTML", async () => {
   const assets = { ASSETS: { fetch() {
-    return new Response('<html lang="en"><title>Sudoku · ATS Arcade</title><p>Sudoku mini</p>',{headers:{"Content-Type":"text/html","ETag":"original"}});
+    return new Response('<html lang="en"><title>Play Sudoku Online for Free | ATS Games</title><p>Sudoku mini</p>',{headers:{"Content-Type":"text/html","ETag":"original"}});
   }}};
   for (const [country,language,name] of [["MX","es-MX","Sudoku"],["US","en-US","Sudoku"],["JP","en","Number Place"],["US","ja-JP","Number Place"]]) {
     const request = new Request("https://atsgames.com/games/number-grid/?lang=es",{headers:{"Accept-Language":language}});
     request.cf={country};
     const response=await worker.fetch(request,assets);
-    assert.equal(await response.text(),'<html lang="es"><title>'+name+' · ATS Arcade</title><p>'+name+' mini</p>');
+    assert.equal(await response.text(),'<html lang="es"><title>Juega a '+name+' gratis | ATS Games</title><p>'+name+' mini</p>');
     assert.equal(response.headers.get("ETag"),null);
     assert.match(response.headers.get("Content-Security-Policy"), /frame-ancestors 'none'/);
   }
@@ -118,4 +118,17 @@ test("retired game entries resolve only to the matching current script or styles
     "/games/bin/main-ZZ123456.js", "/games/bin/entries.json/missing", current.css,
   ]) assert.equal((await get(path)).status, 404);
   assert.equal((await get("/games/bin/example-game-ZZ123456.js", "POST")).status, 404);
+});
+
+test("Spanish landing metadata matches its visible description", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const path = "/games/two-player-games/";
+  const html = await readFile("dist" + path + "index.html", "utf8");
+  const response = await worker.fetch(new Request("https://atsgames.com" + path + "?lang=es"), {
+    ASSETS: { fetch: () => new Response(html, { headers: { "Content-Type": "text/html" } }) },
+  });
+  const localized = await response.text();
+  assert.match(localized, /<title>Juegos para dos en un mismo dispositivo \| ATS Games<\/title>/);
+  assert.match(localized, /<p>Elijan un juego para dos/);
+  assert.doesNotMatch(localized, /Two-Player Games on One Device/);
 });

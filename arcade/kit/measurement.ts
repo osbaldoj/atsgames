@@ -1,3 +1,4 @@
+import { referralChannel } from "./referral";
 import { domain } from "../../content/site.json";
 import type { Copy } from "./core";
 import type { EventName } from "./telemetry";
@@ -57,6 +58,18 @@ export function measurement(
     count = 0,
     total = 0,
     lastTime = 0;
+  // Count each step once per document, separately from catalog navigation.
+  const channel = enabled
+    ? referralChannel(location.search, document.referrer)
+    : undefined;
+  const steps = new Set<string>();
+  function referral(step: "landing" | "surprise" | "start", game = "") {
+    if (!channel || steps.has(step) || !navigator.onLine || !choice()?.actor)
+      return;
+    steps.add(step);
+    postDiscovery("referral_" + step, game, 0, channel, false, false);
+  }
+  referral("landing");
   function send() {
     if (!play || play.state === "pending" || !navigator.onLine) return;
     if (choice()?.actor !== play.actor) {
@@ -134,10 +147,10 @@ export function measurement(
     if (current && !force) return;
     const note = document.createElement("aside");
     note.className = "measure-choice";
-    note.innerHTML = `<div><strong>${t("Help improve ATS Arcade?", "¿Nos ayudas a mejorar ATS Arcade?")}</strong>
+    note.innerHTML = `<div><strong>${t("Help improve ATS Games?", "¿Nos ayudas a mejorar ATS Games?")}</strong>
  <p>${t("Optional play statistics for adults. You can play either way. Change your choice in Settings.", "Estadísticas opcionales para adultos. Puedes jugar elijas lo que elijas. Cambia tu decisión en Ajustes.")}</p>
  <details><summary>${t("Privacy and data", "Privacidad y datos")}</summary>
- <p>${t("After The Singularity Games Limited uses Cloudflare to measure games, versions, country, device category, play time, restarts, outcomes, performance, errors and catalog interactions. Search reports include result counts and the first matching game, never your text. Public star votes are separate and remain attached to a random per-game key, version, date and device category until replaced. A random browser code lasts 32 days to measure returns. Play records expire after 35 days. No ads, names or scores. Cloudflare processes requests for delivery and security. We keep aggregate traffic statistics for 90 days. Declining stops future play reports and removes the code.", "After The Singularity Games Limited usa Cloudflare para medir juegos, versiones, país, tipo de dispositivo, duración, reinicios, resultados, rendimiento, errores e interacciones del catálogo. De las búsquedas enviamos la cantidad de resultados y el primer juego encontrado, sin el texto. Los votos públicos son independientes y se conservan con una clave aleatoria por juego, versión, fecha y tipo de dispositivo hasta que los cambies. Un código aleatorio del navegador dura 32 días para medir retornos. Las partidas se eliminan a los 35 días. Sin anuncios, nombres ni puntuaciones. Cloudflare procesa solicitudes para prestar el servicio y protegerlo. Conservamos tráfico agregado 90 días. Rechazar detiene los informes futuros y quita el código.")} <a href="mailto:support@atsgames.com">support@atsgames.com</a></p></details></div>`;
+ <p>${t("After The Singularity Games Limited uses Cloudflare to measure games, versions, country, device category, play time, restarts, outcomes, performance, errors and catalog interactions. We count visits, dice rolls and first starts from X, Google and Bing without saving referral URLs. Search reports include result counts and the first matching game, never your text. Public star votes are separate and remain attached to a random per-game key, version, date and device category until replaced. A random browser code lasts 32 days to measure returns. Play records expire after 35 days. No ads, names or scores. Cloudflare processes requests for delivery and security. We keep aggregate traffic statistics for 90 days. Declining stops future play reports and removes the code.", "After The Singularity Games Limited usa Cloudflare para medir juegos, versiones, país, tipo de dispositivo, duración, reinicios, resultados, rendimiento, errores e interacciones del catálogo. Contamos visitas, tiradas del dado e inicios de partida desde X, Google y Bing sin guardar las URL de origen. De las búsquedas enviamos la cantidad de resultados y el primer juego encontrado, sin el texto. Los votos públicos son independientes y se conservan con una clave aleatoria por juego, versión, fecha y tipo de dispositivo hasta que los cambies. Un código aleatorio del navegador dura 32 días para medir retornos. Las partidas se eliminan a los 35 días. Sin anuncios, nombres ni puntuaciones. Cloudflare procesa solicitudes para prestar el servicio y protegerlo. Conservamos tráfico agregado 90 días. Rechazar detiene los informes futuros y quita el código.")} <a href="mailto:support@atsgames.com">support@atsgames.com</a></p></details></div>`;
     if (enabled) {
       const actions = document.createElement("div");
       for (const yes of [false, true]) {
@@ -164,6 +177,7 @@ export function measurement(
               }),
             );
           } catch {}
+          if (yes) referral("landing");
           document
             .querySelectorAll(".measure-choice")
             .forEach((x) => x.remove());
@@ -184,6 +198,17 @@ export function measurement(
     returning = false,
   ) {
     if (!enabled || !navigator.onLine || !choice()?.actor) return;
+    if (name === "start" || name === "surprise") referral(name, game);
+    postDiscovery(name, game, n, source, filtered, returning);
+  }
+  function postDiscovery(
+    name: string,
+    game: string,
+    n: number,
+    source: string,
+    filtered: boolean,
+    returning: boolean,
+  ) {
     const body = JSON.stringify({
       name,
       game,

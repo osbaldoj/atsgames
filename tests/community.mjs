@@ -97,6 +97,22 @@ assert.equal(
 );
 assert.equal((await send(event, "discovery", { "Sec-GPC": "1" })).status, 403);
 assert.equal(db.prepare("select hits from discovery").get().hits, 2);
+const fromX = { ...event, name: "referral_start", source: "x" };
+for (const name of [
+  "referral_start",
+  "referral_surprise",
+  "referral_landing",
+]) {
+  const game = name === "referral_landing" ? "" : event.game;
+  assert.equal((await send({ ...fromX, name, game }, "discovery")).status, 204);
+}
+for (const invalid of [
+  { source: "https://x.com/user" },
+  { name: "start" },
+  { game: "" },
+])
+  assert.equal((await send({ ...fromX, ...invalid }, "discovery")).status, 400);
+assert.equal((await send(fromX, "discovery", { "Sec-GPC": "1" })).status, 403);
 allow = false;
 assert.equal((await send(vote)).status, 429);
 console.log(

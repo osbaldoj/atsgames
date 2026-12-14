@@ -1,5 +1,6 @@
+import collections from "../collections.json";
 import { type Copy } from "../kit/core";
-import { type Listing, art, modeUrl, avatar } from "../kit/library";
+import { type Listing, art, modeUrl, avatar, hubPath } from "../kit/library";
 import type { Profile } from "../kit/profile";
 import { isFavorite, href } from "../kit/discovery";
 import { studio } from "../kit/entry";
@@ -48,6 +49,14 @@ export function shell(p: Profile, t: Copy, rows: Row[], installed: boolean) {
   };
   const account = `${nav("profile", "user-round", player)}${nav("achievements", "trophy", t("Achievements", "Logros"))}${nav("settings", "settings", settings)}${installed ? "" : nav("install", "arrow-down-to-line", t("Install", "Instalar"))}${nav("language", "languages", t("Language", "Idioma"))}<a href="${studio(p.language)}" title="${t("Studio", "Estudio")}">${icon("building-2")}<span>${t("Studio", "Estudio")}</span></a>${nav("help", "circle-help", t("Help", "Ayuda"))}`;
   const dailyLink = `<a href="/games/daily/" title="${daily}">${icon("calendar-days")}<span>${daily}</span></a>`;
+  const shortcuts = collections
+    .filter((collection) => collection.footer)
+    .map(({ id, names }) =>
+      id === "daily"
+        ? dailyLink
+        : `<a href="${hubPath(id)}">${esc(t(names[0], names[1]))}</a>`,
+    )
+    .join("");
   const primary = `${rows.some((r) => r.saved) ? nav("saved", "circle-play", other.saved) : ""}${nav("recent", "history", t("Recent", "Recientes"))}${nav("favorites", "heart", favorite)}${dailyLink}`;
   return `<div class="catalog">
 <header class="mast"><div class="identity-bar">${nav("collapse", "menu", t("Toggle menu", "Alternar menú"), true)}<a href="${location.pathname}">${brand}</a></div>
@@ -77,7 +86,7 @@ export function shell(p: Profile, t: Copy, rows: Row[], installed: boolean) {
     .join(
       "",
     )}${nav("filters", "sliders-horizontal", filters)}${nav("random", "dice-5", random, true)}</div></div>
-<div class="chosen" aria-live="polite"></div><div class="grid-v3" id="library"></div><div id="consent"></div><div class="end-links">${dailyLink}${nav("settings", "settings", settings, false, "settings")}<a href="${studio(p.language)}">${t("Studio", "Estudio")}</a></div>
+<div class="chosen" aria-live="polite"></div><div class="grid-v3" id="library"></div><div id="consent"></div><div class="end-links">${shortcuts}${nav("settings", "settings", settings, false, "settings")}<a href="${studio(p.language)}">${t("Studio", "Estudio")}</a></div>
 </div>
 <nav class="dock">${nav("home", "house", home)}${nav("explore", "gamepad-2", explore)}${nav("favorites", "heart", favorite)}${nav("profile", "user-round", player)}</nav>
 <dialog class="sheet" aria-label="${filters}"><div class="sheet-title"><h2>${filters}</h2>${nav("close", "x", close, true)}</div><div class="facets"></div><div class="apply">${nav("clear", "list-restart", t("Clear", "Limpiar"))}<button data-act="apply"></button></div></dialog>

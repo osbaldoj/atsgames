@@ -76,3 +76,9 @@ The catalog generates the supported title IDs and versions. Only the production 
 Each run has one row. Higher revisions replace earlier snapshots. A missing close stays unconfirmed. Only explicit exit or restart before the end counts as abandonment. Browser metrics cover consenting online play only and self-reported events are not fraud-proof. The public ranking releases game IDs only after ten distinct qualifying browsers over seven UTC dates. The private dashboard is maintained separately.
 
 Apply worker/metrics/001.sql before binding a new database. To pause intake, set settings.value to 0 for the enabled key. The daily scheduled handler expires play rows after 35 UTC dates and aggregate traffic after 90. Provider recovery windows are separate. Verify with node tests/metrics.mjs and node arcade/qa/measurement.mjs after building. The latter intercepts the test origin and never writes to production.
+
+### Search and referrals
+
+The generator, browser and language worker share `arcade/metadata.mjs`. Collections can provide bilingual `searchNames` for page titles and set `footer` to expose a shortcut on the catalog. Keep the normal `names` short for mobile.
+
+Run `npx wrangler d1 execute ats-arcade-live --remote --file worker/metrics/referrals.sql` for the last 30 UTC days of opted-in arrivals, first rolls and first starts by source. Each metric counts once per page load. Starts can happen without a roll. These are partial counts, not unique visitors or per-post attribution. Only the channels in `arcade/referrals.json` are accepted. A recognized `utm_source` takes priority over the referring host. Untagged visits from apps that omit the referrer cannot be attributed. No raw referrer, search string or URL is included in the discovery event.

@@ -1,3 +1,10 @@
+import {
+  siteName,
+  homeCover,
+  homeMetadata,
+  gameTitle,
+  collectionTitle,
+} from "./metadata.mjs";
 import { mountCatalog } from "./catalog/controller";
 import { rating } from "./catalog/ratings";
 import { badges as deviceBadges, brand } from "./catalog/ui";
@@ -58,9 +65,6 @@ import { notify } from "./kit/feedback";
 const previousStudio = legacyStudioTarget(new URL(location.href));
 if (previousStudio) location.replace(previousStudio);
 const catalog: Listing[] = JSON.parse(document.body.dataset.games!);
-const featured = catalog
-  .filter((g) => g.feature)
-  .sort((a, b) => a.feature! - b.feature!);
 const main = q("main"),
   dialog = q<HTMLDialogElement>("dialog");
 let raw: string | null = null;
@@ -126,6 +130,7 @@ function metadata(
     ['property="og:description"', description],
     ['property="og:url"', href],
     ['property="og:image"', canonicalOrigin + art(cover)],
+    ['name="twitter:image"', canonicalOrigin + art(cover)],
     ['name="twitter:title"', title],
     ['name="twitter:description"', description],
   ])
@@ -419,11 +424,12 @@ function collection() {
     via = "browse";
     filtered = false;
     selected = undefined;
+    const home = homeMetadata(catalog.length, i);
     metadata(
-      "ats.Games",
-      t("Play free games in your browser.", "Juega gratis en tu navegador."),
+      home.title,
+      home.description,
       homeEdition()?.path ?? primaryHome,
-      featured[0].cover,
+      homeCover,
     );
     discovery = mountCatalog({
       main,
@@ -449,7 +455,7 @@ function collection() {
       .sort((a, b) =>
         classic.latest ? (a.releaseOrder ?? 0) - (b.releaseOrder ?? 0) : 0,
       );
-  const name = classic?.names[i] ?? "ATS Arcade";
+  const name = classic.names[i];
   const intro =
     classic?.copy[i] ??
     t(
@@ -458,7 +464,7 @@ function collection() {
     );
   selected = undefined;
   metadata(
-    classic ? name + " · ATS Arcade" : name,
+    collectionTitle(classic, i),
     intro,
     classic ? location.pathname : (homeEdition()?.path ?? primaryHome),
     titles[0].cover,
@@ -466,7 +472,7 @@ function collection() {
   main.innerHTML =
     header() +
     `
- ${classic ? `<a class="return" href="${homePath()}">${svg("back")} ATS Arcade</a>` : ""}
+ ${classic ? `<a class="return" href="${homePath()}">${svg("back")} ${siteName}</a>` : ""}
  ${
    classic?.daily
      ? dailyPage(state, catalog, t)
@@ -654,7 +660,7 @@ function list(item: Listing, quick?: MouseEvent) {
       !!state.games[g.id]?.victories,
     track,
   );
-  metadata(g.title + " · ATS Arcade", g.description[i], url(item), g.cover);
+  metadata(gameTitle(g.title, i), g.description[i], url(item), g.cover);
   for (const button of main.querySelectorAll<HTMLButtonElement>(
     "[data-mode]",
   )) {

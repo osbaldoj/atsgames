@@ -19,8 +19,8 @@
       "Partidas rápidas"
     ],
     "copy": [
-      "Feed a black hole, grow a snake or chase a new high score.",
-      "Alimenta un agujero negro, haz crecer tu serpiente o supera tu récord."
+      "Got a few minutes? Try Snake, feed a black hole in Singularity or merge tiles in Fusion 2048. Play right in your browser.",
+      "¿Tienes unos minutos? Prueba Snake, alimenta un agujero negro en Singularity o combina fichas en Fusion 2048 desde tu navegador."
     ],
     "pace": "short",
     "picks": [
@@ -28,7 +28,12 @@
       "singularity",
       "fusion-2048"
     ],
-    "browse": true
+    "browse": true,
+    "searchNames": [
+      "Quick Browser Games for Short Breaks",
+      "Juegos rápidos para un descanso"
+    ],
+    "footer": true
   },
   {
     "id": "one-tap",
@@ -321,8 +326,8 @@
       "Para dos"
     ],
     "copy": [
-      "Two players on one device. Pass the turn after each move.",
-      "Dos jugadores en el mismo dispositivo. Túrnense para jugar."
+      "Pick a game for two, then pass the phone or share a computer. Take turns on the same screen without a second account or device.",
+      "Elijan un juego para dos y túrnense en la misma pantalla. Solo necesitan un celular o una computadora para jugar juntos."
     ],
     "picks": [
       "voxel-golf",
@@ -330,7 +335,12 @@
       "dots"
     ],
     "local": true,
-    "browse": true
+    "browse": true,
+    "searchNames": [
+      "Two-Player Games on One Device",
+      "Juegos para dos en un mismo dispositivo"
+    ],
+    "footer": true
   },
   {
     "id": "singularity-collection",
@@ -372,7 +382,12 @@
       "Tres retos cada día. Completa uno para mantener tu racha o los tres para ganar XP extra."
     ],
     "daily": true,
-    "browse": true
+    "browse": true,
+    "searchNames": [
+      "Daily Game Challenges",
+      "Retos diarios de juegos"
+    ],
+    "footer": true
   },
   {
     "id": "classics",
@@ -401,7 +416,12 @@
       "solitaire",
       "island-survivor"
     ],
-    "offline": true
+    "offline": true,
+    "searchNames": [
+      "Offline Games to Save and Play Later",
+      "Juegos para guardar y jugar sin conexión"
+    ],
+    "footer": true
   },
   {
     "id": "arcade",

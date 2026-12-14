@@ -1,3 +1,4 @@
+import { siteName, homeCover, homeMetadata, collectionTitle, gameTitle } from "./metadata.mjs";
 import {design} from "./catalog/build.mjs";
 import { build } from "esbuild";
 import { indexEntries, indexPath } from "../worker/arcade-entries.mjs";
@@ -164,8 +165,8 @@ const save = (path, data) =>
     typeof data === "string" ? data : JSON.stringify(data),
   );
 const manifest = {
-  name: "ATS Arcade",
-  short_name: "ATS Arcade",
+  name: siteName,
+  short_name: siteName,
   start_url: "/games/",
   scope: "/games/",
   display: "standalone",
@@ -191,6 +192,7 @@ for (const size of [180, 192, 512]) {
 }
 await save("app.webmanifest", manifest);
 await fs.mkdir(root + "/art", { recursive: true });
+await fs.copyFile("arcade/art/" + homeCover, root + "/art/" + homeCover);
 for (const g of games) {
   const local = sources.includes(g.source);
   const copy = async (file) => {
@@ -435,7 +437,7 @@ for (const game of catalog) {
     game.preview = "/games/previews/" + file;
   }
 }
-const hubs = collections.map(({ id, names, copy, picks, members: curated }) => {
+const hubs = collections.map(({ id, names, searchNames, copy, picks, members: curated }) => {
   const members = catalog.filter((g) => g.hubs.includes(id));
   if (
     !members.length ||
@@ -446,6 +448,7 @@ const hubs = collections.map(({ id, names, copy, picks, members: curated }) => {
   return {
     id,
     title: names[0],
+    searchNames,
     names,
     description: copy,
     cover: (members.find((g) => g.id === picks?.[0]) ?? members[0]).cover,
@@ -482,17 +485,13 @@ function staticCatalog(g, edition) {
       : hubs.filter((h) => listing.hubs?.includes(h.id));
   const link = (item) =>
     `<a href="/games/${item.id}/">${encode(item.names?.[index] ?? item.title)}</a>`;
-  const summary =
-    g?.description[index] ??
-    (index
-      ? "Elige un juego y juega en el navegador. Puedes guardar juegos para jugar sin conexión."
-      : "Choose a game and play in your browser. Save individual games to play offline.");
+  const summary = g?.description[index] ?? homeMetadata(catalog.length, index).description;
   const details = !g
     ? `<ul>${catalog.map((item) => `<li>${link(item)}</li>`).join("")}</ul>`
     : hub
       ? ""
       : `<p>${encode(g.controls[0])}</p>`;
-  return `<nav><a href="${path}">ATS Arcade</a> · <a href="${studio}">${index ? "Estudio" : "Studio"}</a> · ${links.map(link).join(" · ")}</nav><p>${encode(summary)}</p>${details}`;
+  return `<nav><a href="${path}">${siteName}</a> · <a href="${studio}">${index ? "Estudio" : "Studio"}</a> · ${links.map(link).join(" · ")}</nav><p>${encode(summary)}</p>${details}`;
 }
 // The installed app still starts at /games/. Serve that document directly so
 // its service worker and old bookmarks keep working, with one public canonical.
@@ -514,26 +513,16 @@ for (const { path, edition, g } of pages) {
   const spanish = edition.code === "es";
   const folder = process.argv[2] + path;
   await fs.mkdir(folder, { recursive: true });
+  const home = homeMetadata(catalog.length, edition.index);
+  const title = !g ? home.title : hubs.includes(g) ? collectionTitle(g, edition.index) : gameTitle(g.title, edition.index);
   const html = template
     .replace('<html lang="en">', `<html lang="${edition.code}">`)
     .replace("</head>", (g ? "" : hreflang) + "</head>")
-    .replaceAll("$title", g ? g.title + " · ATS Arcade" : "ATS Arcade")
+    .replaceAll("$title", encode(title))
+    .replaceAll("$siteName", siteName)
     .replaceAll("$canonical", site.domain + canonical)
-    .replaceAll(
-      "$summary",
-      encode(
-        g?.description[0] ??
-          (spanish
-            ? "Juega en ATS Arcade desde tu navegador con controles táctiles, teclado o mando."
-            : "Play original ATS Arcade games in your browser with touch, keyboard or controller."),
-      ),
-    )
-    .replace(
-      "$image",
-      site.domain +
-        "/games/art/" +
-        (g ?? games.find((g) => g.feature === 1)).cover,
-    )
+    .replaceAll("$summary", encode(g?.description[edition.index] ?? home.description))
+    .replaceAll("$image", site.domain + "/games/art/" + (g?.cover ?? homeCover))
     .replace("$main", url(entry("main")))
     .replace("$browse", staticCatalog(g, edition))
     .replace(

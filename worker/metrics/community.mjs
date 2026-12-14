@@ -1,3 +1,4 @@
+import channels from "../../arcade/referrals.json" with { type: "json" };
 import site from "../../content/site.json" with { type: "json" };
 const hosts = [site.domain, site.domain.replace("://", "://www.")];
 const events = new Set(
@@ -8,6 +9,20 @@ const events = new Set(
 const sources = new Set(
   "direct browse search category featured continue".split(" "),
 );
+const referralEvents = new Set([
+  "referral_landing",
+  "referral_start",
+  "referral_surprise",
+]);
+function validEvent(name, source, game) {
+  if (referralEvents.has(name))
+    return (
+      typeof source === "string" &&
+      Object.hasOwn(channels, source) &&
+      (name === "referral_landing" ? !game : !!game)
+    );
+  return events.has(name) && sources.has(source);
+}
 const respond = (status, body) =>
   new Response(body ? JSON.stringify(body) : null, {
     status,
@@ -86,8 +101,7 @@ export async function community(req, env, ctx) {
         return respond(400);
     } else if (
       Object.keys(data).length !== 7 ||
-      !events.has(name) ||
-      !sources.has(source) ||
+      !validEvent(name, source, game) ||
       typeof returning !== "boolean" ||
       typeof filtered !== "boolean" ||
       !Number.isInteger(n) ||

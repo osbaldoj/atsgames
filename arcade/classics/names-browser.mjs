@@ -76,7 +76,12 @@ for (const [engine, lang] of [
       await page.waitForSelector("#play");
       const expected = name(row);
       assert.equal(await page.textContent("h1"), expected);
-      assert.equal(await page.title(), expected + " · ATS Arcade");
+      assert.equal(
+        await page.title(),
+        (await page.locator("html").getAttribute("lang")) === "es"
+          ? "Juega a " + expected + " gratis | ATS Games"
+          : "Play " + expected + " Online for Free | ATS Games",
+      );
       for (const selector of [
         '[name="twitter:title"]',
         '[property="og:title"]',
