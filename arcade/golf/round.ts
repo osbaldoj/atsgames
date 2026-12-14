@@ -1,5 +1,5 @@
 import type { Copy } from "../kit/core";
-import { holes } from "./sim";
+import { classic, courses, totalPar, holeNumber } from "./tours";
 import { worlds, theme } from "./worlds";
 export const worldEnd = (i: number) => theme(i) !== theme(i + 1);
 export function title(t: Copy, n: number, par: number) {
@@ -16,23 +16,27 @@ export function ribbon(
   award: number,
   reward: boolean,
   improved: boolean,
+  list = classic,
 ) {
   const area = worlds[theme(index)];
   const caption =
-    index === holes.length - 1
+    index === list.at(-1) && list.length > 1
       ? t("Tour complete", "Circuito completo")
-      : worldEnd(index)
+      : worldEnd(index) && list.length > 3
         ? t(area[0], area[1]) + " ✓"
         : reward
           ? t("New ball unlocked", "Nueva bola disponible")
           : improved
             ? t("Personal best", "Récord personal")
-            : t("Hole ", "Hoyo ") + (index + 1) + " · Par " + holes[index].par;
+            : t("Hole ", "Hoyo ") +
+              holeNumber(index, list) +
+              " · Par " +
+              courses[index].par;
   return (
     "<small>" +
     caption +
     "</small><strong>" +
-    title(t, n, holes[index].par) +
+    title(t, n, courses[index].par) +
     "</strong><span>" +
     "★".repeat(award) +
     "<i>" +
@@ -40,8 +44,8 @@ export function ribbon(
     "</i></span>"
   );
 }
-export function medal(t: Copy, strokes: number, stars: number) {
-  const delta = strokes - holes.reduce((sum, h) => sum + h.par, 0);
+export function medal(t: Copy, strokes: number, stars: number, list = classic) {
+  const delta = strokes - totalPar(list);
   const relative = delta === 0 ? "Par" : (delta > 0 ? "+" : "") + delta;
   return (
     strokes +
@@ -52,6 +56,6 @@ export function medal(t: Copy, strokes: number, stars: number) {
     ") · ★ " +
     stars +
     "/" +
-    holes.length * 3
+    list.length * 3
   );
 }

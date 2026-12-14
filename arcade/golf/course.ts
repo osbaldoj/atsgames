@@ -1,19 +1,24 @@
 import { theme as world } from "./worlds";
 import * as T from "three";
 import { Model, ink } from "../kit/scene";
-import { pine } from "../kit/island";
+import {
+  regions,
+  tree,
+  terrain,
+  wildlife,
+  pennant,
+  shoreDetails,
+} from "./islands";
 import { height, type Hole } from "./sim";
 export function course(h: Hole, index: number) {
   const theme = world(index);
   const m = new Model(),
     border = 0xffebbc;
-  const colors = [
-    [0x60bc35, 0x8acd37],
-    [0x22ac76, 0x4ec58a],
-    [0x3677b5, 0x5796d1],
-  ][theme];
+  const colors = regions[theme].grass;
+  shoreDetails(m, theme);
+  terrain(m, h);
   m.box(0x964737, 0, -1.45, 0, 9.1, 1.1, 13.1);
-  m.box(0xe1874e, 0, -0.65, 0, 8.8, 0.77, 12.8);
+  m.box(regions[theme].rock, 0, -0.65, 0, 8.8, 0.77, 12.8);
   const step = h.ramp ? 0.2 : 1;
   for (let j = 0; j < Math.round(12 / step); j++) {
     const z = (j + 0.5) * step - 6,
@@ -30,16 +35,13 @@ export function course(h: Hole, index: number) {
         step,
       );
     }
-    m.box(
-      [0x4fa52d, 0x147859, 0x2f6592][theme],
-      -3.88,
-      base + 0.004,
-      z,
-      0.24,
-      0.005,
-      step,
-    );
-    for (const s of [-1, 1]) m.box(border, 4.17 * s, base, z, 0.34, 0.62, step);
+
+    for (const s of [-1, 1]) {
+      m.box(0x8e4834, 4.19 * s, base - 0.12, z, 0.41, 0.7, step);
+      m.box(border, 4.17 * s, base + 0.26, z, 0.34, 0.15, step);
+      m.box(0xf4aa50, 4.3 * s, base + 0.34, z, 0.09, 0.03, step);
+      m.box(colors[0], 3.9 * s, base + 0.012, z, 0.2, 0.008, step);
+    }
   }
   for (const s of [-1, 1]) {
     m.box(border, 0, height(h, s * 6), s * 6.17, 8.68, 0.62, 0.34);
@@ -48,19 +50,8 @@ export function course(h: Hole, index: number) {
         z = i * 3 - 6;
       m.box(0xbb6e46, x, -1.15, z, 2, 1.56, 2.6);
       m.box(colors[0], x, -0.38, z, 2.12, 0.34, 2.73);
-      if (i > 0 || s > 0)
-        pine(
-          m,
-          x,
-          -0.21,
-          z,
-          1.5 + (i % 3) * 0.54,
-          theme === 2
-            ? [0x294988, 0x89c5ea, 0xf5ffff]
-            : theme === 1
-              ? [0x974538, 0xf1813d, 0xffbf42]
-              : undefined,
-        );
+      if (i > 0 || theme === 3 || theme === 5 || (theme === 0 && s > 0))
+        tree(m, theme, x, -0.21, z, 1.5 + (i % 3) * 0.54, i);
       for (let k = 0; k < 3; k++) {
         const dx = x + 0.44 * Math.cos(k * 3.6);
         m.box(0x427836, dx, -0.035, z + 0.83, 0.045, 0.4, 0.08);
@@ -118,7 +109,7 @@ export function course(h: Hole, index: number) {
         );
       m.box(0x31b398, side * 5.27, 1.32, -5.5, 0.87, 0.76, 0.08);
     }
-  } else {
+  } else if (theme === 2) {
     for (const side of [-1, 1])
       for (let j = 0; j < 3; j++) {
         const x = side * (4.97 + j * 0.54),
@@ -128,6 +119,35 @@ export function course(h: Hole, index: number) {
         m.box(0x154584, x, y - 0.6, -5.79, 0.25, 0.39, 0.09);
       }
   }
+  if (theme === 4)
+    for (const side of [-1, 1])
+      for (let i = 0; i < 5; i++) {
+        const x = side * (4.94 + i * 0.48),
+          z = -5.9 - Math.sin(i * 3.1),
+          h = 1.65 + Math.sin(i * 0.86) * 1.24;
+        m.cylinder(
+          i % 2 ? 0x73dfff : 0x90a8fc,
+          x,
+          h * 0.38,
+          z,
+          0.36,
+          0.51,
+          h,
+          5,
+          -side * i * 0.08,
+        );
+        m.cylinder(
+          0xedffff,
+          x + side * i * 0.085,
+          h * 0.91,
+          z,
+          0.015,
+          0.43,
+          0.67,
+          5,
+          -side * i * 0.08,
+        );
+      }
   const sails = new Model();
   for (let i = 0; i < 4; i++) {
     const a = (i * Math.PI) / 2;
@@ -164,38 +184,37 @@ export function course(h: Hole, index: number) {
     const x = (j % 2 === 0 ? -1 : 1) * (8.6 + Math.sin(j * 11) * 1.4),
       z = Math.floor(j / 2) * 4 - 10;
     m.box(0x4e7087, x, -1.46, z, 1.9, 0.96, 1.65);
-    m.box(0x84be39, x, -0.84, z, 1.9, 0.4, 1.65);
-    pine(
-      m,
-      x,
-      -0.64,
-      z,
-      2 + (j % 3) * 0.4,
-      theme === 2
-        ? [0x4672a4, 0x8ebbd2, 0xdffdff]
-        : theme === 1
-          ? [0xb54127, 0xf6883a, 0xffd46a]
-          : undefined,
-    );
+    m.box(colors[0], x, -0.84, z, 1.9, 0.4, 1.65);
+    tree(m, theme, x, -0.64, z, 2 + (j % 3) * 0.4, j);
   }
   const [x, z] = h.goal,
     y = height(h, z);
   m.cylinder(0xffffff, x, y + 0.019, z, 0.5, 0.5, 0.03, 24);
   m.cylinder(ink, x, y + 0.04, z, 0.415, 0.415, 0.025, 24);
   m.box(border, x, y + 1.08, z, 0.066, 2.16, 0.066);
-  for (let i = 0; i < 5; i++)
-    m.box(
-      0xff2915,
-      x + 0.12 + i * 0.18,
-      y + 1.85,
-      z,
-      0.18,
-      0.68 - i * 0.12,
-      0.09,
-    );
+  const { flag, wave } = pennant(),
+    ducks = wildlife();
+  flag.position.set(x, y + 1.85, z);
+  for (let i = 0; i < 4; i++)
+    m.box(0xf63536, x, y + 0.32 + i * 0.43, z, 0.073, 0.2, 0.073);
   m.box(0xffd967, x, y + 2.21, z, 0.135, 0.14, 0.135);
   const root = new T.Group();
-  root.add(m.mesh(), rotor);
+  rotor.visible = theme === 0;
+  const lamp = new T.Group();
+  if (h.lantern) {
+    const [lx, lz] = h.lantern;
+    m.cylinder(0x381c42, lx, 0.033, lz, 0.63, 0.63, 0.042, 16);
+    m.cylinder(0xffd55c, lx, 0.067, lz, 0.56, 0.56, 0.034, 16);
+    const lantern = new Model();
+    lantern.box(0xff431d, 0, 0.02, 0, 0.67, 0.68, 0.6);
+    for (const end of [-1, 1])
+      lantern.box(0x341944, 0, end * 0.37, 0, 0.56, 0.12, 0.54);
+    lantern.box(0xffed95, 0, 0, 0, 0.27, 0.7, 0.64);
+    lantern.box(0xffb433, 0, -0.54, 0, 0.1, 0.32, 0.11);
+    lamp.position.set(lx, 0.85, lz);
+    lamp.add(lantern.mesh());
+  }
+  root.add(m.mesh(), rotor, ducks, flag, lamp);
   const walls = h.barriers.map(([x, z, w, d, k]) => {
     const model = new Model();
     if (k !== "water") {
@@ -263,5 +282,22 @@ export function course(h: Hole, index: number) {
   if (h.portal || h.fan) root.add(extra.mesh());
   const ferry = h.ferry ? deck.mesh() : undefined;
   if (ferry) root.add(ferry);
-  return { root, walls, rotor, ferry };
+  return {
+    root,
+    walls,
+    ferry,
+    animate(t: number, lit: boolean) {
+      rotor.rotation.z = t * 0.74;
+      wave(t);
+      lamp.visible = !!h.lantern && !lit;
+      lamp.position.y = 0.86 + Math.sin(t * 3) * 0.13;
+      ducks.position.set(
+        4 * Math.sin(t * 0.24),
+        -1.88 + 0.055 * Math.sin(t * 3),
+        10.1 + 0.39 * Math.sin(0.92 * t),
+      );
+      ducks.rotation.y = Math.cos(t * 0.24) < 0 ? Math.PI : 0;
+      flag.scale.setScalar(lamp.visible ? 0.52 : 1);
+    },
+  };
 }

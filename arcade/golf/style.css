@@ -87,7 +87,7 @@
   }
   .course .tee button,
   .course .tee #players {
-    min-height: 43px;
+    min-height: 44px;
   }
 }
 .course #shotCue {
@@ -107,7 +107,7 @@
   border: 2px solid #fdd070;
   border-radius: 18px;
   box-shadow: 0 7px 0 #15305050;
-  pointer-events: none;
+  pointer-events: auto;
 }
 .course #gmsg.gold small,
 .course #gmsg.gold strong,
@@ -199,10 +199,6 @@ body:has(.course #gmsg.gold:not(:empty)) > .reward {
   font-size: clamp(12px, 1.6vw, 15px);
   line-height: 1.22;
 }
-.course .putt progress {
-  min-width: 0;
-  height: 12px;
-}
 .course #swing {
   min-height: 46px;
   padding-inline: 12px;
@@ -225,5 +221,289 @@ body:has(.course #gmsg.gold:not(:empty)) > .reward {
   }
   .course #swing {
     padding-inline: 6px;
+  }
+}
+#hud:has(.course) {
+  touch-action: none;
+}
+.playing:has(.course) canvas {
+  touch-action: none;
+}
+.course #gmsg:not(:empty) {
+  pointer-events: auto;
+  padding: 10px 18px;
+  background: #142941f5;
+  color: #ffda77;
+}
+.course #gmsg small {
+  display: block;
+  font-size: 12px;
+}
+.course .tee #courses {
+  background: #fff5d4;
+  color: #103944;
+  text-shadow: none;
+}
+.course .fine {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.course .fine #lock {
+  background: #214353;
+  color: #efffff;
+  min-height: 44px;
+  padding: 5px 9px;
+  width: auto;
+  font-size: 12px;
+  border: 1px solid #598699;
+}
+.course .fine #lock[aria-pressed="true"] {
+  background: #ffce5d;
+  color: #14263b;
+}
+.course #force {
+  min-width: 0;
+  width: 100%;
+  height: 44px;
+  accent-color: #ffc95a;
+  touch-action: none;
+  cursor: pointer;
+  margin: 0;
+}
+.course .putt {
+  width: 390px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  padding: 8px 10px;
+  gap: 2px 8px;
+}
+.course #swing {
+  height: 100%;
+}
+.course #swing:disabled {
+  color: #c1d0db;
+  background: #365563;
+}
+.course #advice {
+  min-height: 2.5em;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.course .tee {
+  pointer-events: none;
+}
+.course .tee button {
+  pointer-events: auto;
+}
+.course .tag,
+.course .courseName {
+  pointer-events: none;
+}
+#golfClub {
+  pointer-events: auto;
+  touch-action: pan-y;
+  overflow: auto;
+  background: #0b2232;
+  color: #f6fff4;
+  width: 450px;
+  border: 1px solid #7cc1b4;
+  border-radius: 20px;
+  padding: 0 16px 18px;
+  text-shadow: none;
+}
+#golfClub::backdrop {
+  background: #061425ba;
+}
+#golfClub header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #0b2232;
+  position: sticky;
+  top: 0;
+  padding: 12px 0;
+  z-index: 1;
+}
+#golfClub h2,
+#golfClub h3 {
+  margin: 0;
+  font-size: 19px;
+  padding: 0;
+}
+#golfClub button {
+  min-height: 45px;
+  padding: 6px 10px;
+  background: #21445b;
+  color: white;
+  font-size: 14px;
+  border-radius: 10px;
+}
+#golfClub button:focus-visible {
+  outline: 3px solid #ffc463;
+  outline-offset: 1px;
+}
+#golfClub .tourLine {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 7px;
+}
+#golfClub .tourLine button:first-child {
+  flex: 1;
+  text-align: left;
+  background: #166157;
+}
+#golfClub .tourLine:nth-child(3) button:first-child {
+  background: #495596;
+}
+#golfClub .tourLine:nth-child(4) button:first-child {
+  background: #844264;
+}
+#golfClub small {
+  display: block;
+  font-size: 12px;
+  color: #ffe6a5;
+}
+#golfClub p {
+  font-size: 13px;
+  line-height: 1.4;
+  margin: 9px 0 14px;
+  color: #c3d9df;
+}
+.golfRegion {
+  font-size: 13px;
+  font-weight: bold;
+  margin-top: 11px;
+}
+.golfRegion div {
+  margin-top: 6px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(44px, 1fr));
+  gap: 5px;
+}
+#golfClub .golfRegion button {
+  padding: 4px;
+}
+@media (orientation: portrait) {
+  .course .tee {
+    flex-direction: row;
+    flex-wrap: wrap;
+    width: calc(100% - 2 * var(--x));
+    gap: 4px;
+    top: calc(var(--top) + 60px);
+  }
+  .course .tee button,
+  .course .tee #players {
+    padding: 4px 7px;
+    font-size: 11px;
+  }
+  .course .courseName {
+    top: auto;
+    bottom: calc(var(--bottom) + 105px);
+    right: auto;
+    left: 50%;
+    transform: translateX(-50%);
+    max-width: 96%;
+    width: max-content;
+    padding: 5px 9px;
+    font-size: 12px;
+  }
+}
+@media (min-aspect-ratio: 6/5) {
+  .course .putt {
+    display: grid;
+    grid-template-columns: 100%;
+    max-width: min(27%, 294px);
+    padding: 8px;
+  }
+  .course #swing {
+    grid-area: auto;
+    height: auto;
+  }
+}
+@media (orientation: landscape) and (max-height: 530px) {
+  .course .tee {
+    top: calc(var(--top) + 56px);
+    gap: 2px;
+  }
+  .course .tee button,
+  .course .tee #players {
+    font-size: 11px;
+    min-height: 44px;
+    padding: 4px 7px;
+  }
+  .course .putt {
+    padding: 5px 6px;
+  }
+  .course .courseName {
+    bottom: var(--bottom);
+    font-size: 11px;
+    padding: 5px;
+  }
+}
+@media (max-width: 370px) {
+  .course #swing {
+    font-size: 12px;
+    padding: 5px;
+  }
+  .course .tag {
+    font-size: 11px;
+    padding: 8px;
+  }
+  .course .tee button,
+  .course .tee #players {
+    padding-inline: 4px;
+  }
+  .course .putt {
+    padding: 5px;
+    gap: 3px;
+  }
+  .course .fine {
+    gap: 4px;
+  }
+  .golfRegion div {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+.course #gmsg:not(:empty),
+#golfClub .golfRegion button {
+  display: block;
+}
+.course #gmsg:not(:empty) {
+  line-height: 1.2;
+}
+#golfClub .tourLine button:first-child {
+  display: block;
+}
+#golfClub .tourLine small {
+  margin-top: 3px;
+}
+.course #gmsg.gold:not(:empty) {
+  top: 52%;
+}
+@media (orientation: landscape) and (max-height: 365px) {
+  .course .courseName {
+    top: var(--top);
+    bottom: auto;
+    left: 50%;
+    transform: translateX(-50%);
+    max-width: 40%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+@media (orientation: portrait) and (max-width: 370px) {
+  .course .tee #players {
+    font-size: 0;
+  }
+  .course .tee #players::before {
+    content: "+ P2";
+    font-size: 12px;
+    padding-inline: 5px;
+  }
+  .course .tee #players[data-pair]::before {
+    content: "− P2";
   }
 }

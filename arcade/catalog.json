@@ -47,8 +47,8 @@
       "Minigolf"
     ],
     "description": [
-      "Read the slopes and bank off the rails on 18 holes across three worlds. Play solo or take turns.",
-      "Calcula los rebotes y supera el par en 18 hoyos repartidos en tres mundos. Juega solo o por turnos."
+      "Play 36 holes in six worlds. Master sand, ice and lanterns, try the daily trio or take turns in Classic.",
+      "Juega 36 hoyos en seis mundos. Domina arena, hielo y faroles, prueba el trío diario o juega por turnos en Clásico."
     ],
     "inputs": [
       "touch",
@@ -61,7 +61,7 @@
     ],
     "players": 2,
     "offline": true,
-    "version": "2.0",
+    "version": "3.0",
     "status": "live",
     "shots": [
       "green-1.webp",
@@ -71,8 +71,8 @@
     "category": "sports",
     "readySelector": "#stroke",
     "controls": [
-      "Pull back and release. Arrows or stick to aim and adjust power, Space or A to putt.",
-      "Arrastra hacia atrás y suelta. Flechas o stick para apuntar y ajustar la fuerza, espacio o A para tirar."
+      "Pull back and release, or switch Quick to Hold to fine-tune power. Arrows or stick to aim, Space or A to putt. E or Y opens Courses.",
+      "Arrastra y suelta o cambia Rápido a Fijar para ajustar la fuerza. Apunta con flechas o stick y tira con espacio o A. E o Y abre Campos."
     ]
   },
   {

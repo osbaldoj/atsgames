@@ -38,6 +38,7 @@ export class Guide {
   color = new T.Color();
   transform = new T.Matrix4();
   landing: Landing = "unknown";
+  lights = false;
   banks = 0;
   last?: {
     hole: Hole;
@@ -45,6 +46,7 @@ export class Guide {
     z: number;
     angle: number;
     power: number;
+    lit: boolean;
     moving: boolean;
   };
   constructor(public reduced: boolean) {
@@ -69,6 +71,7 @@ export class Guide {
     if (
       last &&
       !last.moving &&
+      last.lit === b.lit &&
       last.hole === h &&
       last.x === b.x &&
       last.z === b.z &&
@@ -82,6 +85,7 @@ export class Guide {
       z: b.z,
       angle,
       power,
+      lit: b.lit,
       moving:
         !!h.ferry ||
         h.barriers.some((o) => o[4] === "slide" || o[4] === "spin"),
@@ -134,6 +138,7 @@ export class Guide {
       path.setColorAt(path.count, this.color.set(shade));
       path.setMatrixAt(path.count++, this.transform.makeTranslation(x, y, z));
     }
+    this.lights = preview.lit && !b.lit;
     path.instanceMatrix.needsUpdate = true;
     if (path.instanceColor) path.instanceColor.needsUpdate = true;
   }

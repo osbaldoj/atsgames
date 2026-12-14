@@ -7,7 +7,11 @@ export type Obstacle = [
   number,
   ("slide" | "spin" | "water")?,
 ];
+export type Patch = [x: number, z: number, width: number, depth: number];
 export type Hole = {
+  lantern?: Point;
+  sand?: Patch;
+  ice?: Patch;
   start: Point;
   goal: Point;
   par: number;
@@ -207,12 +211,29 @@ export function position([x, z, w, d, type]: Obstacle, t: number) {
   };
 }
 export function ball([x, z]: Point) {
-  return { x, z, vx: 0, vz: 0, warp: 0 };
+  return {
+    x,
+    z,
+    vx: 0,
+    vz: 0,
+    warp: 0,
+    lit: false,
+    contact: "rail" as "rail" | "stone" | "metal",
+  };
 }
 export type Ball = ReturnType<typeof ball>;
 export function hit(b: Ball, angle: number, power: number) {
   b.vx = Math.sin(angle) * power;
   b.vz = -Math.cos(angle) * power;
+}
+export const friction = { grass: 1, sand: 2.65, ice: 0.26 };
+function contains(p: Patch, b: Ball) {
+  return Math.abs(b.x - p[0]) < p[2] / 2 && Math.abs(b.z - p[1]) < p[3] / 2;
+}
+export function surface(h: Hole, b: Ball) {
+  if (h.sand && contains(h.sand, b)) return "sand";
+  if (h.ice && contains(h.ice, b)) return "ice";
+  return "grass";
 }
 export function advance(h: Hole, b: Ball, time: number) {
   let bounced = false;
@@ -237,7 +258,9 @@ export function advance(h: Hole, b: Ball, time: number) {
     if (speed < 0.12 && (!slope || slope >= 0.65)) return "rest";
     const drag = Math.max(
       0,
-      1 - ((3.2 + speed * 0.22) * dt) / Math.max(0.001, speed),
+      1 -
+        ((3.2 + speed * 0.22) * friction[surface(h, b)] * dt) /
+          Math.max(0.001, speed),
     );
     b.vx *= drag;
     b.vz *= drag;
@@ -246,11 +269,13 @@ export function advance(h: Hole, b: Ball, time: number) {
     if (Math.abs(b.x) > 4 - radius) {
       b.x = Math.sign(b.x) * (4 - radius);
       b.vx *= -0.78;
+      b.contact = "rail";
       bounced = true;
     }
     if (Math.abs(b.z) > 6 - radius) {
       b.z = Math.sign(b.z) * (6 - radius);
       b.vz *= -0.78;
+      b.contact = "rail";
       bounced = true;
     }
     for (const ob of h.barriers) {
@@ -288,8 +313,13 @@ export function advance(h: Hole, b: Ball, time: number) {
       if (dot < 0) {
         b.vx -= 1.76 * dot * nx;
         b.vz -= 1.76 * dot * nz;
+        b.contact = ob[4] ? "metal" : "stone";
         bounced = true;
       }
+    }
+    if (h.lantern && !b.lit) {
+      b.lit = Math.hypot(b.x - h.lantern[0], b.z - h.lantern[1]) < 0.62;
+      if (!b.lit) continue;
     }
     const dist = Math.hypot(b.x - h.goal[0], b.z - h.goal[1]);
     if (dist < 0.39 && speed < 6.4) return "cup";
