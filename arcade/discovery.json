@@ -98,5 +98,9 @@
   "mini-supermarket": {"engine":"canvas","pace":"long","tags":["resource","upgrades","strategy"]},
   "space-colony": {"engine":"canvas","pace":"long","tags":["space","building","resource","survival"]},
   "fishing-adventure": {"engine":"canvas","pace":"medium","tags":["outdoor","timing","upgrades"]},
-  "jigsaw-puzzle": {"engine":"canvas","pace":"medium","tags":["spatial","grid","outdoor"]}
+  "jigsaw-puzzle": {"engine":"canvas","pace":"medium","tags":["spatial","grid","outdoor"]},
+  "golf-resort": {"engine":"canvas","pace":"long","tags":["resource","building","upgrades","outdoor"]},
+  "castle-siege": {"engine":"canvas","pace":"long","tags":["territory","grid","strategy","fantasy"]},
+  "traditional-mahjong": {"engine":"canvas","pace":"medium","tags":["tiles","pairs","strategy"]},
+  "table-tennis": {"engine":"canvas","pace":"medium","tags":["sports","physics","timing","precision"]}
 }

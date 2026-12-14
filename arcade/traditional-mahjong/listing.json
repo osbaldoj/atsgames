@@ -1,0 +1,36 @@
+{
+  "id": "traditional-mahjong",
+  "title": "Traditional Mahjong",
+  "family": "quick",
+  "description": [
+    "Face three computer players. Complete four sets and a pair, or seven pairs, at a four-seat table.",
+    "Juega contra tres rivales de IA. Completa cuatro grupos y un par, o siete pares, en una mesa para cuatro."
+  ],
+  "genre": [
+    "Four-player mahjong",
+    "Mahjong para cuatro"
+  ],
+  "category": "board",
+  "players": 1,
+  "inputs": [
+    "touch",
+    "mouse",
+    "keyboard"
+  ],
+  "controls": [
+    "Select a tile and tap again to discard. Claim runs, triples and quads or pass. House rules, one hand, no minimum score.",
+    "Toca dos veces una ficha para descartarla. Reclama secuencias, tríos o cuartetos, o pasa. Una mano sin mínimo de puntos."
+  ],
+  "orientations": [
+    "portrait",
+    "landscape"
+  ],
+  "version": "1.0",
+  "readySelector": ".quick-play",
+  "cover": "cover.webp",
+  "shots": [
+    "shot1.webp",
+    "shot2.webp",
+    "shot3.webp"
+  ]
+}

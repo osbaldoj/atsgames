@@ -1,0 +1,36 @@
+{
+  "id": "castle-siege",
+  "title": "Castle Siege",
+  "family": "quick",
+  "description": [
+    "Surround the rival keep in three valley maps. Take ground, close routes and protect your own castle.",
+    "Rodea la fortaleza rival en tres valles. Gana terreno, corta rutas y protege tu castillo."
+  ],
+  "genre": [
+    "Territory strategy",
+    "Estrategia territorial"
+  ],
+  "category": "strategy",
+  "players": 1,
+  "inputs": [
+    "touch",
+    "mouse",
+    "keyboard"
+  ],
+  "controls": [
+    "Choose a highlighted plot to extend your border. Enclose the rival castle or hold more land at the end.",
+    "Elige un terreno resaltado para extender tu frontera. Rodea el castillo rival o termina con más terreno."
+  ],
+  "orientations": [
+    "portrait",
+    "landscape"
+  ],
+  "version": "1.0",
+  "readySelector": ".quick-play",
+  "cover": "cover.webp",
+  "shots": [
+    "shot1.webp",
+    "shot2.webp",
+    "shot3.webp"
+  ]
+}

@@ -128,7 +128,10 @@ try {
         .webp({ quality: 91 })
         .toFile("arcade/" + id + "/cover.webp");
       const result = await snapshot();
-      assert(result.active || result.moves > 0, "Verify input for " + id);
+      assert(
+        result.moves > 0 || (result.active && !("turn" in result)),
+        "Verify input for " + id,
+      );
       assert.deepEqual(errors, []);
       console.log(id, result.score, result.moves, result.status);
     } catch (e) {

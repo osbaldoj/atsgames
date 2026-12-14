@@ -1,0 +1,36 @@
+{
+  "id": "golf-resort",
+  "title": "Golf Resort",
+  "family": "quick",
+  "description": [
+    "Grow a seaside course into an 18-hole golf resort. Welcome 450 visitors in 15 weeks.",
+    "Convierte un campo costero en un complejo de 18 hoyos y recibe 450 visitantes en 15 semanas."
+  ],
+  "genre": [
+    "Tycoon & Management",
+    "Negocios y gestión"
+  ],
+  "category": "strategy",
+  "players": 1,
+  "inputs": [
+    "touch",
+    "mouse",
+    "keyboard"
+  ],
+  "controls": [
+    "Set weekly fees, hire staff and keep the greens in shape. Check the forecast before opening.",
+    "Fija tarifas, contrata personal y cuida el césped. Mira el clima antes de abrir."
+  ],
+  "orientations": [
+    "portrait",
+    "landscape"
+  ],
+  "version": "1.0",
+  "readySelector": ".quick-play",
+  "cover": "cover.webp",
+  "shots": [
+    "shot1.webp",
+    "shot2.webp",
+    "shot3.webp"
+  ]
+}

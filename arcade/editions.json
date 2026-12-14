@@ -2,6 +2,15 @@
   {
     "date": "2026-12-14",
     "games": [
+      "golf-resort",
+      "castle-siege",
+      "traditional-mahjong",
+      "table-tennis"
+    ]
+  },
+  {
+    "date": "2026-12-14",
+    "games": [
       "tiny-airport",
       "railway-manager",
       "pocket-city-builder",

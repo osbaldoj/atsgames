@@ -1,0 +1,36 @@
+{
+  "id": "table-tennis",
+  "title": "Table Tennis",
+  "family": "quick",
+  "description": [
+    "Win three table tennis matches against faster opponents. First to five wins each match.",
+    "Gana tres partidos frente a rivales cada vez más rápidos. Gana cada partido quien llegue primero a cinco."
+  ],
+  "genre": [
+    "Racket sports",
+    "Deportes de raqueta"
+  ],
+  "category": "sports",
+  "players": 1,
+  "inputs": [
+    "touch",
+    "mouse",
+    "keyboard"
+  ],
+  "controls": [
+    "Tap to serve. Drag or use the arrows to return the ball. Sweep sideways on contact to add spin.",
+    "Toca para sacar. Arrastra o usa las flechas para devolver. Desliza al golpear para dar efecto."
+  ],
+  "orientations": [
+    "portrait",
+    "landscape"
+  ],
+  "version": "1.0",
+  "readySelector": ".quick-play",
+  "cover": "cover.webp",
+  "shots": [
+    "shot1.webp",
+    "shot2.webp",
+    "shot3.webp"
+  ]
+}

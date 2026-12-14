@@ -16,5 +16,8 @@
   "mini-supermarket": {"key":"decisions","offset":0,"label":["Moves · {n}","Acciones · {n}"]},
   "space-colony": {"key":"decisions","offset":0,"label":["Moves · {n}","Acciones · {n}"]},
   "fishing-adventure": {"key":"decisions","offset":0,"label":["Moves · {n}","Acciones · {n}"]},
-  "jigsaw-puzzle": {"key":"decisions","offset":0,"label":["Moves · {n}","Acciones · {n}"]}
+  "jigsaw-puzzle": {"key":"decisions","offset":0,"label":["Moves · {n}","Acciones · {n}"]},
+  "golf-resort": {"key":"decisions","offset":0,"label":["Moves · {n}","Acciones · {n}"]},
+  "castle-siege": {"key":"decisions","offset":0,"label":["Moves · {n}","Acciones · {n}"]},
+  "traditional-mahjong": {"key":"decisions","offset":0,"label":["Moves · {n}","Acciones · {n}"]}
 }
