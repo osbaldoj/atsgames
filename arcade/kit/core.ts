@@ -42,6 +42,13 @@ export interface Game {
   pause(): void;
   resume(): void;
   destroy(): void;
+  /** Optional in-game navigation. The host still owns suspension and focus. */
+  back?: () => boolean;
+  panel?: (
+    root: HTMLElement,
+    kind: "paused" | "end",
+    resume: () => void,
+  ) => void;
   music?: () => void;
   shareResult?: () => { text: string; url: string } | undefined;
   canChallenge?: () => boolean;

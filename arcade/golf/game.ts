@@ -1,9 +1,21 @@
-import { clubhouse, modeName, launches } from "./club";
+import { clubhouse, type Page } from "./club";
+import { GolfCamera } from "./camera";
+import {
+  modeName,
+  modeOf,
+  collection,
+  readRun,
+  encode,
+  starsFor,
+  trails,
+  trioRecord,
+  type Slot,
+  type Run,
+} from "./progress";
+import { icon } from "./pictures";
 import {
   courses,
   holeNumber,
-  expert as masterIds,
-  isPar,
   dayUTC,
   personalKey,
   route,
@@ -16,7 +28,7 @@ import { Roll, contact } from "./motion";
 import { Guide } from "./guide";
 import { ribbon, medal, worldEnd } from "./round";
 import { theme, courseName } from "./worlds";
-declare const __QA__: boolean;
+
 import * as T from "three";
 import { Shore } from "../kit/island";
 import { q, type GameContext, type Game } from "../kit/core";
@@ -40,6 +52,13 @@ import {
 export async function create(ctx: GameContext): Promise<Game> {
   const { audio, input, canvas, t, hud } = ctx;
   const view = new Shore(canvas, 15, 12.6, 0.91);
+  const camera = new GolfCamera(view, ctx);
+  const s = ctx.saved;
+  const reduced = () => ctx.reducedMotion || !!s.golfQuiet;
+  const sensitivity = () =>
+    (ctx.sensitivity * (s.golfSensitivity ?? 100)) / 100;
+  const music = audio.musicVolume,
+    sfx = audio.sfxVolume;
   const sphere = new T.Mesh(
     new T.SphereGeometry(0.24, 18, 12),
     new T.MeshLambertMaterial({ color: 0xffffff }),
@@ -56,7 +75,7 @@ export async function create(ctx: GameContext): Promise<Game> {
     }),
   );
   shadow.rotation.x = -Math.PI / 2;
-  const guide = new Guide(ctx.reducedMotion);
+  const guide = new Guide(reduced());
   const flecks = new T.InstancedMesh(
     new T.BoxGeometry(0.11, 0.11, 0.17),
     new T.MeshBasicMaterial(),
@@ -74,7 +93,7 @@ export async function create(ctx: GameContext): Promise<Game> {
     fxY = 0,
     fxMode = 0;
   function burst(x: number, z: number, mode: number) {
-    fx = ctx.reducedMotion ? 0 : 1;
+    fx = reduced() ? 0 : 1;
     fxX = x;
     fxZ = z;
     fxY = height(h, z);
@@ -99,19 +118,14 @@ export async function create(ctx: GameContext): Promise<Game> {
   view.scene.add(sphere, shadow, guide.group, guide.pulse, flecks);
   const single = !!ctx.variant && ctx.fixedLevel === 2 && !ctx.room;
   const free = !ctx.variant && !ctx.room;
-  const previous = free && ctx.restart ? launches.get(ctx.saved) : undefined;
-  let mode: Mode = previous?.mode ?? "classic",
+  let slot: Slot = "classic",
+    active = !free,
+    finished = false,
+    prior = 0;
+  let mode: Mode = "classic",
     day = dayUTC(),
-    list = route(mode, previous?.id, day),
-    index = single
-      ? (ctx.seed - 1 + holes.length) % holes.length
-      : __QA__ && free && !previous
-        ? limit(
-            Math.floor(Number(localStorage.getItem("ats.lab.golf")) || 0),
-            0,
-            holes.length - 1,
-          )
-        : 0,
+    list = route(mode),
+    index = single ? (ctx.seed - 1 + holes.length) % holes.length : 0,
     player = 0,
     count = ctx.room ? 2 : 1,
     strokes = 0,
@@ -138,27 +152,50 @@ export async function create(ctx: GameContext): Promise<Game> {
     stars = [0, 0];
   tide(view, theme(id));
   view.scene.add(level.root);
-  hud.innerHTML = `<div class="course"><div class="tag" id="stroke"></div><div class="tee"><button id="courses">${t("Courses", "Campos")}</button><button id="players"></button><button id="golfSkin"></button><button id="checkpoint"></button></div><div class="courseName"></div><button id="gmsg" aria-live="polite" hidden></button><div class="putt"><div id="advice"><div id="shotCue"></div><div id="help"></div></div><div class="fine"><button id="lock"></button><input id="force" aria-label="${t("Power", "Fuerza")}" type="range" min="0" max="15" step="0.01"></div><button id="swing">${t("Putt", "Golpear")}</button></div></div>`;
+  hud.innerHTML = `<div class="course"><div class="vgTop"><div class="tag" id="stroke"></div><button id="courses" aria-label="${t("Practice map", "Mapa de práctica")}">${icon("map")}</button><button id="aerial" aria-label="${t("Aerial view", "Vista aérea")}">${icon("view")}</button></div><div class="courseName"></div><div id="gmsg" aria-live="polite" hidden></div><div class="putt"><div id="advice"><span id="shotCue"></span><span id="help"></span></div><div class="fine"><button id="lock"></button><input id="force" type="range" min="0" max="15" step="0.01" aria-label="${t("Power", "Fuerza")}"></div><button id="swing"></button></div></div>`;
   const label = q("#stroke"),
-    players = q<HTMLButtonElement>("#players"),
     msg = q("#gmsg"),
     controls = q(".putt"),
     help = q("#help"),
     cue = q("#shotCue"),
     menu = q<HTMLButtonElement>("#courses"),
+    aerial = q<HTMLButtonElement>("#aerial"),
     lock = q<HTMLButtonElement>("#lock"),
     bar = q<HTMLInputElement>("#force"),
     swing = q<HTMLButtonElement>("#swing");
-  bar.setAttribute("aria-label", t("Shot power", "Fuerza del tiro"));
-  let precision = !!ctx.saved.precision,
+  let lesson = false;
+  let precision = !!s.precision,
     oldPower = 0,
     oldAngle = 0;
-  const club = clubhouse(ctx, choose);
-  menu.onclick = club.open;
+  const club = clubhouse(ctx, {
+    play: (target, hole, reset, teach) => {
+      lesson = !!teach;
+      choose(target, hole, reset);
+    },
+    apply,
+    resume: () => {
+      input.reset();
+      ui();
+    },
+    active: () => active,
+    current: () => slot,
+  });
+  function browse(page: Page) {
+    if (!free || drag) return;
+    persist();
+    club.open(page);
+  }
+  menu.onclick = () => browse("map");
+  aerial.onclick = () => {
+    aerial.blur();
+    camera.top = !camera.top;
+    camera.zoom = 1;
+    ui();
+  };
   hud.onkeydown = (e) => {
     if (
       e.code.startsWith("Arrow") &&
-      (e.target as HTMLElement).closest(".tee button,#lock")
+      (e.target as HTMLElement).closest("#courses,#aerial,#lock")
     )
       (e.target as HTMLElement).blur();
     if (e.target === bar && e.code === "Space") {
@@ -169,7 +206,7 @@ export async function create(ctx: GameContext): Promise<Game> {
       return;
     }
     if (
-      (e.target as HTMLElement).closest(".tee button,#lock,#gmsg") &&
+      (e.target as HTMLElement).closest("#courses,#aerial,#lock,#gmsg") &&
       ["Space", "Enter"].includes(e.code)
     )
       e.stopPropagation();
@@ -185,54 +222,99 @@ export async function create(ctx: GameContext): Promise<Game> {
       power = bar.valueAsNumber;
   };
   bar.onpointerup = () => bar.blur();
-  const skins = [
-    0xfffdf3, 0xff7042, 0xffc519, 0xef51e2, 0x39eaff, 0x98ff64, 0xbaa6ff,
-  ];
-  const skin = q<HTMLButtonElement>("#golfSkin"),
-    checkpoint = q<HTMLButtonElement>("#checkpoint");
-  let paint = ctx.saved.skin || 0;
-  const unlocked = () => {
-    const cleared = holes.filter((_, i) => !!ctx.saved["hole" + i]).length;
-    const parTour = holes.every(
-      (h, i) => ctx.saved["hole" + i] > 0 && ctx.saved["hole" + i] <= h.par,
+  function cosmetics() {
+    const items = collection(s, t);
+    let n = s.skin || 0;
+    if (!items[n]?.unlocked) n = 0;
+    const item = items[n];
+    sphere.material.color.setHex(item.color);
+    roll.stripe.material.color.setHex(item.band);
+    roll.path.material.color.setHex(trails[s.trail || 0] || trails[0]);
+  }
+  function apply() {
+    audio.set(
+      audio.volume,
+      (music * (s.golfMusic ?? 100)) / 100,
+      (sfx * (s.golfSfx ?? 100)) / 100,
     );
-    const parMasters = masterIds.filter((i) => isPar(ctx.saved, i)).length;
-    return (
-      1 +
-      [1, 6, 12].filter((n) => cleared >= n).length +
-      Number(parTour) +
-      [6, masterIds.length].filter((n) => parMasters >= n).length
-    );
-  };
-  skin.onclick = () => {
-    paint = (paint + 1) % unlocked();
-    ctx.save({ skin: paint });
+    precision = !!s.precision;
+    hud.classList.toggle("vgQuiet", reduced());
+    guide.reduced = reduced();
+    cosmetics();
     ui();
-  };
+  }
+  const unlocked = () => collection(s, t).filter((i) => i.unlocked).length;
   let resumed = false;
-  checkpoint.onclick = () => choose("classic", 0, true);
-  function choose(nextMode: Mode, hole: number, resume: boolean) {
-    if (!free || rolling || wait) return;
-    mode = nextMode;
-    launches.set(ctx.saved, { mode, id: hole });
+  function persist() {
+    if (!free || !active || finished || lesson) return;
+    ctx.save(
+      encode(slot, {
+        index,
+        id,
+        day,
+        player,
+        strokes,
+        totals,
+        stars,
+        b,
+        time,
+        angle: drag ? oldAngle : angle,
+        power: drag ? oldPower : power,
+        origin,
+        rolling,
+        elapsed: time - shotTime,
+        outcome: wait ? (won ? 1 : 2) : 0,
+        prior,
+      }),
+    );
+  }
+  function choose(target: Slot, hole: number, reset: boolean) {
+    if (!free) return;
+    const run = reset
+      ? target === "practice" && !lesson
+        ? readRun(s, target, dayUTC(), hole)
+        : undefined
+      : readRun(s, target);
+    slot = target;
+    mode = modeOf(slot);
     day = dayUTC();
-    list = route(mode, hole, day);
-    const expert = mode === "masters";
-    resumed = resume;
-    count = 1;
-    player = 0;
-    index = resume ? ctx.saved[expert ? "expertResume" : "resume"] : 0;
+    active = true;
+    list = route(mode, run?.id ?? hole, day);
+    count = slot === "duo" ? 2 : 1;
+    player = run?.player ?? 0;
+    index = run?.index ?? 0;
+    time = run?.time ?? 0;
+    resumed = !!run;
     stars.fill(0);
     totals.fill(0);
-    if (resume) {
-      stars[0] = ctx.saved[expert ? "expertStars" : "stars"] || 0;
-      totals[0] = ctx.saved[expert ? "expertStrokes" : "strokes"] || 0;
+    if (run) {
+      stars.splice(0, 2, ...run.stars);
+      totals.splice(0, 2, ...run.totals);
     }
+    if (reset && (slot === "masters" || slot === "classic"))
+      ctx.save(
+        slot === "masters"
+          ? { expertResume: 0, expertStars: 0, expertStrokes: 0 }
+          : { resume: 0, stars: 0, strokes: 0 },
+      );
+    loadHole(run);
+  }
+  function retry() {
+    if (!free || !active) return;
+    if (wait) {
+      totals[player] -= strokes;
+      if (won) stars[player] -= starsFor(id, strokes);
+    }
+    resumed = true;
     loadHole();
   }
   function ui() {
-    const caption = mode === "classic" ? t("Hole", "Hoyo") : modeName(mode, t);
-    label.innerHTML = `${caption} ${mode === "practice" ? holeNumber(id, list) : index + 1 + "/" + list.length} · Par ${h.par}<br>${count === 2 ? "P" + (player + 1) + " · " : ""}${strokes} ${strokes === 1 ? t("stroke", "golpe") : t("strokes", "golpes")} · ★ ${stars[player]}`;
+    const caption = lesson
+      ? t("Tutorial", "Tutorial")
+      : mode === "classic"
+        ? t("Hole", "Hoyo")
+        : modeName(mode, t);
+    label.innerHTML = `<b>${caption} ${mode === "practice" ? holeNumber(id, list) : index + 1 + "/" + list.length} · Par ${h.par}</b><small>${count === 2 ? "P" + (player + 1) + " · " : ""}${strokes} ${strokes === 1 ? t("stroke", "golpe") : t("strokes", "golpes")} · ★ ${stars[player]}</small><progress max="${list.length}" value="${index + (wait ? 1 : 0)}"></progress>`;
     const record = ctx.saved[personalKey(id)];
     const info = h.lantern
       ? b.lit
@@ -264,34 +346,11 @@ export async function create(ctx: GameContext): Promise<Game> {
       "Switch between release to hit and hold to adjust",
       "Alterna entre tirar al soltar y fijar para ajustar",
     );
-    menu.hidden = !free || !!wait || rolling || count > 1;
-    players.toggleAttribute("data-pair", count === 2);
-    players.textContent =
-      count === 1
-        ? t("+ Add player", "+ Otro jugador")
-        : t("2 players · Undo", "2 jugadores · Quitar");
-    sphere.material.color.setHex(skins[paint % unlocked()]);
-    skin.textContent = t("Ball", "Bola") + " " + (paint + 1) + "/" + unlocked();
-    skin.hidden = unlocked() === 1 || !!wait || rolling;
-    checkpoint.hidden =
-      !!ctx.variant ||
-      !!ctx.room ||
-      mode !== "classic" ||
-      count !== 1 ||
-      index !== 0 ||
-      !!strokes ||
-      !Number.isInteger(ctx.saved.resume) ||
-      ctx.saved.resume <= 0 ||
-      ctx.saved.resume >= holes.length;
-    checkpoint.textContent =
-      t("Resume", "Seguir") + " · " + (1 + (ctx.saved.resume || 0));
-    players.hidden =
-      !free || mode !== "classic" || index > 0 || strokes > 0 || player > 0;
+    menu.hidden = !free || !!wait || rolling;
+    aerial.hidden = !!wait || rolling;
+    aerial.setAttribute("aria-pressed", String(camera.top));
+    hud.classList.toggle("vgResult", !!wait);
   }
-  players.onclick = () => {
-    count = 3 - count;
-    ui();
-  };
   function aim() {
     const target = h.lantern && !b.lit ? h.lantern : h.goal;
     angle = Math.atan2(target[0] - b.x, b.z - target[1]);
@@ -314,7 +373,7 @@ export async function create(ctx: GameContext): Promise<Game> {
     if (
       !input.playing ||
       drag ||
-      club.panel.open ||
+      club.visible ||
       !mine() ||
       pending ||
       rolling ||
@@ -340,17 +399,74 @@ export async function create(ctx: GameContext): Promise<Game> {
     msg.hidden = true;
     msg.textContent = "";
     ui();
+    persist();
+    if (s.golfHaptics) navigator.vibrate?.(16);
     audio.noise(0.075, 0.12, 2900, b.x / 4);
     audio.tone(124, 61, 0.11, 0.19, "triangle");
     audio.tone(590, 88, 0.13, 0.3, "triangle");
   }
   swing.onclick = launch;
+  const fingers = new Map<number, Point>();
+  let pinch = 0,
+    scaleAtPinch = 1;
+  function distance() {
+    const [a, b] = [...fingers.values()];
+    return Math.hypot(b[0] - a[0], b[1] - a[1]);
+  }
+  canvas.addEventListener(
+    "pointerdown",
+    (e) => {
+      if (
+        e.pointerType !== "touch" ||
+        !input.playing ||
+        club.visible ||
+        wait ||
+        rolling
+      )
+        return;
+      fingers.set(e.pointerId, [e.clientX, e.clientY]);
+      if (fingers.size === 2) {
+        if (drag) {
+          angle = oldAngle;
+          power = oldPower;
+          drag = undefined;
+        }
+        pinch = distance();
+        scaleAtPinch = camera.zoom;
+      }
+    },
+    opts,
+  );
+  canvas.addEventListener(
+    "pointermove",
+    (e) => {
+      if (fingers.has(e.pointerId))
+        fingers.set(e.pointerId, [e.clientX, e.clientY]);
+      if (fingers.size === 2 && pinch)
+        camera.magnify((scaleAtPinch * distance()) / pinch);
+    },
+    opts,
+  );
+  const release = (e: PointerEvent) => {
+    fingers.delete(e.pointerId);
+    if (fingers.size < 2) pinch = 0;
+  };
+  canvas.addEventListener("pointerup", release, opts);
+  canvas.addEventListener("pointercancel", release, opts);
+  canvas.addEventListener(
+    "wheel",
+    (e) => {
+      if (!club.visible && !rolling && !wait)
+        camera.magnify(camera.zoom - e.deltaY * 0.001);
+    },
+    { ...opts, passive: true },
+  );
   canvas.addEventListener(
     "pointerdown",
     (e) => {
       if (
         !input.playing ||
-        club.panel.open ||
+        club.visible ||
         !mine() ||
         pending ||
         rolling ||
@@ -377,7 +493,7 @@ export async function create(ctx: GameContext): Promise<Game> {
         vertical = e.clientY - drag[1];
       angle = Math.atan2(horizontal, vertical / Math.sin(view.tilt));
       power = shotPower(
-        Math.hypot(horizontal, vertical) * (ctx.sensitivity ?? 1),
+        Math.hypot(horizontal, vertical) * sensitivity(),
         Math.min(166, innerWidth * 0.34, innerHeight * 0.25),
       );
     },
@@ -411,8 +527,10 @@ export async function create(ctx: GameContext): Promise<Game> {
     stars[player] += award;
     totals[player] += strokes;
     const key = personalKey(id);
+    prior = s[key] || 0;
     const before = unlocked();
     const improved =
+      sunk &&
       mode !== "practice" &&
       mine() &&
       !!ctx.saved[key] &&
@@ -431,11 +549,7 @@ export async function create(ctx: GameContext): Promise<Game> {
       audio.noise(0.09, 0.13, 900, b.x / 4);
     }
     const reward = unlocked() > before;
-    msg.hidden = false;
-    msg.classList.toggle("gold", sunk);
-    msg.classList.toggle("animate", sunk && !ctx.reducedMotion);
     if (sunk) {
-      msg.innerHTML = ribbon(t, id, strokes, award, reward, improved, list);
       const flourish = worldEnd(id) || strokes === 1;
       const notes = flourish
         ? [392, 494, 587, 784, 988]
@@ -450,24 +564,71 @@ export async function create(ctx: GameContext): Promise<Game> {
         audio.tone(1174, 1174, 0.45, 0.09, "sine", 0.565);
       }
     } else {
-      msg.textContent = t("9 strokes · No stars", "9 golpes · Sin estrellas");
       audio.tone(311, 155, 0.34, 0.11, "triangle");
     }
     if (ctx.room && mine()) ctx.room.send({ type: "turn", player: 1 - player });
-    if (!ctx.room)
-      msg.insertAdjacentHTML(
-        "beforeend",
-        "<small>" +
-          (mode === "practice"
-            ? t("Retry", "Repetir")
-            : t("Continue", "Continuar")) +
-          " ›</small>",
-      );
-    wait = ctx.room ? 1.35 : 1.75;
     rolling = false;
+    result(reward, improved);
+    persist();
+  }
+  function result(reward = false, improved = false) {
+    const award = won ? starsFor(id, strokes) : 0;
+    const auto = ctx.room || ctx.variant || (s.autoNext && !lesson);
+    wait = ctx.room ? 1.35 : auto ? 2 : Infinity;
+    msg.hidden = false;
+    msg.classList.toggle("gold", won);
+    msg.classList.toggle("animate", won && !reduced());
+    const final = index === list.length - 1 && player === count - 1;
+    const label = lesson
+      ? t("Main menu", "Menú principal")
+      : mode === "practice"
+        ? t("Retry", "Repetir")
+        : count === 2 && player === 0
+          ? t("Player 2", "Jugador 2")
+          : final || single
+            ? t("Results", "Resultados")
+            : t("Next hole", "Siguiente hoyo");
+    msg.innerHTML =
+      (won
+        ? ribbon(t, id, strokes, award, reward, improved, list)
+        : `<strong>${t("9 strokes · No stars", "9 golpes · Sin estrellas")}</strong>`) +
+      `<div class="vgResultLine">${strokes} ${strokes === 1 ? t("stroke", "golpe") : t("strokes", "golpes")} · Par ${h.par} · ${t("Previous best", "Récord anterior")} ${prior || "—"}</div>
+      ${list.length > 1 && !single ? `<progress class="vgStarProgress" max="${list.length}" value="${index + 1}" aria-label="${modeName(slot, t)}"></progress>` : ""}
+      ${improved ? "<b>" + t("New best!", "¡Nuevo récord!") + "</b>" : ""}
+      ${!ctx.room ? `<button id="golfNext">${label} ${icon("play")}</button>` : ""}
+      ${free ? `<div class="vgResultButtons">${mode !== "practice" ? `<button id="golfRetry">${icon("retry")}${t("Retry", "Repetir")}</button>` : ""}<button id="golfMap">${icon("map")}${t("Map", "Mapa")}</button></div>` : ""}`;
+    if (!ctx.room)
+      q("#golfNext").onclick = () => {
+        if (wait) wait = 0.001;
+      };
+    if (free) {
+      const parent = s.lastTour === 1 ? "masters" : "classic";
+      if (slot === "practice" && readRun(s, parent)) {
+        msg.insertAdjacentHTML(
+          "beforeend",
+          `<button class="vgReturn">${t("Return to ", "Volver a ")}${modeName(parent, t)}</button>`,
+        );
+        q(".vgReturn").onclick = () => {
+          lesson = false;
+          choose(parent, 0, false);
+        };
+      }
+      q("#golfMap").onclick = () => browse("map");
+      if (mode !== "practice") q("#golfRetry").onclick = retry;
+    }
     ui();
   }
   function next() {
+    if (lesson) {
+      active = false;
+      lesson = false;
+      wait = 0;
+      msg.hidden = true;
+      won = false;
+      ui();
+      club.open("home");
+      return;
+    }
     if (single) {
       msg.hidden = true;
       const sunk = stars[0] > 0;
@@ -492,6 +653,10 @@ export async function create(ctx: GameContext): Promise<Game> {
     player = (player + 1) % count;
     if (!player) index++;
     const end = index === list.length;
+    if (end && free) {
+      finished = true;
+      ctx.save({ [slot + "_active"]: 0 });
+    }
     if (count === 1 && free) {
       const progress = {
         resume: end ? 0 : index,
@@ -518,14 +683,8 @@ export async function create(ctx: GameContext): Promise<Game> {
       msg.textContent = "";
       msg.hidden = true;
       const score = ctx.room ? stars[ctx.room.seat] : Math.max(...stars);
-      if (mode === "trio" && (ctx.saved.trioDay || 0) <= day)
-        ctx.save({
-          trioDay: day,
-          trioScore: Math.max(
-            ctx.saved.trioDay === day ? ctx.saved.trioScore || 0 : 0,
-            score,
-          ),
-        });
+      if (mode === "trio")
+        ctx.save(trioRecord(s, day, score, totals[0] <= totalPar(list)));
       ctx.finish(
         score,
         summary,
@@ -535,9 +694,6 @@ export async function create(ctx: GameContext): Promise<Game> {
     }
     loadHole();
   }
-  msg.onclick = () => {
-    if (wait && !ctx.room) wait = 0.001;
-  };
   function arrange() {
     const [pitch, tempo, tone] = [
       [0, 1, 1],
@@ -549,10 +705,17 @@ export async function create(ctx: GameContext): Promise<Game> {
     ][theme(id)];
     audio.arrange(pitch, tempo, tone);
   }
-  function loadHole() {
-    const prior = theme(id);
+  function loadHole(run?: Run) {
+    wait = 0;
+    rolling = false;
+    drag = undefined;
+    turning = 0;
+    lastImpact = -1;
+    camera.reset();
+    input.reset();
+    const priorTheme = theme(id);
     id = list[index];
-    if (theme(id) !== prior) {
+    if (theme(id) !== priorTheme) {
       audio.play("voxel-golf");
       arrange();
     }
@@ -568,13 +731,76 @@ export async function create(ctx: GameContext): Promise<Game> {
     level = course(h, id);
     tide(view, theme(id));
     view.scene.add(level.root);
-    b = ball(h.start);
-    strokes = 0;
+    b = run?.b ?? ball(h.start);
+    origin = run?.origin ?? h.start;
+    strokes = run?.strokes ?? 0;
+    prior = run?.prior ?? 0;
+    rolling = !!run?.rolling;
+    shotTime = time - (run?.elapsed ?? 0);
     msg.textContent = "";
     aim();
-    ui();
+    if (run && run.power >= 0) {
+      angle = run.angle;
+      power = run.power;
+    }
+    if (run?.outcome) {
+      won = run.outcome === 1;
+      resultTime = time - 2;
+      result();
+    } else ui();
+    persist();
   }
   return {
+    back() {
+      if (!club.visible) return false;
+      club.back();
+      return true;
+    },
+    panel(panel, kind, resume) {
+      if (!free) return;
+      panel.querySelector("section")?.classList.add("vgPause");
+      const restart = panel.querySelector<HTMLButtonElement>("#restart")!;
+      if (kind === "end") {
+        restart.textContent = t("Main menu", "Menú principal");
+        return;
+      }
+      const title = panel.querySelector("p")!;
+      title.textContent = club.visible
+        ? "Voxel Golf"
+        : modeName(slot, t) +
+          " · " +
+          courseName(id, t) +
+          " · ★ " +
+          stars[player];
+      if (club.visible) {
+        restart.hidden = true;
+        return;
+      }
+      restart.innerHTML = icon("retry") + t("Retry hole", "Reintentar hoyo");
+      restart.onclick = () => {
+        resume();
+        retry();
+      };
+      const add = (
+        page: Page,
+        label: string,
+        g: Parameters<typeof icon>[0],
+      ) => {
+        const el = document.createElement("button");
+        el.innerHTML = icon(g) + label;
+        el.dataset.golf = page;
+        el.onclick = () => {
+          resume();
+          browse(page);
+        };
+        panel.querySelector("#exit")!.before(el);
+      };
+      add("map", t("Select a hole", "Seleccionar hoyo"), "map");
+      add("settings", t("Settings", "Ajustes"), "gear");
+      add("home", t("Main menu", "Menú principal"), "home");
+      if (slot !== "practice")
+        add("reset", t("Restart tour", "Reiniciar circuito"), "retry");
+    },
     music: arrange,
     replay: () => ({ seed: ctx.seed, level: single ? 2 : 1 }),
     recordKey: () =>
@@ -589,15 +815,16 @@ export async function create(ctx: GameContext): Promise<Game> {
       mode === "classic" && count === 1 && !resumed && !ctx.room,
     start() {
       aim();
-      ui();
+      apply();
+      if (free) club.open("home");
     },
     update(dt) {
-      if (club.panel.open) {
+      if (club.visible) {
         club.navigate();
         return;
       }
       if (input.tap("use") && !menu.hidden && !drag) {
-        club.open();
+        browse("map");
         return;
       }
       time += dt;
@@ -639,14 +866,14 @@ export async function create(ctx: GameContext): Promise<Game> {
           input.tap("secondary");
           return;
         }
-        if (input.tap("secondary") && !players.hidden) players.click();
+        if (input.tap("secondary")) aerial.click();
         const steer =
           input.method === "pad" && input.axisX
             ? input.axisX
             : +input.down("right") - +input.down("left");
         if (steer) {
           turning += dt;
-          angle += dt * turnRate(turning) * steer * (ctx.sensitivity ?? 1);
+          angle += dt * turnRate(turning) * steer * sensitivity();
         } else turning = 0;
         power = limit(
           power +
@@ -667,7 +894,7 @@ export async function create(ctx: GameContext): Promise<Game> {
         under = surface(h, b);
       const result = advance(h, b, time);
       const material = surface(h, b);
-      if (!ctx.reducedMotion && b.warp === before)
+      if (!reduced() && b.warp === before)
         roll.sample(sphere, h, b, lastX, lastZ);
       else roll.path.count = 0;
       if (material !== under && material !== "grass") {
@@ -715,15 +942,16 @@ export async function create(ctx: GameContext): Promise<Game> {
         ui();
         aim();
         if (strokes >= 9) complete(false);
+        else persist();
       }
     },
-    draw() {
+    draw(dt) {
       const y = height(h, b.z);
       const sink = won && wait ? limit((time - resultTime) / 0.29, 0, 1) : 0;
-      const drop = ctx.reducedMotion && sink ? 1 : sink * sink;
+      const drop = reduced() && sink ? 1 : sink * sink;
       sphere.visible = drop < 1;
       shadow.visible = !wait;
-      roll.path.visible = rolling;
+      roll.path.visible = rolling && s.trail !== 4;
       sphere.scale.setScalar(1 - drop * 0.86);
       sphere.position.set(
         b.x + (h.goal[0] - b.x) * sink,
@@ -731,14 +959,11 @@ export async function create(ctx: GameContext): Promise<Game> {
         b.z + (h.goal[1] - b.z) * sink,
       );
       const zoom =
-        won && wait && !ctx.reducedMotion
+        won && wait && !reduced()
           ? Math.sin(Math.PI * limit((time - resultTime) / 0.95, 0, 1)) ** 2 *
             0.082
           : 0;
-      if (view.camera.zoom !== 1 + zoom) {
-        view.camera.zoom = 1 + zoom;
-        view.camera.updateProjectionMatrix();
-      }
+      camera.frame(dt, club.home, reduced(), zoom);
       shadow.position.set(b.x - 0.075, y + 0.024, b.z + 0.095);
       level.walls.forEach((wall, j) => {
         const p = position(h.barriers[j], time);
@@ -761,7 +986,8 @@ export async function create(ctx: GameContext): Promise<Game> {
         }
         flecks.instanceMatrix.needsUpdate = true;
       }
-      guide.group.visible = !rolling && !wait && mine() && !pending;
+      guide.group.visible =
+        !club.visible && !rolling && !wait && mine() && !pending;
       if (guide.group.visible) guide.show(h, b, angle, power, time);
       guide.showWin(fxX, fxY, fxZ, fxMode === 0 ? 1 - fx : 0);
       const instructions = precision
@@ -811,20 +1037,37 @@ export async function create(ctx: GameContext): Promise<Game> {
       if (cue.textContent !== hint) cue.textContent = hint;
       const warning = guide.group.visible && guide.landing === "water";
       cue.classList.toggle("risk", warning);
-      if (help.textContent !== advice) help.textContent = advice;
+      const instruction =
+        lesson && !rolling && !wait
+          ? drag
+            ? t("Match the ring to the cup", "Alinea el aro con el hoyo")
+            : precision
+              ? t(
+                  "Adjust power, then tap Putt",
+                  "Ajusta la fuerza y pulsa Golpear",
+                )
+              : t(
+                  "Pull down • Release on target",
+                  "Arrastra hacia abajo y suelta al alinear",
+                )
+          : strokes || index || wait || rolling || (s.hole0 && !drag)
+            ? ""
+            : advice;
+      if (help.textContent !== instruction) help.textContent = instruction;
+
       if (Math.abs(bar.valueAsNumber - power) > 0.005)
         bar.value = String(power);
       const busy = !!drag || pending || !mine() || rolling || !!wait;
       if (bar.disabled !== busy) bar.disabled = lock.disabled = busy;
-      if (menu.disabled !== !!drag)
-        menu.disabled = players.disabled = checkpoint.disabled = !!drag;
+      if (menu.disabled !== !!drag) menu.disabled = aerial.disabled = !!drag;
       const face =
         t("Putt", "Golpear") + " " + Math.round((power / 15) * 100) + "%";
       if (swing.textContent !== face) swing.textContent = face;
       const disabled = busy || power < 0.6;
       if (swing.disabled !== disabled) swing.disabled = disabled;
-      const motion = ctx.reducedMotion ? 0 : time;
+      const motion = reduced() ? 0 : club.home ? camera.clock : time;
       level.animate(motion, b.lit);
+      camera.renderBall(club.preview, reduced());
       view.draw(motion);
     },
     resize(dpr) {
@@ -842,7 +1085,9 @@ export async function create(ctx: GameContext): Promise<Game> {
       view.resize(dpr);
     },
     pause() {
-      if (club.panel.open) club.close();
+      fingers.clear();
+      pinch = 0;
+      persist();
       if (drag) {
         power = oldPower;
         angle = oldAngle;
@@ -852,6 +1097,9 @@ export async function create(ctx: GameContext): Promise<Game> {
     },
     resume() {},
     destroy() {
+      persist();
+      camera.destroy();
+      audio.set(audio.volume, music, sfx);
       hud.onkeydown = null;
       club.panel.remove();
       leave?.();
@@ -863,6 +1111,8 @@ export async function create(ctx: GameContext): Promise<Game> {
     },
     snapshot: () => ({
       id,
+      slot,
+      menu: club.visible,
       mode,
       precision,
       index,

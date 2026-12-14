@@ -38,7 +38,7 @@ export function ribbon(
     "</small><strong>" +
     title(t, n, courses[index].par) +
     "</strong><span>" +
-    "★".repeat(award) +
+    "<b>★</b>".repeat(award) +
     "<i>" +
     "★".repeat(3 - award) +
     "</i></span>"

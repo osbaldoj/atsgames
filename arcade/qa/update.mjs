@@ -83,6 +83,7 @@ try {
   await p.context().setOffline(true);
   await p.reload();
   await p.click("#play");
+  await p.click("#launch");
   await p.waitForSelector("#stroke");
   await p.click("#pause");
   await p.click("#exit");

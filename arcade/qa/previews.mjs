@@ -85,6 +85,8 @@ async function record(g) {
           .locator(`[data-move="${seq[n]}"]`)
           .first()
           .click({ timeout: 800 });
+      if (id === "voxel-golf" && (await p.isVisible("#golfNext")))
+        await p.click("#golfNext");
       if (id === "voxel-golf" && [0, 5].includes(n))
         await p.locator("#swing").click({ timeout: 800 });
       if (id === "island-tycoon") await p.click("#gather");

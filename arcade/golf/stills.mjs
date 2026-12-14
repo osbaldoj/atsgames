@@ -13,13 +13,17 @@ try {
       "/games/voxel-golf/?seed=1701",
   );
   await page.click("#play");
-  await page.waitForSelector("#stroke");
+  await page.click("#launch");
   for (const [n, hole] of [0, 28, 35].entries()) {
     if (hole) {
       await page.click("#courses");
+      if (await page.locator(".vgHoles").isVisible())
+        await page.click(".vgBack");
+      await page.click(`[data-go="world:${Math.floor(hole / 6)}"]`);
       await page.click(`#golfClub [data-hole="${hole}"]`);
+      await page.click(`[data-go="practice:${hole}"]`);
     }
-    await page.waitForTimeout(400);
+    await page.waitForTimeout(850);
     await sharp(await page.screenshot())
       .webp({ quality: 89 })
       .toFile(new URL(`../art/green-${n + 1}.webp`, import.meta.url).pathname);

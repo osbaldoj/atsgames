@@ -1,3 +1,4 @@
+import "../golf/progress-check";
 import "../golf/guide-check";
 import { courses } from "../golf/tours";
 import assert from "node:assert/strict";

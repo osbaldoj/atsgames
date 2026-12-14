@@ -840,6 +840,7 @@ function panel(title: string, body: string, mode: "end" | "paused" | "error") {
       area.enter(event);
       resume();
     };
+  if (mode !== "error") game?.panel?.(q("#panel"), mode, resume);
   q("#hud").inert = true;
   q("#tools").inert = true;
   q("#panel").scrollTop = 0;
@@ -1254,6 +1255,7 @@ function frame(now: number) {
     return;
   }
   if (input.tap("pause") || input.tap("back")) {
+    if (game.back?.()) return;
     pause();
     return;
   }

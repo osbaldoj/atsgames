@@ -61,7 +61,7 @@
     ],
     "players": 2,
     "offline": true,
-    "version": "3.0",
+    "version": "3.1",
     "status": "live",
     "shots": [
       "green-1.webp",
@@ -69,7 +69,7 @@
       "green-3.webp"
     ],
     "category": "sports",
-    "readySelector": "#stroke",
+    "readySelector": ".course",
     "controls": [
       "Pull back and release, or switch Quick to Hold to fine-tune power. Arrows or stick to aim, Space or A to putt. E or Y opens Courses.",
       "Arrastra y suelta o cambia Rápido a Fijar para ajustar la fuerza. Apunta con flechas o stick y tira con espacio o A. E o Y abre Campos."

@@ -74,6 +74,7 @@ for (const engine of engines) {
         await p.tap("#find-games");
         await p.fill("#search", title);
         await p.tap('#library [data-quick*="' + id + '"]');
+        if (id === "voxel-golf") await p.tap("#launch");
         await p.waitForSelector(ready);
         await p.evaluate(() => document.fonts.ready);
         for (const [w, h] of sizes) {

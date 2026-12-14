@@ -44,6 +44,7 @@ for (const engine of [chromium, webkit]) {
     await p.waitForTimeout(350);
     await shot("golf-phone");
     await p.tap("#swing");
+    await p.tap("#golfNext");
     await p.waitForFunction(() =>
       document.querySelector("#stroke").innerText.includes("P2"),
     );
@@ -54,6 +55,7 @@ for (const engine of [chromium, webkit]) {
     await p.mouse.down();
     await p.mouse.move(500, 412, { steps: 8 });
     await p.mouse.up();
+    await p.tap("#golfNext");
     await p.waitForFunction(() =>
       document.querySelector("#stroke").innerText.includes("2/"),
     );
@@ -67,10 +69,66 @@ for (const engine of [chromium, webkit]) {
     await shot("green-3");
     await p.tap("#pause");
     await p.tap("#restart");
-    await p.waitForSelector("#players");
+    await p.waitForSelector("#swing");
+    assert.match(await p.innerText("#stroke"), /2\/18/);
     await p.tap("#pause");
     await p.tap("#exit");
     assert(await p.locator("#library").isVisible());
+    // An older Classic checkpoint must survive map detours, quitting and retries.
+    await p.addInitScript(() => {
+      const key = "ats.arcade.v1",
+        profile = JSON.parse(localStorage[key] || "{}");
+      if (sessionStorage.golfFixture) return;
+      sessionStorage.golfFixture = "1";
+      profile.version = 2;
+      profile.games = {
+        ...profile.games,
+        "voxel-golf": { resume: 7, stars: 8, strokes: 20, hole0: 1 },
+      };
+      localStorage[key] = JSON.stringify(profile);
+    });
+    await p.goto(
+      (process.env.BASE ?? "http://localhost:8792") + "/games/voxel-golf/",
+    );
+    await p.tap("#play");
+    await p.tap("#launch");
+    const checkHole = async () =>
+      assert.match(await p.innerText("#stroke"), /8\/18[\s\S]*★ 8/);
+    await checkHole();
+    await p.tap("#pause");
+    await p.tap('[data-golf="reset"]');
+    await p.tap(".vgBack");
+    await checkHole();
+    await p.tap("#pause");
+    await p.tap('[data-golf="home"]');
+    await p.tap('[data-go="tours"]');
+    await p.tap('[data-go="play:classic"]');
+    await checkHole();
+    await p.mouse.move(600, 350);
+    await p.mouse.down();
+    await p.mouse.move(600, 385);
+    await p.mouse.up();
+    await p.waitForFunction(() => {
+      const saved = JSON.parse(localStorage["ats.arcade.v1"]).games[
+        "voxel-golf"
+      ];
+      return saved.classic_strokes === 1 && saved.classic_rolling === 0;
+    });
+    const state = () =>
+      p.evaluate(() => {
+        const s = JSON.parse(localStorage["ats.arcade.v1"]).games["voxel-golf"];
+        return [s.classic_x, s.classic_z, s.classic_strokes];
+      });
+    const prior = await state();
+    await p.reload();
+    await p.tap("#play");
+    await p.tap("#launch");
+    await checkHole();
+    assert.deepEqual(await state(), prior);
+    await p.tap("#pause");
+    await p.tap("#restart");
+    await checkHole();
+    assert.equal((await state())[2], 0);
     console.log(engine.name(), issues);
     assert.deepEqual(issues, []);
   } finally {
