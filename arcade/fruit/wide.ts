@@ -17,12 +17,13 @@ export const landscape=`@media(min-width:620px) and (min-aspect-ratio:117/100){
   #ladder {height:34px}
 }
 @media (min-width: 540px) and (max-height: 530px) and (orientation: landscape) {
-  section:has(.aliasPreview) { width: min(560px,100%); max-height: 100%; }
-  section:has(.aliasPreview) h1 { margin: 0; font-size: 21px; }
-  section:has(.aliasPreview) #subtitle { margin: 4px 0 10px; font-size: 14px; }
-  section:has(.aliasPreview) #actions { grid-template-columns: repeat(2,minmax(0,1fr)); }
-  section:has(.aliasPreview) .aliasPreview { grid-column: 1/-1; font-size: 21px; padding: 6px; }
-  section:has(.aliasPreview) #actions > button { padding: 5px 8px; }
-  section:has(.aliasPreview) .reroll + button:last-child { grid-column: 1/-1; }
+  section.pickingAlias { width: min(560px,100%); max-height: 100%; }
+  section.pickingAlias #portrait { display:none; }
+  section.pickingAlias h1 { margin: 0; font-size: 21px; }
+  section.pickingAlias #subtitle { margin: 4px 0 10px; font-size: 14px; }
+  section.pickingAlias #actions { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  section.pickingAlias .aliasPreview { grid-column: 1/-1; font-size: 21px; padding: 6px; }
+  section.pickingAlias #actions > button { padding: 5px 8px; }
+  section.pickingAlias .reroll + button:last-child { grid-column: 1/-1; }
 }
 `;

@@ -125,6 +125,20 @@ export async function create(ctx: GameContext): Promise<Game> {
   sheet.replaceSync(style + landscape + arcadeType);
   root.adoptedStyleSheets = [sheet];
   root.innerHTML = markup;
+  // WebKit can leave :has() styles stale on siblings of a replaced subtree
+  // inside a shadow root. Reflect only menu swaps on the landscape dialog.
+  const actions = root.getElementById("actions")!;
+  const panel = root.querySelector("section")!;
+  const dialogLayout = new MutationObserver(() => {
+    panel.classList.toggle(
+      "pickingAlias",
+      !!actions.querySelector(".aliasPreview"),
+    );
+  });
+  dialogLayout.observe(actions, { childList: true });
+  scope.signal.addEventListener("abort", () => dialogLayout.disconnect(), {
+    once: true,
+  });
   ctx.hud.replaceChildren(host);
   const full = document.getElementById("full");
   const game = await mountGame(root, webBridge(ctx, scope.signal), {

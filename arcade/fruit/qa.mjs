@@ -7,6 +7,7 @@ await mkdir(dir, { recursive: true });
 for (const [engine, width, height] of [
   [chromium, 1280, 800],
   [webkit, 390, 844],
+  [webkit, 568, 320],
   [chromium, 844, 390],
 ]) {
   const browser = await engine.launch();
