@@ -1,4 +1,9 @@
 export default {
+  undo: "Undo last move",
+  undoVideo: "Watch video to undo",
+  undoHelp: "Undo the last drop and all its merges.",
+  undone: "Move undone",
+  assisted: "Assisted games count only toward local records.",
   ranking: "World rankings",
   allTime: "All time",
   weekly: "Week",

@@ -94,6 +94,8 @@ export async function mountGame(
     choosing: Session | null = null;
   const premium = () => store.premium === "yes";
   const direct = () => !!web || premium();
+  const undoEnabled = !!web || boot.undoEnabled !== false;
+  const mayUndo = () => undoEnabled && !tutorial && !settled && session.canUndo;
   let tutorial: Tutorial | null = null;
   const mainElement = root.querySelector("main")!;
   const board = () => tutorial?.session.board ?? session.board;
@@ -253,6 +255,13 @@ export async function mountGame(
     }
   }
   function hud() {
+    const undo = btn("undo");
+    undo.hidden =
+      !undoEnabled || !!tutorial || board().daily || stage !== "play";
+    undo.disabled = !mayUndo();
+    undo.classList.toggle("rewarded", !web);
+    undo.ariaLabel = l.undo;
+    undo.title = (web ? l.undo : l.undoVideo) + " · " + l.assisted;
     if (tutorial) {
       const selecting = tutorial.selecting;
       $("tools").hidden = selecting || tutorial.complete;
@@ -524,6 +533,7 @@ export async function mountGame(
       trophy(menu),
       [l.how, help, "plain"],
     ];
+    if (mayUndo()) list.splice(-1, 0, undoAction());
     if (web) {
       const exit: Action = ["‹ " + l.library, web.quit, "plain"];
       if (web.fullscreen) list.push([exit, ["⛶", web.fullscreen, "plain"]]);
@@ -532,7 +542,10 @@ export async function mountGame(
     dialog(
       "menu",
       "Fruit Merge",
-      points(number(b.score)) + "  ·  " + merges(b.merges),
+      points(number(b.score)) +
+        "  ·  " +
+        merges(b.merges) +
+        (session.assisted ? "\n" + l.assisted : ""),
       list,
     );
     save();
@@ -546,6 +559,15 @@ export async function mountGame(
         format(l.assists, { uses: rules.uses }) +
         (direct() ? "" : " " + format(l.delay, { s: rules.interval })) +
         "\n\n" +
+        (undoEnabled && !board().daily
+          ? l.undo +
+            " · " +
+            l.undoHelp +
+            (web ? "" : " " + l.undoVideo + ".") +
+            "\n" +
+            l.assisted +
+            "\n\n"
+          : "") +
         l.daily +
         " · " +
         dailyGoal,
@@ -640,6 +662,89 @@ export async function mountGame(
     }
     settings();
   }
+  function undoAction(): Action {
+    return ["↶ " + l.undo, requestUndo, "undo-action"];
+  }
+  function requestUndo() {
+    if (
+      !mayUndo() ||
+      drag !== null ||
+      !["play", "menu", "over"].includes(stage)
+    )
+      return;
+    const origin = stage;
+    const back = () => {
+      if (origin === "over") over();
+      else if (origin === "menu") menu();
+      else change("play");
+    };
+    const original = session;
+    const plan = session.undoPlan();
+    if (!plan) return;
+    let pending = false;
+    const apply = async () => {
+      if (pending || disposed || original !== session || !mayUndo()) return;
+      pending = true;
+      const nextPlayer = {
+        ...player,
+        total: Math.max(
+          0,
+          player.total - (original.board.merges - plan.board.merges),
+        ),
+      };
+      if (!web) {
+        // Always require this placement's earned callback, including in internal builds.
+        const outcome = await requestVideo("undo", encode(plan, nextPlayer));
+        if (disposed || original !== session || stage !== "waiting") return;
+        if (outcome !== "earned") {
+          back();
+          notify(
+            outcome === "cancelled"
+              ? l.unused
+              : outcome === "privacy"
+                ? l.privacyFail
+                : outcome === "saveError"
+                  ? l.saveFail
+                  : l.unavailable,
+          );
+          return;
+        }
+      }
+      player = nextPlayer;
+      session = Session.restore(plan.snapshot(), effect);
+      acc = 0;
+      lastWait = -1;
+      frameTime = performance.now();
+      view.advance(1);
+      resume();
+      notify(l.undone);
+    };
+    if (web) {
+      void apply();
+      return;
+    }
+    dialog(
+      "menu",
+      l.undo,
+      l.undoHelp + "\n" + l.assisted,
+      [
+        ["▶ " + l.undoVideo, () => void apply(), "green"],
+        [l.cancel, back],
+      ],
+      [plan.board.active],
+    );
+  }
+  async function requestVideo(
+    placement: "remove" | "revive" | "undo",
+    next: string,
+  ) {
+    dialog("waiting", l.loading, l.paused, []);
+    try {
+      return await send("video", { placement, save: encode(), next });
+    } catch {
+      return "unavailable";
+    }
+  }
   function over() {
     const b = board(),
       choice: Choice = { kind: "revive" };
@@ -659,14 +764,22 @@ export async function mountGame(
             () => void offer(choice, plan),
             "green",
           ],
+          ...(mayUndo() ? [undoAction()] : []),
           [l.finish, results],
         ],
         Array.from({ length: rules.lastSmall + 1 }, (_, i) => i),
       );
       save();
+    } else if (mayUndo()) {
+      dialog("over", l.over, points(number(b.score)), [
+        undoAction(),
+        [l.finish, results],
+      ]);
+      save();
     } else results();
   }
   function results() {
+    session.finishTurn();
     if (!settled) finishedDay = today();
     if (!settled && ranks.state.enabled) {
       ranks.record(session);
@@ -683,7 +796,8 @@ export async function mountGame(
         " · " +
         l.chain +
         " ×" +
-        b.maxCombo,
+        b.maxCombo +
+        (session.assisted ? "\n" + l.assisted : ""),
       [
         [l.again, () => start(b.daily), "green"],
         [b.daily ? l.classic : l.daily, () => start(!b.daily)],
@@ -788,17 +902,10 @@ export async function mountGame(
       return;
     }
     const back = () => (choice.kind === "revive" ? over() : change("pick"));
-    dialog("waiting", l.loading, l.paused, []);
-    let outcome: string;
-    try {
-      outcome = await send("video", {
-        placement: choice.kind === "revive" ? "revive" : "remove",
-        save: encode(),
-        next,
-      });
-    } catch {
-      outcome = "unavailable";
-    }
+    const outcome = await requestVideo(
+      choice.kind === "revive" ? "revive" : "remove",
+      next,
+    );
     if (outcome === "earned" || outcome === "saveError") {
       commit();
       return;
@@ -821,6 +928,7 @@ export async function mountGame(
   $("skip").onclick = endTutorial;
   $("finishLesson").onclick = endTutorial;
   $("pause").onclick = menu;
+  $("undo").onclick = requestUndo;
   $("mode").onclick = () => confirmNew(!board().daily);
   $("harvest").onclick = () => {
     if (!tutorial) return pick();
@@ -901,7 +1009,7 @@ export async function mountGame(
       refreshTutorial();
       return;
     }
-    if (board().release()) {
+    if (session.drop()) {
       hud();
       save();
     }

@@ -29,6 +29,40 @@ export function matches(choice: Choice, tier: number) {
     : tier === choice.tier;
 }
 export class Session {
+  // A single, non-recursive checkpoint. Never include the previous checkpoint.
+  private beforeDrop?: ReturnType<Basket["snapshot"]>;
+  private rewound = false;
+  get assisted() {
+    return this.rewound || this.used > 0 || this.revived;
+  }
+  get canUndo() {
+    return (
+      !this.board.daily &&
+      !!this.beforeDrop &&
+      this.beforeDrop.drops + 1 === this.board.drops
+    );
+  }
+  drop() {
+    if (!this.board.ready) return false;
+    const before = this.board.daily ? undefined : this.board.snapshot();
+    if (!this.board.release()) return false;
+    this.beforeDrop = before;
+    return true;
+  }
+  finishTurn() {
+    this.beforeDrop = undefined;
+  }
+  // Preview only. The live session remains untouched until the grant is accepted.
+  undoPlan() {
+    if (!this.canUndo || !this.beforeDrop) return null;
+    const next = Session.restore({
+      ...this.snapshot(),
+      board: this.beforeDrop,
+      beforeDrop: undefined,
+      rewound: true,
+    });
+    return next;
+  }
   used = 0;
   revived = false;
   availableAt = 0;
@@ -50,6 +84,8 @@ export class Session {
       used: this.used,
       revived: this.revived,
       availableAt: this.availableAt,
+      ...(this.beforeDrop ? { beforeDrop: this.beforeDrop } : {}),
+      ...(this.rewound ? { rewound: true } : {}),
     };
   }
   static restore(
@@ -62,6 +98,24 @@ export class Session {
     s.used = data.used;
     s.revived = data.revived;
     s.availableAt = data.availableAt;
+    s.rewound = data.rewound === true;
+    const before = data.beforeDrop;
+    if (
+      !s.board.daily &&
+      before &&
+      !before.daily &&
+      !before.finished &&
+      before.drops + 1 === s.board.drops &&
+      before.merges <= s.board.merges &&
+      before.time <= s.board.time &&
+      before.score <= s.board.score
+    ) {
+      // An invalid optional checkpoint must never invalidate the current save.
+      try {
+        const previous = Basket.restore(before);
+        if (previous.ready) s.beforeDrop = previous.snapshot();
+      } catch {}
+    }
     return s;
   }
   get left() {
@@ -86,6 +140,8 @@ export class Session {
     for (let i = 0; i < Math.ceil(rules.settle / rules.step); i++)
       copy.step(rules.step);
     if (copy.finished || copy.danger > 0) return null;
+    // Harvest and revival change the board independently of a throw.
+    next.finishTurn();
     next.used++;
     next.revived ||= revive;
     next.availableAt = copy.time + rules.interval;

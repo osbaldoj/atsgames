@@ -1,4 +1,9 @@
 export default {
+  undo: "Annuler le dernier coup",
+  undoVideo: "Voir une vidéo pour annuler",
+  undoHelp: "Annule le dernier lancer et toutes ses fusions.",
+  undone: "Coup annulé",
+  assisted: "Les parties avec aide comptent uniquement pour le record local.",
   ranking: "Classement mondial",
   allTime: "Général",
   weekly: "Semaine",

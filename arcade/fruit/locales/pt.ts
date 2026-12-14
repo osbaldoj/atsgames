@@ -1,4 +1,9 @@
 export default {
+  undo: "Desfazer última jogada",
+  undoVideo: "Ver vídeo e desfazer",
+  undoHelp: "Desfaça o último lançamento e todas as suas fusões.",
+  undone: "Jogada desfeita",
+  assisted: "Partidas com ajuda só contam para o recorde local.",
   ranking: "Ranking mundial",
   allTime: "Geral",
   weekly: "Semana",

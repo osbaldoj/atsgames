@@ -1,4 +1,9 @@
 export default {
+  undo: "Deshacer último movimiento",
+  undoVideo: "Ver vídeo y deshacer",
+  undoHelp: "Revierte el último lanzamiento y todas sus fusiones.",
+  undone: "Movimiento deshecho",
+  assisted: "Las partidas con ayudas solo cuentan para el récord local.",
   ranking: "Clasificación mundial",
   allTime: "Histórico",
   weekly: "Semana",

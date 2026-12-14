@@ -7,6 +7,7 @@ export type ReplyMap = {
     reduced: boolean;
     beta: boolean;
     adPrivacy?: boolean;
+    undoEnabled?: boolean;
   };
   save: boolean;
   tap: boolean;

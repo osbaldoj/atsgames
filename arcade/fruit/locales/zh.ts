@@ -1,4 +1,9 @@
 export default {
+  undo: "撤销上一步",
+  undoVideo: "观看视频并撤销",
+  undoHelp: "撤销上次投放和由此产生的所有合并。",
+  undone: "已撤销上一步",
+  assisted: "使用辅助的对局仅计入本地纪录。",
   ranking: "全球排行榜",
   allTime: "总榜",
   weekly: "本周",

@@ -1,4 +1,4 @@
-import { canvasLabel } from "../kit/type";
+import { canvasLabel } from "./canvas-label";
 import { orchard as O, type Basket, type Effect } from "./sim";
 type C = CanvasRenderingContext2D;
 const tau = Math.PI * 2;

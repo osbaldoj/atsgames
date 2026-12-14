@@ -29,8 +29,9 @@ export class Rankings {
     if (runs.weekly && week(runs.weekly.day) !== week(today()))
       delete runs.weekly;
   }
-  record({ board: b, day }: Session) {
+  record({ board: b, day, assisted }: Session) {
     if (
+      assisted ||
       !this.state.enabled ||
       !b.finished ||
       !b.score ||

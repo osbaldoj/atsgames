@@ -24,3 +24,9 @@ Valoración editorial provisional **8,2/10 · B**. Los rostros, el gesto de caí
 La fuente común es Game en el proyecto iOS. Ejecutar node Tools/sync-arcade.mjs con la ruta del repositorio web desde iOS. El adaptador game.ts conserva el guardado anterior, los controles de Arcade y las ayudas directas con límite. wide.ts coloca los controles a los lados en horizontal. shell.ts se genera desde la plantilla y estilos de iOS.
 
 Para probar la versión actual, servir dist en 127.0.0.1 puerto 8866 y ejecutar node arcade/fruit/qa.mjs. Con BASE=https://atsgames.com comprueba también la continuidad de sesión de Unity sin publicar puntuaciones. node tests/fruit-rankings.mjs verifica el adaptador con respuestas simuladas. El modo anterior de generación de imágenes de QA se retiró.
+
+## Versión 1.2 · deshacer en Clásico
+
+Cada lanzamiento válido conserva un único estado anterior. Deshacer consume ese estado y restaura la secuencia aleatoria, la puntuación, el contador de fusiones y la física. Eliminar o revivir termina el turno anterior. El siguiente lanzamiento permite volver a deshacer. El reto diario no genera estados de deshacer. El guardado anterior sigue siendo compatible y obtiene su primera opción de deshacer al lanzar una fruta nueva.
+
+Las partidas con eliminación, reanimación o deshacer se guardan localmente y quedan fuera de los envíos competitivos. El botón del navegador aplica la acción directamente. La prueba de navegador comprueba siete ciclos por configuración y reanuda un guardado. El adaptador canvas-label.ts mantiene la tipografía del catálogo durante la sincronización con iOS.

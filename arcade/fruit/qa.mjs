@@ -88,13 +88,46 @@ for (const [engine, width, height] of [
       ),
       1,
     );
+    const state = () =>
+      page.evaluate(() =>
+        JSON.parse(localStorage.getItem("ats.fruit-merge.v1")),
+      );
+    // Test through the site controls after restoring a save. Do not submit results.
+    for (let i = 0; i < 7; i++) {
+      const before = await state();
+      assert.equal(before.session.board.drops, 1);
+      assert(await get("#undo").isEnabled());
+      assert.equal(await get("#undo span").isVisible(), false);
+      await get("#undo").click();
+      const restored = await state();
+      assert.deepEqual(restored.session.board, before.session.beforeDrop);
+      assert(restored.session.rewound && !restored.session.beforeDrop);
+      assert.equal(restored.session.used, 0);
+      assert(await get("#undo").isDisabled());
+      if (i < 6) {
+        const area = await get("#scene").boundingBox();
+        await page.touchscreen.tap(area.width * 0.55, area.height * 0.5);
+        await page.waitForTimeout(600);
+      }
+    }
+    await get("#mode").click();
+    assert(await get("#undo").isHidden());
+    await page.keyboard.press("Space");
+    await page.waitForFunction(
+      () =>
+        JSON.parse(localStorage.getItem("ats.fruit-merge.v1")).session.board
+          .drops === 1,
+    );
+    assert(!(await state()).session.beforeDrop);
+    await get("#pause").click();
+    assert.equal(await get(".undo-action").count(), 0);
     assert.deepEqual(errors, []);
     console.log(
       "PASS",
       engine.name(),
       width,
       height,
-      "tutorial, keyboard, menu, rankings, language, save",
+      "tutorial, keyboard, menu, rankings, language, save, seven direct undos, daily isolation",
     );
   } catch (e) {
     console.error(
