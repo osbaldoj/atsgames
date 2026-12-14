@@ -1,4 +1,5 @@
 // Player API only. No Unity service account, project secret, or player ID in the client.
+import { readAlias } from "../arcade/fruit/aliases.mjs";
 const project = "7cabcda2-5a4a-4a65-87bf-5c502fe91675";
 const auth = "https://player-auth.services.api.unity.com/v1/authentication/";
 const api =
@@ -30,7 +31,10 @@ const valid = (board, run, today) => {
     score <= 9000 * merges
   );
 };
-async function alias(id) {
+// Only display known, versioned keys, including for names written outside ATS.
+const decode = (value) =>
+  typeof value === "string" ? readAlias(value.replace(/#[0-9]+$/, "")) : null;
+async function legacyAlias(id) {
   const bytes = new Uint8Array(
     await crypto.subtle.digest(
       "SHA-256",
@@ -88,6 +92,12 @@ export async function rankings(request, env, send = fetch) {
     .catch(() => null);
   if (!data || (data.board !== null && !Object.hasOwn(boards, data.board)))
     return response({}, 400);
+  const choice = readAlias(data.alias);
+  if (
+    "alias" in data &&
+    (!choice || data.board !== null || data.runs !== undefined)
+  )
+    return response({}, 400);
   const today = Math.floor(Date.now() / 86400000);
   const submissions = Object.entries(data.runs ?? {}).filter(([board, run]) =>
     valid(board, run, today),
@@ -121,8 +131,49 @@ export async function rankings(request, env, send = fetch) {
     const { userId, idToken, sessionToken: renewed } = await login.json();
     if (!userId || !idToken || !renewed) throw Error("Missing session");
     token = renewed;
+    // Only retry transient reads. A write whose response was lost is checked
+    // against the profile instead of issuing a second mutation.
+    const query = async (url, options) => {
+      if (options.method === "POST") return send(url, options);
+      try {
+        const r = await send(url, options);
+        if (r.status < 500) return r;
+        await r.body?.cancel();
+      } catch (error) {
+        if (signal.aborted) throw error;
+      }
+      return send(url, options);
+    };
+    const playerName = async (update) => {
+      const endpoint =
+        "https://social.services.api.unity.com/v1/names/" +
+        encodeURIComponent(userId);
+      const r = await query(endpoint + (update ? "" : "?autoGenerate=false"), {
+        signal,
+        headers: {
+          Authorization: "Bearer " + idToken,
+          "Content-Type": "application/json",
+        },
+        ...(update
+          ? { method: "POST", body: JSON.stringify({ name: update.key }) }
+          : {}),
+      });
+      const result = await r.json();
+      if (!update && r.status === 404 && result.code === 33000) return null;
+      if (!r.ok) throw Error("Player name unavailable");
+      return decode(result.name);
+    };
+    if (choice) {
+      const saved = await playerName(choice).catch(() => playerName());
+      if (saved?.key !== choice.key) throw Error("Unconfirmed player name");
+      return response(
+        { ok: true, alias: saved.key, name: saved.name },
+        200,
+        token,
+      );
+    }
     const scores = async (board, path, score) => {
-      const r = await send(api + boards[board] + "/scores" + path, {
+      const r = await query(api + boards[board] + "/scores" + path, {
         signal,
         headers: {
           Authorization: "Bearer " + idToken,
@@ -140,12 +191,17 @@ export async function rankings(request, env, send = fetch) {
       submissions.map(([board, run]) => scores(board, mine, run.score)),
     );
     if (!data.board) return response({ ok: true }, 200, token);
-    const [top, own] = await Promise.all([
+    const [profile, top, own] = await Promise.all([
+      playerName(),
       scores(data.board, "?limit=10"),
       scores(data.board, mine),
     ]);
+    const name = profile?.name ?? (await legacyAlias(userId));
     const entry = async (row) => ({
-      name: await alias(row.playerId),
+      name:
+        row.playerId === userId
+          ? name
+          : (decode(row.playerName)?.name ?? (await legacyAlias(row.playerId))),
       rank: row.rank + 1,
       score: row.score,
       me: row.playerId === userId,
@@ -153,7 +209,8 @@ export async function rankings(request, env, send = fetch) {
     return response(
       {
         ok: true,
-        name: await alias(userId),
+        name,
+        alias: profile?.key,
         rows: await Promise.all(top.results.map(entry)),
         own: own ? await entry(own) : null,
       },

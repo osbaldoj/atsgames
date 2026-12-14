@@ -15,7 +15,7 @@
           ],
           "ranking": [
             "Optional world rankings",
-            "If you join, ATS processes your score, mode, date, drops and merges to check results. Unity Authentication and Leaderboards store a player ID and scores. A session cookie identifies this installation or browser. Your generated alias, rank and scores are public. Stop sharing in Rankings to prevent future submissions. For removal, contact us with your alias."
+            "If you join, ATS processes your score, mode, date, drops and merges to check results. Unity Authentication and Leaderboards store a player ID, your nickname selection and scores. A session cookie identifies this installation or browser. Your chosen nickname, rank and scores are public. Stop sharing in Rankings to prevent future submissions. For removal, contact us with your alias."
           ],
           "ads": [
             "Ads and consent",
@@ -68,7 +68,7 @@
           ],
           "ranking": [
             "Clasificación mundial opcional",
-            "Si participas, ATS procesa puntos, modo, fecha, tiros y fusiones para comprobar los resultados. Unity Authentication y Leaderboards guardan un identificador de jugador y las puntuaciones. Una cookie de sesión identifica la instalación o el navegador. Se publican tu alias generado, posición y puntos. Puedes detener los envíos desde Clasificación mundial. Para solicitar el borrado, escríbenos con tu alias."
+            "Si participas, ATS procesa puntos, modo, fecha, tiros y fusiones para comprobar los resultados. Unity Authentication y Leaderboards guardan un identificador de jugador, tu elección de alias y las puntuaciones. Una cookie de sesión identifica la instalación o el navegador. Se publican tu alias elegido, posición y puntos. Puedes detener los envíos desde Clasificación mundial. Para solicitar el borrado, escríbenos con tu alias."
           ],
           "ads": [
             "Anuncios y consentimiento",
@@ -121,7 +121,7 @@
           ],
           "ranking": [
             "Classement mondial facultatif",
-            "Si vous participez, ATS traite les points, le mode, la date, les lancers et les fusions pour vérifier vos résultats. Unity Authentication et Leaderboards conservent un identifiant et les scores. Un cookie de session identifie cette installation ou ce navigateur. Le pseudo généré, le rang et les scores sont publics. Arrêtez les envois dans le classement. Pour demander la suppression, écrivez-nous avec votre pseudo."
+            "Si vous participez, ATS traite les points, le mode, la date, les lancers et les fusions pour vérifier vos résultats. Unity Authentication et Leaderboards conservent un identifiant, votre choix de pseudo et les scores. Un cookie de session identifie cette installation ou ce navigateur. Le pseudo choisi, le rang et les scores sont publics. Arrêtez les envois dans le classement. Pour demander la suppression, écrivez-nous avec votre pseudo."
           ],
           "ads": [
             "Annonces et consentement",
@@ -174,7 +174,7 @@
           ],
           "ranking": [
             "Ranking mundial opcional",
-            "Ao participar, a ATS processa pontos, modo, data, jogadas e fusões para validar os resultados. Unity Authentication e Leaderboards guardam um ID de jogador e pontuações. Um cookie de sessão identifica a instalação ou o navegador. Apelido gerado, posição e pontos são públicos. Pare de enviar no ranking. Para solicitar a exclusão, escreva com seu apelido."
+            "Ao participar, a ATS processa pontos, modo, data, jogadas e fusões para validar os resultados. Unity Authentication e Leaderboards guardam um ID de jogador, a escolha do apelido e as pontuações. Um cookie de sessão identifica a instalação ou o navegador. Apelido escolhido, posição e pontos são públicos. Pare de enviar no ranking. Para solicitar a exclusão, escreva com seu apelido."
           ],
           "ads": [
             "Anúncios e consentimento",
@@ -227,7 +227,7 @@
           ],
           "ranking": [
             "可选全球排行榜",
-            "参加后，ATS 会处理分数、模式、日期、投放次数和合并次数来验证成绩。Unity Authentication 和 Leaderboards 保存玩家编号和分数。会话 Cookie 用于识别本次安装或浏览器。自动生成的昵称、排名和分数会公开。可以在排行榜停止上传。如需删除，请联系我们并提供昵称。"
+            "参加后，ATS 会处理分数、模式、日期、投放次数和合并次数来验证成绩。Unity Authentication 和 Leaderboards 保存玩家编号、昵称选择和分数。会话 Cookie 用于识别本次安装或浏览器。你选择的昵称、排名和分数会公开。可以在排行榜停止上传。如需删除，请联系我们并提供昵称。"
           ],
           "ads": [
             "广告与同意",
@@ -280,7 +280,7 @@
           ],
           "ranking": [
             "वैकल्पिक विश्व रैंकिंग",
-            "जुड़ने पर ATS नतीजे की जाँच के लिए स्कोर, मोड, तारीख, चालों और विलय की संख्या संसाधित करता है। Unity Authentication और Leaderboards खिलाड़ी की आईडी और स्कोर रखते हैं। एक सत्र कुकी इस इंस्टॉलेशन या ब्राउज़र को पहचानती है। स्वतः बना उपनाम, रैंक और स्कोर सार्वजनिक हैं। रैंकिंग से साझा करना रोक सकते हैं। मिटाने के लिए उपनाम के साथ हमसे संपर्क करें।"
+            "जुड़ने पर ATS नतीजे की जाँच के लिए स्कोर, मोड, तारीख, चालों और विलय की संख्या संसाधित करता है। Unity Authentication और Leaderboards खिलाड़ी की आईडी, चुना हुआ उपनाम और स्कोर रखते हैं। एक सत्र कुकी इस इंस्टॉलेशन या ब्राउज़र को पहचानती है। चुना हुआ उपनाम, रैंक और स्कोर सार्वजनिक हैं। रैंकिंग से साझा करना रोक सकते हैं। मिटाने के लिए उपनाम के साथ हमसे संपर्क करें।"
           ],
           "ads": [
             "विज्ञापन और सहमति",
@@ -333,7 +333,7 @@
           ],
           "ranking": [
             "الترتيب العالمي الاختياري",
-            "عند المشاركة تعالج ATS النقاط والنمط والتاريخ والرميات والدمجات للتحقق من النتيجة. تحفظ Unity Authentication وLeaderboards معرّف اللاعب والنتائج. يحدد ملف تعريف ارتباط للجلسة نسخة التطبيق أو المتصفح. يظهر الاسم المستعار التلقائي والترتيب والنقاط للعامة. يمكنك إيقاف الإرسال من الترتيب. لطلب الحذف راسلنا مع اسمك المستعار."
+            "عند المشاركة تعالج ATS النقاط والنمط والتاريخ والرميات والدمجات للتحقق من النتيجة. تحفظ Unity Authentication وLeaderboards معرّف اللاعب والاسم المستعار المختار والنتائج. يحدد ملف تعريف ارتباط للجلسة نسخة التطبيق أو المتصفح. يظهر الاسم المستعار الذي تختاره والترتيب والنقاط للعامة. يمكنك إيقاف الإرسال من الترتيب. لطلب الحذف راسلنا مع اسمك المستعار."
           ],
           "ads": [
             "الإعلانات والموافقة",
@@ -386,7 +386,7 @@
           ],
           "ranking": [
             "ঐচ্ছিক বিশ্ব র‍্যাঙ্কিং",
-            "যোগ দিলে ফল যাচাই করতে ATS স্কোর, মোড, তারিখ, চাল এবং একত্র করার সংখ্যা প্রক্রিয়া করে। Unity Authentication ও Leaderboards খেলোয়াড়ের আইডি এবং স্কোর রাখে। সেশন কুকি দিয়ে ইনস্টলেশন বা ব্রাউজার শনাক্ত হয়। স্বয়ংক্রিয় ছদ্মনাম, স্থান ও স্কোর প্রকাশিত হয়। র‍্যাঙ্কিং থেকে শেয়ার বন্ধ করা যায়। মুছতে ছদ্মনামসহ যোগাযোগ করুন।"
+            "যোগ দিলে ফল যাচাই করতে ATS স্কোর, মোড, তারিখ, চাল এবং একত্র করার সংখ্যা প্রক্রিয়া করে। Unity Authentication ও Leaderboards খেলোয়াড়ের আইডি, বেছে নেওয়া ছদ্মনাম এবং স্কোর রাখে। সেশন কুকি দিয়ে ইনস্টলেশন বা ব্রাউজার শনাক্ত হয়। আপনার বেছে নেওয়া ছদ্মনাম, স্থান ও স্কোর প্রকাশিত হয়। র‍্যাঙ্কিং থেকে শেয়ার বন্ধ করা যায়। মুছতে ছদ্মনামসহ যোগাযোগ করুন।"
           ],
           "ads": [
             "বিজ্ঞাপন ও সম্মতি",

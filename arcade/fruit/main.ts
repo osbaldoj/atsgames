@@ -1,3 +1,4 @@
+import { picker, readAlias } from "./aliases.mjs";
 import { Tutorial } from "./tutorial";
 import {
   catalog,
@@ -427,24 +428,68 @@ export async function mountGame(
       ],
     );
   }
-  function rankings(id: Board, back: () => void) {
-    if (!ranks.state.enabled) {
-      dialog("menu", "🏆 " + l.ranking, l.share, [
+  function chooseAlias(id: Board, back: () => void) {
+    const joining = !ranks.state.enabled;
+    const next = picker(html.lang, ranks.state.alias);
+    let choice = (joining && readAlias(ranks.state.alias)) || next();
+    const preview = document.createElement("bdi");
+    preview.className = "aliasPreview";
+    preview.setAttribute("aria-live", "polite");
+    const render = () => {
+      preview.lang = choice.language;
+      preview.textContent = choice.name;
+    };
+    const cancel = () => (joining ? back() : rankings(id, back));
+    const show = (failed = false) => {
+      dialog(
+        "menu",
+        l.publicAlias,
+        [joining ? l.share : l.renameHint, failed ? l.offline : ""]
+          .filter(Boolean)
+          .join("\n"),
         [
-          l.join,
-          () => {
-            ranks.state.enabled = true;
-            if (settled && finishedDay === today()) ranks.record(session);
-            save();
-            rankings(id, back);
-          },
-          "green",
+          [l.acceptAlias, accept, "green acceptAlias"],
+          [
+            l.reroll,
+            () => {
+              choice = next();
+              render();
+            },
+            "reroll",
+          ],
+          ...(joining
+            ? [
+                [
+                  l.policy,
+                  () => void openDocument("privacy"),
+                  "plain",
+                ] as Action,
+              ]
+            : []),
+          [l.back, cancel],
         ],
-        [l.policy, () => void openDocument("privacy"), "plain"],
-        [l.back, back],
-      ]);
-      return;
-    }
+      );
+      render();
+      $("actions").prepend(preview);
+    };
+    const accept = async () => {
+      dialog("waiting", l.publicAlias, "…", []);
+      const ticket = screen;
+      try {
+        await ranks.choose(choice);
+        if (disposed || ticket !== screen) return;
+        if (joining && settled && finishedDay === today())
+          ranks.record(session);
+        rankings(id, back);
+        save();
+      } catch {
+        if (!disposed && screen === ticket) show(true);
+      }
+    };
+    show();
+  }
+  function rankings(id: Board, back: () => void) {
+    if (!ranks.state.enabled) return chooseAlias(id, back);
     const names = { classic: l.allTime, weekly: l.weekly, daily: l.daily };
     const tabs: Action[] = boards.map((key) => [
       names[key],
@@ -461,6 +506,7 @@ export async function mountGame(
     dialog("menu", "🏆 " + l.ranking, "…", [
       tabs,
       [l.back, back, "green"],
+      [l.changeAlias, () => chooseAlias(id, back), "changeAlias"],
       leave,
     ]);
     const ticket = screen;
@@ -483,7 +529,13 @@ export async function mountGame(
         entry.rank <= 3
           ? ["🥇", "🥈", "🥉"][entry.rank - 1]
           : "#" + number(entry.rank);
-      name.textContent = entry.name + (entry.me ? " · " + l.you : "");
+      name.textContent = entry.name;
+      if (entry.me) {
+        const you = document.createElement("small");
+        you.dir = html.dir;
+        you.textContent = " · " + l.you;
+        name.append(you);
+      }
       score.textContent = number(entry.score);
       el.append(rank, name, score);
       return el;
@@ -496,7 +548,9 @@ export async function mountGame(
           "subtitle",
           l.you +
             " · " +
+            "\u2068" +
             result.name +
+            "\u2069" +
             (result.own ? "  #" + number(result.own.rank) : ""),
         );
         if (!result.rows.length) list.textContent = l.empty;

@@ -7,9 +7,14 @@ export default {
   ranking: "Clasificación mundial",
   allTime: "Histórico",
   weekly: "Semana",
+  publicAlias: "Alias público",
+  acceptAlias: "Usar este",
+  reroll: "Cambiar",
+  changeAlias: "Cambiar alias",
   share:
-    "Al participar, compartes tus puntos y un alias aleatorio a través de Unity desde este dispositivo. Puedes dejar de compartirlos cuando quieras.",
-  join: "Participar",
+    "Al participar, tu alias y tus puntos serán públicos a través de Unity. Puedes dejar de compartirlos cuando quieras.",
+  renameHint:
+    "El nuevo alias también aparecerá en tus puntuaciones anteriores.",
   leave: "Dejar de compartir puntos",
   empty: "Aún no hay puntuaciones",
   offline:

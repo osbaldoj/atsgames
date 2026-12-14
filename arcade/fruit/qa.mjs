@@ -43,30 +43,41 @@ for (const [engine, width, height] of [
     await shot("menu");
     assert.match(await get("#actions").innerText(), /Reto diario/i);
     await get(".champions").click();
-    await get("#actions button").first().click();
-    await get(".rankList").waitFor();
-    await page.waitForFunction(
-      () =>
-        document
-          .querySelector("#fruit-merge")
-          .shadowRoot.querySelector("#subtitle").textContent !== "…",
-    );
-    await shot("ranking");
-    if (base.startsWith("https:")) {
-      const name = (await get("#subtitle").innerText()).split(" · ")[1];
-      assert(name);
-      for (const id of [1, 2]) {
-        await get(".rankTabs button").nth(id).click();
-        await page.waitForFunction(
-          () =>
-            document
-              .querySelector("#fruit-merge")
-              .shadowRoot.querySelector("#subtitle").textContent !== "…",
-        );
-        assert((await get("#subtitle").innerText()).includes(name));
+    const initial = await get(".aliasPreview").innerText();
+    await get(".reroll").click();
+    const chosen = await get(".aliasPreview").innerText();
+    assert.notEqual(chosen, initial);
+    await shot("alias");
+    await get(".acceptAlias").click();
+    if (!base.startsWith("https:")) {
+      await get(".aliasPreview").waitFor();
+      assert.equal(await get(".aliasPreview").innerText(), chosen);
+      await get("#actions > button").last().click();
+    } else {
+      await get(".rankList").waitFor();
+      await page.waitForFunction(
+        () =>
+          document
+            .querySelector("#fruit-merge")
+            .shadowRoot.querySelector("#subtitle").textContent !== "…",
+      );
+      await shot("ranking");
+      {
+        const name = (await get("#subtitle").innerText()).split(" · ")[1];
+        assert(name.includes(chosen));
+        for (const id of [1, 2]) {
+          await get(".rankTabs button").nth(id).click();
+          await page.waitForFunction(
+            () =>
+              document
+                .querySelector("#fruit-merge")
+                .shadowRoot.querySelector("#subtitle").textContent !== "…",
+          );
+          assert((await get("#subtitle").innerText()).includes(name));
+        }
       }
-    } else assert(await get(".rankList button").count());
-    await get("#actions > button").first().click();
+      await get("#actions > button").first().click();
+    }
     await get("#actions > button").nth(1).click();
     await get("#language").selectOption("ar");
     assert.equal(await game.getAttribute("dir"), "rtl");
