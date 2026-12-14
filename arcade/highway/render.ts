@@ -1,7 +1,8 @@
+import { tireRadius } from "./vehicle";
 import { Skid } from "./trail";
 import { segment, district, districts, span } from "./districts";
 import * as T from "three";
-import { Race, random, clamp, type Actor } from "./sim";
+import { Race, random, clamp, tune, type Actor } from "./sim";
 import { road, vehicle } from "./models";
 import { light, dispose, resize, Model } from "../kit/scene";
 function sky() {
@@ -36,10 +37,21 @@ export class DriveView {
   trail = new Skid(this.scene);
   stopGlow = new T.MeshBasicMaterial({ color: 0xff170c });
   head = new T.Mesh(
-    new T.CircleGeometry(1, 18),
-    new T.MeshBasicMaterial({
-      opacity: 0.3,
-      color: 0xffed96,
+    new T.PlaneGeometry(2, 2),
+    // Both light cones share one transparent quad.
+    new T.ShaderMaterial({
+      uniforms: { intensity: { value: 0 } },
+      vertexShader: `varying vec2 roadUv;
+        void main(){ roadUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+      fragmentShader: `varying vec2 roadUv;
+        uniform float intensity;
+        void main(){
+          float depth=roadUv.y;
+          float beam=abs(abs(roadUv.x-.5)-.113);
+          float falloff=(1.-smoothstep(.01,.078+.35*depth,beam))*(1.-smoothstep(.04,1.,depth));
+          gl_FragColor=vec4(1.,.85,.52,intensity*falloff);
+          #include <colorspace_fragment>
+        }`,
       transparent: true,
       depthWrite: false,
     }),
@@ -55,6 +67,58 @@ export class DriveView {
     new T.BufferGeometry(),
     new T.PointsMaterial({ color: 0xffbe52, size: 0.14 }),
   );
+  spin = 0;
+  turn = 0;
+  side = 1;
+  force = 0;
+  slip = 0;
+  passSide = 1;
+  streaks = new T.LineSegments(
+    new T.BufferGeometry(),
+    new T.LineBasicMaterial({ transparent: true, depthWrite: false }),
+  );
+  pass(side: number) {
+    this.passSide = side;
+    this.slip = this.reduced ? 0 : 1;
+  }
+  impact(side: number, force: number) {
+    this.side = side;
+    this.force = force;
+    this.shake = this.reduced ? 0 : force;
+    this.flash = this.reduced ? 0 : 1;
+    this.sparks.material.color.setHex(
+      force > 0.8 ? 0xff9933 : force > 0.4 ? 0xffecac : 0xd98f50,
+    );
+  }
+  // Reuse one line buffer for passing glints and high speed peripheral streaks.
+  speedLines(r: Race, dt: number) {
+    this.slip = Math.max(0, this.slip - dt * 2.7);
+    const glint = this.slip > 0;
+    const strength = glint
+      ? this.slip
+      : r.boost
+        ? 0.78
+        : clamp((r.speed - 43) / 32, 0, 0.44);
+    this.streaks.visible = !this.reduced && strength > 0;
+    if (!this.streaks.visible) return;
+    const points = this.streaks.geometry.getAttribute("position");
+    this.streaks.material.color.setHex(
+      glint ? 0xffde68 : r.boost ? 0x92fcff : 0xffe4c1,
+    );
+    this.streaks.material.opacity = strength;
+    for (let i = 0; i < points.count / 2; i++) {
+      const x = glint
+        ? r.x + this.passSide * (1.22 + (i % 5) * 0.16)
+        : (i % 2 ? 1 : -1) * (5.45 + (i % 3) * 0.53);
+      const y = 0.12 + ((i * 7) % 11) * 0.11;
+      const z = glint
+        ? (1 - strength) * 8 - 3 + (i % 4)
+        : 6 - ((i * 11 - (r.distance % 33) + 33) % 33);
+      points.setXYZ(i * 2, x, y, z);
+      points.setXYZ(i * 2 + 1, x, y, z - (glint ? 1.4 : 2 + strength * 4));
+    }
+    points.needsUpdate = true;
+  }
   flash = 0;
   shake = 0;
   camX = 0;
@@ -74,9 +138,9 @@ export class DriveView {
       stop.position.set(side * 0.632, 0.75, 2.14);
       this.brakes.add(stop);
     }
-    this.head.scale.set(2.33, 4, 1);
+    this.head.scale.set(3.3, 6, 1);
     this.head.rotation.x = -Math.PI / 2;
-    this.head.position.set(0, 0.021, -5);
+    this.head.position.set(0, 0.021, -7.8);
     this.hero.add(this.head, this.brakes);
     const { scene } = this;
     scene.fog = new T.Fog(0xffa384, 35, 193);
@@ -113,6 +177,12 @@ export class DriveView {
       new T.BufferAttribute(new Float32Array(72), 3),
     );
     this.sparks.frustumCulled = false;
+    this.streaks.geometry.setAttribute(
+      "position",
+      new T.BufferAttribute(new Float32Array(72), 3),
+    );
+    this.streaks.frustumCulled = false;
+    scene.add(this.streaks);
   }
   customize(paint: number, car: number) {
     this.hero.remove(this.jets, this.head, this.brakes);
@@ -125,11 +195,11 @@ export class DriveView {
   resize(dpr: number) {
     resize(this.renderer, this.camera, dpr);
   }
-  drawCar(model: T.Group, speed: number, steer: number) {
+  drawCar(model: T.Group, spin: number, steer: number) {
     model.children.forEach((o) => {
       if (o.name === "wheel") {
         o.rotation.order = "YXZ";
-        o.rotation.x = -speed / 0.365;
+        o.rotation.x = spin;
         if (o.position.z < 0) o.rotation.y = -steer;
       }
       if (o.name === "body") {
@@ -160,6 +230,14 @@ export class DriveView {
     group.position.set(pos.x, 0, z);
     group.rotation.y =
       a.kind === "coin" ? this.elapsed * 3.5 : a.body.rotation();
+    if (a.kind === "cone") {
+      const age = a.hit ? clamp(r.time - a.hitAt, 0, 1) : 0;
+      const body = group.getObjectByName("body")!;
+      body.rotation.z = age * 9;
+      body.position.y = age
+        ? 0.42 + Math.abs(Math.sin(age * 10)) * (1 - age)
+        : 0;
+    }
     if (a.kind === "barrier") {
       group.getObjectByName("body")!.visible = !a.hit;
       let fragments = group.getObjectByName("pieces");
@@ -175,7 +253,7 @@ export class DriveView {
       }
       if (fragments) {
         fragments.visible = a.hit;
-        const spread = 1 - this.flash;
+        const spread = clamp((r.time - a.hitAt) * 1.85, 0, 1);
         fragments.children.forEach((o, i) => {
           o.position.set(
             (i - 2) * (0.55 + spread),
@@ -187,7 +265,7 @@ export class DriveView {
         });
       }
     }
-    this.drawCar(group, pos.y, 0);
+    this.drawCar(group, -pos.y / 0.365, 0);
   }
   draw(r: Race, dt: number) {
     this.elapsed += dt;
@@ -196,12 +274,20 @@ export class DriveView {
       boost = r.boost > 0;
     this.shake = Math.max(0, this.shake - dt * 2.8);
     this.flash = Math.max(0, this.flash - dt * 1.8);
-    const steer = r.player.linvel().x / 46;
+    const steer = clamp(r.player.linvel().x / 50, -0.39, 0.39);
+    this.spin = -(r.distance / tireRadius) % (2 * Math.PI);
+    const target = clamp(
+      (r.lane * tune.width - r.x) * 0.15 + steer * 0.36,
+      -0.52,
+      0.52,
+    );
+    this.turn += (target - this.turn) * (1 - Math.exp(-dt * 25));
+    this.speedLines(r, dt);
     this.hero.position.set(r.x, 0, 0);
     this.hero.rotation.y = r.player.rotation() - steer;
     this.brakes.visible = r.braking || this.shake > 0.5;
     this.stopGlow.color.setHex(r.time % 0.16 < 0.08 ? 0xff6947 : 0xff5623);
-    this.head.material.opacity = 0.016 + 0.24 * this.night;
+    this.head.material.uniforms.intensity.value = 0.008 + 0.39 * this.night;
     if (dt > 0 && !this.reduced)
       this.trail.update(
         r.x,
@@ -221,7 +307,7 @@ export class DriveView {
     this.previousSpeed = r.speed;
     this.hero.rotation.x =
       Math.sin(this.shake * 11) * this.shake * 0.1 + this.acceleration * 0.0018;
-    this.drawCar(this.hero, r.distance, steer);
+    this.drawCar(this.hero, this.spin, this.turn);
     for (const pool of this.models.values())
       for (const item of pool) item.visible = false;
     for (const a of r.actors) this.actor(a, r);
@@ -235,10 +321,11 @@ export class DriveView {
       mesh.visible = mesh.position.z >= -240 && mesh.position.z < 64;
     });
     const fade = 1 - Math.exp(-dt * 2.1);
-    this.night += ((zone === 4 ? 1 : 0) - this.night) * fade;
+    this.night +=
+      ((zone === 4 ? 1 : 0) - this.night) * (this.elapsed ? fade : 1);
     this.dome.material.uniforms.night.value = this.night;
 
-    this.scene.fog?.color.lerp(this.fogTint[zone], fade);
+    this.scene.fog?.color.lerp(this.fogTint[zone], this.elapsed ? fade : 1);
     this.camX += (r.x * 0.75 - this.camX) * (1 - Math.exp(-dt * 7));
     const sway = this.reduced
       ? 0
@@ -246,10 +333,10 @@ export class DriveView {
     cam.position.set(
       this.camX + sway,
       (portrait ? 5.75 : 4.9) + sway,
-      portrait ? 10 : 9.6,
+      portrait ? 9.35 : 8.85,
     );
     cam.rotation.order = "YXZ";
-    cam.rotation.x = portrait ? -0.274 : -0.224;
+    cam.rotation.x = portrait ? -0.294 : -0.247;
     cam.rotation.z = this.reduced ? 0 : steer * 0.043 + sway * 0.07;
     const base = portrait ? 69 : 57;
     cam.fov +=
@@ -266,15 +353,24 @@ export class DriveView {
       for (let i = 0; i < p.count; i++)
         p.setXYZ(
           i,
-          r.x + Math.sin(i * 13) * (1 - this.flash) * 5,
-          0.3 + Math.abs(Math.sin(i * 76)) * (1 - this.flash) * 3,
-          2 + Math.sin(i) * 2 + 5 * (1 - this.flash),
+          r.x +
+            this.side *
+              (0.94 +
+                (1.7 + Math.sin(i * 13) * 2.3) * (1 - this.flash) * this.force),
+          0.31 +
+            Math.abs(Math.sin(i * 76)) *
+              Math.sin(this.flash * Math.PI) *
+              2 *
+              this.force,
+          Math.sin(i) * 1.64 + 6 * (1 - this.flash),
         );
       p.needsUpdate = true;
     }
     this.renderer.render(this.scene, cam);
   }
   destroy() {
+    this.streaks.geometry.dispose();
+    this.streaks.material.dispose();
     this.trail.destroy();
     dispose(this.scene);
   }

@@ -14,7 +14,16 @@ export const tune = {
   armor: 3,
   shield: 1.35,
   patrolStart: 9,
-  waveStart: 58,
+  waveStart: 64,
+  saveInterval: 100,
+  glancingOffset: 1.32,
+  clearGap: 4.45,
+  nearMin: 1.86,
+  nearMax: 4.06,
+  stagger: [8, 12, 16],
+  steering: 129,
+  damping: 19,
+  maxSteer: 162,
 };
 export const clamp = (n: number, a: number, b: number) =>
   Math.max(a, Math.min(n, b));
@@ -39,6 +48,7 @@ export type Actor = {
   hit: boolean;
   passed: boolean;
   color: number;
+  hitAt: number;
 };
 export type Action = {
   move: number;
@@ -49,6 +59,7 @@ export type Action = {
 export const neutral = { move: 0, brake: 0, boost: false, gas: 0 };
 export type Signal =
   | "hit"
+  | "debris"
   | "scrape"
   | "nitro"
   | "coin"
@@ -63,7 +74,10 @@ export class Race {
     R.RigidBodyDesc.dynamic().setCcdEnabled(true),
   );
   actors: Actor[] = [];
-  rng: () => number;
+  randomState: number;
+  rng = () =>
+    (this.randomState =
+      (Math.imul(this.randomState, 1664525) + 1013904223) >>> 0) / 4294967296;
   time = 0;
   distance = 0;
   speed = 24;
@@ -86,6 +100,11 @@ export class Race {
   warning = 0;
   copLane = 0;
   lastHit = 0;
+  lastSide = 0;
+  wave = 0;
+  straight = 0;
+  scrapes = 0;
+  debris = 0;
   stuck = 0;
   recoveries = 0;
   next = tune.waveStart;
@@ -100,11 +119,11 @@ export class Race {
     return this.player.translation().x;
   }
   constructor(
-    seed: number,
+    public seed: number,
     public notify: (s: Signal) => void = () => {},
     public auto = true,
   ) {
-    this.rng = random(seed);
+    this.randomState = seed;
     this.world.timestep = tune.dt;
     this.world.createCollider(
       R.ColliderDesc.cuboid(0.92, 2)
@@ -144,6 +163,7 @@ export class Race {
       speed,
       hit: false,
       passed: false,
+      hitAt: -1,
       color: Math.floor(this.rng() * 5),
     };
     this.actors.push(actor);
@@ -152,13 +172,27 @@ export class Race {
   populate() {
     while (this.next < this.distance + 210) {
       const lanes = [-1, 0, 1].filter((l) => Math.abs(l - this.safe) <= 1);
-      this.safe = lanes[Math.floor(this.rng() * lanes.length)];
+      // Reserve a reachable lane through each group. Vary the second car's
+      // depth rather than closing every available gap at the same time.
+      if (this.straight >= 2) lanes.splice(lanes.indexOf(this.safe), 1);
+      const through = lanes[Math.floor(this.rng() * lanes.length)];
+      this.straight = through === this.safe ? this.straight + 1 : 0;
+      this.safe = through;
+      this.wave++;
       const blocked = [-1, 0, 1].filter((l) => l !== this.safe);
       if (this.rng() < 0.5) blocked.reverse();
       const sector = districts[district(this.next)];
-      const works = this.rng() < sector.work;
-      const count = this.rng() < 0.25 + this.heat * 0.08 + sector.pairs ? 2 : 1;
+      const works = this.wave > 2 && this.rng() < sector.work;
+      const paired =
+        this.wave === 2 ||
+        (this.wave > 2 && this.rng() < 0.27 + this.heat * 0.075 + sector.pairs);
+      const stagger = paired
+        ? tune.stagger[Math.floor(this.rng() * tune.stagger.length)]
+        : 0;
       const speed = works ? 0 : 12 + this.rng() * 4;
+      // Give the opening stretch a readable decision and a reachable reward.
+      if (this.wave === 1 && blocked.includes(0) && blocked[0] !== 0)
+        blocked.reverse();
       // Keep a moving convoy from catching the next slower row.
       const last = this.actors
         .filter((a) => !a.hit && a.kind !== "coin" && a.kind !== "cop")
@@ -166,9 +200,9 @@ export class Race {
       if (last)
         this.next = Math.max(
           this.next,
-          last.body.translation().y + 39 + Math.max(0, last.speed - speed) * 6,
+          last.body.translation().y + 44 + Math.max(0, last.speed - speed) * 7,
         );
-      for (const lane of blocked.slice(0, count))
+      for (let i = 0; i < (paired ? 2 : 1); i++)
         this.spawn(
           works
             ? this.rng() < 0.5
@@ -177,14 +211,14 @@ export class Race {
             : this.rng() < 0.25
               ? "van"
               : "car",
-          lane,
-          this.next,
+          blocked[i],
+          this.next + i * stagger,
           speed,
         );
-      if (this.rng() < sector.coins)
+      if (this.wave === 1 || this.rng() < sector.coins)
         for (let j = 0; j < 3; j++)
           this.spawn("coin", this.safe, this.next - 17 + j * 5, speed);
-      this.next += Math.max(48, 68 - this.heat * 4) + this.rng() * 18;
+      this.next += stagger + Math.max(48, 62 - this.heat * 3) + this.rng() * 14;
     }
   }
   contact(a: Actor) {
@@ -198,40 +232,66 @@ export class Race {
       this.notify("coin");
       return;
     }
+    a.hitAt = this.time;
+    // After the first impulse the object is scenery. Prevent chain contacts
+    // from repeatedly knocking the car across its selected lane.
+    b.collider(0).setSensor(true);
     const light = a.kind === "cone" || a.kind === "barrier";
-    const side = b.translation().x >= this.x ? 1 : -1;
-    this.lastHit =
-      (Math.hypot(
-        this.speed - b.linvel().y,
-        this.player.linvel().x - b.linvel().x,
-      ) *
-        types[a.kind][2]) /
-      1100;
+    const offset = b.translation().x - this.x;
+    const side = (this.lastSide = offset >= 0 ? 1 : -1);
+    const graze = !light && Math.abs(offset) > tune.glancingOffset;
+    const closing = Math.hypot(
+      this.speed - a.speed,
+      this.player.linvel().x - b.linvel().x,
+    );
+    this.lastHit = (closing * types[a.kind][2]) / 1100;
     b.setLinvel(
-      v(side * (light ? 13 : 8), Math.max(this.speed * 0.9, b.linvel().y) + 4),
-      true,
-    );
-    b.setAngvel(side * (light ? 9 : 2.5), true);
-    this.player.setAngvel(
-      -side * (light ? 0.24 : Math.min(2.4, 0.7 + this.lastHit * 0.045)),
-      true,
-    );
-    if (this.shield > 0) return;
-    this.player.setLinvel(
       v(
-        -side * (light ? 1 : 4),
-        this.speed *
-          (light ? 0.91 : clamp(0.86 - this.lastHit * 0.009, 0.42, 0.84)),
+        side * (light ? 12 : graze ? 5 : 8),
+        light
+          ? this.speed * 0.58
+          : Math.max(this.speed * 0.9, b.linvel().y) + 4,
       ),
       true,
     );
-    if (!light) {
-      this.armor--;
-      this.shield = tune.shield;
-      this.chain = 1;
-      this.boost = 0;
+    b.setAngvel(side * (light ? 9 : graze ? 1.4 : 2.5), true);
+    if (this.shield > 0) return;
+    const impulse = light
+      ? 0.19
+      : graze
+        ? 0.58
+        : clamp(0.7 + this.lastHit * 0.04, 0.85, 2.1);
+    this.player.setAngvel(-side * impulse, true);
+    this.player.setLinvel(
+      v(
+        -side * (light ? 1 : graze ? 2 : 3.6),
+        this.speed *
+          (light
+            ? 0.94
+            : graze
+              ? 0.84
+              : clamp(0.85 - this.lastHit * 0.009, 0.46, 0.78)),
+      ),
+      true,
+    );
+    if (light) {
+      this.debris++;
+      this.notify("debris");
+      return;
     }
-    this.notify(light ? "scrape" : "hit");
+    if (graze) {
+      this.scrapes++;
+      this.combo = 0;
+      this.chain = 1;
+      this.notify("scrape");
+      return;
+    }
+    this.armor--;
+    this.shield = tune.shield;
+    this.chain = 1;
+    this.combo = 0;
+    this.boost = 0;
+    this.notify("hit");
   }
   step(input: Action) {
     const { dt, width } = tune,
@@ -261,10 +321,10 @@ export class Race {
     const vel = p.linvel();
     // Critical damping scales with sqrt(stiffness), including vehicle-specific grip.
     const ax = clamp(
-      (this.lane * width - this.x) * 115 * this.model.grip -
-        vel.x * 18 * Math.sqrt(this.model.grip),
-      -140,
-      140,
+      (this.lane * width - this.x) * tune.steering * this.model.grip -
+        vel.x * tune.damping * Math.sqrt(this.model.grip),
+      -tune.maxSteer,
+      tune.maxSteer,
     );
     const ay = clamp(
       (target - vel.y) * 2,
@@ -272,7 +332,7 @@ export class Race {
       this.boost ? 27 : this.model.push,
     );
     p.applyImpulse(v(ax * p.mass() * dt, ay * p.mass() * dt), true);
-    const torque = -97 * p.rotation() - 17 * p.angvel();
+    const torque = -128 * p.rotation() - 20 * p.angvel();
     p.applyTorqueImpulse(torque * p.principalInertia() * dt, true);
     if (vel.y < 5 || Math.abs(p.rotation()) > 0.8) this.stuck += dt;
     else this.stuck = 0;
@@ -298,14 +358,20 @@ export class Race {
       const a = this.actors[i],
         pos = a.body.translation(),
         gap = pos.y - this.distance;
-      if (!a.passed && !a.hit && gap < -2 && a.kind !== "cop") {
+      if (!a.passed && !a.hit && gap < -tune.clearGap && a.kind !== "cop") {
         a.passed = true;
         if (a.speed > 0 && a.kind !== "coin") {
           this.overtakes++;
           this.bonus += Math.ceil(this.speed / 3);
         }
         const diff = Math.abs(pos.x - this.x);
-        if (a.kind !== "coin" && a.speed > 0 && diff < 4.05 && diff > 1.82) {
+        if (
+          a.kind !== "coin" &&
+          a.speed > 0 &&
+          diff < tune.nearMax &&
+          diff > tune.nearMin
+        ) {
+          this.lastSide = pos.x >= this.x ? 1 : -1;
           this.near++;
           this.chain = Math.min(5, this.chain + 1);
           this.combo = 5;
@@ -319,6 +385,7 @@ export class Race {
         this.bonus += 150;
         this.notify("escape");
         a.hit = true;
+        a.body.collider(0).setSensor(true);
       }
       if (
         gap < -55 ||

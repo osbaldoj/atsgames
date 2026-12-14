@@ -5,6 +5,7 @@ import { paints } from "./garage";
 const orange = 0xff480c,
   cream = 0xffeaca;
 const traffic = [0x2dbdb7, 0xffae19, 0xc7d7f1, 0x6945bc, 0xe4517d];
+export const tireRadius = 0.4;
 export function vehicle(kind: Kind | "hero", index = 0, variant = 0) {
   const m = new Model(),
     root = new T.Group();
@@ -84,6 +85,14 @@ export function vehicle(kind: Kind | "hero", index = 0, variant = 0) {
           0.24,
         );
     }
+    if (hero) {
+      for (const s of [-1, 1]) {
+        m.box(0xffd383, s * 0.88, 1.33, 1.85, 0.35, 0.025, 0.32);
+        m.box(0xff3818, s * 0.67, 0.46, 2.03, 0.51, 0.041, 0.05);
+        m.box(0x413b54, s * 1.02, 0.81, 1.29, 0.13, 0.12, 1.02);
+        if (!variant) m.box(cream, s * 0.14, 1.49, 0.05, 0.13, 0.022, 1.38);
+      }
+    }
     if (hero && variant === 1) {
       m.box(paint, 0, 1.54, 1.84, 2.24, 0.08, 0.32);
       for (const s of [-1, 1]) {
@@ -102,6 +111,8 @@ export function vehicle(kind: Kind | "hero", index = 0, variant = 0) {
     }
     if (van) {
       m.box(paint, 0, 1.54, 0.76, 1.99, 1.45, 2.72);
+      for (const s of [-1, 1])
+        m.box(cream, s * 0.85, 1.02, 2.14, 0.15, 0.15, 0.07);
       m.box(ink, 0, 1.55, 2.13, 1.75, 0.57, 0.06);
     }
     if (cop) {
@@ -117,16 +128,33 @@ export function vehicle(kind: Kind | "hero", index = 0, variant = 0) {
       }
     }
     const rim = new Model();
-    rim.cylinder(0x101222, 0, 0, 0, 0.365, 0.365, 0.34, 12, Math.PI / 2);
+    const radius = hero ? tireRadius : 0.365;
+    rim.cylinder(0x101222, 0, 0, 0, radius, radius, 0.34, 12, Math.PI / 2);
     rim.cylinder(0xafadbf, 0, 0, 0, 0.237, 0.237, 0.36, 12, Math.PI / 2);
     for (let i = 0; i < 3; i++)
       rim.box(ink, 0, 0, 0, 0.37, 0.075, 0.431, (i * Math.PI) / 3);
+    if (hero) {
+      rim.box(cream, 0, 0.145, 0, 0.388, 0.15, 0.052);
+      for (let j = 0; j < 3; j++) {
+        const a = (j * Math.PI * 2) / 3;
+        rim.box(
+          0x686f87,
+          0,
+          Math.cos(a) * 0.395,
+          Math.sin(a) * 0.395,
+          0.337,
+          0.015,
+          0.092,
+          a,
+        );
+      }
+    }
     const wheel = rim.mesh();
     for (const s of [-1, 1])
       for (const z of [-1.26, 1.29]) {
         const tire = wheel.clone();
         tire.name = "wheel";
-        tire.position.set(s * (wide * 0.5 - 0.12), 0.37, z);
+        tire.position.set(s * (wide * 0.5 - (hero ? -0.012 : 0.12)), radius, z);
         root.add(tire);
       }
   }

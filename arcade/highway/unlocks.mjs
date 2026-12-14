@@ -61,9 +61,10 @@ try {
       await page.tap("#goDrive");
     }
   }
+  await page.tap("#garage");
   await page.reload();
   await page.tap("#play");
-  await page.tap("#garage");
+  await page.waitForSelector("#shop:visible");
   assert.match(await page.textContent("#swap"), /Bison/);
   assert.deepEqual(errors, []);
 } finally {

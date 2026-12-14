@@ -1,13 +1,28 @@
+import { steering } from "./steering";
+import {
+  loadDrive,
+  saveDrive,
+  clearDrive,
+  openMenu,
+  takeMenu,
+} from "./session";
+import { adaptLegacyPause, clearChallengeRoute } from "../kit/pause";
 import { footprints } from "./collision";
 declare const __QA__: boolean;
-import { cars, available, paintCount, closeCalls } from "./garage";
+import { cars, available, paints, paintCount, closeCalls } from "./garage";
 import { WebGLRenderer } from "three";
-import { Race, ready, type Signal } from "./sim";
+import { Race, ready, tune, type Signal } from "./sim";
 import { DriveView } from "./render";
 import { q, svg, type GameContext, type Game } from "../kit/core";
 export async function create(ctx: GameContext): Promise<Game> {
   await ready;
   const { hud, canvas, seed, audio, input, t } = ctx;
+  const challenge =
+    ctx.variant === "daily"
+      ? t("Daily challenge", "Reto diario")
+      : ctx.variant === "friend"
+        ? t("Friend challenge", "Duelo")
+        : "";
   const renderer = new WebGLRenderer({
     canvas,
     antialias: true,
@@ -23,13 +38,22 @@ export async function create(ctx: GameContext): Promise<Game> {
   hud.innerHTML = `<div class="drive"><div class="score"><small>${t("SCORE", "PUNTOS")}</small><strong id="score">000000</strong><b id="chain"></b><div id="health"></div></div>
  <div class="speed"><strong id="speed"></strong> km/h <span id="dist"></span><div class="lanes" role="img"><i></i><i></i><i></i></div></div>
  <div class="notice" aria-live="polite"></div><div id="alert"></div>
- <div class="controls"><div><button data-act="left" aria-label="${t("Left", "Izquierda")}">${svg("left")}</button><button data-act="right" aria-label="${t("Right", "Derecha")}">${svg("right")}</button></div>
+ <div class="controls"><div class="turns"><button data-act="left" aria-label="${t("Left", "Izquierda")}">${svg("left")}</button><button data-act="right" aria-label="${t("Right", "Derecha")}">${svg("right")}</button></div>
  <div><button data-act="brake">${t("Brake", "Freno")}</button><button data-act="boost">${svg("boost")}Nitro<progress max="100"></progress></button></div></div>
  <div class="hint"></div>
  <button id="garage" aria-label="${t("Garage", "Taller")}"><svg viewBox="0 0 24 24"><path d="M2 11L5 5H19L22 11V18H2ZM3 11H21M6 14H8M16 14H18M5 18V20M19 18V20"/></svg><progress id="garageMeter" aria-hidden="true"></progress></button>
- <div id="shop" hidden><strong id="nextCar"></strong><progress id="garageGoal" aria-labelledby="nextCar"></progress><p></p><button id="swap"></button><button id="respray"></button><button id="goDrive">${t("Drive", "Conducir")}</button></div></div>`;
-  let msg = 2.9,
-    repeat = 0;
+ <div id="shop" role="dialog" aria-modal="true" aria-labelledby="garageTitle" hidden><div class="pit"><svg class="carBadge" viewBox="0 0 100 72" aria-hidden="true">
+ <ellipse fill="#080c1b" cx="50" cy="62" rx="49" ry="6"/>
+ <path fill="#0a1024" d="M7 44h17v17H7zM76 44h17v17H76z"/>
+ <path fill="var(--paint)" d="M6 53V34l10-6 9-16h50l9 16 10 6v19z"/>
+ <path fill="#0b1531" d="M21 28l7-12h44l7 12zM9 38h82v12H9z"/>
+ <path fill="#f7e4ae" d="M42 41h16v6H42zM42 12h6v4h-6zM52 12h6v4h-6z"/>
+ <path fill="#fc4932" d="M13 40h20v6H13zM67 40h20v6H67z"/>
+ <path class="wing" fill="#98adc9" d="M5 29h90v4H5z"/>
+ <path class="rack" fill="var(--paint)" d="M22 13V5h56v8z"/></svg>
+ <small>${challenge || "HIGHWAY OUTLAWS"}</small><h2 id="garageTitle">${t("Garage", "Taller")}</h2><b id="currentRun"></b></div><div class="custom"><strong id="nextCar"></strong><progress id="garageGoal" aria-labelledby="nextCar"></progress><p></p><button id="swap"></button><button id="respray"></button></div><div class="garageActions"><button id="goDrive">${t("Drive", "Conducir")}</button>${challenge ? `<button id="leaveRace">${t("Leave challenge", "Salir del reto")}</button>` : ""}<button id="backArcade">${t("Back to Arcade", "Volver al catálogo")}</button></div></div></div>`;
+  let msg = 0,
+    delay = 0;
   const notice = q(".notice"),
     speed = q("#speed"),
     score = q("#score"),
@@ -43,8 +67,8 @@ export async function create(ctx: GameContext): Promise<Game> {
     bar = q<HTMLProgressElement>("[data-act=boost] progress");
   const controls = {
     touch: t(
-      "Swipe or tap ← → to switch lanes",
-      "Desliza o toca ← → para cambiar de carril",
+      "Tap an arrow or swipe to change lanes",
+      "Toca una flecha o desliza para cambiar de carril",
     ),
     pad: t("Stick · LT brake · A nitro", "Stick · LT freno · A nitro"),
     keyboard: t(
@@ -72,8 +96,16 @@ export async function create(ctx: GameContext): Promise<Game> {
           show(t("Neon paint unlocked!", "¡Pintura neón disponible!"), 1.6);
           garage.classList.add("unlocked");
           audio.tone(880, 1320, 0.4, 0.11, "sine", 0.15);
-        } else show(t("Close call!", "¡Por poco!") + " ×" + r.chain);
-        audio.noise(0.29, 0.22, 1800, r.x / 5);
+        } else
+          show(
+            t("Close call", "¡Por poco!") +
+              " +" +
+              50 * r.chain +
+              " · " +
+              "Nitro",
+          );
+        view.pass(r.lastSide);
+        audio.noise(0.25, 0.16, 1500, r.lastSide * 0.76);
         audio.tone(380, 890, 0.29);
         break;
       case "nitro":
@@ -89,21 +121,37 @@ export async function create(ctx: GameContext): Promise<Game> {
         show(t("Escaped", "Escapaste") + " +150");
         audio.tone(420, 940);
         break;
-      default:
-        view.shake = ctx.reducedMotion ? 0 : s === "hit" ? 1 : 0.44;
-        view.flash = 1;
-        audio.noise(0.53, 0.35, 720);
-        audio.noise(0.23, 0.18, 3500, -0.4);
-        audio.tone(112, 26, 0.42, 0.42, "sawtooth");
-        if (s === "hit") show(t("Impact", "Choque") + " −1");
+      case "debris":
+        view.impact(r.lastSide, 0.22);
+        audio.noise(0.105, 0.15, 1100, r.lastSide * 0.55);
+        audio.tone(160, 72, 0.13, 0.1, "triangle");
+        show(t("Debris · slowed", "Objeto · pierdes velocidad"), 0.86);
+        break;
+      case "scrape":
+        view.impact(r.lastSide, 0.53);
+        audio.noise(0.32, 0.17, 3600, r.lastSide * 0.75);
+        audio.tone(540, 180, 0.16, 0.055, "sawtooth");
+        show(t("Scrape · combo lost", "Roce · fin de racha"), 1.1);
+        break;
+      case "hit":
+        view.impact(r.lastSide, 1);
+        audio.noise(0.48, 0.31, 680, r.lastSide * 0.45);
+        audio.noise(0.19, 0.18, 2900, -r.lastSide * 0.35);
+        audio.tone(116, 29, 0.38, 0.36, "sawtooth");
+        show(t("Impact · −1 armor", "Choque · −1 blindaje"));
+        break;
     }
   };
-  const r = new Race(seed, emit);
+  const inChallenge = !!ctx.variant;
+  if (ctx.restart && !inChallenge) clearDrive();
+  const parked = !inChallenge && takeMenu();
+  const prior = inChallenge || ctx.restart ? undefined : loadDrive(emit);
+  const r = prior?.race ?? new Race(seed, emit);
+  view.camX = r.x * 0.75;
   const shop = q("#shop"),
     garage = q("#garage");
   const meter = q<HTMLProgressElement>("#garageMeter");
   const goal = q<HTMLProgressElement>("#garageGoal");
-  const standard = !!ctx.variant;
   let lineup = available(ctx.saved.distance || 0);
   let lastBest = -1;
   const earned: string[] = [];
@@ -145,8 +193,9 @@ export async function create(ctx: GameContext): Promise<Game> {
         (target
           ? " · " + (target.record - best) + t(" m to go", " m restantes")
           : "");
-      q<HTMLButtonElement>("#swap").disabled = standard || lineup.length === 1;
-      q("#swap").textContent = standard
+      q<HTMLButtonElement>("#swap").disabled =
+        inChallenge || lineup.length === 1;
+      q("#swap").textContent = inChallenge
         ? r.model.name + t(" · Challenge", " · Reto")
         : lineup.length > 1
           ? "‹  " + r.model.name + "  ›"
@@ -154,13 +203,19 @@ export async function create(ctx: GameContext): Promise<Game> {
     }
   }
   const choices = () => paintCount(ctx.saved.closeCalls || 0);
-  const startCoins = ctx.saved.coins || 0;
-  let car = standard ? 0 : (ctx.saved.car || 0) % lineup.length,
+  let savedAt = r.distance;
+  const startCoins = (ctx.saved.coins || 0) - r.coins;
+  let car = inChallenge ? 0 : (ctx.saved.car || 0) % lineup.length,
     paint = (ctx.saved.paint || 0) % choices();
-  let usedUpgrade = false;
+  let usedUpgrade = prior?.upgraded ?? false;
   function updateCar() {
     view.customize(paint, car);
+    shop.style.setProperty(
+      "--paint",
+      "#" + paints[paint].toString(16).padStart(6, "0"),
+    );
     r.model = lineup[car];
+    shop.dataset.car = String(car);
     q("#respray").textContent =
       t("Paint", "Pintura") +
       " · " +
@@ -168,34 +223,113 @@ export async function create(ctx: GameContext): Promise<Game> {
       "/" +
       choices() +
       ((ctx.saved.closeCalls || 0) < closeCalls.target
-        ? " · " + t("Near", "Roces") + " " + r.near + "/" + closeCalls.target
+        ? " · " +
+          t("Near misses", "Al límite") +
+          " " +
+          r.near +
+          "/" +
+          closeCalls.target
         : "");
     unlockProgress(true);
   }
   updateCar();
-  garage.onclick = () => {
-    shop.hidden = !shop.hidden;
-    if (shop.hidden) ctx.save(standard ? { paint } : { car, paint });
-    else {
+  const steer = steering(ctx, () => shop.hidden && r.armor > 0);
+  const drive = q("#goDrive");
+  function toggleShop(visible: boolean) {
+    steer.reset();
+    shop.hidden = !visible;
+    resetConfirm();
+    garage.inert = visible;
+    garage.setAttribute("aria-expanded", String(visible));
+    q(".drive .controls").inert = visible;
+    if (!visible) {
+      ctx.save(inChallenge ? { paint } : { car, paint });
+      delay = r.time > 0 ? 0.62 : 0;
+      garage.focus({ preventScroll: true });
+    } else {
       garage.classList.remove("unlocked");
       updateCar();
+      checkpoint();
+      drive.textContent =
+        r.time > 0 ? t("Continue", "Continuar") : t("Drive", "Conducir");
+      q("#currentRun").textContent =
+        Math.floor(r.distance) + " m · " + r.score + " " + t("pts", "pts");
+      drive.focus({ preventScroll: true });
     }
+  }
+  shop.onkeydown = (e) => {
+    if (e.key !== "Tab") return;
+    const buttons = [
+      ...shop.querySelectorAll<HTMLButtonElement>("button:enabled"),
+    ];
+    const i = buttons.indexOf(document.activeElement as HTMLButtonElement);
+    buttons[
+      (i + (e.shiftKey ? -1 : 1) + buttons.length) % buttons.length
+    ]?.focus();
+    e.preventDefault();
   };
-  q("#goDrive").onclick = () => garage.click();
+  garage.onclick = () => toggleShop(shop.hidden);
+  drive.onclick = () => toggleShop(false);
+  function returnToGarage() {
+    openMenu();
+    if (ctx.openGameMenu) return ctx.openGameMenu();
+    clearChallengeRoute();
+    const restart = document.querySelector<HTMLButtonElement>("#restart");
+    if (restart) restart.click();
+    else location.reload();
+  }
+  // Only one destructive destination can be armed at a time.
+  let cancelConfirmation: (() => void) | undefined;
+  function resetConfirm() {
+    cancelConfirmation?.();
+    cancelConfirmation = undefined;
+  }
+  function confirmDiscard(button: HTMLElement, label: string) {
+    const onConfirm = button.onclick!;
+    button.onclick = (e) => {
+      if (button.dataset.confirm) {
+        resetConfirm();
+        return onConfirm.call(button, e);
+      }
+      resetConfirm();
+      const original = button.textContent;
+      button.dataset.confirm = "yes";
+      button.textContent = label;
+      cancelConfirmation = () => {
+        button.textContent = original;
+        delete button.dataset.confirm;
+      };
+    };
+  }
+  const leaveLabel = t("Leave and lose run?", "¿Abandonar la carrera?");
+  q("#backArcade").onclick = () => ctx.quit?.();
+  if (challenge) {
+    q("#leaveRace").onclick = returnToGarage;
+    confirmDiscard(q("#leaveRace"), leaveLabel);
+    confirmDiscard(
+      q("#backArcade"),
+      t("Abandon for Arcade?", "¿Salir y perder el reto?"),
+    );
+  }
   q("#swap").onclick = () => {
     car = (car + 1) % lineup.length;
     updateCar();
+    checkpoint();
   };
   q("#respray").onclick = () => {
     paint = (paint + 1) % choices();
     updateCar();
+    checkpoint();
   };
   function checkpoint() {
+    savedAt = r.distance;
+    if (!inChallenge && !saveDrive(r, usedUpgrade))
+      show(t("Unable to save", "No se pudo guardar"));
     ctx.save({
       coins: startCoins + r.coins,
       closeCalls: Math.max(ctx.saved.closeCalls || 0, r.near),
       distance: Math.max(ctx.saved.distance || 0, Math.floor(r.distance)),
-      ...(standard ? {} : { car }),
+      ...(inChallenge ? {} : { car }),
       paint,
     });
   }
@@ -203,42 +337,110 @@ export async function create(ctx: GameContext): Promise<Game> {
     lastLane = NaN,
     lastArmor = -1,
     charged = r.charge >= 50;
+  function panel(p: HTMLElement, kind: "paused" | "end", resume: () => void) {
+    const section = p.querySelector("section")!;
+    if (section.classList.contains("pitPause")) return;
+    section.classList.add("pitPause");
+    const restart = p.querySelector<HTMLButtonElement>("#restart")!;
+    const menu = document.createElement("button");
+    menu.id = "highwayMenu";
+    menu.textContent = t("Main menu", "Menú principal");
+    menu.onclick = () => {
+      if (kind === "end") return returnToGarage();
+      resume();
+      toggleShop(true);
+    };
+    if (kind === "paused") {
+      restart.before(menu);
+      section.querySelector("p")!.textContent =
+        r.model.name +
+        " · " +
+        Math.floor(r.distance) +
+        " m · " +
+        r.score +
+        " pts";
+      confirmDiscard(
+        restart,
+        t("Discard this drive?", "¿Descartar y reiniciar?"),
+      );
+      if (challenge)
+        confirmDiscard(p.querySelector<HTMLElement>("#exit")!, leaveLabel);
+    } else {
+      restart.after(menu);
+      restart.textContent = t("Race again", "Otra carrera");
+    }
+  }
+  function menuInput() {
+    const step =
+      Number(input.tap("brake") || input.tap("down")) -
+      Number(input.tap("gas") || input.tap("up"));
+    if (step) {
+      const buttons = [
+        ...shop.querySelectorAll<HTMLButtonElement>("button:enabled"),
+      ];
+      const i = buttons.indexOf(document.activeElement as HTMLButtonElement);
+      buttons[(i + step + buttons.length) % buttons.length]?.focus();
+    }
+    if (input.tap("ok") || input.tap("boost")) {
+      if (shop.contains(document.activeElement))
+        (document.activeElement as HTMLElement).click();
+      else drive.click();
+    } else if (input.tap("secondary")) drive.click();
+    else if (input.tap("left")) q("#swap").click();
+    else if (input.tap("right")) q("#respray").click();
+  }
+  function finish() {
+    ctx.finish(
+      r.score,
+      t("Armor depleted", "Sin blindaje") +
+        " · " +
+        Math.floor(r.distance) +
+        " m<br>" +
+        r.near +
+        " " +
+        t("close calls", "casi choques") +
+        " · " +
+        r.coins +
+        " " +
+        t("coins", "monedas") +
+        (earned.length
+          ? "<br>" + t("Unlocked", "Disponibles") + " · " + earned.join(" · ")
+          : ""),
+    );
+  }
   return {
+    panel,
     start() {
+      if (prior || parked) toggleShop(true);
       hint.textContent =
         controls[input.method as keyof typeof controls] ?? controls.touch;
     },
     update(dt) {
       if (ended) {
         ended -= dt;
-        if (ended <= 0)
-          ctx.finish(
-            r.score,
-            `${Math.floor(r.distance)} m · ${r.near} ${t("near misses", "roces")} · ${r.coins} ${t("coins", "monedas")}` +
-              (earned.length
-                ? "<br>" +
-                  t("Unlocked", "Disponibles") +
-                  " · " +
-                  earned.join(" · ")
-                : ""),
-          );
+        if (ended <= 0 || input.tap("ok") || input.tap("boost")) finish();
         return;
       }
-      if (input.tap("ok") || input.tap("secondary")) garage.click();
-      if (!shop.hidden) {
-        if (input.tap("left")) q("#swap").click();
-        if (input.tap("right")) q("#respray").click();
-        if (input.tap("boost")) garage.click();
+      if (!shop.hidden) return menuInput();
+      if (input.tap("ok") || input.tap("secondary")) {
+        garage.click();
         return;
       }
-      repeat -= dt;
-      const press = Number(input.tap("right")) - Number(input.tap("left"));
-      const held = Number(input.down("right")) - Number(input.down("left"));
-      const move = press || (repeat <= 0 ? held : 0);
-      if (move && Math.abs(r.lane + move) <= 1)
-        audio.noise(0.3, 0.145, 1900, move * 0.52);
-      if (move)
-        repeat = 0.43 / Math.sqrt(r.model.grip * (ctx.sensitivity || 1));
+      if (delay > 0 && !input.edges.size) {
+        delay -= dt;
+        return;
+      }
+      delay = 0;
+      const move = steer.move(dt, r.model.grip);
+      if (move) {
+        const key = q(move < 0 ? "[data-act=left]" : "[data-act=right]");
+        if (!ctx.reducedMotion)
+          key.animate([{ filter: "brightness(1.7)" }, { filter: "none" }], {
+            duration: 145,
+          });
+        if (Math.abs(r.lane + move) <= 1)
+          audio.noise(0.19, 0.09, 1900, move * 0.52);
+      }
       if (car !== 0) usedUpgrade = true;
       r.step({
         move,
@@ -247,9 +449,9 @@ export async function create(ctx: GameContext): Promise<Game> {
         gas: input.trigger || +input.down("gas"),
       });
       unlockProgress();
-      if (r.distance > (ctx.saved.distance || 0) + 100) checkpoint();
+      if (r.distance - savedAt >= tune.saveInterval) checkpoint();
       if (r.armor <= 0) {
-        ended = 0.45;
+        ended = ctx.reducedMotion ? 0.16 : 0.62;
         checkpoint();
         garage.hidden = true;
       }
@@ -258,7 +460,7 @@ export async function create(ctx: GameContext): Promise<Game> {
     },
     draw(dt) {
       debug?.draw(r);
-      view.draw(r, shop.hidden ? dt : 0);
+      view.draw(r, shop.hidden && delay <= 0 ? dt : 0);
       audio.engine(shop.hidden ? r.speed : 0);
       speed.textContent = String(Math.round(r.speed * 3.6));
       score.textContent = String(r.score).padStart(6, "0");
@@ -316,13 +518,30 @@ export async function create(ctx: GameContext): Promise<Game> {
     resize(dpr) {
       view.resize(dpr);
     },
-    pause() {
-      checkpoint();
-      repeat = 0;
+    back() {
+      if (shop.hidden) return false;
+      toggleShop(false);
+      return true;
     },
-    resume() {},
+    suspend() {
+      if (r.armor > 0) return false;
+      finish();
+      return true;
+    },
+    pause() {
+      resetConfirm();
+      checkpoint();
+      steer.reset();
+      if (!ctx.openGameMenu) adaptLegacyPause(hud, panel);
+    },
+    resume() {
+      resetConfirm();
+      delay = 0.55;
+    },
     destroy() {
       if (!garage.hidden) checkpoint();
+      hud.classList.remove("chase", "impact", "turbo");
+      steer.destroy();
       r.destroy();
       debug?.destroy();
       view.destroy();
@@ -330,7 +549,12 @@ export async function create(ctx: GameContext): Promise<Game> {
       renderer.forceContextLoss();
     },
     canChallenge: () => !usedUpgrade,
+    replay: () => ({ seed: r.seed, level: 1 }),
     snapshot: () => ({
+      menu: !shop.hidden,
+      near: r.near,
+      angle: r.player.rotation(),
+      time: r.time,
       distance: r.distance,
       car,
       paint,
@@ -347,6 +571,11 @@ export async function create(ctx: GameContext): Promise<Game> {
       x: r.x,
       speed: r.speed,
       armor: r.armor,
+      scrapes: r.scrapes,
+      debris: r.debris,
+      wave: r.wave,
+      spin: view.spin,
+      steer: view.turn,
       score: r.score,
       charge: r.charge,
       calls: renderer.info.render.calls,

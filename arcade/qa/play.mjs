@@ -144,6 +144,7 @@ async function run(engine) {
     await p.keyboard.press("Escape");
     await p.waitForSelector("#resume");
     await p.tap("#restart");
+    await p.tap("#restart[data-confirm]");
     await p.waitForSelector("#score");
     if (!wk) {
       await p.evaluate(() => {

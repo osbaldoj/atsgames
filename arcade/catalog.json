@@ -23,7 +23,7 @@
     ],
     "players": 1,
     "offline": true,
-    "version": "2.0",
+    "version": "3.0",
     "status": "live",
     "shots": [
       "drive-8.webp",
@@ -33,8 +33,8 @@
     "category": "racing",
     "readySelector": "#score",
     "controls": [
-      "Swipe or tap to steer. Arrows or stick to move, Space or A for nitro, S or LT to brake.",
-      "Desliza o toca para girar. Flechas o stick para moverte, espacio o A para el nitro, S o LT para frenar."
+      "Tap an arrow or swipe on the road to change lanes. Arrow keys or stick to steer, Space or A for nitro, S or LT to brake.",
+      "Toca una flecha o desliza sobre la carretera para cambiar de carril. Flechas o stick para girar, espacio o A para el nitro, S o LT para frenar."
     ]
   },
   {

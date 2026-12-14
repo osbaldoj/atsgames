@@ -61,7 +61,7 @@ try {
     if (await page.isVisible("#garage")) {
       await page.tap("#garage");
       await page.tap("#respray");
-      await page.tap("#garage");
+      await page.tap("#goDrive");
     }
     await page.tap("[data-act=right]");
     await wait(455);
@@ -123,6 +123,7 @@ try {
   assert.deepEqual(errors, []);
   await page.tap("#pause");
   await page.tap("#restart");
+  if (game === "highway") await page.tap("#restart[data-confirm]");
   await page.waitForFunction(() => window.atsSnapshot?.());
   await wait(200);
   await page.tap("#pause");
