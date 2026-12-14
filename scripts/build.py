@@ -172,6 +172,8 @@ class SiteBuilder:
             shutil.rmtree(self.output)
         self.output.mkdir()
         shutil.copytree(ROOT / 'assets', self.output / 'assets')
+        if not self.preview:
+            shutil.copyfile(ROOT / 'content' / 'app-ads.txt', self.output / 'app-ads.txt')
         for locale in self.config['locales']:
             self.locale(locale)
         (self.output/'robots.txt').write_text('User-agent: *\nDisallow: /\n' if self.preview else 'User-agent: *\nAllow: /\nSitemap: '+self.config['domain']+'/sitemap.xml\n')
