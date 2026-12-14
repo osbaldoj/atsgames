@@ -22,6 +22,8 @@
     { "binding": "METRICS", "database_name": "ats-arcade-live", "database_id": "3a475796-0414-458b-90be-3aca7e897f83" }
   ],
   "ratelimits": [
+    { "name": "VOTE_LIMIT", "namespace_id": "84733", "simple": { "limit": 12, "period": 60 } },
+    { "name": "DISCOVERY_LIMIT", "namespace_id": "84734", "simple": { "limit": 120, "period": 60 } },
     { "name": "ARCADE_LIMIT", "namespace_id": "84731", "simple": { "limit": 60, "period": 60 } },
     { "name": "SITE_LIMIT", "namespace_id": "84732", "simple": { "limit": 180, "period": 60 } }
   ],

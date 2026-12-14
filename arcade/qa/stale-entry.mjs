@@ -12,6 +12,7 @@ const old = process.env.OLD_DIST;
 let deployed = false;
 const redirects = new Set();
 const mime = {
+  ".svg": "image/svg+xml",
   ".js": "text/javascript",
   ".css": "text/css",
   ".html": "text/html",
@@ -56,6 +57,11 @@ const assets = {
 };
 const server = createServer(async (req, res) => {
   const url = new URL(req.url, base);
+  if (url.pathname === "/games/ratings") {
+    res.writeHead(200, { "content-type": "application/json" });
+    res.end("{}");
+    return;
+  }
   const reply = await worker.fetch(new Request(url), { ASSETS: assets });
   if (deployed && reply.status === 307) redirects.add(extname(url.pathname));
   res.writeHead(reply.status, Object.fromEntries(reply.headers));

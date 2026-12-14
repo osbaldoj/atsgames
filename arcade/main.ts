@@ -1,3 +1,8 @@
+import { mountCatalog } from "./catalog/controller";
+import { rating } from "./catalog/ratings";
+import { badges as deviceBadges, brand } from "./catalog/ui";
+import { checkpoint } from "./kit/progress";
+import { labels, duration } from "./catalog/model";
 import {
   appScope,
   canonicalOrigin,
@@ -11,25 +16,15 @@ import {
 } from "./kit/entry";
 import {
   challenge,
-  daily,
   dailyPage,
   awardDaily,
   mateTask,
   invitation,
   objective,
-  today,
 } from "./kit/daily";
 import { downloads } from "./kit/downloads";
 import { stats } from "./kit/progress";
-import {
-  controls,
-  browse,
-  shelves,
-  rail,
-  spotlight,
-  recommend,
-  isFavorite,
-} from "./kit/discovery";
+import { controls, recommend, isFavorite } from "./kit/discovery";
 import { bindPreviews, stopPreview } from "./kit/preview";
 import collections from "./collections.json";
 import { monitor } from "./kit/diagnostics";
@@ -164,6 +159,17 @@ let generation = 0,
   frames = 0,
   sample = 0;
 const reports = measurement(t, !__QA__, () => session?.activeSeconds ?? 0);
+let discovery: ReturnType<typeof mountCatalog> | undefined;
+const returning = state.recent.length > 0;
+let via = "direct",
+  filtered = false;
+function track(name: string, id = "", n = 0, source = via, filters = filtered) {
+  if (name === "click" || name === "surprise") {
+    via = source;
+    filtered = filters;
+  }
+  reports.track(name, id, n, source, filters, returning);
+}
 const event = telemetry(reports.handle);
 let diagnostics: ReturnType<typeof monitor> | undefined;
 
@@ -351,7 +357,7 @@ async function storage(
   worker?.postMessage({ id: g.id, action }, [channel.port2]);
 }
 function header() {
-  return `<header><a class="brand" aria-label="ATS Arcade" href="${homePath()}">ats<b>.</b><span>Arcade</span></a>
+  return `<header><a class="brand" aria-label="ats.Games" href="${homePath()}">${brand}</a>
  <nav class="site-links" aria-label="${t("Explore", "Explorar")}"><a class="studio-link" href="${studio(state.language)}">${t("Studio", "Estudio")}</a>${location.pathname !== hub ? classicLink() : ""}${isHome() ? '<a class="calendar-link" href="/games/daily/">ATS Daily</a>' : ""}</nav>
  <nav class="arcade-tools" aria-label="${t("Arcade tools", "Opciones de Arcade")}">
  ${isHome() ? btn("find-games", "search", t("Search games", "Buscar juegos")) : ""}
@@ -392,7 +398,7 @@ function refreshArrows(strip: HTMLElement) {
         ? strip.scrollLeft <= 1
         : strip.scrollLeft >= limit - 1;
 }
-let editorialOffset = today() % featured.length;
+
 function wireRails(container: HTMLElement) {
   for (const rail of container.querySelectorAll<HTMLElement>(".rail")) {
     const strip = rail.querySelector<HTMLElement>(".strip")!;
@@ -409,16 +415,40 @@ function wireRails(container: HTMLElement) {
 function collection() {
   stripObserver.disconnect();
   const classic = inHub();
-  const titles = classic
-    ? (classic.picks?.map((id) => catalog.find((g) => g.id === id)!) ??
-      catalog
-        .filter((g) => g.hubs.includes(classic.id))
-        .sort((a, b) =>
-          classic.latest ? (a.releaseOrder ?? 0) - (b.releaseOrder ?? 0) : 0,
-        ))
-    : featured
-        .map((_, j) => featured[(j + editorialOffset) % featured.length])
-        .slice(0, 3);
+  if (!classic) {
+    via = "browse";
+    filtered = false;
+    selected = undefined;
+    metadata(
+      "ats.Games",
+      t("Play free games in your browser.", "Juega gratis en tu navegador."),
+      homeEdition()?.path ?? primaryHome,
+      featured[0].cover,
+    );
+    discovery = mountCatalog({
+      main,
+      p: state,
+      catalog,
+      t,
+      save: store,
+      modal,
+      settings,
+      install,
+      installed: standalone(),
+      track,
+    });
+    reports.preferences(q("#consent"));
+    bindPreviews(main, !reduce() && state.graphics !== "low" && !modestDevice);
+    offerUpdate();
+    return;
+  }
+  const titles =
+    classic.picks?.map((id) => catalog.find((g) => g.id === id)!) ??
+    catalog
+      .filter((g) => g.hubs.includes(classic.id))
+      .sort((a, b) =>
+        classic.latest ? (a.releaseOrder ?? 0) - (b.releaseOrder ?? 0) : 0,
+      );
   const name = classic?.names[i] ?? "ATS Arcade";
   const intro =
     classic?.copy[i] ??
@@ -440,8 +470,7 @@ function collection() {
  ${
    classic?.daily
      ? dailyPage(state, catalog, t)
-     : classic
-       ? `<section class="lobby traditional"><div class="welcome"><h1>${name}<b>.</b></h1><p>${intro}</p><button id="explore" class="primary">${t("Explore games", "Explorar juegos")} ↓</button></div>
+     : `<section class="lobby traditional"><div class="welcome"><h1>${name}<b>.</b></h1><p>${intro}</p><button id="explore" class="primary">${t("Explore games", "Explorar juegos")} ↓</button></div>
  <div class="picks">${titles
    .slice(0, 3)
    .map(
@@ -449,9 +478,7 @@ function collection() {
        `<a href="${url(g)}"><img src="${art(g.thumbnail ?? g.cover)}" alt=""><strong>${g.title}</strong></a>`,
    )
    .join("")}</div></section>`
-       : spotlight(titles, state, t)
  }
- ${classic ? "" : `${browse(catalog, t)}<section id="discovery">${shelves(catalog, state, t, titles, `<div class="daily-wrap">${daily(state, catalog, t)}<a class="open-daily" href="/games/daily/">${t("Daily calendar", "Calendario de retos")} →</a></div>`)}</section><h2 class="all-label">${t("All games", "Todos los juegos")} <small>${catalog.length}</small></h2>`}
  <span id="update" role="status"></span><section id="library" tabindex="-1" aria-label="${t("Games", "Juegos")}"></section>`;
   wireHeader();
   drawLibrary(catalog, titles[0], state, t);
@@ -477,31 +504,6 @@ function collection() {
         );
       });
   wireRails(main);
-  const discovery = q("#discovery");
-  if (discovery && navigator.onLine)
-    void fetch("/games/popular", {
-      credentials: "omit",
-      referrerPolicy: "no-referrer",
-    })
-      .then((res) => (res.ok ? res.json() : []))
-      .then((ids: unknown) => {
-        if (!discovery.isConnected || !Array.isArray(ids)) return;
-        const games = ids
-          .map((id) => catalog.find((g) => g.id === id))
-          .filter((g): g is Listing => !!g);
-        if (!games.length) return;
-        const area = document.createElement("div");
-        area.innerHTML = rail(
-          "trending",
-          t("Trending this week", "Tendencias de la semana"),
-          games,
-          state,
-          t,
-        );
-        discovery.append(area);
-        wireRails(area);
-      })
-      .catch(() => {});
   bindPreviews(main, !reduce() && state.graphics !== "low" && !modestDevice);
   if (q("#explore"))
     q("#explore").onclick = () => {
@@ -512,9 +514,20 @@ function collection() {
     };
 }
 main.addEventListener("click", (e) => {
-  const pick = (e.target as Element).closest<HTMLAnchorElement>(
-    homeEdition() ? ".spotlight a, .tile, .pick-card>a" : ".spotlight a",
-  );
+  if (discovery && (e.target as Element).closest(".game-link,[data-quick]"))
+    history.replaceState({ ...history.state, scroll: scrollY }, "");
+  if (
+    phase === "browse" &&
+    history.state?.fromArcade &&
+    (e.target as Element).closest(".return, .brand") &&
+    !e.ctrlKey &&
+    !e.metaKey
+  ) {
+    e.preventDefault();
+    history.back();
+    return;
+  }
+  const pick = (e.target as Element).closest<HTMLAnchorElement>(".game-link");
   if (
     pick &&
     phase === "browse" &&
@@ -527,7 +540,11 @@ main.addEventListener("click", (e) => {
     const item = findListing(catalog, pick.pathname.split("/")[2]);
     if (item) {
       e.preventDefault();
-      history.pushState({ fromArcade: true, arcadeHome: entry }, "", pick.href);
+      history.pushState(
+        { fromArcade: isHome(), arcadeHome: entry },
+        "",
+        pick.href,
+      );
       list(item);
       window.scrollTo(0, 0);
       return;
@@ -535,18 +552,13 @@ main.addEventListener("click", (e) => {
   }
   const button = (e.target as Element).closest<HTMLButtonElement>("button");
   if (!button || phase !== "browse") return;
-  const { quick, rotate, save } = button.dataset;
+  const { quick, save } = button.dataset;
   if (quick) {
     const next = new URL(quick, location.href);
     const item = findListing(catalog, next.pathname.split("/")[2]);
     if (!item) return;
     history.pushState({ fromArcade: isHome(), arcadeHome: entry }, "", next);
     list(item, e);
-  } else if (rotate) {
-    editorialOffset =
-      (editorialOffset + Number(rotate) + featured.length) % featured.length;
-    collection();
-    q(`[data-rotate="${rotate}"]`).focus({ preventScroll: true });
   } else if (save) {
     const item = findListing(catalog, save)!;
     const on = isFavorite(item, state);
@@ -554,38 +566,15 @@ main.addEventListener("click", (e) => {
       ? state.favorites.filter((id) => !owns(item, id))
       : [...state.favorites, item.id];
     store();
-    const refresh = q<HTMLButtonElement>(
-      '#library nav button[aria-pressed="true"]',
-    );
     for (const el of main.querySelectorAll(`[data-save="${save}"]`))
       el.setAttribute("aria-pressed", String(!on));
-    if (!inHub() && isHome()) {
-      const index = [...main.querySelectorAll("#library nav button")].indexOf(
-        refresh,
-      );
-      const search = q<HTMLInputElement>("#search"),
-        genre = q<HTMLSelectElement>("#genre");
-      const anchor = button.getBoundingClientRect().top;
-      const rail = button.closest(".rail");
-      drawLibrary(catalog, featured[0], state, t);
-      const filter = [
-        ...main.querySelectorAll<HTMLButtonElement>("#library nav button"),
-      ].find((b) => b.textContent === refresh?.textContent);
-      if (index > 0) filter?.click();
-      q<HTMLInputElement>("#search").value = search.value;
-      q<HTMLSelectElement>("#genre").value = genre.value;
-      q("#search").dispatchEvent(new Event("input"));
-      if (!rail) {
-        const saved = q<HTMLButtonElement>(`#library [data-save="${save}"]`);
-        if (saved) {
-          window.scrollBy(0, saved.getBoundingClientRect().top - anchor);
-          saved.focus({ preventScroll: true });
-        }
-      }
-    }
+    track(on ? "unfavorite" : "favorite", item.id);
+    discovery?.favorite();
   }
 });
 function list(item: Listing, quick?: MouseEvent) {
+  discovery?.dispose();
+  discovery = undefined;
   if (inHub() || isHome()) {
     collection();
     return;
@@ -644,7 +633,7 @@ function list(item: Listing, quick?: MouseEvent) {
  <p>${g.description[i]}</p>
  ${mission ? `<div class="mission">${mission} <a href="${modeUrl(item, g.id)}">${t("Normal game", "Partida normal")}</a></div>` : ""}
  ${item.modes ? `<div class="mode-switch" role="group" aria-label="${t("Board size", "Tamaño del tablero")}">${item.modes.map((m) => `<button data-mode="${m.key}" aria-pressed="${mode === m}">${m.label[i]}</button>`).join("")}</div>` : ""}
- <div class="row">${action("play", special ? t("Play challenge", "Jugar reto") : t("Play now", "Jugar ahora"), true)}${btn("favorite", "heart", t("Favorite", "Favorito"))}</div>
+ <div class="row">${action("play", special ? t("Play challenge", "Jugar reto") : checkpoint(item, state, t)?.id === g.id ? t("Continue", "Continuar") : t("Play now", "Jugar ahora"), true)}${btn("favorite", "heart", t("Favorite", "Favorito"))}</div>
  </div></section>
  <div class="below"><span>${svg("pad")}${g.opponent ? t("1–2 players · Vs. computer or local", "1–2 jugadores · Contra la máquina o en local") : g.classic && g.players === 2 ? t("2 local players", "2 jugadores locales") : g.players === 1 || ((typeof __ROOMS__ === "undefined" || !__ROOMS__) && !g.local) ? t("1 player", "1 jugador") : t("1–2 players", "1–2 jugadores")}${best ? " · " + t("Best ", "Récord ") + best : ""}</span>${"serviceWorker" in navigator && g.offline ? '<button id="offline" disabled hidden></button>' : ""}</div>
  <div class="game-meta"><div><b>${t("Controls", "Controles")}</b> · ${controls(g, t)}<p>${g.controls?.[i] ?? g.genre[i]}</p><small>${stats(g, state, t)}</small>${!best ? "<small>" + t("Personal best", "Récord personal") + " · —</small>" : ""}</div><div class="row">${btn("game-options", "settings", t("Game settings", "Ajustes del juego"))}${action("share", t("Share", "Compartir"))}</div></div>
@@ -652,6 +641,19 @@ function list(item: Listing, quick?: MouseEvent) {
  <div id="library"></div>
  ${g.shots.length ? `<section><h2>${t("Gameplay", "En partida")}</h2><div class="shots">${g.shots.map((s, j) => `<button><img loading="lazy" src="${art(s)}" alt="${g.title} · ${j + 1}"></button>`).join("")}</div></section>` : ""}
  `;
+  q(".below").insertAdjacentHTML(
+    "afterend",
+    `<div class="game-social"><div>${deviceBadges(g, t)}<small>${labels(t).time[duration(g)]}</small></div></div>`,
+  );
+  rating(
+    q(".game-social"),
+    item.id,
+    t,
+    !!state.activity[g.id] ||
+      state.games[g.id]?.activeSeconds >= 20 ||
+      !!state.games[g.id]?.victories,
+    track,
+  );
   metadata(g.title + " · ATS Arcade", g.description[i], url(item), g.cover);
   for (const button of main.querySelectorAll<HTMLButtonElement>(
     "[data-mode]",
@@ -730,6 +732,7 @@ function list(item: Listing, quick?: MouseEvent) {
     state.favorites = on
       ? state.favorites.filter((x) => !owns(item, x))
       : [...state.favorites, item.id];
+    track(on ? "unfavorite" : "favorite", item.id);
     if (!on) event("favorite_added", { id: g.id });
     store();
     heart.setAttribute("aria-pressed", String(!on));
@@ -819,6 +822,10 @@ function home() {
   party?.dispose();
   party = undefined;
   stop();
+  if (history.state?.fromArcade && (navigator.onLine || entry === appScope)) {
+    history.back();
+    return;
+  }
   history.replaceState(null, "", homePath());
   list(catalog[0]);
 }
@@ -853,7 +860,15 @@ function panel(title: string, body: string, mode: "end" | "paused" | "error") {
   const paused = mode === "paused";
   q("#panel").innerHTML =
     `<section aria-labelledby="panel-title"><h2 id="panel-title">${title}</h2><p>${body}</p><div class="panel-actions">${paused ? action("resume", t("Resume", "Continuar"), true) : ""}${action("restart", t("Restart", "Reiniciar"), !paused)}${action("exit", t("Back to Arcade", "Volver al catálogo"))}</div></section>`;
-  if (mode === "end") reports.rating(q("#panel section"));
+  if (mode === "end" && selected)
+    rating(
+      q("#panel section"),
+      findListing(catalog, selected.id)!.id,
+      t,
+      true,
+      track,
+      true,
+    );
   q("#exit").onclick = home;
   if (selected?.modes) {
     const item = findListing(catalog, selected.id)!;
@@ -1243,6 +1258,7 @@ async function start(g: Listing, restart = false, gesture?: Event) {
       8,
     );
     store();
+    if (!restart) track("start", findListing(catalog, g.id)!.id);
     event("game_start", {
       id: g.id,
       loadMs: Math.round(performance.now() - loadingAt),
@@ -1270,6 +1286,11 @@ async function start(g: Listing, restart = false, gesture?: Event) {
 }
 function navigate() {
   if (input.tap("back") || input.tap("pause")) {
+    const sheet = document.querySelector<HTMLDialogElement>(".sheet[open]");
+    if (sheet) {
+      sheet.close();
+      return;
+    }
     if (dialog.open) dialog.close();
     else if (phase === "paused") resume();
     else if (phase === "end" || phase === "error") home();
@@ -1282,14 +1303,18 @@ function navigate() {
   if (!confirm && !dir) return;
   const focus = [
     ...document.querySelectorAll<HTMLElement>(
-      (dialog.open ? "dialog" : phase === "browse" ? "main" : "#panel") +
-        " :is(button,a,input,select)",
+      (document.querySelector("dialog[open]")
+        ? "dialog[open]"
+        : phase === "browse"
+          ? "main"
+          : "#panel") + " :is(button,a,input,select)",
     ),
   ].filter((x) => x.offsetWidth && !x.hasAttribute("disabled"));
   const at = focus.indexOf(document.activeElement as HTMLElement);
   const target =
     at < 0
-      ? (q("#play") ?? q("#explore") ?? focus[0])
+      ? (focus.find((el) => el.matches("#play,.poster .game-link,#explore")) ??
+        focus[0])
       : focus[(at + dir + focus.length) % focus.length];
   target?.focus();
   if (confirm) target?.click();

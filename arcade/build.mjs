@@ -1,3 +1,4 @@
+import {design} from "./catalog/build.mjs";
 import { build } from "esbuild";
 import { indexEntries, indexPath } from "../worker/arcade-entries.mjs";
 import * as fs from "node:fs/promises";
@@ -240,7 +241,9 @@ for (const [family, file, local] of [
     root + "/" + local + "-license.txt",
   );
 }
-await save("style.css", (await read("arcade/style.css"))+"\n"+(await read("arcade/kit/measurement.css")));
+const options = JSON.parse(await read("arcade/catalog/options.json"));
+const colors = Object.entries(options.genres).map(([id,values])=>'.catalog [data-genre="'+id+'"]{--tone:'+values[2]+'}').join("\n");
+await save("style.css",colors+"\n"+ (await read("arcade/style.css"))+"\n"+(await read("arcade/kit/measurement.css"))+"\n"+(await read("arcade/catalog/style.css")));
 const shell = [
   "/games/",
   ...new Set(deps(entry("main")).map(url)),
@@ -254,6 +257,7 @@ const shell = [
     "sans.woff2",
   ].map((n) => "/games/" + n),
 ];
+await design(root,shell);
 const enginePath = "engines/sf19";
 await fs.cp("arcade/" + enginePath, root + "/" + enginePath, {
   recursive: true,
@@ -285,7 +289,10 @@ for (const g of games) {
   }
   g.assets.push(...g.shots.map((n) => "/games/art/" + n));
   g.thumbnail = g.id + "-tile.webp";
-  await sharp(root + "/art/" + g.cover)
+  const artwork = root+"/art/"+g.cover
+  g.small=g.id+"-mini.webp"
+  await sharp(artwork).resize(300,150).webp({quality:81}).toFile(root+"/art/"+g.small)
+  await sharp(artwork)
     .resize({ width: 520, withoutEnlargement: true })
     .webp({ quality: 80 })
     .toFile(root + "/art/" + g.thumbnail);

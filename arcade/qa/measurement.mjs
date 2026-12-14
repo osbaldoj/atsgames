@@ -5,6 +5,7 @@ import { readFile } from "node:fs/promises";
 import { build } from "esbuild";
 const base = "https://arcade.test";
 const types = {
+  svg: "image/svg+xml",
   js: "text/javascript",
   html: "text/html",
   css: "text/css",
@@ -49,6 +50,8 @@ for (const engine of [chromium, webkit]) {
       locale: "es-MX",
       viewport: { width: 390, height: 844 },
     });
+    const votes = [],
+      discoveries = [];
     const payloads = [],
       errors = [];
     page.setDefaultTimeout(5000);
@@ -61,6 +64,18 @@ for (const engine of [chromium, webkit]) {
       if (file === "/games/measure") {
         payloads.push(request.postDataJSON());
         return route.fulfill({ status: 204 });
+      }
+      if (file === "/games/discovery") {
+        discoveries.push(request.postDataJSON());
+        return route.fulfill({ status: 204 });
+      }
+      if (file === "/games/ratings") {
+        if (request.method() === "GET") return route.fulfill({ json: {} });
+        const row = request.postDataJSON();
+        votes.push(row);
+        return route.fulfill({
+          json: { avg: row.stars, count: 1, bins: [0, 0, 0, 1, 0] },
+        });
       }
       if (file === "/games/popular") return route.fulfill({ json: ["snake"] });
       if (file.startsWith("/games/bin/main-"))
@@ -80,7 +95,8 @@ for (const engine of [chromium, webkit]) {
       }
     });
     await page.goto(base + "/es/");
-    await page.waitForSelector('[data-rail="trending"]');
+    await page.waitForSelector(".poster");
+    assert.equal(discoveries.length, 0);
     assert.equal(payloads.length, 0);
     await page
       .locator(".measure-choice")
@@ -111,7 +127,15 @@ for (const engine of [chromium, webkit]) {
     await page.waitForSelector(".measure-rating button", { timeout: 12000 });
     await page.click(".measure-rating button:nth-child(4)");
     await page.waitForTimeout(180);
-    assert.equal(payloads.at(-1)?.stars, 4);
+    assert.equal(votes.at(-1)?.stars, 4);
+    await page.click(".measure-rating button:nth-child(2)");
+    await page.waitForTimeout(200);
+    assert.equal(votes.at(-1)?.stars, 2);
+    assert.equal(votes[0].actor, votes[1].actor);
+    assert(
+      discoveries.some((e) => e.name === "vote") &&
+        discoveries.some((e) => e.name === "revote"),
+    );
     const count = payloads.length;
     await page.goto(base + "/es/");
     await page.click("#settings");

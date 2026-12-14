@@ -25,7 +25,7 @@ for (const engine of [chromium, webkit]) {
     });
     const shot = async (name) => {
       if (!wk) {
-        const image = await p.screenshot();
+        const image = await p.screenshot({caret:"initial"});
         await sharp(image)
           .webp({ quality: 87 })
           .toFile(out + name + ".webp");
@@ -73,7 +73,7 @@ for (const engine of [chromium, webkit]) {
     assert.match(await p.innerText("#stroke"), /2\/18/);
     await p.tap("#pause");
     await p.tap("#exit");
-    assert(await p.locator("#library").isVisible());
+    await p.waitForSelector(".catalog #library");
     // An older Classic checkpoint must survive map detours, quitting and retries.
     await p.addInitScript(() => {
       const key = "ats.arcade.v1",

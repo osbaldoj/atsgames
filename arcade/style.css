@@ -702,7 +702,7 @@ progress {
   overflow: auto;
   gap: 18px;
 }
-#library button {
+#library:not(.grid-v3) button {
   background: none;
   padding: 0;
   white-space: nowrap;
@@ -857,11 +857,11 @@ progress {
     padding: 4px;
     overflow: visible;
   }
-  #library a {
+  #library:not(.grid-v3) a {
     font-size: clamp(13px, 3.3vw, 16px);
     line-height: 1.22;
   }
-  #library a img {
+  #library:not(.grid-v3) a img {
     aspect-ratio: 1.08;
     object-position: 73% center;
   }
@@ -869,7 +869,7 @@ progress {
     gap: 14px;
     scrollbar-width: none;
   }
-  #library button {
+  #library:not(.grid-v3) button {
     font-size: 14px;
   }
 }
@@ -1142,7 +1142,7 @@ dialog {
   #library .shelf nav {
     gap: 16px;
   }
-  #library button {
+  #library:not(.grid-v3) button {
     font-size: 14px;
   }
   dialog label {

@@ -2,7 +2,7 @@ import { type Copy, q } from "./core";
 import type { Listing } from "./library";
 
 type Reply = { ids?: string[]; error?: boolean };
-async function ask(action: string, id?: string): Promise<Reply> {
+export async function ask(action: string, id?: string): Promise<Reply> {
   const registration = await navigator.serviceWorker.getRegistration("/games/");
   if (!registration?.active) throw Error("Worker unavailable");
   const worker = registration.active;

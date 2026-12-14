@@ -1,3 +1,4 @@
+import {community} from "./metrics/community.mjs";
 import { collect, popular, expire } from "./metrics/collector.mjs";
 import { retiredEntry } from "./arcade-entries.mjs";
 import site from "../content/site.json" with { type: "json" };
@@ -52,11 +53,15 @@ async function arcade(request,ASSETS) {
 }
 export default {
   async scheduled(_event, env) {
-    if (env.METRICS) await expire(env.METRICS);
+    if (env.METRICS) {
+      await expire(env.METRICS);
+      await env.METRICS.prepare("DELETE FROM discovery WHERE day<date('now','-34 days')").run()
+    }
   },
   async fetch(request, env, ctx) {
     const { ASSETS } = env;
     const { pathname } = new URL(request.url);
+    if (["/games/ratings","/games/discovery"].includes(pathname)) return community(request,env,ctx);
     if (pathname === "/games/measure") return collect(request, env);
     if (pathname === "/games/popular" && request.method === "GET") {
       if (!env.METRICS || new URL(request.url).search) return Response.json([]);

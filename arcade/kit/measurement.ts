@@ -5,7 +5,7 @@ const preference = "ats.arcade.measure.v1",
   identityDays = 32,
   day = 86400000;
 const origins = [domain, domain.replace("://", "://www.")];
-function token() {
+export function token() {
   return Array.from(crypto.getRandomValues(new Uint8Array(16)), (v) =>
     v.toString(16).padStart(2, "0"),
   ).join("");
@@ -22,7 +22,7 @@ function choice(): { actor: string; until: number } | undefined {
     if (value) localStorage.removeItem(preference);
   } catch {}
 }
-function device() {
+export function device() {
   if (!matchMedia("(pointer:coarse)").matches) return "desktop";
   return Math.min(screen.width, screen.height) < 700 ? "mobile" : "tablet";
 }
@@ -137,7 +137,7 @@ export function measurement(
     note.innerHTML = `<div><strong>${t("Help improve ATS Arcade?", "¿Nos ayudas a mejorar ATS Arcade?")}</strong>
  <p>${t("Optional play statistics for adults. You can play either way. Change your choice in Settings.", "Estadísticas opcionales para adultos. Puedes jugar elijas lo que elijas. Cambia tu decisión en Ajustes.")}</p>
  <details><summary>${t("Privacy and data", "Privacidad y datos")}</summary>
- <p>${t("After The Singularity Games Limited uses Cloudflare to measure games, versions, country, device category, play time, restarts, outcomes, performance, errors and optional ratings. A random browser code lasts 32 days to measure returns. Play records expire after 35 days. No ads, names or scores. Cloudflare processes requests for delivery and security. We keep aggregate traffic statistics for 90 days. Declining stops future play reports and removes the code.", "After The Singularity Games Limited usa Cloudflare para medir juegos, versiones, país, tipo de dispositivo, duración, reinicios, resultados, rendimiento, errores y valoraciones opcionales. Un código aleatorio del navegador dura 32 días para medir retornos. Las partidas se eliminan a los 35 días. Sin anuncios, nombres ni puntuaciones. Cloudflare procesa solicitudes para prestar el servicio y protegerlo. Conservamos tráfico agregado 90 días. Rechazar detiene los informes futuros y quita el código.")} <a href="mailto:support@atsgames.com">support@atsgames.com</a></p></details></div>`;
+ <p>${t("After The Singularity Games Limited uses Cloudflare to measure games, versions, country, device category, play time, restarts, outcomes, performance, errors and catalog interactions. Search reports include result counts and the first matching game, never your text. Public star votes are separate and remain attached to a random per-game key, version, date and device category until replaced. A random browser code lasts 32 days to measure returns. Play records expire after 35 days. No ads, names or scores. Cloudflare processes requests for delivery and security. We keep aggregate traffic statistics for 90 days. Declining stops future play reports and removes the code.", "After The Singularity Games Limited usa Cloudflare para medir juegos, versiones, país, tipo de dispositivo, duración, reinicios, resultados, rendimiento, errores e interacciones del catálogo. De las búsquedas enviamos la cantidad de resultados y el primer juego encontrado, sin el texto. Los votos públicos son independientes y se conservan con una clave aleatoria por juego, versión, fecha y tipo de dispositivo hasta que los cambies. Un código aleatorio del navegador dura 32 días para medir retornos. Las partidas se eliminan a los 35 días. Sin anuncios, nombres ni puntuaciones. Cloudflare procesa solicitudes para prestar el servicio y protegerlo. Conservamos tráfico agregado 90 días. Rechazar detiene los informes futuros y quita el código.")} <a href="mailto:support@atsgames.com">support@atsgames.com</a></p></details></div>`;
     if (enabled) {
       const actions = document.createElement("div");
       for (const yes of [false, true]) {
@@ -175,27 +175,33 @@ export function measurement(
     } else note.append(t("Analytics disabled", "Analítica desactivada"));
     root.append(note);
   }
-  function rating(root: Element) {
-    if (!play || play.state !== "end") return;
-    const bar = document.createElement("div");
-    bar.className = "measure-rating";
-    bar.setAttribute("role", "group");
-    bar.setAttribute("aria-label", t("Rate this game", "Valora el juego"));
-    for (let i = 1; i <= 5; i++) {
-      const star = document.createElement("button");
-      star.type = "button";
-      star.innerText = "☆";
-      star.setAttribute("aria-label", i + " / 5");
-      star.onclick = () => {
-        if (play && play.state === "end") {
-          play.stars = i;
-          send();
-          bar.textContent = t("Thank you!", "¡Gracias!");
-        }
-      };
-      bar.append(star);
-    }
-    root.append(bar);
+  function track(
+    name: string,
+    game = "",
+    n = 0,
+    source = "browse",
+    filtered = false,
+    returning = false,
+  ) {
+    if (!enabled || !navigator.onLine || !choice()?.actor) return;
+    const body = JSON.stringify({
+      name,
+      game,
+      n,
+      source,
+      filtered,
+      returning,
+      device: device(),
+    });
+    void fetch("/games/discovery", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "omit",
+      referrerPolicy: "no-referrer",
+      redirect: "error",
+      keepalive: true,
+      body,
+    }).catch(() => {});
   }
-  return { begin, handle, preferences, rating };
+  return { begin, handle, preferences, track };
 }

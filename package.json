@@ -6,7 +6,7 @@
     "build": "python3 scripts/build.py && node arcade/build.mjs dist",
     "preview:build": "python3 scripts/build.py --preview && node arcade/build.mjs dist-preview",
     "check": "python3 scripts/check.py dist",
-    "test": "python3 -m unittest discover -s tests -v && node --test tests/test_media.mjs && node tests/metrics.mjs",
+    "test": "python3 -m unittest discover -s tests -v && node --test tests/test_media.mjs && node tests/metrics.mjs && node tests/community.mjs",
     "validate": "npm run build && npm run check && tsc --noEmit && npm test && npm run test:physics && npm run test:golf && npm run test:economy && npm run test:quick && npm run test:studio",
     "deploy": "npm run validate && wrangler deploy",
     "dev": "npm run build && wrangler dev",
@@ -54,8 +54,11 @@
   },
   "dependencies": {
     "@dimforge/rapier2d-compat": "0.19.3",
+    "@fontsource-variable/fredoka": "^5.3.1",
+    "@fontsource-variable/nunito-sans": "^5.3.1",
     "@fontsource-variable/space-grotesk": "5.3.1",
     "@fontsource/barlow-condensed": "5.3.1",
+    "lucide-static": "^1.91.0",
     "three": "0.180.0"
   }
 }

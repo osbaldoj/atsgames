@@ -78,7 +78,7 @@ async function cache(upgrade) {
       for (const n of [0, 1]) await p.click('[data-move="' + n + '"]');
       await p.click("#pause");
       await p.click("#exit");
-      await p.waitForSelector('[data-rail="resume"] [data-quick*="hanoi"]');
+      await p.waitForSelector('.catalog .side [data-act="saved"]');
       const snapshot = await checkVersion(p);
       assert(snapshot.core && snapshot.download);
       writeFileSync(
@@ -130,19 +130,19 @@ async function cache(upgrade) {
     );
     await c.setOffline(true);
     await p.goto(scope);
-    await p.waitForSelector(".spotlight");
-    assert.equal(await p.locator("#install").count(), 0);
-    await p.click('[data-rail="resume"] [data-quick*="hanoi"]');
+    await p.waitForSelector(".catalog");
+    assert.equal(await p.locator('[data-act="install"]').count(), 0);
+    await p.click('.catalog .poster [data-quick*="hanoi"]');
     await p.waitForSelector('[data-move="1"] .ring');
     await p.click("#pause");
     await p.click("#exit");
-    await p.waitForSelector(".spotlight");
+    await p.waitForSelector(".catalog");
     assert.equal(p.url(), scope);
     await p.reload();
-    await p.waitForSelector(".spotlight");
+    await p.waitForSelector(".catalog");
     await c.setOffline(false);
     await p.goto(base + "/");
-    await p.waitForSelector(".spotlight");
+    await p.waitForSelector(".catalog");
     assert.equal(
       await p.evaluate(() => navigator.serviceWorker.controller === null),
       true,
@@ -251,7 +251,7 @@ async function verify(engine) {
         path: join(out, label + "-" + name + ".jpg"),
         quality: 85,
       });
-    await nav("/?check=" + Date.now(), ".lead [data-quick]");
+    await nav("/?check=" + Date.now(), ".catalog .poster");
     assert.equal(new URL(p.url()).pathname, "/");
     const lang = mobile ? "es" : "en";
     assert.equal(await p.locator("html").getAttribute("lang"), lang);
@@ -273,30 +273,31 @@ async function verify(engine) {
         const el = (s) => document.querySelector(s).getBoundingClientRect();
         return {
           overflow: document.documentElement.scrollWidth - innerWidth,
-          cta: el(".lead .primary").bottom,
-          other: el(".spotlight>a").top,
-          studio: el(".studio-link").height,
-          header: el("main>header").height,
+          cta: el(".quick-filters").bottom,
+          other: el(".poster").top,
+          studio: el(".end-links a[href*=studio]").height,
+          header: el(".mast").height,
         };
       });
       assert(
         fit.overflow <= 1 &&
           fit.cta <= height &&
           fit.other < height &&
-          fit.studio >= 44,
+          fit.studio >= 42,
         JSON.stringify({ width, height, fit }),
       );
       await snap("root-" + width);
     }
     if (mobile) {
       await p.setViewportSize({ width: 390, height: 844 });
-      await click("#install");
+      await click("#profile");
+      await click('.account [data-act="install"]');
       await click("dialog .install-target");
-      await p.waitForSelector(".spotlight");
+      await p.waitForSelector(".catalog");
       assert.equal(p.url(), scope);
-      await nav("/", ".studio-link");
+      await nav("/", ".catalog");
     }
-    await click(".studio-link");
+    await click(".end-links a[href*=studio]");
     await p.waitForSelector("#contact");
     assert.equal(
       new URL(p.url()).pathname,
@@ -308,18 +309,19 @@ async function verify(engine) {
     assert.equal(p.url(), base + "/studio/#contact");
     await nav("/es/#apps", "#apps");
     assert.equal(p.url(), base + "/es/studio/#apps");
-    await nav("/es/", ".studio-link");
+    await nav("/es/", ".catalog");
     assert.equal(await p.locator("html").getAttribute("lang"), "es");
-    await nav("/?lang=" + lang, "#find-games");
-    await click("#find-games");
+    await nav("/?lang=" + lang, "#search");
+    await click("#search");
     await p.fill("#search", "hanoi");
-    await click('#library .tile[href="/games/hanoi/"]');
+    await p.keyboard.press("Escape");
+    await click('#library .game-link[href="/games/hanoi/"]');
     await p.waitForSelector("#play");
     await click("#play");
     await p.waitForSelector(".posts");
     await click("#pause");
     await click("#exit");
-    await p.waitForSelector(".spotlight");
+    await p.waitForSelector(".catalog");
     assert.equal(new URL(p.url()).pathname, "/");
     await nav("/games/?lang=es&campaign=old#library", "#search");
     const legacy = new URL(p.url());

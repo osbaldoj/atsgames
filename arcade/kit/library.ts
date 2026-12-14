@@ -52,6 +52,8 @@ export type Listing = {
   url: string;
   cover: string;
   thumbnail?: string;
+  small?: string;
+  orientations?:string[];
   shots: string[];
   bytes: number;
   downloadBytes?: number;
@@ -278,10 +280,10 @@ export function profile(
  <h3>${t("Challenges", "Retos")}</h3>
  ${objectives.map(([label, n, max]) => `<div class="challenge">${label} <b>${Math.min(+n, +max)}/${max}</b></div>`).join("")}
  <small>${t("20 active seconds per title. Daily reset at 00:00 UTC. Weekly reset on Monday.", "20 segundos activos por título. Reinicio diario a las 00:00 UTC y semanal los lunes.")}</small>
- <h3>${t("Achievements", "Logros")}</h3>
+ <h3 id="achievements">${t("Achievements", "Logros")}</h3>
  ${badges.map(([id, en, es]) => `<div class="challenge">${[en, es][i]}${p.unlocks.includes(id) ? (Number.isFinite(p.unlockedAt[id]) ? new Date(p.unlockedAt[id]).toLocaleDateString(p.language) : "") + svg("check") : ""}</div>`).join("")}
  <p>${t("Saved in this browser.", "Guardado en este navegador.")}</p><button id="profile-done">${t("Done", "Listo")}</button>`);
-  q("#profile-done").onclick = () => q<HTMLDialogElement>("dialog").close();
+  q("#profile-done").onclick = () => q<HTMLDialogElement>("body > dialog").close();
   const nick = q<HTMLInputElement>("#nick");
   const shareName = q<HTMLInputElement>("#include-name");
   shareName.onchange = () => {

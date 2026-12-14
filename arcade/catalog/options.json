@@ -1,0 +1,64 @@
+{
+  "genres": {
+    "all": ["All", "Todos", "#ff7100"],
+    "racing": ["Racing", "Carreras", "#8222c1"],
+    "sports": ["Sports", "Deportes", "#199a45"],
+    "puzzles": ["Puzzles", "Puzles", "#ce1482"],
+    "strategy": ["Strategy", "Estrategia", "#3e58d8"],
+    "classic": ["Classics", "Clásicos", "#6649c2"],
+    "action": ["Action", "Acción", "#df4506"],
+    "adventure": ["Adventure", "Aventura", "#0d949f"],
+    "simulation": ["Simulation", "Simulación", "#1682ce"],
+    "arcade": ["Arcade", "Arcade", "#6a33bc"],
+    "casual": ["Casual", "Casual", "#c83a75"],
+    "board": ["Board", "Mesa", "#bd6e33"],
+    "cards": ["Cards", "Cartas", "#b72650"],
+    "numbers": ["Numbers", "Números", "#376bd1"],
+    "management": ["Management", "Gestión", "#3d9d86"],
+    "platform": ["Platformers", "Plataformas", "#0d836f"]
+  },
+  "extra": {
+    "ai": "eight-ball-pool table-tennis traditional-mahjong tiny-kingdom castle-siege air-hockey",
+    "open": "factory-idle island-tycoon cozy-farm",
+    "extended": "space-colony pocket-city-builder",
+    "management": "tiny-airport mini-supermarket railway-manager pocket-city-builder island-tycoon factory-idle golf-resort cozy-farm space-colony",
+    "simulation": "fishing-adventure railway-manager golf-resort tiny-airport pocket-city-builder cozy-farm island-tycoon",
+    "platform": "endless-climb gravity-flip cave-escape",
+    "arcade": "snake asteroid-rush pinball maze-chaser neon-paddle brick-breaker space-invasion falling-blocks bubble-shooter",
+    "gesture": "voxel-golf highway-outlaws fusion-2048 flow-lines one-line mini-basketball paper-toss balance-ball air-hockey black-hole-golf",
+    "onehand": "honey-dash tower-builder tiny-wingsuit zig-zag color-gate perfect-dunk spin-gap traffic-cross endless-climb bottle-flip skip-stones event-horizon dark-matter",
+    "campaign": "last-signal kingdom-defense",
+    "endless": "endless-climb zig-zag traffic-cross honey-dash",
+    "procedural": "minesweeper number-grid"
+  },
+  "edits": {
+    "voxel-golf": "2026-12-14"
+  },
+  "order": [
+    "voxel-golf",
+    "highway-outlaws",
+    "honey-dash",
+    "last-signal",
+    "kart-racing",
+    "fruit-merge",
+    "drift-king",
+    "skate-rush",
+    "space-miner",
+    "island-tycoon",
+    "chess",
+    "number-grid"
+  ],
+  "banners": {
+    "surprise": [
+      "What are we playing today?",
+      "¿Qué jugamos hoy?",
+      "controller"
+    ],
+    "new": ["Just released", "Recién añadidos", "celebrate"],
+    "daily": ["ATS Daily", "Reto diario", "trophy"],
+    "season": ["Seasonal picks", "Selección de temporada", "wave"],
+    "original": ["ATS Originals", "Originales de ATS", "point"],
+    "saved": ["Continue playing", "Seguir jugando", "think"],
+    "weekly": ["Weekly challenges", "Retos semanales", "race"]
+  }
+}
