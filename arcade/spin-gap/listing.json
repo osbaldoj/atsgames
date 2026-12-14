@@ -1,0 +1,37 @@
+{
+  "id": "spin-gap",
+  "title": "Spin Gap",
+  "family": "quick",
+  "description": [
+    "Break out through the moving gap in each spinning ring.",
+    "Escapa por la abertura de cada anillo giratorio."
+  ],
+  "genre": [
+    "One Tap",
+    "Un toque"
+  ],
+  "category": "casual",
+  "players": 1,
+  "inputs": [
+    "touch",
+    "mouse",
+    "keyboard",
+    "gamepad"
+  ],
+  "controls": [
+    "Tap or press Space just before the gap reaches the top.",
+    "Toca o pulsa Espacio justo antes de que la abertura llegue arriba."
+  ],
+  "orientations": [
+    "portrait",
+    "landscape"
+  ],
+  "version": "1.0",
+  "readySelector": ".quick-play",
+  "cover": "cover.webp",
+  "shots": [
+    "shot1.webp",
+    "shot2.webp",
+    "shot3.webp"
+  ]
+}

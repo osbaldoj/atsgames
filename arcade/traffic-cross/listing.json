@@ -1,0 +1,37 @@
+{
+  "id": "traffic-cross",
+  "title": "Traffic Cross",
+  "family": "quick",
+  "description": [
+    "Cross alternating traffic lanes and catch a ride across the river.",
+    "Cruza los carriles y aprovecha las balsas para pasar el río."
+  ],
+  "genre": [
+    "One Tap",
+    "Un toque"
+  ],
+  "category": "casual",
+  "players": 1,
+  "inputs": [
+    "touch",
+    "mouse",
+    "keyboard",
+    "gamepad"
+  ],
+  "controls": [
+    "Tap or Space to hop. Time each step. Land on a raft in blue lanes.",
+    "Toca o usa Espacio para saltar. Pisa balsas en las filas azules."
+  ],
+  "orientations": [
+    "portrait",
+    "landscape"
+  ],
+  "version": "1.0",
+  "readySelector": ".quick-play",
+  "cover": "cover.webp",
+  "shots": [
+    "shot1.webp",
+    "shot2.webp",
+    "shot3.webp"
+  ]
+}

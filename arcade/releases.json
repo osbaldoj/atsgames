@@ -29,5 +29,13 @@
   "neon-paddle",
   "maze-chaser",
   "missile-defense",
-  "pinball"
+  "pinball",
+  "tiny-wingsuit",
+  "color-gate",
+  "zig-zag",
+  "perfect-dunk",
+  "endless-climb",
+  "spin-gap",
+  "cave-escape",
+  "traffic-cross"
 ]

@@ -1,6 +1,20 @@
 [
   {
     "date": "2026-12-14",
+    "collection": "one-tap",
+    "games": [
+      "tiny-wingsuit",
+      "color-gate",
+      "zig-zag",
+      "perfect-dunk",
+      "endless-climb",
+      "spin-gap",
+      "cave-escape",
+      "traffic-cross"
+    ]
+  },
+  {
+    "date": "2026-12-14",
     "collection": "arcade-classics",
     "games": [
       "neon-paddle",

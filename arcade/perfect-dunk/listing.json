@@ -1,0 +1,37 @@
+{
+  "id": "perfect-dunk",
+  "title": "Perfect Dunk",
+  "family": "quick",
+  "description": [
+    "Launch a ball between moving hoops and build a streak of clean dunks.",
+    "Salta entre aros en movimiento y encadena canastas limpias."
+  ],
+  "genre": [
+    "One Tap",
+    "Un toque"
+  ],
+  "category": "casual",
+  "players": 1,
+  "inputs": [
+    "touch",
+    "mouse",
+    "keyboard",
+    "gamepad"
+  ],
+  "controls": [
+    "Tap or Space when the landing marker lines up with the rim.",
+    "Toca o pulsa Espacio cuando el marcador coincida con el aro."
+  ],
+  "orientations": [
+    "portrait",
+    "landscape"
+  ],
+  "version": "1.0",
+  "readySelector": ".quick-play",
+  "cover": "cover.webp",
+  "shots": [
+    "shot1.webp",
+    "shot2.webp",
+    "shot3.webp"
+  ]
+}

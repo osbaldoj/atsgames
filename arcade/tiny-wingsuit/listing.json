@@ -1,0 +1,37 @@
+{
+  "id": "tiny-wingsuit",
+  "title": "Tiny Wingsuit",
+  "family": "quick",
+  "description": [
+    "Surf mountain drafts and fly through as many golden gates as you can.",
+    "Surca las montañas y cruza tantos aros dorados como puedas."
+  ],
+  "genre": [
+    "One Tap",
+    "Un toque"
+  ],
+  "category": "casual",
+  "players": 1,
+  "inputs": [
+    "touch",
+    "mouse",
+    "keyboard",
+    "gamepad"
+  ],
+  "controls": [
+    "Tap or press Space to switch between a dive and a glide.",
+    "Toca o usa Espacio para alternar entre picada y planeo."
+  ],
+  "orientations": [
+    "portrait",
+    "landscape"
+  ],
+  "version": "1.0",
+  "readySelector": ".quick-play",
+  "cover": "cover.webp",
+  "shots": [
+    "shot1.webp",
+    "shot2.webp",
+    "shot3.webp"
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "id": "cave-escape",
+  "title": "Cave Escape",
+  "family": "quick",
+  "description": [
+    "Pilot a little survey pod through a narrowing crystal cave.",
+    "Pilota una cápsula por una cueva de cristales cada vez más estrecha."
+  ],
+  "genre": [
+    "One Tap",
+    "Un toque"
+  ],
+  "category": "casual",
+  "players": 1,
+  "inputs": [
+    "touch",
+    "mouse",
+    "keyboard",
+    "gamepad"
+  ],
+  "controls": [
+    "Tap or press Space to thrust upward. Coast to fall.",
+    "Toca o pulsa Espacio para subir. Deja caer la cápsula entre impulsos."
+  ],
+  "orientations": [
+    "portrait",
+    "landscape"
+  ],
+  "version": "1.0",
+  "readySelector": ".quick-play",
+  "cover": "cover.webp",
+  "shots": [
+    "shot1.webp",
+    "shot2.webp",
+    "shot3.webp"
+  ]
+}

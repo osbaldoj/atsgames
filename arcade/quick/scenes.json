@@ -29,5 +29,53 @@
     670,
     "ArrowRight",
     680
+  ],
+  "tiny-wingsuit": [
+    "Space",
+    350,
+    "Space",
+    370
+  ],
+  "color-gate": [
+    "Space",
+    530,
+    "Space",
+    514
+  ],
+  "zig-zag": [
+    "Space",
+    550,
+    "Space",
+    410
+  ],
+  "perfect-dunk": [
+    "Space",
+    210,
+    "Space",
+    420
+  ],
+  "endless-climb": [
+    "Space",
+    330,
+    210,
+    108
+  ],
+  "spin-gap": [
+    "Space",
+    245,
+    240,
+    135
+  ],
+  "cave-escape": [
+    "Space",
+    455,
+    "Space",
+    375
+  ],
+  "traffic-cross": [
+    "Space",
+    290,
+    "Space",
+    220
   ]
 }

@@ -1,0 +1,37 @@
+{
+  "id": "zig-zag",
+  "title": "Zig Zag",
+  "family": "quick",
+  "description": [
+    "Stay on a suspended path and collect the crystals at each corner.",
+    "Recorre un camino suspendido y recoge los cristales de cada esquina."
+  ],
+  "genre": [
+    "One Tap",
+    "Un toque"
+  ],
+  "category": "casual",
+  "players": 1,
+  "inputs": [
+    "touch",
+    "mouse",
+    "keyboard",
+    "gamepad"
+  ],
+  "controls": [
+    "Tap or Space changes direction at each bend.",
+    "Toca o pulsa Espacio para girar en cada esquina."
+  ],
+  "orientations": [
+    "portrait",
+    "landscape"
+  ],
+  "version": "1.0",
+  "readySelector": ".quick-play",
+  "cover": "cover.webp",
+  "shots": [
+    "shot1.webp",
+    "shot2.webp",
+    "shot3.webp"
+  ]
+}

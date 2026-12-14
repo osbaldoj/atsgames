@@ -41,15 +41,23 @@
       "Encuentra el ritmo, invierte la gravedad o cambia de órbita."
     ],
     "members": [
+      "tiny-wingsuit",
+      "color-gate",
+      "zig-zag",
+      "perfect-dunk",
+      "endless-climb",
+      "spin-gap",
+      "cave-escape",
+      "traffic-cross",
       "gravity-flip",
       "orbit",
       "honey-dash",
       "tower-builder"
     ],
     "picks": [
-      "gravity-flip",
-      "orbit",
-      "honey-dash"
+      "tiny-wingsuit",
+      "color-gate",
+      "zig-zag"
     ],
     "browse": true
   },
@@ -188,7 +196,8 @@
     "members": [
       "voxel-golf",
       "eight-ball-pool",
-      "skate-rush"
+      "skate-rush",
+      "perfect-dunk"
     ],
     "picks": [
       "voxel-golf",

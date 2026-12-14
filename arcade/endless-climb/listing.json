@@ -1,0 +1,37 @@
+{
+  "id": "endless-climb",
+  "title": "Endless Climb",
+  "family": "quick",
+  "description": [
+    "Scale a cliff of drifting ledges. Every perfect landing adds height.",
+    "Escala una pared de plataformas móviles. Cada aterrizaje perfecto suma altura."
+  ],
+  "genre": [
+    "One Tap",
+    "Un toque"
+  ],
+  "category": "casual",
+  "players": 1,
+  "inputs": [
+    "touch",
+    "mouse",
+    "keyboard",
+    "gamepad"
+  ],
+  "controls": [
+    "Tap or press Space to jump straight up onto a moving ledge.",
+    "Toca o pulsa Espacio para saltar a una plataforma móvil."
+  ],
+  "orientations": [
+    "portrait",
+    "landscape"
+  ],
+  "version": "1.0",
+  "readySelector": ".quick-play",
+  "cover": "cover.webp",
+  "shots": [
+    "shot1.webp",
+    "shot2.webp",
+    "shot3.webp"
+  ]
+}

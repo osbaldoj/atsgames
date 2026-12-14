@@ -60,5 +60,13 @@
   "neon-paddle": {"engine": "canvas", "pace": "short", "tags": ["reflex", "timing", "duel"], "seeded": true},
   "maze-chaser": {"engine": "canvas", "pace": "short", "tags": ["chase", "grid", "strategy"], "seeded": true},
   "missile-defense": {"engine": "canvas", "pace": "short", "tags": ["waves", "timing", "precision"], "seeded": true},
-  "pinball": {"engine": "canvas", "pace": "short", "tags": ["precision", "reflex", "physics"], "seeded": true}
+  "pinball": {"engine": "canvas", "pace": "short", "tags": ["precision", "reflex", "physics"], "seeded": true},
+  "tiny-wingsuit": {"engine": "canvas", "pace": "short", "tags": ["flight", "precision", "timing"], "seeded": true},
+  "color-gate": {"engine": "canvas", "pace": "short", "tags": ["timing", "color", "reflex"], "seeded": true},
+  "zig-zag": {"engine": "canvas", "pace": "short", "tags": ["timing", "precision", "reflex"], "seeded": true},
+  "perfect-dunk": {"engine": "canvas", "pace": "short", "tags": ["timing", "precision", "sports"], "seeded": true},
+  "endless-climb": {"engine": "canvas", "pace": "short", "tags": ["timing", "reflex", "jumping"], "seeded": true},
+  "spin-gap": {"engine": "canvas", "pace": "short", "tags": ["timing", "precision", "reflex"], "seeded": true},
+  "cave-escape": {"engine": "canvas", "pace": "short", "tags": ["flight", "reflex", "precision"], "seeded": true},
+  "traffic-cross": {"engine": "canvas", "pace": "short", "tags": ["timing", "reflex", "survival"], "seeded": true}
 }

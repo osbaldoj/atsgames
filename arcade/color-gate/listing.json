@@ -1,0 +1,37 @@
+{
+  "id": "color-gate",
+  "title": "Color Gate",
+  "family": "quick",
+  "description": [
+    "Change your badge to match the gate before it reaches you.",
+    "Cambia tu insignia para igualar la puerta antes de que te alcance."
+  ],
+  "genre": [
+    "One Tap",
+    "Un toque"
+  ],
+  "category": "casual",
+  "players": 1,
+  "inputs": [
+    "touch",
+    "mouse",
+    "keyboard",
+    "gamepad"
+  ],
+  "controls": [
+    "Tap or Space cycles through three symbols. Match the next gate.",
+    "Toca o pulsa Espacio para alternar los tres símbolos. Iguala la puerta."
+  ],
+  "orientations": [
+    "portrait",
+    "landscape"
+  ],
+  "version": "1.0",
+  "readySelector": ".quick-play",
+  "cover": "cover.webp",
+  "shots": [
+    "shot1.webp",
+    "shot2.webp",
+    "shot3.webp"
+  ]
+}
