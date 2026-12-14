@@ -132,12 +132,14 @@ async function cache(upgrade) {
     await p.goto(scope);
     await p.waitForSelector(".catalog");
     assert.equal(await p.locator('[data-act="install"]').count(), 0);
-    await p.click('.catalog .poster [data-quick*="hanoi"]');
+    await p.click('.catalog .side [data-act="saved"]');
+    await p.click('.catalog .poster a[href*="/hanoi/"]');
+    await p.click("#play");
     await p.waitForSelector('[data-move="1"] .ring');
     await p.click("#pause");
     await p.click("#exit");
     await p.waitForSelector(".catalog");
-    assert.equal(p.url(), scope);
+    assert.equal(p.url(), scope + "?other=saved");
     await p.reload();
     await p.waitForSelector(".catalog");
     await c.setOffline(false);
