@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Generate every locale from shared templates; refuse incomplete translations."""
 import argparse
+from app_documents import build_documents
 import html
 import json
 import re
@@ -176,6 +177,7 @@ class SiteBuilder:
             shutil.copyfile(ROOT / 'content' / 'app-ads.txt', self.output / 'app-ads.txt')
         for locale in self.config['locales']:
             self.locale(locale)
+        build_documents(self.config, self.output)
         (self.output/'robots.txt').write_text('User-agent: *\nDisallow: /\n' if self.preview else 'User-agent: *\nAllow: /\nSitemap: '+self.config['domain']+'/sitemap.xml\n')
         urls = ''.join('<url><loc>'+esc(p['url'])+'</loc></url>' for p in self.pages if p['logicalPath'] != '404.html')
         (self.output/'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+urls+'</urlset>')

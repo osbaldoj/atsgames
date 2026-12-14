@@ -1,0 +1,398 @@
+{
+  "title": "Fruit Merge Harvest",
+  "updated": "2026-12-14",
+  "locales": {
+    "en": {
+      "name": "English",
+      "lang": "en",
+      "dir": "ltr",
+      "privacy": {
+        "title": "Privacy policy",
+        "sections": {
+          "local": [
+            "On your iPhone",
+            "Your game, scores and settings stay on this device. No ATS account or ATS cloud sync is required. Deleting the app removes its local save. Device backups depend on your iOS settings. Apple processes any App Store purchases. The game checks entitlements without receiving your card details."
+          ],
+          "ads": [
+            "Ads and consent",
+            "Google’s consent service may check your region and choices at launch, even if you skip videos. Optional rewarded ads use Google AdMob. Google may process IP addresses and approximate location, device identifiers, interactions, ad views and taps, crashes, performance and other diagnostics to manage consent, deliver and measure ads, analyze usage and prevent fraud."
+          ],
+          "choices": [
+            "Your choices",
+            "When available, review your ad choices here. You can always play without watching a video."
+          ],
+          "contact": [
+            "Contact and data requests",
+            "If you email us, we use your address and the information you send to respond. We keep correspondence as needed to handle your request and meet legal obligations. Contact us to request access, correction or deletion."
+          ]
+        }
+      },
+      "support": {
+        "title": "Support",
+        "sections": {
+          "play": [
+            "How to play",
+            "Drag to aim, then lift to drop. Match two identical fruits to grow a bigger one. Every five merges charge a free upgrade for the fruit you’re holding. Keep the pile below the red line."
+          ],
+          "rewards": [
+            "Video rewards",
+            "In Classic, finish the video to clear one fruit type or continue once when a rescue is available. Both share a limit of five uses per game. If a video won’t load, check your connection and try later. The Daily Challenge has no videos."
+          ],
+          "report": [
+            "Report an ad or get help",
+            "Send the approximate time, advertiser and a description of the issue. For game problems, include your iPhone model and iOS version. Leave out passwords, payment details and private information."
+          ]
+        }
+      },
+      "google": "How Google uses data",
+      "menu": [
+        "Pause",
+        "Orchard & settings",
+        "Ad privacy"
+      ]
+    },
+    "es": {
+      "name": "Español",
+      "lang": "es",
+      "dir": "ltr",
+      "privacy": {
+        "title": "Política de privacidad",
+        "sections": {
+          "local": [
+            "En tu iPhone",
+            "La partida, las puntuaciones y los ajustes se guardan en el dispositivo. No necesitas cuenta de ATS y el juego no sincroniza partidas con ATS. Eliminar la app borra la partida local. Las copias de seguridad dependen de los ajustes de iOS. Apple procesa las compras del App Store. El juego comprueba las compras sin recibir datos de tu tarjeta."
+          ],
+          "ads": [
+            "Anuncios y consentimiento",
+            "Al abrir el juego, el servicio de consentimiento de Google puede consultar tu región y tus preferencias aunque no veas videos. Los anuncios con recompensa son opcionales y usan Google AdMob. Google puede tratar la dirección IP, ubicación aproximada, identificadores del dispositivo, interacciones, vistas y toques en anuncios, fallos, rendimiento y otros diagnósticos para gestionar el consentimiento, mostrar y medir anuncios, analizar el uso y prevenir el fraude."
+          ],
+          "choices": [
+            "Tus opciones",
+            "Cuando esté disponible, revisa tus preferencias de anuncios en esta ruta. Siempre puedes jugar sin ver videos."
+          ],
+          "contact": [
+            "Contacto y solicitudes sobre tus datos",
+            "Si nos escribes, usamos tu correo y los datos que envíes para responderte. Conservamos la correspondencia el tiempo necesario para atender tu solicitud y cumplir las obligaciones legales. Puedes solicitar acceso, rectificación o eliminación."
+          ]
+        }
+      },
+      "support": {
+        "title": "Soporte",
+        "sections": {
+          "play": [
+            "Cómo jugar",
+            "Arrastra para apuntar y levanta el dedo para soltar la fruta. Junta dos iguales para formar una más grande. Cada cinco fusiones cargas una mejora gratis para la fruta en tu mano. Mantén la pila debajo de la línea roja."
+          ],
+          "rewards": [
+            "Recompensas de video",
+            "En Clásico, termina el video para eliminar un tipo de fruta o revivir una vez si hay un rescate disponible. Ambas opciones comparten cinco usos por partida. Si el video no carga, revisa tu conexión e inténtalo más tarde. El Reto diario no tiene videos."
+          ],
+          "report": [
+            "Reportar un anuncio o pedir ayuda",
+            "Escríbenos con la hora aproximada, el anunciante y una descripción del problema. Para fallos del juego, incluye el modelo de iPhone y la versión de iOS. Omite contraseñas, datos de pago y otra información privada."
+          ]
+        }
+      },
+      "google": "Cómo usa Google los datos",
+      "menu": [
+        "Pausa",
+        "Huerto y ajustes",
+        "Privacidad de anuncios"
+      ]
+    },
+    "fr": {
+      "name": "Français",
+      "lang": "fr",
+      "dir": "ltr",
+      "privacy": {
+        "title": "Politique de confidentialité",
+        "sections": {
+          "local": [
+            "Sur votre iPhone",
+            "La partie, les scores et les réglages restent sur l’appareil. Aucun compte ATS ni synchronisation avec ATS. Supprimer l’app efface la sauvegarde locale. Les sauvegardes de l’appareil dépendent des réglages iOS. Apple traite les achats sur l’App Store. Le jeu vérifie les droits acquis sans recevoir les données de votre carte."
+          ],
+          "ads": [
+            "Annonces et consentement",
+            "Au démarrage, le service de consentement de Google peut vérifier votre région et vos choix même si vous ignorez les vidéos. Les annonces récompensées facultatives utilisent Google AdMob. Google peut traiter l’adresse IP, la position approximative, les identifiants de l’appareil, les interactions, les vues et clics publicitaires, les plantages, les performances et d’autres diagnostics pour gérer le consentement, diffuser et mesurer les annonces, analyser l’utilisation et prévenir la fraude."
+          ],
+          "choices": [
+            "Vos choix",
+            "Si cette option est disponible, consultez vos préférences publicitaires ici. Vous pouvez toujours jouer sans regarder de vidéo."
+          ],
+          "contact": [
+            "Contact et demandes relatives aux données",
+            "Si vous nous écrivez, nous utilisons votre adresse et les informations fournies pour vous répondre. Nous conservons les échanges le temps nécessaire au traitement de la demande et au respect de nos obligations légales. Vous pouvez demander l’accès, la rectification ou la suppression de vos données."
+          ]
+        }
+      },
+      "support": {
+        "title": "Assistance",
+        "sections": {
+          "play": [
+            "Comment jouer",
+            "Faites glisser le doigt pour viser et relâchez pour lâcher le fruit. Deux fruits identiques fusionnent en un plus gros. Cinq fusions chargent une amélioration gratuite du fruit en main. Restez sous la ligne rouge."
+          ],
+          "rewards": [
+            "Récompenses vidéo",
+            "En mode classique, regardez la vidéo en entier pour retirer un type de fruit ou continuer une fois si un sauvetage est possible. Ces options partagent cinq utilisations par partie. En cas d’échec, vérifiez votre connexion et réessayez plus tard. Le défi quotidien ne propose pas de vidéos."
+          ],
+          "report": [
+            "Signaler une annonce ou obtenir de l’aide",
+            "Indiquez l’heure approximative, l’annonceur et le problème. Pour un problème de jeu, précisez le modèle d’iPhone et la version d’iOS. Évitez les mots de passe, les informations bancaires et les données privées."
+          ]
+        }
+      },
+      "google": "Utilisation des données par Google",
+      "menu": [
+        "Pause",
+        "Verger et réglages",
+        "Confidentialité des annonces"
+      ]
+    },
+    "pt": {
+      "name": "Português",
+      "lang": "pt",
+      "dir": "ltr",
+      "privacy": {
+        "title": "Política de privacidade",
+        "sections": {
+          "local": [
+            "No seu iPhone",
+            "A partida, as pontuações e os ajustes ficam no aparelho. O jogo não exige conta da ATS nem sincroniza partidas com a ATS. Apagar o app remove a partida local. Os backups dependem dos ajustes do iOS. A Apple processa as compras da App Store. O jogo verifica os direitos de compra sem receber dados do cartão."
+          ],
+          "ads": [
+            "Anúncios e consentimento",
+            "Ao abrir o jogo, o serviço de consentimento do Google pode verificar sua região e suas escolhas mesmo sem vídeos. Os anúncios premiados opcionais usam o Google AdMob. O Google pode tratar endereço IP, localização aproximada, identificadores do aparelho, interações, visualizações e toques em anúncios, falhas, desempenho e outros diagnósticos para gerenciar consentimento, exibir e medir anúncios, analisar o uso e prevenir fraudes."
+          ],
+          "choices": [
+            "Suas escolhas",
+            "Quando disponível, consulte suas preferências de anúncios neste caminho. Você sempre pode jogar sem assistir a vídeos."
+          ],
+          "contact": [
+            "Contato e solicitações sobre dados",
+            "Se escrever para nós, usaremos seu e-mail e os dados enviados para responder. Guardamos as mensagens pelo tempo necessário para atender ao pedido e cumprir obrigações legais. Você pode pedir acesso, correção ou exclusão dos dados."
+          ]
+        }
+      },
+      "support": {
+        "title": "Suporte",
+        "sections": {
+          "play": [
+            "Como jogar",
+            "Arraste para mirar e levante o dedo para soltar a fruta. Duas frutas iguais formam uma maior. A cada cinco fusões, você carrega uma melhoria grátis para a fruta na mão. Mantenha a pilha abaixo da linha vermelha."
+          ],
+          "rewards": [
+            "Recompensas em vídeo",
+            "No modo clássico, veja o vídeo até o fim para remover um tipo de fruta ou continuar uma vez se houver resgate. As duas opções compartilham cinco usos por partida. Se o vídeo não carregar, verifique a conexão e tente mais tarde. O desafio diário não tem vídeos."
+          ],
+          "report": [
+            "Denunciar um anúncio ou pedir ajuda",
+            "Informe o horário aproximado, o anunciante e o problema. Para falhas no jogo, inclua o modelo do iPhone e a versão do iOS. Omita senhas, dados de pagamento e informações privadas."
+          ]
+        }
+      },
+      "google": "Como o Google usa os dados",
+      "menu": [
+        "Pausa",
+        "Pomar e ajustes",
+        "Privacidade dos anúncios"
+      ]
+    },
+    "zh": {
+      "name": "简体中文",
+      "lang": "zh-Hans",
+      "dir": "ltr",
+      "privacy": {
+        "title": "隐私政策",
+        "sections": {
+          "local": [
+            "iPhone 上的数据",
+            "游戏进度、分数和设置保存在本机。无需 ATS 账号，游戏不会将进度同步到 ATS。删除应用会清除本地存档。设备备份取决于 iOS 设置。App Store 购买由 Apple 处理。游戏会核验购买权益，不会收到你的银行卡信息。"
+          ],
+          "ads": [
+            "广告与同意",
+            "即使不观看视频，Google 的同意管理服务也可能在游戏启动时检查你所在的地区和隐私选择。可选的激励广告使用 Google AdMob。Google 可能处理 IP 地址、大致位置、设备标识符、互动记录、广告展示与点击、崩溃、性能及其他诊断数据，用于管理同意选项、投放广告、衡量广告效果、分析使用情况和防范欺诈。"
+          ],
+          "choices": [
+            "你的选择",
+            "当以下选项可用时，你可以查看广告偏好设置。你随时都可以选择不看视频，继续游戏。"
+          ],
+          "contact": [
+            "联系我们及数据请求",
+            "如果你发邮件给我们，我们会使用你的邮箱地址和提供的信息来回复。我们仅在处理请求及履行法定义务所需的时间内保留往来邮件。你可以联系我们申请查阅、更正或删除数据。"
+          ]
+        }
+      },
+      "support": {
+        "title": "支持",
+        "sections": {
+          "play": [
+            "玩法",
+            "拖动瞄准，松手投下水果。两个相同的水果相碰就会合成一个更大的水果。每合成五次，就能为手中的水果免费升级一次。别让水果堆超过红线。"
+          ],
+          "rewards": [
+            "视频奖励",
+            "经典模式下，看完视频可消除一种水果，或在能安全复活时复活一次。两种操作每局共限五次。若视频无法加载，请检查网络并稍后重试。每日挑战没有视频广告。"
+          ],
+          "report": [
+            "举报广告或获取帮助",
+            "请提供大致时间、广告主名称和问题描述。若游戏出现故障，请附上 iPhone 型号和 iOS 版本。请勿发送密码、付款信息或其他隐私信息。"
+          ]
+        }
+      },
+      "google": "Google 如何使用数据",
+      "menu": [
+        "暂停",
+        "果园与设置",
+        "广告隐私"
+      ]
+    },
+    "hi": {
+      "name": "हिन्दी",
+      "lang": "hi",
+      "dir": "ltr",
+      "privacy": {
+        "title": "गोपनीयता नीति",
+        "sections": {
+          "local": [
+            "आपके iPhone पर",
+            "खेल की प्रगति, स्कोर और सेटिंग इसी डिवाइस पर रहते हैं। ATS खाते की ज़रूरत नहीं है और प्रगति ATS से सिंक नहीं होती। ऐप डिलीट करने से स्थानीय सेव मिट जाता है। बैकअप iOS की सेटिंग पर निर्भर है। App Store की खरीदारी Apple संभालता है। गेम को खरीदारी की पुष्टि के लिए आपके कार्ड की जानकारी नहीं मिलती।"
+          ],
+          "ads": [
+            "विज्ञापन और सहमति",
+            "वीडियो न देखने पर भी गेम शुरू होते समय Google की सहमति सेवा आपका क्षेत्र और विकल्प जाँच सकती है। इनाम वाले वैकल्पिक विज्ञापन Google AdMob से आते हैं। Google सहमति के प्रबंधन, विज्ञापन दिखाने और उनका असर मापने, इस्तेमाल समझने और धोखाधड़ी रोकने के लिए IP पता, अनुमानित स्थान, डिवाइस पहचानकर्ता, गतिविधि, विज्ञापनों के व्यू और टैप, क्रैश, प्रदर्शन और अन्य तकनीकी डेटा का इस्तेमाल कर सकता है।"
+          ],
+          "choices": [
+            "आपके विकल्प",
+            "उपलब्ध होने पर यहाँ विज्ञापन की प्राथमिकताएँ देखें। आप हमेशा वीडियो देखे बिना खेल सकते हैं।"
+          ],
+          "contact": [
+            "संपर्क और डेटा अनुरोध",
+            "ईमेल भेजने पर हम आपके पते और दी गई जानकारी का इस्तेमाल जवाब देने के लिए करते हैं। संदेश उतने समय रखे जाते हैं जितना अनुरोध पूरा करने और कानूनी दायित्वों के लिए ज़रूरी है। डेटा देखने, सुधारने या हटाने के लिए हमसे संपर्क करें।"
+          ]
+        }
+      },
+      "support": {
+        "title": "सहायता",
+        "sections": {
+          "play": [
+            "कैसे खेलें",
+            "निशाना लगाने के लिए उँगली खिसकाएँ और फल गिराने के लिए उठाएँ। दो एक जैसे फल मिलकर बड़ा फल बनते हैं। हर पाँच विलय से हाथ के फल को मुफ़्त अपग्रेड करने का मौका मिलता है। फलों को लाल रेखा से नीचे रखें।"
+          ],
+          "rewards": [
+            "वीडियो के इनाम",
+            "क्लासिक मोड में पूरा वीडियो देखकर एक तरह के सभी फल हटाएँ या बचाव संभव हो तो एक बार खेल जारी रखें। दोनों को मिलाकर हर खेल में पाँच मौके हैं। वीडियो न चले तो कनेक्शन जाँचें और बाद में फिर कोशिश करें। दैनिक चुनौती में वीडियो नहीं हैं।"
+          ],
+          "report": [
+            "विज्ञापन की शिकायत या सहायता",
+            "अनुमानित समय, विज्ञापनदाता और समस्या का विवरण भेजें। गेम की समस्या हो तो iPhone मॉडल और iOS संस्करण भी बताएँ। पासवर्ड, भुगतान या निजी जानकारी न भेजें।"
+          ]
+        }
+      },
+      "google": "Google डेटा कैसे इस्तेमाल करता है",
+      "menu": [
+        "रोकें",
+        "बगीचा और सेटिंग",
+        "विज्ञापन गोपनीयता"
+      ]
+    },
+    "ar": {
+      "name": "العربية",
+      "lang": "ar",
+      "dir": "rtl",
+      "privacy": {
+        "title": "سياسة الخصوصية",
+        "sections": {
+          "local": [
+            "على جهاز iPhone",
+            "تُحفظ اللعبة والنتائج والإعدادات على الجهاز دون الحاجة إلى حساب لدى ATS أو مزامنة التقدم معها. يؤدي حذف التطبيق إلى حذف الحفظ المحلي. تعتمد النسخ الاحتياطية على إعدادات iOS. تعالج Apple مشتريات App Store وتتحقق اللعبة من الاستحقاقات دون تلقي بيانات بطاقتك."
+          ],
+          "ads": [
+            "الإعلانات والموافقة",
+            "قد تتحقق خدمة الموافقة من Google من منطقتك وخياراتك عند التشغيل حتى إن لم تشاهد مقاطع الفيديو. تستخدم إعلانات المكافآت الاختيارية Google AdMob. قد تعالج Google عنوان IP والموقع التقريبي ومعرّفات الجهاز والتفاعلات ومشاهدات الإعلانات والنقرات والأعطال والأداء وبيانات التشخيص الأخرى لإدارة الموافقة وعرض الإعلانات وقياسها وتحليل الاستخدام ومنع الاحتيال."
+          ],
+          "choices": [
+            "خياراتك",
+            "يمكنك مراجعة تفضيلات الإعلانات من المسار التالي عند توفره. يمكنك دائمًا اللعب دون مشاهدة الفيديو."
+          ],
+          "contact": [
+            "التواصل وطلبات البيانات",
+            "نستخدم عنوان بريدك والمعلومات التي ترسلها للرد عليك. نحتفظ بالمراسلات للمدة اللازمة لمعالجة طلبك والوفاء بالتزاماتنا القانونية. يمكنك التواصل معنا لطلب الوصول إلى بياناتك أو تصحيحها أو حذفها."
+          ]
+        }
+      },
+      "support": {
+        "title": "الدعم",
+        "sections": {
+          "play": [
+            "طريقة اللعب",
+            "اسحب للتصويب وارفع إصبعك لإسقاط الفاكهة. تندمج ثمرتان متماثلتان في ثمرة أكبر. كل خمس عمليات دمج تشحن ترقية مجانية للثمرة التي تحملها. أبقِ الفاكهة تحت الخط الأحمر."
+          ],
+          "rewards": [
+            "مكافآت الفيديو",
+            "في الوضع الكلاسيكي شاهد الفيديو كاملًا لإزالة نوع واحد من الفاكهة أو المتابعة مرة واحدة عند إمكانية الإنقاذ. الخياران متاحان معًا خمس مرات في كل جولة. إذا لم يعمل الفيديو فتحقق من الاتصال وحاول لاحقًا. لا توجد مقاطع فيديو في التحدي اليومي."
+          ],
+          "report": [
+            "الإبلاغ عن إعلان أو طلب المساعدة",
+            "أرسل الوقت التقريبي واسم المعلن ووصف المشكلة. لمشكلات اللعبة أضف طراز iPhone وإصدار iOS. لا ترسل كلمات المرور أو بيانات الدفع أو المعلومات الخاصة."
+          ]
+        }
+      },
+      "google": "كيفية استخدام Google للبيانات",
+      "menu": [
+        "إيقاف مؤقت",
+        "البستان والإعدادات",
+        "خصوصية الإعلانات"
+      ]
+    },
+    "bn": {
+      "name": "বাংলা",
+      "lang": "bn",
+      "dir": "ltr",
+      "privacy": {
+        "title": "গোপনীয়তা নীতি",
+        "sections": {
+          "local": [
+            "আপনার iPhone-এ",
+            "খেলার অগ্রগতি, স্কোর ও সেটিংস এই ডিভাইসে থাকে। ATS অ্যাকাউন্ট লাগে না এবং অগ্রগতি ATS-এর সঙ্গে সিঙ্ক হয় না। অ্যাপ মুছে দিলে স্থানীয় সেভ মুছে যায়। ব্যাকআপ iOS সেটিংসের ওপর নির্ভর করে। App Store-এর কেনাকাটা Apple পরিচালনা করে। গেম কার্ডের তথ্য না পেয়েই কেনাকাটার অধিকার যাচাই করে।"
+          ],
+          "ads": [
+            "বিজ্ঞাপন ও সম্মতি",
+            "ভিডিও না দেখলেও গেম চালুর সময় Google-এর সম্মতি পরিষেবা আপনার অঞ্চল ও পছন্দ যাচাই করতে পারে। ঐচ্ছিক পুরস্কারের বিজ্ঞাপন Google AdMob থেকে আসে। সম্মতি পরিচালনা, বিজ্ঞাপন দেখানো ও তার ফল মাপা, ব্যবহার বিশ্লেষণ এবং জালিয়াতি রোধে Google আইপি ঠিকানা, আনুমানিক অবস্থান, ডিভাইস শনাক্তকারী, বিভিন্ন ক্রিয়া, বিজ্ঞাপন দেখা ও ট্যাপ, ক্র্যাশ, কর্মক্ষমতা ও অন্যান্য ডায়াগনস্টিক তথ্য ব্যবহার করতে পারে।"
+          ],
+          "choices": [
+            "আপনার পছন্দ",
+            "বিকল্পটি থাকলে এখানে বিজ্ঞাপনের পছন্দ দেখুন। ভিডিও না দেখেও সব সময় খেলা যায়।"
+          ],
+          "contact": [
+            "যোগাযোগ ও তথ্যের অনুরোধ",
+            "ইমেল করলে আপনার ঠিকানা ও পাঠানো তথ্য উত্তর দিতে ব্যবহার করি। অনুরোধ মেটাতে ও আইনি দায়িত্ব পালনে যত দিন দরকার তত দিন বার্তা রাখি। তথ্য দেখতে, সংশোধন করতে বা মুছতে আমাদের লিখুন।"
+          ]
+        }
+      },
+      "support": {
+        "title": "সহায়তা",
+        "sections": {
+          "play": [
+            "খেলার নিয়ম",
+            "নিশানা করতে আঙুল টানুন আর ফল ফেলতে আঙুল তুলুন। একই রকম দুটি ফল মিলে বড় ফল হয়। প্রতি পাঁচটি মার্জে হাতের ফলটি বিনামূল্যে আপগ্রেড করার সুযোগ পাবেন। ফলের স্তূপ লাল রেখার নিচে রাখুন।"
+          ],
+          "rewards": [
+            "ভিডিওর পুরস্কার",
+            "ক্লাসিক মোডে পুরো ভিডিও দেখে এক ধরনের সব ফল সরান বা বাঁচার সুযোগ থাকলে একবার খেলা চালিয়ে যান। দুটি মিলিয়ে প্রতি খেলায় পাঁচবার ব্যবহার করা যায়। ভিডিও না চললে সংযোগ পরীক্ষা করে পরে চেষ্টা করুন। দৈনিক চ্যালেঞ্জে ভিডিও নেই।"
+          ],
+          "report": [
+            "বিজ্ঞাপন সম্পর্কে অভিযোগ বা সহায়তা",
+            "আনুমানিক সময়, বিজ্ঞাপনদাতার নাম এবং সমস্যার বিবরণ লিখুন। গেমের সমস্যায় iPhone মডেল ও iOS সংস্করণ জানান। পাসওয়ার্ড, পেমেন্টের তথ্য বা ব্যক্তিগত তথ্য পাঠাবেন না।"
+          ]
+        }
+      },
+      "google": "Google কীভাবে তথ্য ব্যবহার করে",
+      "menu": [
+        "বিরতি",
+        "বাগান ও সেটিংস",
+        "বিজ্ঞাপনের গোপনীয়তা"
+      ]
+    }
+  }
+}
