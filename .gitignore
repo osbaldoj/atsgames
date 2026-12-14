@@ -9,3 +9,6 @@ __pycache__/
 build-manifest.json
 preview-manifest.json
 arcade-results/
+
+/artifacts/game-polish/
+/docs/game-polish/

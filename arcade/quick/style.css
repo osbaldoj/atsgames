@@ -213,3 +213,111 @@
     min-width: min(14vw, 60px);
   }
 }
+
+/* Last Signal · keep control geometry fixed while the route resolves. */
+.quick-play.signal footer {
+  display: none;
+}
+.quick-play.signal nav {
+  grid-area: keys;
+  min-height: 46px;
+  gap: 8px;
+  justify-content: center;
+  align-self: center;
+}
+.quick-play.signal nav button {
+  border: 1px solid #577492;
+  border-radius: 12px;
+  background: linear-gradient(#213957, #15263f);
+  min-height: 46px;
+  padding: 8px clamp(10px, 2vw, 20px);
+  font-size: clamp(14px, 2.5vw, 16px);
+  transition:
+    filter 90ms,
+    transform 90ms;
+}
+.quick-play.signal button:disabled {
+  color: #a4b7d2;
+  border-color: #304861;
+  background: #142338;
+}
+.quick-play.signal button:enabled:hover {
+  filter: brightness(1.22);
+}
+.quick-play.signal.linked button[data-signal="boost"] {
+  background: var(--ink);
+  color: #041323;
+}
+.quick-play.signal b {
+  color: #ffda87;
+}
+.quick-play.signal h2 {
+  letter-spacing: 0.035em;
+}
+.quick-play.signal p {
+  min-height: 3.75em;
+}
+.quick-play.signal.linked p {
+  color: var(--ink);
+}
+.quick-play.signal .well {
+  margin: 0;
+}
+@media (min-aspect-ratio: 6/5) and (min-width: 540px) {
+  .quick-play.signal nav {
+    justify-content: start;
+    flex-wrap: wrap;
+  }
+  .quick-play.signal {
+    grid-template-rows: 1fr auto auto 1fr;
+    grid-template-areas: ". game" "info game" "keys game" ". game";
+  }
+  .quick-play.signal header {
+    justify-content: end;
+  }
+  .quick-play.signal h2 {
+    font-size: clamp(26px, 4.5vw, 64px);
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .quick-play.signal {
+    grid-template-rows: 1fr auto auto 1fr;
+    grid-template-areas: ". game" "info game" "keys game" ". game";
+    bottom: max(8px, env(safe-area-inset-bottom));
+  }
+  .quick-play.signal nav button {
+    padding: 5px 7px;
+    font-size: 14px;
+  }
+  .quick-play.signal nav {
+    min-height: 100px;
+    align-content: center;
+  }
+  .quick-play.signal h2 {
+    font-size: 25px;
+  }
+}
+@media (max-aspect-ratio: 6/5) {
+  .quick-play.signal {
+    gap: 8px;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+  .quick-play.signal header div {
+    min-height: 46px;
+  }
+  .quick-play.signal header {
+    row-gap: 6px;
+  }
+  .quick-play.signal p {
+    min-height: 2.5em;
+  }
+  .quick-play.signal nav button {
+    flex: 1;
+    max-width: 220px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .quick-play.signal nav button {
+    transition: none;
+  }
+}

@@ -145,10 +145,14 @@ for (let i = 0; i < 5; i++) {
 }
 assert(hockey.won && hockey.score === 500);
 const light = new Signal(...setup);
-for (const s of signals)
+for (const s of signals) {
   for (const [id, orientation] of s.nodes)
     if (light.mirrors.get(id) !== orientation) light.choose(id);
-assert(light.won);
+  assert(light.award > 0);
+  advance(light, 155);
+  if (!light.over) light.key("boost");
+}
+assert(light.won && light.score === 2100);
 const probe = new Probe(...setup);
 for (const p of solutions) {
   probe.place(p.x, p.y);

@@ -29,6 +29,9 @@ export type Burst = {
 };
 export abstract class Round {
   score = 0;
+  get displayedScore() {
+    return this.score;
+  }
   time = 0;
   active = false;
   over = false;

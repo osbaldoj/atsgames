@@ -30,8 +30,12 @@ export function mount(ctx: GameContext, run: Round): Game {
     down: t("Down", "Abajo"),
   };
   function refresh() {
-    set(score, String(run.score).padStart(5, "0"));
-    set(best, t("Best ", "Récord ") + Math.max(ctx.saved.best || 0, run.score));
+    const displayedScore = run.displayedScore;
+    set(score, String(displayedScore).padStart(5, "0"));
+    set(
+      best,
+      t("Best ", "Récord ") + Math.max(ctx.saved.best || 0, displayedScore),
+    );
     set(status, run.status);
     set(hint, run.hint);
     while (bar.childElementCount > run.controls.length)

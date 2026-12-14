@@ -340,12 +340,13 @@
   ],
   "last-signal": [
     "Space",
-    240,
+    2480,
     "Space",
-    220,
-    "ArrowRight",
-    "ArrowRight",
-    "Space"
+    420,
+    [60,324],
+    [240,144],
+    [240,204],
+    2260
   ],
   "black-hole-golf": [
     [

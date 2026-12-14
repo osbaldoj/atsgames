@@ -49,6 +49,10 @@ const parts: Record<string, Phrase> = {
   "voxel-golf": coast,
   "island-tycoon": { ...coast, sustain: 1.9 },
   "island-survivor": { ...stars, hats: [3, 7] },
+  "last-signal": {
+    ...stars,
+    notes: [0, -1, 2, -1, -1, 4, -1, -1, 5, -1, -1, 3, -1, 2, -1, -1],
+  },
   "space-miner": stars,
   "last-stand": quest,
   "tiny-kingdom": { ...quest, kicks: [0, 4], sustain: 1.7 },
