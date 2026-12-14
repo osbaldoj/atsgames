@@ -42,6 +42,8 @@ export interface Game {
   pause(): void;
   resume(): void;
   destroy(): void;
+  music?: () => void;
+  shareResult?: () => { text: string; url: string } | undefined;
   canChallenge?: () => boolean;
   recordKey?: () => string;
   replay?: () => { seed: number; level: number; race?: RaceSetup };

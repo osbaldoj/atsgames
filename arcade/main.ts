@@ -386,7 +386,11 @@ function collection() {
   const classic = inHub();
   const titles = classic
     ? (classic.picks?.map((id) => catalog.find((g) => g.id === id)!) ??
-      catalog.filter((g) => g.hubs.includes(classic.id)).sort((a,b)=>classic.latest ? (a.releaseOrder??0)-(b.releaseOrder??0):0))
+      catalog
+        .filter((g) => g.hubs.includes(classic.id))
+        .sort((a, b) =>
+          classic.latest ? (a.releaseOrder ?? 0) - (b.releaseOrder ?? 0) : 0,
+        ))
     : featured
         .map((_, j) => featured[(j + editorialOffset) % featured.length])
         .slice(0, 3);
@@ -422,7 +426,7 @@ function collection() {
    .join("")}</div></section>`
        : spotlight(titles, state, t)
  }
- ${classic ? "" : `${browse(catalog,t)}<section id="discovery">${shelves(catalog, state, t, titles, `<div class="daily-wrap">${daily(state, catalog, t)}<a class="open-daily" href="/games/daily/">${t("Daily calendar", "Calendario de retos")} →</a></div>`)}</section><h2 class="all-label">${t("All games", "Todos los juegos")} <small>${catalog.length}</small></h2>`}
+ ${classic ? "" : `${browse(catalog, t)}<section id="discovery">${shelves(catalog, state, t, titles, `<div class="daily-wrap">${daily(state, catalog, t)}<a class="open-daily" href="/games/daily/">${t("Daily calendar", "Calendario de retos")} →</a></div>`)}</section><h2 class="all-label">${t("All games", "Todos los juegos")} <small>${catalog.length}</small></h2>`}
  <span id="update" role="status"></span><section id="library" tabindex="-1" aria-label="${t("Games", "Juegos")}"></section>`;
   wireHeader();
   drawLibrary(catalog, titles[0], state, t);
@@ -584,7 +588,8 @@ function list(item: Listing, quick?: MouseEvent) {
     special?.kind === "daily"
       ? collections.find((c) => c.daily)
       : g.classic && !history.state?.fromArcade
-        ? (collections.find((c) => c.category === g.category) ?? collections.find(c=>c.classic))
+        ? (collections.find((c) => c.category === g.category) ??
+          collections.find((c) => c.classic))
         : undefined;
   const fav = state.favorites.some((id) => owns(item, id)),
     best = state.games[g.id]?.best ?? 0;
@@ -854,6 +859,7 @@ function resume() {
   q("#tools").inert = false;
   audio.unlock();
   audio.play(selected!.id);
+  game?.music?.();
   event("game_resume");
   game?.resume();
   run();
@@ -1025,21 +1031,31 @@ async function start(g: Listing, restart = false, gesture?: Event) {
         (saved[recordKey] || 0),
       "end",
     );
-    if (g.seeded && score > 0 && !party && game?.canChallenge?.() !== false) {
+    const result = game?.shareResult?.();
+    if (
+      result ||
+      (g.seeded && score > 0 && !party && game?.canChallenge?.() !== false)
+    ) {
       const replay = game?.replay?.() ?? { seed: runSeed, level: 1 };
       const link =
+        result?.url ??
         location.origin +
-        invitation(
-          g,
-          replay.seed,
-          score,
-          replay.level,
-          state.includeName ? state.nickname : "",
-          replay.race,
-        );
+          invitation(
+            g,
+            replay.seed,
+            score,
+            replay.level,
+            state.includeName ? state.nickname : "",
+            replay.race,
+          );
       q("#exit").insertAdjacentHTML(
         "beforebegin",
-        action("challenge", t("Challenge a friend", "Reta a un amigo")),
+        action(
+          "challenge",
+          result
+            ? t("Share result", "Compartir resultado")
+            : t("Challenge a friend", "Reta a un amigo"),
+        ),
       );
       q("#challenge").onclick = async () => {
         try {
@@ -1047,15 +1063,18 @@ async function start(g: Listing, restart = false, gesture?: Event) {
             await navigator.share({
               title: g.title,
               text:
+                result?.text ??
                 t("Can you beat ", "¿Puedes superar ") +
-                score +
-                " · " +
-                g.title +
-                "?",
+                  score +
+                  " · " +
+                  g.title +
+                  "?",
               url: link,
             });
           else {
-            await navigator.clipboard.writeText(link);
+            await navigator.clipboard.writeText(
+              result ? result.text + " " + link : link,
+            );
             q("#challenge").textContent = t("Link copied", "Enlace copiado");
           }
         } catch (err) {
@@ -1192,6 +1211,7 @@ async function start(g: Listing, restart = false, gesture?: Event) {
       (id) => findListing(catalog, id)?.id ?? id,
     );
     audio.play(g.id);
+    game.music?.();
     run();
     if (document.hidden) pause();
   } catch (err) {

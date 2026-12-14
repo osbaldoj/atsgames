@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 const base = process.env.BASE || "http://127.0.0.1:8967";
 const out =
-  "artifacts/game-polish/last-signal/1.1/" + (process.argv[2] || "after");
+  "artifacts/game-polish/last-signal/2.0/" + (process.argv[2] || "after");
 await mkdir(out, { recursive: true });
 const sizes = [
   [320, 568],
@@ -76,6 +76,9 @@ try {
   await p.waitForSelector(".signal");
   await p.evaluate(() => document.fonts.ready);
   assert.match(await p.innerText(".signal small"), /2190/);
+  assert.match(await p.innerText(".signal b"), /6 \/ 120/);
+  for (const key of ["menu", "campaign", "chapter-1", "level-1"])
+    await p.tap("[data-signal=" + key + "]");
   for (const [width, height] of sizes) {
     await p.setViewportSize({ width, height });
     await p.waitForTimeout(150);
@@ -149,6 +152,9 @@ try {
     await p.waitForSelector(".signal");
     assert.equal(await p.locator("canvas").count(), 1);
   }
+  assert.match(await p.innerText(".signal b"), /2 \/ 120/);
+  for (const key of ["menu", "campaign", "chapter-1", "level-1"])
+    await p.tap("[data-signal=" + key + "]");
   const press = async (i) => {
     for (const value of [true, false]) {
       await p.evaluate(

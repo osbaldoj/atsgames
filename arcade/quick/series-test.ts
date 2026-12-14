@@ -145,6 +145,7 @@ for (let i = 0; i < 5; i++) {
 }
 assert(hockey.won && hockey.score === 500);
 const light = new Signal(...setup);
+light.startMode("friend");
 for (const s of signals) {
   for (const [id, orientation] of s.nodes)
     if (light.mirrors.get(id) !== orientation) light.choose(id);

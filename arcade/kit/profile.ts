@@ -130,6 +130,12 @@ export const badges = [
   ["miner", "Find a lost orbital relay", "Encuentra una baliza perdida"],
   ["sail", "Escape the archipelago", "Escapa del archipiélago"],
   ["collection", "Play eight games", "Juega ocho títulos"],
+  [
+    "signal-chapter",
+    "Finish a Last Signal chapter",
+    "Completa un capítulo de Last Signal",
+  ],
+  ["signal-master", "Finish Last Signal", "Completa Last Signal"],
   ["beacon", "Beacon keeper", "Guardián del faro"],
   ["chess-win", "First chess win", "Primera victoria en ajedrez"],
   ["black-win", "Win with black", "Gana con negras"],

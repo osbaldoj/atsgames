@@ -1,9 +1,21 @@
 import type { Sound } from "../kit/sound";
-export type Cue = "turn" | "fire" | "lock" | "edge" | "miss" | "next";
+export type Cue =
+  | "socket"
+  | "turn"
+  | "fire"
+  | "lock"
+  | "edge"
+  | "miss"
+  | "next";
 export function soundscape(audio: Sound) {
   let alternate = false;
   return (cue: Cue, x = 180) => {
     switch (cue) {
+      case "socket": {
+        const f = 293.66 * Math.pow(2, x / 12);
+        audio.tone(f, f * 1.5, 0.14, 0.045, "sine");
+        break;
+      }
       case "turn": {
         alternate = !alternate;
         const pitch = alternate ? 640 : 720;

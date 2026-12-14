@@ -170,6 +170,17 @@ export class Sound {
     this.next = (this.ctx?.currentTime || 0) + 0.05;
     this.intensity = 0;
   }
+  arrange(semitones: number, tempo: number, brightness: number) {
+    if (!this.track) return;
+    const [bpm, root, scale, chords, cutoff] = this.track;
+    this.track = [
+      bpm * tempo,
+      root * 2 ** (semitones / 12),
+      scale,
+      chords,
+      cutoff * brightness,
+    ];
+  }
   tick(elapsed: number) {
     const c = this.ctx;
     if (

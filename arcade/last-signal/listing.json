@@ -3,8 +3,8 @@
   "title": "Last Signal",
   "family": "quick",
   "description": [
-    "Route the last transmission through a chain of orbital mirrors.",
-    "Dirige la última transmisión por una cadena de espejos orbitales."
+    "Light the orbital network across 120 puzzles, 12 chapters and seven modes.",
+    "Enciende la red orbital en 120 puzles, 12 capítulos y siete modos."
   ],
   "genre": [
     "Singularity Collection",
@@ -19,14 +19,14 @@
     "gamepad"
   ],
   "controls": [
-    "Tap mirrors to rotate them. Guide the beam from the left to the gold receiver.",
-    "Toca los espejos para girarlos. Lleva la señal al receptor dorado."
+    "Tap a silver mirror to turn it. Light every ring. Open Menu for levels and modes.",
+    "Toca un espejo plateado para girarlo. Enciende todos los aros. Abre Menú para elegir nivel y modo."
   ],
   "orientations": [
     "portrait",
     "landscape"
   ],
-  "version": "1.1",
+  "version": "2.0",
   "readySelector": ".quick-play",
   "cover": "cover.webp",
   "shots": [

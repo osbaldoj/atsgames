@@ -1,7 +1,11 @@
 import type { Game, GameContext } from "../kit/core";
 import { dot, halo, label, tau } from "./art";
 import { random, Round, W, H, dirs, type Touch } from "./model";
-export function mount(ctx: GameContext, run: Round): Game {
+export function mount(
+  ctx: GameContext,
+  run: Round,
+  bestScore = () => ctx.saved.best || 0,
+): Game {
   const { canvas, hud, t, input, audio } = ctx,
     c = canvas.getContext("2d")!;
   const scope = new AbortController(),
@@ -32,10 +36,7 @@ export function mount(ctx: GameContext, run: Round): Game {
   function refresh() {
     const displayedScore = run.displayedScore;
     set(score, String(displayedScore).padStart(5, "0"));
-    set(
-      best,
-      t("Best ", "Récord ") + Math.max(ctx.saved.best || 0, displayedScore),
-    );
+    set(best, t("Best ", "Récord ") + Math.max(bestScore(), displayedScore));
     set(status, run.status);
     set(hint, run.hint);
     while (bar.childElementCount > run.controls.length)

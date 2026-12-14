@@ -25,7 +25,9 @@ type Task = {
 };
 export const extras = (day: number): Task[] =>
   config.extras.map((entry) => {
-    const seed = entry.seeds[day % entry.seeds.length];
+    const seed = entry.calendarSeed
+      ? day
+      : entry.seeds[day % entry.seeds.length];
     return {
       id: entry.id,
       day,

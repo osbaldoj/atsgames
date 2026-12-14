@@ -1,5 +1,6 @@
 import { chromium, webkit } from "playwright";
 import assert from "node:assert/strict";
+import config from "../daily.json" with { type: "json" };
 import { mkdirSync } from "node:fs";
 const base = process.env.BASE ?? "http://127.0.0.1:8891";
 const out =
@@ -86,7 +87,10 @@ for (const engine of [chromium, webkit]) {
     await shot("daily");
     assert.equal(await p.locator(".calendar span").count(), 14);
     assert.equal(await p.locator(".daily-main a").count(), 3);
-    assert.equal(await p.locator(".extra-games a").count(), 3);
+    assert.equal(
+      await p.locator(".extra-games a").count(),
+      config.extras.length,
+    );
     await p.locator(".extra-games").scrollIntoViewIfNeeded();
     await shot("extras");
     await open("mini-grid/");
@@ -163,7 +167,7 @@ for (const engine of [chromium, webkit]) {
       return JSON.parse(document.body.dataset.games)
         .filter((g) => g.releaseOrder && !featured.includes(g.id))
         .sort((a, b) => a.releaseOrder - b.releaseOrder)
-        .slice(0, 7)
+        .slice(0, 12)
         .map((g) => g.id);
     });
     assert.deepEqual(

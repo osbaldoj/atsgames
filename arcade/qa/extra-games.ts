@@ -103,7 +103,11 @@ async function review() {
       );
       await daily();
       assert.match(await p.innerText(".daily-main"), /0\/3/);
-      assert.match(await p.innerText(".extra-games"), /1\/3/);
+      assert(
+        (await p.innerText(".extra-games")).includes(
+          "1/" + extras(today()).length,
+        ),
+      );
       await launch("drift-king");
       await p.waitForSelector("#launch");
       assert(await p.isDisabled("#selectTrack"));

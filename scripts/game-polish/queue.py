@@ -48,6 +48,13 @@ def discover(data):
             performanceBefore={}, performanceAfter={}, testResults={}, visualEvidence=[],
             deploymentStatus="unreviewed", productionVerification="", nextAction="Audit",
             history=[]))
+        # Keep prior assessments visible when a catalog revision needs a new review.
+        depth = item.setdefault("longevity", {})
+        version = listing.get("version", "")
+        if depth.get("reviewedVersion") != version or not depth:
+            depth.update(status="pending", catalogEvidence=listing["description"][0],
+                         nextAction="Assess genre, depth, time to exhaust and replay variety")
+        depth.setdefault("evidence", [])
         item.update(listed=True, gameName=listing["title"], genre=listing["genre"][0],
                     currentVersion=listing.get("version", ""), assignedSession="")
     data["games"] = sorted(games.values(), key=lambda g: g["gameId"])

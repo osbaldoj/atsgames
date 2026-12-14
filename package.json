@@ -11,7 +11,7 @@
     "deploy": "npm run validate && wrangler deploy",
     "dev": "npm run build && wrangler dev",
     "test:studio": "tsx arcade/studio/test.ts && tsx arcade/studio/expansion-test.ts",
-    "test:quick": "tsx arcade/quick/test.ts && tsx arcade/quick/series-test.ts && tsx arcade/last-signal/test.ts",
+    "test:quick": "tsx arcade/quick/test.ts && tsx arcade/quick/series-test.ts && tsx arcade/last-signal/test.ts && tsx arcade/last-signal/validation.ts",
     "test:quick:browser": "node arcade/quick/browser.mjs && OFFLINE=1 node arcade/quick/browser.mjs",
     "test:physics": "tsx arcade/qa/physics.ts",
     "test:e2e": "node arcade/qa/play.mjs",
