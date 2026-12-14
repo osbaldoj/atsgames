@@ -1,0 +1,37 @@
+{
+  "id": "event-horizon",
+  "title": "Event Horizon",
+  "family": "quick",
+  "description": [
+    "Break away from the singularity by jumping through the gaps between six orbits.",
+    "Escapa de la singularidad saltando entre las aperturas de seis órbitas."
+  ],
+  "genre": [
+    "Singularity Collection",
+    "Universo Singularity"
+  ],
+  "category": "action",
+  "players": 1,
+  "inputs": [
+    "touch",
+    "mouse",
+    "keyboard",
+    "gamepad"
+  ],
+  "controls": [
+    "Tap or press Space as your ship passes the glowing arc. Three misses end the run.",
+    "Toca o pulsa Espacio al pasar por el arco de luz. Tienes tres intentos."
+  ],
+  "orientations": [
+    "portrait",
+    "landscape"
+  ],
+  "version": "1.0",
+  "readySelector": ".quick-play",
+  "cover": "cover.webp",
+  "shots": [
+    "shot1.webp",
+    "shot2.webp",
+    "shot3.webp"
+  ]
+}

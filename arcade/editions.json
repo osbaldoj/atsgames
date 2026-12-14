@@ -1,6 +1,18 @@
 [
   {
     "date": "2026-12-14",
+    "collection": "singularity-collection",
+    "games": [
+      "event-horizon",
+      "supernova",
+      "dark-matter",
+      "gravity-well",
+      "last-signal",
+      "black-hole-golf"
+    ]
+  },
+  {
+    "date": "2026-12-14",
     "collection": "sports",
     "games": [
       "bottle-flip",

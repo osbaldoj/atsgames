@@ -44,6 +44,19 @@ for (const engine of [chromium, webkit]) {
       JSON.parse(document.body.dataset.games),
     );
     assert(!games.some((g) => seen.includes(g.url)));
+    const links = await p
+      .locator(".arcade-categories a")
+      .evaluateAll((links) =>
+        links.map((a) => [
+          a.pathname.split("/")[2],
+          Number(a.querySelector("small").textContent),
+        ]),
+      );
+    assert(links.length > 0);
+    for (const [id, count] of links) {
+      assert(count > 0);
+      assert.equal(count, games.filter((g) => g.hubs.includes(id)).length, id);
+    }
     const shot = async (name) => {
       if (!mobile)
         await p.screenshot({ path: out + "/" + name + ".jpg", quality: 91 });
@@ -109,7 +122,12 @@ for (const engine of [chromium, webkit]) {
     await p.waitForSelector("#search");
     for (const [query, count] of [
       ["sudoku", 1],
-      ["golf", 2],
+      [
+        "golf",
+        games.filter((g) =>
+          /golf/i.test([g.title, ...(g.names ?? [])].join(" ")),
+        ).length,
+      ],
       ["ajedrez", 1],
       ["memory", 1],
       ["timbiriche", 1],

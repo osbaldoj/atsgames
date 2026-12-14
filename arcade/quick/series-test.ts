@@ -4,6 +4,19 @@ import { Play as Pinball } from "../pinball/game";
 import { type Stage } from "./series";
 import { dirs, random } from "./model";
 import scenes from "./scenes.json";
+import { Play as Water } from "../water-sort/game";
+import { Play as Balls } from "../ball-sort/game";
+import { Play as Flow } from "../flow-lines/game";
+import { Play as Nonogram, images } from "../nonogram/game";
+import { Play as Lights } from "../lights-out/game";
+import { Play as Trace } from "../one-line/game";
+import { Play as Unblock } from "../unblock/game";
+import { Play as Parking } from "../parking-jam/game";
+import { total, Play as Lane } from "../bowling/game";
+import { Play as Hockey } from "../air-hockey/game";
+import { Play as Signal, signals } from "../last-signal/game";
+import { Play as Probe, solutions } from "../gravity-well/game";
+import { Play as Golf } from "../black-hole-golf/game";
 const setup = [1701, (en: string) => en, "#ffaa66"] as const;
 const maze = new Maze(...setup);
 for (const code of "RRLLDDDDDDDDRRRRRRLLLLUURUURRUURUURR") {
@@ -65,15 +78,6 @@ async function regression() {
   }
   console.log("Verified replay pairs for", Object.keys(scenes).length, "games");
 }
-void regression();
-import { Play as Water } from "../water-sort/game";
-import { Play as Balls } from "../ball-sort/game";
-import { Play as Flow } from "../flow-lines/game";
-import { Play as Nonogram, images } from "../nonogram/game";
-import { Play as Lights } from "../lights-out/game";
-import { Play as Trace } from "../one-line/game";
-import { Play as Unblock } from "../unblock/game";
-import { Play as Parking } from "../parking-jam/game";
 const water = new Water(...setup),
   balls = new Balls(...setup);
 for (const i of "0314132024" +
@@ -122,8 +126,6 @@ for (let seed = 0; seed < 30; seed++) {
   }
   assert(lot.won);
 }
-import { total, Play as Lane } from "../bowling/game";
-import { Play as Hockey } from "../air-hockey/game";
 const frames = (frame: number[], last: number[]) =>
   Array.from({ length: 10 }, (_, i) => (i === 9 ? last : frame));
 assert.equal(total(frames([10], [10, 10, 10])), 300);
@@ -142,3 +144,26 @@ for (let i = 0; i < 5; i++) {
   advance(hockey, 2);
 }
 assert(hockey.won && hockey.score === 500);
+const light = new Signal(...setup);
+for (const s of signals)
+  for (const [id, orientation] of s.nodes)
+    if (light.mirrors.get(id) !== orientation) light.choose(id);
+assert(light.won);
+const probe = new Probe(...setup);
+for (const p of solutions) {
+  probe.place(p.x, p.y);
+  probe.key("boost");
+  advance(probe, 155);
+}
+assert(probe.won);
+const golf = new Golf(...setup);
+let previous = 0;
+for (const ticks of [-4, -34, 4, 24, -30]) {
+  const n = ticks - previous;
+  for (let i = 0; i < Math.abs(n); i++) golf.key(n < 0 ? "left" : "right");
+  golf.key("boost");
+  advance(golf, 200);
+  previous = ticks;
+}
+assert(golf.won);
+void regression();

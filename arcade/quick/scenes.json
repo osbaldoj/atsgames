@@ -304,5 +304,58 @@
       320
     ],
     410
+  ],
+  "event-horizon": [
+    "Space",
+    320,
+    260,
+    340
+  ],
+  "supernova": [
+    [
+      171,
+      211
+    ],
+    350,
+    [
+      253,
+      149
+    ],
+    240
+  ],
+  "dark-matter": [
+    "Space",
+    930,
+    "Space",
+    410
+  ],
+  "gravity-well": [
+    [
+      190,
+      143
+    ],
+    230,
+    "Space",
+    615
+  ],
+  "last-signal": [
+    "Space",
+    240,
+    "Space",
+    220,
+    "ArrowRight",
+    "ArrowRight",
+    "Space"
+  ],
+  "black-hole-golf": [
+    [
+      54,
+      323,
+      279,
+      160
+    ],
+    410,
+    300,
+    195
   ]
 }

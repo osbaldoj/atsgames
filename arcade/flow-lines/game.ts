@@ -1,6 +1,6 @@
 import { type Touch } from "../quick/model";
 import { colors, box, label, jewel, type Pen } from "../quick/art";
-import { move, control, path, Board, entry } from "../quick/series";
+import { control, path, Board, entry } from "../quick/series";
 import listing from "./listing.json";
 export class Play extends Board {
   solution: number[][] = [];

@@ -4,9 +4,11 @@ import assert from "node:assert/strict";
 const ids =
   process.argv.length > 2
     ? process.argv.slice(2)
-    : JSON.parse(await readFile("arcade/editions.json")).find((e) =>
-        e.games.includes("snake"),
-      ).games;
+    : JSON.parse(await readFile("arcade/editions.json"))
+        .find((e) => e.games.includes("snake"))
+        .games.concat(
+          Object.keys(JSON.parse(await readFile("arcade/quick/scenes.json"))),
+        );
 const base = process.env.BASE ?? "http://127.0.0.1:8930";
 const offline = process.env.OFFLINE === "1";
 for (const engine of offline ? [chromium] : [chromium, webkit]) {

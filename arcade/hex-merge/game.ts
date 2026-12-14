@@ -1,4 +1,4 @@
-import { type Touch, dirs, random } from "../quick/model";
+import { type Touch, dirs } from "../quick/model";
 import { colors, tau, label, jewel, type Pen } from "../quick/art";
 import { pos, dist, polar, action, Stage, entry } from "../quick/series";
 import listing from "./listing.json";

@@ -1,0 +1,37 @@
+{
+  "id": "gravity-well",
+  "title": "Gravity Well",
+  "family": "quick",
+  "description": [
+    "Position a planet to bend your probe through five distant gates.",
+    "Coloca un planeta para desviar una sonda por cinco portales lejanos."
+  ],
+  "genre": [
+    "Singularity Collection",
+    "Universo Singularity"
+  ],
+  "category": "action",
+  "players": 1,
+  "inputs": [
+    "touch",
+    "mouse",
+    "keyboard",
+    "gamepad"
+  ],
+  "controls": [
+    "Drag the planet, then Launch. Arrows and Space also work.",
+    "Arrastra el planeta y pulsa Lanzar. También puedes usar flechas y Espacio."
+  ],
+  "orientations": [
+    "portrait",
+    "landscape"
+  ],
+  "version": "1.0",
+  "readySelector": ".quick-play",
+  "cover": "cover.webp",
+  "shots": [
+    "shot1.webp",
+    "shot2.webp",
+    "shot3.webp"
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "id": "dark-matter",
+  "title": "Dark Matter",
+  "family": "quick",
+  "description": [
+    "Shift polarity to absorb streams of light before they hit the core.",
+    "Cambia la polaridad para absorber los rayos antes de que alcancen el núcleo."
+  ],
+  "genre": [
+    "Singularity Collection",
+    "Universo Singularity"
+  ],
+  "category": "action",
+  "players": 1,
+  "inputs": [
+    "touch",
+    "mouse",
+    "keyboard",
+    "gamepad"
+  ],
+  "controls": [
+    "Tap or press Space to match the incoming shape and color.",
+    "Toca o pulsa Espacio para igualar la forma y el color entrantes."
+  ],
+  "orientations": [
+    "portrait",
+    "landscape"
+  ],
+  "version": "1.0",
+  "readySelector": ".quick-play",
+  "cover": "cover.webp",
+  "shots": [
+    "shot1.webp",
+    "shot2.webp",
+    "shot3.webp"
+  ]
+}

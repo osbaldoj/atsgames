@@ -1,0 +1,37 @@
+{
+  "id": "last-signal",
+  "title": "Last Signal",
+  "family": "quick",
+  "description": [
+    "Route the last transmission through a chain of orbital mirrors.",
+    "Dirige la última transmisión por una cadena de espejos orbitales."
+  ],
+  "genre": [
+    "Singularity Collection",
+    "Universo Singularity"
+  ],
+  "category": "action",
+  "players": 1,
+  "inputs": [
+    "touch",
+    "mouse",
+    "keyboard",
+    "gamepad"
+  ],
+  "controls": [
+    "Tap mirrors to rotate them. Guide the beam from the left to the gold receiver.",
+    "Toca los espejos para girarlos. Lleva la señal al receptor dorado."
+  ],
+  "orientations": [
+    "portrait",
+    "landscape"
+  ],
+  "version": "1.0",
+  "readySelector": ".quick-play",
+  "cover": "cover.webp",
+  "shots": [
+    "shot1.webp",
+    "shot2.webp",
+    "shot3.webp"
+  ]
+}

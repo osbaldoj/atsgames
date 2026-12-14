@@ -1,4 +1,4 @@
-import { dirs, dx, dy, random } from "../quick/model";
+import { dirs, dx, dy } from "../quick/model";
 import { colors, box, dot, label, tile, type Pen } from "../quick/art";
 import { arrow, shuffle, Board, entry } from "../quick/series";
 import listing from "./listing.json";

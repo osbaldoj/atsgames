@@ -85,5 +85,11 @@
   "air-hockey": {"engine": "canvas", "pace": "short", "tags": ["precision", "sports", "physics"], "seeded": true},
   "bowling": {"engine": "canvas", "pace": "short", "tags": ["sports", "precision", "physics"], "seeded": true},
   "penalty-shootout": {"engine": "canvas", "pace": "short", "tags": ["sports", "reflex", "timing"], "seeded": true},
-  "balance-ball": {"engine": "canvas", "pace": "short", "tags": ["precision", "physics", "spatial"], "seeded": true}
+  "balance-ball": {"engine": "canvas", "pace": "short", "tags": ["precision", "physics", "spatial"], "seeded": true},
+  "event-horizon": {"engine": "canvas", "pace": "short", "tags": ["space", "timing", "precision"], "seeded": true},
+  "supernova": {"engine": "canvas", "pace": "short", "tags": ["space", "chain", "strategy"], "seeded": true},
+  "dark-matter": {"engine": "canvas", "pace": "short", "tags": ["space", "reflex", "timing"], "seeded": true},
+  "gravity-well": {"engine": "canvas", "pace": "short", "tags": ["space", "physics", "precision"], "seeded": true},
+  "last-signal": {"engine": "canvas", "pace": "short", "tags": ["space", "logic", "grid"], "seeded": true},
+  "black-hole-golf": {"engine": "canvas", "pace": "short", "tags": ["space", "physics", "precision"], "seeded": true}
 }

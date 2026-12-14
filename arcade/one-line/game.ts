@@ -3,7 +3,6 @@ import { colors, ring, label, halo, jewel, type Pen } from "../quick/art";
 import {
   pos,
   dist,
-  move,
   action,
   control,
   path,

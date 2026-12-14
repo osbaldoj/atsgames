@@ -1,0 +1,37 @@
+{
+  "id": "supernova",
+  "title": "Supernova",
+  "family": "quick",
+  "description": [
+    "Pick the first star and trigger a chain reaction across a drifting constellation.",
+    "Elige la primera estrella y propaga una reacción en cadena por la constelación."
+  ],
+  "genre": [
+    "Singularity Collection",
+    "Universo Singularity"
+  ],
+  "category": "action",
+  "players": 1,
+  "inputs": [
+    "touch",
+    "mouse",
+    "keyboard",
+    "gamepad"
+  ],
+  "controls": [
+    "Tap to detonate. Reach each target in three bursts. Arrows and Space also work.",
+    "Toca para detonar. Alcanza la meta en tres explosiones. También puedes usar flechas y Espacio."
+  ],
+  "orientations": [
+    "portrait",
+    "landscape"
+  ],
+  "version": "1.0",
+  "readySelector": ".quick-play",
+  "cover": "cover.webp",
+  "shots": [
+    "shot1.webp",
+    "shot2.webp",
+    "shot3.webp"
+  ]
+}

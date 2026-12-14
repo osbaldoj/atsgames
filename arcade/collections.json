@@ -280,14 +280,20 @@
       "Curva la luz, orbita planetas y alimenta un agujero negro. Prueba el modo Cósmico de Snake."
     ],
     "members": [
+      "event-horizon",
+      "supernova",
+      "dark-matter",
+      "gravity-well",
+      "last-signal",
+      "black-hole-golf",
       "singularity",
       "orbit",
       "snake"
     ],
     "picks": [
-      "singularity",
-      "orbit",
-      "snake"
+      "event-horizon",
+      "supernova",
+      "dark-matter"
     ],
     "browse": true
   },

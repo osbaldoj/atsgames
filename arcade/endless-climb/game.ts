@@ -1,4 +1,3 @@
-import { random } from "../quick/model";
 import { colors, tau, box, dot, jewel, tile, type Pen } from "../quick/art";
 import { action, field, Stage, entry } from "../quick/series";
 import listing from "./listing.json";

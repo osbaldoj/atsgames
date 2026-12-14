@@ -1,0 +1,37 @@
+{
+  "id": "black-hole-golf",
+  "title": "Black Hole Golf",
+  "family": "quick",
+  "description": [
+    "Take five orbital golf shots around a hungry black hole. Find a curved route to the cup.",
+    "Juega cinco hoyos orbitales. Curva la trayectoria sin dejar que el agujero negro se trague la bola."
+  ],
+  "genre": [
+    "Singularity Collection",
+    "Universo Singularity"
+  ],
+  "category": "action",
+  "players": 1,
+  "inputs": [
+    "touch",
+    "mouse",
+    "keyboard",
+    "gamepad"
+  ],
+  "controls": [
+    "Drag from the ball toward the cup and release. Arrows adjust direction and power.",
+    "Arrastra desde la bola y suelta. Usa flechas para ajustar dirección y fuerza."
+  ],
+  "orientations": [
+    "portrait",
+    "landscape"
+  ],
+  "version": "1.0",
+  "readySelector": ".quick-play",
+  "cover": "cover.webp",
+  "shots": [
+    "shot1.webp",
+    "shot2.webp",
+    "shot3.webp"
+  ]
+}
