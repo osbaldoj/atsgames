@@ -1,7 +1,7 @@
 #skate {
   position: absolute;
   inset: 0;
-  font-weight: bold;
+  font-weight: var(--weight-emphasis);
   font-size: 14px;
 }
 .sk-stat,

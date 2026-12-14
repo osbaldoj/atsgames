@@ -1,6 +1,6 @@
 #drift {
   font-size: 14px;
-  font-weight: 700;
+  font-weight: var(--weight-emphasis);
 }
 #drift button {
   pointer-events: auto;
@@ -28,7 +28,7 @@
   background: #2b3050;
 }
 .dkSetup h2 {
-  font: italic 900 40px Race;
+  font: italic var(--weight-display) 40px Race;
   margin: 0;
   text-transform: uppercase;
 }
@@ -53,7 +53,7 @@
 }
 .dkScore b,
 .dkRead {
-  font: italic 900 28px Race;
+  font: italic var(--weight-display) 28px Race;
   color: #9affde;
 }
 .dkRead {

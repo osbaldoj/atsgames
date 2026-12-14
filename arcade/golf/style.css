@@ -106,7 +106,7 @@ html[data-input="mouse"] :is(#golfClub, .course, .vgPause) button:hover {
 #golfClub h2,
 #golfClub h3 {
   margin: 0;
-  font: 800 clamp(19px, 4vw, 26px)/1.12 Space;
+  font: var(--weight-emphasis) clamp(19px, 4vw, 26px)/1.12 Space;
   letter-spacing: -0.65px;
 }
 #golfClub h3 {
@@ -178,10 +178,7 @@ html[data-input="mouse"] :is(#golfClub, .course, .vgPause) button:hover {
   font-style: italic;
   font-size: clamp(31px, 8vw, 52px);
   letter-spacing: -1.4px;
-  text-shadow:
-    0 4px #125366,
-    0 7px #062334,
-    0 10px 16px #063746b0;
+  text-shadow: 0 2px 4px #062334;
 }
 .vgBrand em {
   color: var(--vgGold);
@@ -501,7 +498,7 @@ html[data-input="mouse"] :is(#golfClub, .course, .vgPause) button:hover {
   transform: translateX(-50%);
   text-align: center;
   padding: 8px 13px;
-  font-weight: 700;
+  font-weight: var(--weight-emphasis);
   font-size: 14px;
   pointer-events: none;
   max-width: 36%;

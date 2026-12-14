@@ -19,14 +19,14 @@
 }
 .bee-points b {
   font:
-    italic 900 30px/1 Race,
+    italic var(--weight-display) 30px/1 Race,
     system-ui;
   display: block;
   color: #ffdf64;
 }
 .bee-points span {
   font-size: 13px;
-  font-weight: 700;
+  font-weight: var(--weight-emphasis);
 }
 .bee-intro,
 .bee-meter {
@@ -53,7 +53,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  font-weight: 700;
+  font-weight: var(--weight-emphasis);
   font-size: 13px;
 }
 .bee-meter button {
@@ -71,7 +71,7 @@
 .bee-intro {
   bottom: calc(var(--bottom) + 65px);
   font-size: 15px;
-  font-weight: 700;
+  font-weight: var(--weight-emphasis);
 }
 @media (max-height: 500px) {
   .bee-intro {

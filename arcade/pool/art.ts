@@ -1,3 +1,4 @@
+import { canvasLabel } from "../kit/type";
 import { W, H, R, pockets, cushions, drop, trace } from "./physics";
 import type { Match } from "./match";
 type C = CanvasRenderingContext2D;
@@ -101,7 +102,7 @@ export function sphere(
     c.fillStyle = "#10131d";
     c.textAlign = "center";
     c.textBaseline = "middle";
-    c.font = "bold " + r * (id > 9 ? 0.65 : 0.8) + "px Arial";
+    c.font = canvasLabel(r * (id > 9 ? 0.65 : 0.8));
     c.fillText(String(id), 0, r * 0.05);
     if (id === 9 || id === 6)
       line(c, -r * 0.12, r * 0.32, r * 0.12, r * 0.32, "#0a1231", r * 0.04);
@@ -185,7 +186,7 @@ export function cloth(theme: number, vertical: boolean) {
   c.font = "italic 1000 100px Arial";
   c.textAlign = "center";
   c.fillText("ats.", 0, 22);
-  c.font = "bold 16px Arial";
+  c.font = canvasLabel(16);
   c.fillText("B  I  L  L  I  A  R  D  S", 0, 51);
   c.restore();
   line(c, W / 4, 0, W / 4, H, "#e4fff431", 1.35);

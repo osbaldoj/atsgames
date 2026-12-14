@@ -1,3 +1,4 @@
+import { canvasLabel } from "../kit/type";
 import { orchard as O, type Basket, type Effect } from "./sim";
 type C = CanvasRenderingContext2D;
 const tau = Math.PI * 2;
@@ -597,7 +598,7 @@ export class View {
         }
       if (e.points) {
         const label = "+" + e.points + (e.combo > 1 ? " ×" + e.combo : "");
-        c.font = "bold 24px Space, sans-serif";
+        c.font = canvasLabel(24);
         c.textAlign = "center";
         c.textBaseline = "middle";
         const x = Math.max(61, Math.min(O.width - 61, e.x));
@@ -614,7 +615,7 @@ export class View {
     const py = wide ? h - 48 : top - 27;
     const bar = wide ? Math.min(186, left - 24) : 182;
     box(c, px - bar * 0.5, py - 22, bar, 45, 22, "#42233efa");
-    c.font = "bold 14px Space, sans-serif";
+    c.font = canvasLabel(14);
     c.fillStyle = "#fff6d6";
     c.textAlign = "center";
     c.textBaseline = "middle";

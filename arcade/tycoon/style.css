@@ -1,5 +1,5 @@
 #mission {
-  font-weight: 700;
+  font-weight: var(--weight-emphasis);
 }
 #mission .flow {
   display: flex;

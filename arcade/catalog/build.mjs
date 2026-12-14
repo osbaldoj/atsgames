@@ -27,14 +27,11 @@ export async function design(root, shell) {
     "node_modules/lucide-static/LICENSE",
     root + "/lucide-license.txt",
   );
-  for (const family of ["fredoka", "nunito-sans"]) {
-    const path = "node_modules/@fontsource-variable/" + family;
-    await fs.copyFile(
-      path + "/files/" + family + "-latin-wght-normal.woff2",
-      dest + "/" + family + ".woff2",
-    );
-    await fs.copyFile(path + "/LICENSE", root + "/" + family + "-license.txt");
-  }
+  // The outlined logo still uses Fredoka. Only ship its license.
+  await fs.copyFile(
+    "node_modules/@fontsource-variable/fredoka/LICENSE",
+    root + "/fredoka-license.txt",
+  );
   for (const file of (await fs.readdir(dest)).sort())
     shell.push("/games/art/ui/" + file);
 }

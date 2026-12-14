@@ -5,6 +5,16 @@ import { markup, style } from "./shell";
 import { Session, profile, today, type Profile } from "./session";
 import type { send, ReplyMap } from "./bridge";
 
+// Apply the arcade scale inside the shadow root without editing the iOS shell.
+const arcadeType = `
+  :host { font-family: Space, system-ui, sans-serif; font-weight: var(--weight-control); }
+  .power strong, .power small, .tag { font-family: inherit; }
+  .power small, p { font-weight: var(--weight-body); }
+  #guide { font-weight: var(--weight-control); }
+  b, strong, h1, h2, h3, .power strong, .tag, #lessonTitle, #finishLesson,
+  .rankLine span:last-child { font-weight: var(--weight-emphasis); }
+`;
+
 const slot = "ats.fruit-merge.v1";
 const rankingPath = "/games/fruit-merge/ranking";
 function load(ctx: GameContext) {
@@ -112,7 +122,7 @@ export async function create(ctx: GameContext): Promise<Game> {
   const scope = new AbortController();
   const root = host.attachShadow({ mode: "open" });
   const sheet = new CSSStyleSheet();
-  sheet.replaceSync(style + landscape);
+  sheet.replaceSync(style + landscape + arcadeType);
   root.adoptedStyleSheets = [sheet];
   root.innerHTML = markup;
   ctx.hud.replaceChildren(host);

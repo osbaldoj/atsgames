@@ -42,7 +42,7 @@
   position: relative;
   color: #151521;
   font-size: max(11px, 3.25cqi);
-  font-weight: 800;
+  font-weight: var(--weight-emphasis);
   margin-top: 3%;
 }
 .backgammon .gammon button {
@@ -130,7 +130,7 @@
   aspect-ratio: 1;
   background: #ffeccf;
   color: #171623;
-  font-weight: 900;
+  font-weight: var(--weight-emphasis);
   box-shadow: 0 3px #a06435;
 }
 .backgammon .gammon .gammon-pile {

@@ -55,7 +55,6 @@
   "dependencies": {
     "@dimforge/rapier2d-compat": "0.19.3",
     "@fontsource-variable/fredoka": "^5.3.1",
-    "@fontsource-variable/nunito-sans": "^5.3.1",
     "@fontsource-variable/space-grotesk": "5.3.1",
     "@fontsource/barlow-condensed": "5.3.1",
     "lucide-static": "^1.91.0",

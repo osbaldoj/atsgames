@@ -37,7 +37,7 @@
 }
 .quick-play h2 {
   font:
-    italic 900 clamp(19px, 6vw, 30px)/1 Race,
+    italic var(--weight-display) clamp(19px, 6vw, 30px)/1 Race,
     sans-serif;
   text-transform: uppercase;
   margin: 0;

@@ -34,7 +34,7 @@
   max-width: calc(100% - 2 * var(--x) - 156px);
   font-size: clamp(14px, 3vw, 24px);
   line-height: 1.04;
-  font-weight: 750;
+  font-weight: var(--weight-emphasis);
   letter-spacing: -0.04em;
 }
 .table-wrap {
@@ -372,7 +372,7 @@
 .table-bar #finish-cards {
   background: var(--glow);
   color: var(--ink);
-  font-weight: 800;
+  font-weight: var(--weight-emphasis);
 }
 .table-bar:has(#finish-cards:not([hidden])) {
   gap: 6px;
@@ -445,7 +445,7 @@
   background: #fff7de;
   color: #202039;
   border-radius: 1.4cqi;
-  font: 800 calc(var(--w) * 0.314)/1.12 system-ui;
+  font: var(--weight-emphasis) calc(var(--w) * 0.314)/1.12 Space, system-ui;
   letter-spacing: -0.07em;
 }
 .paper b {
@@ -575,7 +575,7 @@
 }
 .magic .line-total {
   font-size: 5cqi;
-  font-weight: 650;
+  font-weight: var(--weight-emphasis);
   border-radius: 8px;
   background: #ffffff0a;
   white-space: nowrap;
@@ -1016,7 +1016,7 @@
 .digits button {
   background: var(--panel, #23384a);
   color: #83ffdf;
-  font-weight: 680;
+  font-weight: var(--weight-emphasis);
   border: 1px solid #ffffff12;
 }
 .digits .given {
@@ -1064,7 +1064,7 @@
 .level-meter {
   gap: 12px;
   font-size: 14px;
-  font-weight: 650;
+  font-weight: var(--weight-emphasis);
   color: var(--accent, #7bf4d8);
 }
 .level-meter progress {
@@ -1106,7 +1106,7 @@
   border-radius: 8px;
 }
 .compare {
-  font: 800 4.6cqi/1 system-ui;
+  font: var(--weight-emphasis) 4.6cqi/1 Space, system-ui;
   position: absolute;
   left: 100%;
   top: 50%;
@@ -1173,7 +1173,7 @@
 .binary-guide span {
   color: #79ddec;
   font-size: 18px;
-  font-weight: 700;
+  font-weight: var(--weight-emphasis);
 }
 .binary-guide span:last-child {
   color: #ffb164;
@@ -1277,7 +1277,7 @@
 }
 .table-bar .history-buttons b {
   line-height: 1;
-  font: 600 21px/1 system-ui;
+  font: 600 21px/1 Space, system-ui;
 }
 .table-bar .history-buttons button:enabled {
   color: #fff;
@@ -1329,7 +1329,7 @@
 .chess .cells [data-coord]::before {
   content: attr(data-coord);
   position: absolute;
-  font: 700 clamp(8px, 1.9cqi, 13px)/1 system-ui;
+  font: var(--weight-emphasis) clamp(8px, 1.9cqi, 13px)/1 Space, system-ui;
   left: 3%;
   top: 3%;
   color: #473127;

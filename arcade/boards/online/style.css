@@ -73,7 +73,7 @@
   padding-top: 10px;
 }
 .board-room .room-card summary {
-  font-weight: 700;
+  font-weight: var(--weight-emphasis);
   cursor: pointer;
   padding: 4px 0;
 }

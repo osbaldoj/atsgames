@@ -44,7 +44,7 @@
 }
 .pb-title small {
   color: #d8dceb;
-  font-weight: bold;
+  font-weight: var(--weight-emphasis);
 }
 #pb-options {
   color: var(--gold);
@@ -105,7 +105,7 @@
 .pb-wheel button {
   min-width: 43px;
   font:
-    700 27px/1 Arial,
+    var(--weight-emphasis) 27px/1 Arial,
     sans-serif;
   padding: 0;
 }
@@ -166,7 +166,7 @@
 }
 .pb-dialog h2 {
   font:
-    italic 900 32px/1 Race,
+    italic var(--weight-display) 32px/1 Race,
     Arial,
     sans-serif;
   color: var(--gold);
@@ -183,7 +183,7 @@
   font-size: 14px;
 }
 .pb-dialog summary {
-  font-weight: 700;
+  font-weight: var(--weight-emphasis);
   color: var(--gold);
   cursor: pointer;
 }
@@ -347,7 +347,7 @@
     0 1px 2px #000,
     0 0 3px #000;
   font:
-    700 11px Arial,
+    var(--weight-emphasis) 11px Arial,
     sans-serif;
 }
 .pb-targets i:first-child {

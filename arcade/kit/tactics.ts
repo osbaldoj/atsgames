@@ -167,8 +167,8 @@ export function mountTactics(
             : "#191b23";
         return `<g stroke="none" role="button" aria-label="${button.getAttribute("aria-label")}" aria-pressed="${chosen}" data-square="${i}" tabindex="${j === cursor ? 0 : -1}" transform="translate(${x * 64} ${y * 64})">
         <rect width="64" height="64" fill="${color}"/>
-        ${x === 0 ? `<text x="2" y="13" fill="${labelColor}" font-size="14" font-weight="bold">${square(i, 8)[1]}</text>` : ""}
-        ${y === 7 ? `<text x="61" y="61" text-anchor="end" fill="${labelColor}" font-size="14" font-weight="bold">${square(i, 8)[0]}</text>` : ""}
+        ${x === 0 ? `<text x="2" y="13" fill="${labelColor}" font-size="14" font-weight="var(--weight-emphasis)">${square(i, 8)[1]}</text>` : ""}
+        ${y === 7 ? `<text x="61" y="61" text-anchor="end" fill="${labelColor}" font-size="14" font-weight="var(--weight-emphasis)">${square(i, 8)[0]}</text>` : ""}
         ${art ? `<g transform="translate(3 3) scale(.905)" fill="${v > 0 ? "#fff4cf" : "#242036"}" stroke="${v > 0 ? "#573223" : "#09091a"}" stroke-width="2.6">${art}</g>` : ""}
         ${target ? `<circle cx="32" cy="32" r="${v ? 28 : 9}" stroke="${v ? "#b52715" : "#a7fce7"}" stroke-width="3" fill="${v ? "none" : "#082f37"}"/>` : ""}
         </g>`;

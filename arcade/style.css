@@ -1,13 +1,7 @@
 @font-face {
   font-family: Space;
   src: url(sans.woff2);
-  font-display: swap;
-}
-@font-face {
-  font-family: Race;
-  src: url(display.woff2);
-  font-weight: 900;
-  font-style: italic;
+  font-weight: 300 700;
   font-display: swap;
 }
 * {
@@ -15,10 +9,11 @@
 }
 body {
   margin: 0;
+  font-synthesis: none;
   color: #f8f8f8;
   background: #0b0c10;
   font:
-    500 16px Space,
+    var(--weight-body) 16px Space,
     system-ui,
     sans-serif;
   --accent: #ff733e;
@@ -76,7 +71,7 @@ a {
   margin-left: 18px;
   border-left: 1px solid #505256;
   padding-left: 17px;
-  font: 700 21px Space;
+  font: var(--weight-emphasis) 21px Space;
   letter-spacing: -1px;
 }
 button,
@@ -87,7 +82,7 @@ select {
   border: 0;
   cursor: pointer;
   justify-content: center;
-  font-weight: 700;
+  font-weight: var(--weight-control);
   border-radius: 9px;
   min-height: 46px;
   padding: 0 18px;
@@ -157,7 +152,7 @@ button.icon {
   font-size: 13px;
   letter-spacing: 2px;
   text-transform: uppercase;
-  font-weight: 700;
+  font-weight: var(--weight-emphasis);
   gap: 9px;
 }
 .eyebrow i {
@@ -171,14 +166,17 @@ button.icon {
 h1 {
   margin: 20px 0 24px;
   font:
-    italic 900 clamp(74px, 8.2vw, 125px)/0.82 Race,
+    italic var(--weight-display) clamp(74px, 8.2vw, 125px)/0.82 Race,
     Impact,
     sans-serif;
   letter-spacing: -0.035em;
   text-transform: uppercase;
   transform: rotate(-3deg);
   transform-origin: left;
-  text-shadow: 0 5px 0 #121425;
+  text-shadow: 0 2px 4px #121425aa;
+}
+:where(b, strong, h1, h2, h3, h4, h5, h6) {
+  font-weight: var(--weight-emphasis);
 }
 h2 {
   margin: 22px 0 18px;
@@ -240,7 +238,7 @@ html[data-input="mouse"] .primary:hover {
   border-radius: 9px;
 }
 .shots a {
-  font-weight: 700;
+  font-weight: var(--weight-emphasis);
 }
 .shots a img {
   margin-bottom: 10px;
@@ -366,14 +364,14 @@ canvas,
 }
 .score small {
   letter-spacing: 1.4px;
-  font-weight: 700;
+  font-weight: var(--weight-emphasis);
   font-size: 10px;
   display: block;
 }
 .score strong,
 .speed strong,
 .notice {
-  font: italic 900 38px/1 Race;
+  font: italic var(--weight-display) 38px/1 Race;
 }
 .score b {
   color: #ffdf74;
@@ -397,7 +395,7 @@ canvas,
   top: calc(var(--top) + 6px);
   left: 50%;
   transform: translateX(-50%);
-  font-weight: 700;
+  font-weight: var(--weight-emphasis);
 }
 .speed span {
   display: block;
@@ -419,7 +417,7 @@ canvas,
   top: 35%;
   padding: 7px 16px;
   background: #be193d;
-  font-weight: bold;
+  font-weight: var(--weight-emphasis);
   border-radius: 6px;
 }
 .controls {
@@ -634,7 +632,7 @@ progress {
   border: 1px solid #ffffff36;
   border-radius: 12px;
   padding: 10px 14px;
-  font-weight: 700;
+  font-weight: var(--weight-emphasis);
   pointer-events: auto;
 }
 .tag,
@@ -793,7 +791,7 @@ progress {
   width: max-content;
   max-width: 92%;
   text-align: center;
-  font-weight: bold;
+  font-weight: var(--weight-emphasis);
   padding: 9px 14px;
 }
 @media (max-width: 470px) {
@@ -957,7 +955,7 @@ dialog input[type="text"],
   box-shadow: inset 0 -3px var(--accent);
 }
 .tile span {
-  font-weight: 700;
+  font-weight: var(--weight-emphasis);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1234,7 +1232,7 @@ html[data-input="mouse"] .feature-switch button:hover,
   display: grid;
   place-items: center;
   min-height: 44px;
-  font-weight: 700;
+  font-weight: var(--weight-emphasis);
   color: #ff9764;
   padding: 0 10px;
 }
@@ -1380,7 +1378,7 @@ html[data-input="mouse"] .picks a:hover {
 }
 #library .shelf nav a {
   font-size: inherit;
-  font-weight: 700;
+  font-weight: var(--weight-emphasis);
   color: #eaeaf1;
   white-space: nowrap;
 }
@@ -2654,7 +2652,7 @@ main > header .site-links a {
   justify-content: center;
   min-height: 44px;
   min-width: 44px;
-  font-weight: 700;
+  font-weight: var(--weight-emphasis);
   font-size: clamp(13px, 2.5cqi, 16px);
   white-space: nowrap;
   padding: 0;
@@ -2715,7 +2713,7 @@ dialog .install-target {
   min-height: 44px;
   margin-bottom: 1rem;
   color: var(--accent);
-  font-weight: 700;
+  font-weight: var(--weight-emphasis);
   text-decoration: underline;
 }
 
@@ -2726,7 +2724,7 @@ dialog .install-target {
 }
 .arcade-categories a {
   scroll-snap-align:start; flex:none; display:flex; align-items:center; gap:9px;
-  min-height:44px; font-size:14px; font-weight:650; padding:9px 14px;
+  min-height:44px; font-size:14px; font-weight:var(--weight-control); padding:9px 14px;
   border:1px solid #30343d; background:#181a21; border-radius:14px;
 }
 .arcade-categories a:hover,.arcade-categories a:focus-visible{border-color:var(--accent)}

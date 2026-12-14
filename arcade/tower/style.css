@@ -5,7 +5,7 @@
   position: absolute;
   border-radius: 12px;
   padding: 10px 14px;
-  font-weight: 700;
+  font-weight: var(--weight-emphasis);
   background: #102743e8;
 }
 .tower #tally {

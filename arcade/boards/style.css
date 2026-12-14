@@ -62,7 +62,7 @@
   padding: 8px 12px;
   font-size: 14px;
   min-height: 44px;
-  font-weight: 650;
+  font-weight: var(--weight-emphasis);
   line-height: 1.1;
 }
 .board-stage :is(.board-start, .board-pop, .replay) button.primary {
@@ -102,7 +102,7 @@
 .board-start .eyebrow,
 .board-pop .eyebrow {
   font-size: 12px;
-  font-weight: 700;
+  font-weight: var(--weight-emphasis);
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--amber);
@@ -210,7 +210,7 @@
 }
 .board-start .game-heading h1 {
   font-family: inherit;
-  font-weight: 760;
+  font-weight: var(--weight-emphasis);
   font-style: normal;
   text-transform: none;
   letter-spacing: -0.04em;

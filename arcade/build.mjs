@@ -5,6 +5,18 @@ import * as fs from "node:fs/promises";
 import { createHash } from "node:crypto";
 import sharp from "sharp";
 const read = (path) => fs.readFile(path, "utf8");
+const weights = JSON.parse(await read("arcade/kit/type.json"));
+const typeScale = Object.entries(weights)
+  .map(([name, value]) => `--weight-${name}: ${value};`)
+  .join(" ");
+// A static font face must declare the weight of the bundled file.
+const displayFace = `@font-face {
+  font-family: Race;
+  src: url(display.woff2);
+  font-weight: ${weights.display};
+  font-style: italic;
+  font-display: swap;
+}`;
 const root = process.argv[2] + "/games";
 const games = JSON.parse(await read("arcade/catalog.json")).filter(
   (g) => g.status === "live",
@@ -223,7 +235,7 @@ for (const g of games) {
 for (const [family, file, local] of [
   [
     "@fontsource/barlow-condensed",
-    "barlow-condensed-latin-900-italic",
+    `barlow-condensed-latin-${weights.display}-italic`,
     "display",
   ],
   [
@@ -243,7 +255,17 @@ for (const [family, file, local] of [
 }
 const options = JSON.parse(await read("arcade/catalog/options.json"));
 const colors = Object.entries(options.genres).map(([id,values])=>'.catalog [data-genre="'+id+'"]{--tone:'+values[2]+'}').join("\n");
-await save("style.css",colors+"\n"+ (await read("arcade/style.css"))+"\n"+(await read("arcade/kit/measurement.css"))+"\n"+(await read("arcade/catalog/style.css")));
+await save(
+  "style.css",
+  [
+    `:root { ${typeScale} }`,
+    displayFace,
+    colors,
+    await read("arcade/style.css"),
+    await read("arcade/kit/measurement.css"),
+    await read("arcade/catalog/style.css"),
+  ].join("\n"),
+);
 const shell = [
   "/games/",
   ...new Set(deps(entry("main")).map(url)),

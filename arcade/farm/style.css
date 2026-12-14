@@ -4,7 +4,7 @@
   color: #fff9df;
   text-shadow: none;
   font-size: 14px;
-  font-weight: 700;
+  font-weight: var(--weight-emphasis);
   line-height: 1.32;
 }
 #homestead [hidden],
@@ -15,7 +15,7 @@
   pointer-events: auto;
   min-height: 45px;
   font:
-    700 14px/1.25 Space,
+    var(--weight-emphasis) 14px/1.25 Space,
     system-ui;
   color: #fff8db;
   background: #36634a;

@@ -41,7 +41,7 @@
   min-height: 42px;
   min-width: 42px;
   font-size: 15px;
-  font-weight: 650;
+  font-weight: var(--weight-emphasis);
 }
 .study-picker select {
   flex: 1;
@@ -158,7 +158,7 @@
 }
 .study-feedback {
   font-size: 15px;
-  font-weight: 700;
+  font-weight: var(--weight-emphasis);
   color: #ffc099;
   text-align: center;
   min-height: 20px;

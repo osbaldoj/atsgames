@@ -12,7 +12,7 @@
   color: #ffe899;
   border-radius: 14px;
   padding: 10px 12px;
-  font-weight: 800;
+  font-weight: var(--weight-emphasis);
   font-size: clamp(14px, 3vw, 20px);
   white-space: pre;
 }
@@ -23,7 +23,7 @@
   background: #284453;
   color: #fff;
   font: inherit;
-  font-weight: 700;
+  font-weight: var(--weight-emphasis);
   line-height: 1.15;
 }
 .kd button:disabled {

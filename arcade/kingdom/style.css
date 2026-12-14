@@ -13,7 +13,7 @@
   transform: translate(-50%, -50%);
   border-radius: 50px;
   min-width: 49px;
-  font-weight: 900;
+  font-weight: var(--weight-emphasis);
   padding: 5px 11px;
   min-height: 36px;
   border: 2px solid #fff;
@@ -37,7 +37,7 @@
   background: #172943e8;
   padding: 8px 14px;
   border-radius: 15px;
-  font-weight: 700;
+  font-weight: var(--weight-emphasis);
   font-size: 14px;
   line-height: 1.4;
 }

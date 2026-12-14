@@ -1,3 +1,4 @@
+import { canvasLabel } from "../kit/type";
 export type Pen = CanvasRenderingContext2D;
 export const colors = [
   "#42edbf",
@@ -74,7 +75,7 @@ export function label(
   color = "#fff",
 ) {
   c.fillStyle = color;
-  c.font = "bold " + size + "px Space, sans-serif";
+  c.font = canvasLabel(size);
   c.textAlign = "center";
   c.textBaseline = "middle";
   c.fillText(String(s), x, y);
