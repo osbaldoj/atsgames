@@ -1,6 +1,21 @@
 [
   {
     "date": "2026-12-14",
+    "collection": "puzzle-games",
+    "games": [
+      "water-sort",
+      "ball-sort",
+      "lights-out",
+      "nonogram",
+      "flow-lines",
+      "one-line",
+      "hex-merge",
+      "unblock",
+      "parking-jam"
+    ]
+  },
+  {
+    "date": "2026-12-14",
     "collection": "one-tap",
     "games": [
       "tiny-wingsuit",

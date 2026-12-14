@@ -1,0 +1,37 @@
+{
+  "id": "ball-sort",
+  "title": "Ball Sort",
+  "family": "quick",
+  "description": [
+    "Arrange a shuffled stack of glass marbles one ball at a time.",
+    "Ordena las canicas de cristal de una en una."
+  ],
+  "genre": [
+    "Brain Games",
+    "Lógica e ingenio"
+  ],
+  "category": "puzzles",
+  "players": 1,
+  "inputs": [
+    "touch",
+    "mouse",
+    "keyboard",
+    "gamepad"
+  ],
+  "controls": [
+    "Tap a source and then an empty or matching tube. X undoes.",
+    "Elige el origen y un tubo vacío o del mismo color. X deshace."
+  ],
+  "orientations": [
+    "portrait",
+    "landscape"
+  ],
+  "version": "1.0",
+  "readySelector": ".quick-play",
+  "cover": "cover.webp",
+  "shots": [
+    "shot1.webp",
+    "shot2.webp",
+    "shot3.webp"
+  ]
+}

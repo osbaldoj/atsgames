@@ -1,0 +1,37 @@
+{
+  "id": "parking-jam",
+  "title": "Parking Jam",
+  "family": "quick",
+  "description": [
+    "Find the right departure order to empty five busy parking lots.",
+    "Descubre el orden de salida para vaciar cinco estacionamientos."
+  ],
+  "genre": [
+    "Brain Games",
+    "Lógica e ingenio"
+  ],
+  "category": "puzzles",
+  "players": 1,
+  "inputs": [
+    "touch",
+    "mouse",
+    "keyboard",
+    "gamepad"
+  ],
+  "controls": [
+    "Tap a car to send it along its arrow. Other cars block the way.",
+    "Toca cada auto para sacarlo en la dirección indicada sin chocar."
+  ],
+  "orientations": [
+    "portrait",
+    "landscape"
+  ],
+  "version": "1.0",
+  "readySelector": ".quick-play",
+  "cover": "cover.webp",
+  "shots": [
+    "shot1.webp",
+    "shot2.webp",
+    "shot3.webp"
+  ]
+}

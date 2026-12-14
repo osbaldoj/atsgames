@@ -1,0 +1,37 @@
+{
+  "id": "water-sort",
+  "title": "Water Sort",
+  "family": "quick",
+  "description": [
+    "Pour colored layers into matching tubes across four rounds.",
+    "Separa las capas de color en cuatro rondas de tubos."
+  ],
+  "genre": [
+    "Brain Games",
+    "Lógica e ingenio"
+  ],
+  "category": "puzzles",
+  "players": 1,
+  "inputs": [
+    "touch",
+    "mouse",
+    "keyboard",
+    "gamepad"
+  ],
+  "controls": [
+    "Select a tube and a destination. Transfer the entire matching layer. X undoes.",
+    "Elige dos tubos para verter una capa del mismo color. X deshace."
+  ],
+  "orientations": [
+    "portrait",
+    "landscape"
+  ],
+  "version": "1.0",
+  "readySelector": ".quick-play",
+  "cover": "cover.webp",
+  "shots": [
+    "shot1.webp",
+    "shot2.webp",
+    "shot3.webp"
+  ]
+}

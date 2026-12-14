@@ -101,9 +101,9 @@
       "Prueba un tablero de números, encuentra parejas u ordena fichas."
     ],
     "picks": [
-      "number-grid",
-      "fifteen",
-      "pairs"
+      "water-sort",
+      "ball-sort",
+      "lights-out"
     ],
     "categories": [
       "puzzles",

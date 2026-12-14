@@ -1,0 +1,37 @@
+{
+  "id": "flow-lines",
+  "title": "Flow Lines",
+  "family": "quick",
+  "description": [
+    "Join matching endpoints and fill every space without crossing paths.",
+    "Une los extremos de cada color y cubre todas las casillas sin cruzar caminos."
+  ],
+  "genre": [
+    "Brain Games",
+    "Lógica e ingenio"
+  ],
+  "category": "puzzles",
+  "players": 1,
+  "inputs": [
+    "touch",
+    "mouse",
+    "keyboard",
+    "gamepad"
+  ],
+  "controls": [
+    "Drag between matching dots. Tap a dot to redraw its path.",
+    "Arrastra entre puntos iguales. Toca un extremo para rehacer su camino."
+  ],
+  "orientations": [
+    "portrait",
+    "landscape"
+  ],
+  "version": "1.0",
+  "readySelector": ".quick-play",
+  "cover": "cover.webp",
+  "shots": [
+    "shot1.webp",
+    "shot2.webp",
+    "shot3.webp"
+  ]
+}

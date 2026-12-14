@@ -1,0 +1,37 @@
+{
+  "id": "one-line",
+  "title": "One Line",
+  "family": "quick",
+  "description": [
+    "Trace a constellation in one continuous stroke without repeating an edge.",
+    "Traza una constelación de un solo trazo sin repetir segmentos."
+  ],
+  "genre": [
+    "Brain Games",
+    "Lógica e ingenio"
+  ],
+  "category": "puzzles",
+  "players": 1,
+  "inputs": [
+    "touch",
+    "mouse",
+    "keyboard",
+    "gamepad"
+  ],
+  "controls": [
+    "Tap the stars in order or drag along every line. X undoes.",
+    "Toca las estrellas o arrastra por todas las líneas. X deshace."
+  ],
+  "orientations": [
+    "portrait",
+    "landscape"
+  ],
+  "version": "1.0",
+  "readySelector": ".quick-play",
+  "cover": "cover.webp",
+  "shots": [
+    "shot1.webp",
+    "shot2.webp",
+    "shot3.webp"
+  ]
+}

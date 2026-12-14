@@ -68,5 +68,14 @@
   "endless-climb": {"engine": "canvas", "pace": "short", "tags": ["timing", "reflex", "jumping"], "seeded": true},
   "spin-gap": {"engine": "canvas", "pace": "short", "tags": ["timing", "precision", "reflex"], "seeded": true},
   "cave-escape": {"engine": "canvas", "pace": "short", "tags": ["flight", "reflex", "precision"], "seeded": true},
-  "traffic-cross": {"engine": "canvas", "pace": "short", "tags": ["timing", "reflex", "survival"], "seeded": true}
+  "traffic-cross": {"engine": "canvas", "pace": "short", "tags": ["timing", "reflex", "survival"], "seeded": true},
+  "water-sort": {"engine": "canvas", "pace": "short", "tags": ["sorting", "color", "logic"], "seeded": true},
+  "ball-sort": {"engine": "canvas", "pace": "short", "tags": ["sorting", "logic", "color"], "seeded": true},
+  "lights-out": {"engine": "canvas", "pace": "short", "tags": ["grid", "deduction", "logic"], "seeded": true},
+  "nonogram": {"engine": "canvas", "pace": "short", "tags": ["grid", "deduction", "logic"], "seeded": true},
+  "flow-lines": {"engine": "canvas", "pace": "short", "tags": ["pairs", "grid", "spatial"], "seeded": true},
+  "one-line": {"engine": "canvas", "pace": "short", "tags": ["spatial", "logic", "sequence"], "seeded": true},
+  "hex-merge": {"engine": "canvas", "pace": "short", "tags": ["digits", "merging", "spatial"], "seeded": true},
+  "unblock": {"engine": "canvas", "pace": "short", "tags": ["sliding", "spatial", "logic"], "seeded": true},
+  "parking-jam": {"engine": "canvas", "pace": "short", "tags": ["sequence", "strategy", "grid"], "seeded": true}
 }

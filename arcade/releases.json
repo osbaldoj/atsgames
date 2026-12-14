@@ -37,5 +37,14 @@
   "endless-climb",
   "spin-gap",
   "cave-escape",
-  "traffic-cross"
+  "traffic-cross",
+  "water-sort",
+  "ball-sort",
+  "lights-out",
+  "nonogram",
+  "flow-lines",
+  "one-line",
+  "hex-merge",
+  "unblock",
+  "parking-jam"
 ]

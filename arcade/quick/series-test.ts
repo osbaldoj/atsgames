@@ -66,3 +66,59 @@ async function regression() {
   console.log("Verified replay pairs for", Object.keys(scenes).length, "games");
 }
 void regression();
+import { Play as Water } from "../water-sort/game";
+import { Play as Balls } from "../ball-sort/game";
+import { Play as Flow } from "../flow-lines/game";
+import { Play as Nonogram, images } from "../nonogram/game";
+import { Play as Lights } from "../lights-out/game";
+import { Play as Trace } from "../one-line/game";
+import { Play as Unblock } from "../unblock/game";
+import { Play as Parking } from "../parking-jam/game";
+const water = new Water(...setup),
+  balls = new Balls(...setup);
+for (const i of "0314132024" +
+  "04151421253013" +
+  "051615212632134024" +
+  "0617162127321341245015")
+  water.choose(+i);
+assert(water.won);
+for (const i of "030410131401010320041220200101200324" +
+  "0405201214150101202024253213253131030332303002340202" +
+  "0506302312151601013030232325263232323543143641410404434040032403032424" +
+  "06074034231216170101404034342323262732323236434343245715242451510505525050023502023535")
+  balls.choose(+i);
+assert(balls.won);
+const flow = new Flow(...setup),
+  lights = new Lights(...setup),
+  trace = new Trace(...setup),
+  pic = new Nonogram(...setup);
+for (let i = 0; i < 6; i++) {
+  for (const n of flow.solution.flat()) flow.choose(n);
+  for (const n of lights.solution) lights.choose(n);
+  if (!trace.over) for (const n of trace.edges) trace.choose(n);
+  images[i]
+    .join("")
+    .split("")
+    .forEach((v, k) => {
+      if (+v) pic.choose(k);
+    });
+}
+assert(flow.won && lights.won && trace.won && pic.won);
+const slide = new Unblock(...setup);
+for (const cells of [
+  [9, 27, 12, 17],
+  [26, 24, 9, 33, 16, 4, 13, 17],
+  [19, 22, 2, 32, 10, 4, 17, 35, 12, 17],
+]) {
+  for (const i of cells) slide.choose(i);
+}
+assert(slide.won);
+for (let seed = 0; seed < 30; seed++) {
+  const lot = new Parking(seed, setup[1], setup[2]);
+  for (let j = 0; j < 180 && !lot.won; j++) {
+    const i = lot.cars.findIndex((d, i) => d >= 0 && lot.clear(i, d));
+    assert(i >= 0);
+    lot.choose(i);
+  }
+  assert(lot.won);
+}

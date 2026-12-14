@@ -1,0 +1,37 @@
+{
+  "id": "unblock",
+  "title": "Unblock",
+  "family": "quick",
+  "description": [
+    "Slide the orange crate through the exit. Clear three cargo bays.",
+    "Despeja tres almacenes y desliza la caja naranja hasta la salida."
+  ],
+  "genre": [
+    "Brain Games",
+    "Lógica e ingenio"
+  ],
+  "category": "puzzles",
+  "players": 1,
+  "inputs": [
+    "touch",
+    "mouse",
+    "keyboard",
+    "gamepad"
+  ],
+  "controls": [
+    "Drag a crate along its axis or select it and tap a free space. X undoes.",
+    "Arrastra una caja por su eje o elige caja y destino. X deshace."
+  ],
+  "orientations": [
+    "portrait",
+    "landscape"
+  ],
+  "version": "1.0",
+  "readySelector": ".quick-play",
+  "cover": "cover.webp",
+  "shots": [
+    "shot1.webp",
+    "shot2.webp",
+    "shot3.webp"
+  ]
+}

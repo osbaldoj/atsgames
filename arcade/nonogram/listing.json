@@ -1,0 +1,37 @@
+{
+  "id": "nonogram",
+  "title": "Nonogram",
+  "family": "quick",
+  "description": [
+    "Reveal six little pixel illustrations using only the clues around the grid.",
+    "Descubre seis dibujos de píxeles con las pistas de cada fila y columna."
+  ],
+  "genre": [
+    "Brain Games",
+    "Lógica e ingenio"
+  ],
+  "category": "puzzles",
+  "players": 1,
+  "inputs": [
+    "touch",
+    "mouse",
+    "keyboard",
+    "gamepad"
+  ],
+  "controls": [
+    "Fill runs of squares matching the numbers. X switches between marking and filling.",
+    "Rellena grupos según las pistas. X cambia entre marcar y rellenar."
+  ],
+  "orientations": [
+    "portrait",
+    "landscape"
+  ],
+  "version": "1.0",
+  "readySelector": ".quick-play",
+  "cover": "cover.webp",
+  "shots": [
+    "shot1.webp",
+    "shot2.webp",
+    "shot3.webp"
+  ]
+}

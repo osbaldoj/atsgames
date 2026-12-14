@@ -1,0 +1,37 @@
+{
+  "id": "lights-out",
+  "title": "Lights Out",
+  "family": "quick",
+  "description": [
+    "Find the pattern that turns off every light in the panel.",
+    "Encuentra el patrón que apaga todas las luces del panel."
+  ],
+  "genre": [
+    "Brain Games",
+    "Lógica e ingenio"
+  ],
+  "category": "puzzles",
+  "players": 1,
+  "inputs": [
+    "touch",
+    "mouse",
+    "keyboard",
+    "gamepad"
+  ],
+  "controls": [
+    "Tap a light to toggle it and its four neighbors. X undoes.",
+    "Toca una luz para invertirla y cambiar sus cuatro vecinas. X deshace."
+  ],
+  "orientations": [
+    "portrait",
+    "landscape"
+  ],
+  "version": "1.0",
+  "readySelector": ".quick-play",
+  "cover": "cover.webp",
+  "shots": [
+    "shot1.webp",
+    "shot2.webp",
+    "shot3.webp"
+  ]
+}
