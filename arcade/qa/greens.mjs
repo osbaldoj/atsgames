@@ -100,7 +100,13 @@ for (const engine of [chromium, webkit]) {
     await p.tap(".vgBack");
     await checkHole();
     await p.tap("#pause");
-    await p.tap('[data-golf="home"]');
+    const menu = p.locator('[data-golf="home"]');
+    assert.equal(await menu.count(), 1);
+    assert.equal(
+      await p.locator("#panel button:visible").nth(1).getAttribute("data-golf"),
+      "home",
+    );
+    await menu.tap();
     await p.tap('[data-go="tours"]');
     await p.tap('[data-go="play:classic"]');
     await checkHole();

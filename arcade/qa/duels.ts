@@ -140,6 +140,13 @@ async function review() {
       assert.equal(data.resume, 7);
       assert.equal(data.stars, 8);
       assert.equal(data.strokes, 20);
+      await p.tap("#pause");
+      await p.tap('[data-golf="home"]');
+      await p.waitForSelector("#launch");
+      assert.equal(new URL(p.url()).hash, "");
+      await p.tap("#launch");
+      await p.waitForSelector("#swing");
+      assert.match(await p.innerText("#stroke"), /8\/18[\s\S]*★ 8/);
       assert.deepEqual(errors, []);
       console.log(
         engine.name(),

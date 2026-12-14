@@ -432,6 +432,11 @@ html[data-input="mouse"] :is(#golfClub, .course, .vgPause) button:hover {
   color: #b9e9e9;
   font-size: 14px;
 }
+#panel .vgPause [data-golf="home"] {
+  background: #145461;
+  border-color: #72e2cf;
+  color: #dbfff7;
+}
 #panel .vgPause [data-golf="reset"] {
   background: none;
   color: #ffb593;

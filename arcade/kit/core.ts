@@ -13,6 +13,8 @@ export interface GameContext {
   restart?: boolean;
   brain?: string;
   quit?: () => void;
+  /** Leave a special session and start the same title in its normal mode. */
+  openGameMenu?: () => void;
   badge?: (id: string) => void;
   boardResult?: (victory: boolean, practice: boolean) => void;
   report?: (fields: Record<string, string | number | boolean>) => void;

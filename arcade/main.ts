@@ -33,6 +33,7 @@ import {
 import { bindPreviews, stopPreview } from "./kit/preview";
 import collections from "./collections.json";
 import { monitor } from "./kit/diagnostics";
+import { clearChallengeRoute } from "./kit/pause";
 import { Party } from "./kit/rooms";
 declare const __ROOMS__: boolean;
 let party: Party | undefined;
@@ -1173,6 +1174,13 @@ async function start(g: Listing, restart = false, gesture?: Event) {
       listing: { id: g.id, title: g.title, description: g.description[i] },
       brain: g.brain,
       quit: home,
+      openGameMenu: () => {
+        if (token !== generation) return;
+        party?.dispose();
+        party = undefined;
+        clearChallengeRoute();
+        void start(g);
+      },
       badge: (id) => session?.award(id),
       report: (fields) => event("board_match", { id: g.id, ...fields }),
       boardResult: (won, practice) => {

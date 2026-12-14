@@ -125,6 +125,14 @@ async function review() {
       const hole = extras(today()).find((x) => x.id === "voxel-golf")!.seed;
       assert((await p.innerText("#stroke")).includes("Hoyo " + hole + "/"));
       assert(await p.isHidden("#players"));
+      await p.tap("#pause");
+      await p.tap('[data-golf="home"]');
+      await p.waitForSelector("#launch");
+      assert(!new URL(p.url()).searchParams.has("daily"));
+      await p.tap('[data-go="exit"]');
+      await daily();
+      await launch("voxel-golf");
+      await p.waitForSelector("#stroke");
       if (hole === 1) {
         for (let i = 0; i < 3 && !(await p.isVisible("#challenge")); i++) {
           await p.tap("#swing");

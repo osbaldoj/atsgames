@@ -1,4 +1,5 @@
 import { clubhouse, type Page } from "./club";
+import { adaptLegacyPause, clearChallengeRoute } from "../kit/pause";
 import { GolfCamera } from "./camera";
 import {
   modeName,
@@ -750,57 +751,71 @@ export async function create(ctx: GameContext): Promise<Game> {
     } else ui();
     persist();
   }
+  const showPanel: NonNullable<Game["panel"]> = (panel, kind, resume) => {
+    // A cached intermediate shell can also invoke the panel hook directly.
+    if (panel.querySelector(".vgPause") || (kind === "end" && !free)) return;
+    const restart = panel.querySelector<HTMLButtonElement>("#restart")!;
+    panel.querySelector("section")?.classList.add("vgPause");
+    if (kind === "end") {
+      restart.textContent = t("Main menu", "Menú principal");
+      return;
+    }
+    const add = (
+      page: Page,
+      label: string,
+      glyph: Parameters<typeof icon>[0],
+      before: HTMLElement,
+    ) => {
+      const el = document.createElement("button");
+      el.innerHTML = icon(glyph) + label;
+      el.dataset.golf = page;
+      el.onclick = () => {
+        if (!free) {
+          if (ctx.openGameMenu) ctx.openGameMenu();
+          else {
+            // The old shell reads the route again when restarting.
+            clearChallengeRoute();
+            restart.click();
+          }
+          return;
+        }
+        resume();
+        browse(page);
+      };
+      before.before(el);
+    };
+    if (!club.home)
+      add("home", t("Main menu", "Menú principal"), "home", restart);
+    if (!free) {
+      if (ctx.variant)
+        restart.textContent = t("Retry challenge", "Reintentar reto");
+      return;
+    }
+    panel.querySelector("p")!.textContent = club.visible
+      ? "Voxel Golf"
+      : modeName(slot, t) + " · " + courseName(id, t) + " · ★ " + stars[player];
+    if (club.visible) {
+      restart.hidden = true;
+      return;
+    }
+    restart.innerHTML = icon("retry") + t("Retry hole", "Reintentar hoyo");
+    restart.onclick = () => {
+      resume();
+      retry();
+    };
+    const exit = panel.querySelector<HTMLElement>("#exit")!;
+    add("map", t("Select a hole", "Seleccionar hoyo"), "map", exit);
+    add("settings", t("Settings", "Ajustes"), "gear", exit);
+    if (slot !== "practice")
+      add("reset", t("Restart tour", "Reiniciar circuito"), "retry", exit);
+  };
   return {
     back() {
       if (!club.visible) return false;
       club.back();
       return true;
     },
-    panel(panel, kind, resume) {
-      if (!free) return;
-      panel.querySelector("section")?.classList.add("vgPause");
-      const restart = panel.querySelector<HTMLButtonElement>("#restart")!;
-      if (kind === "end") {
-        restart.textContent = t("Main menu", "Menú principal");
-        return;
-      }
-      const title = panel.querySelector("p")!;
-      title.textContent = club.visible
-        ? "Voxel Golf"
-        : modeName(slot, t) +
-          " · " +
-          courseName(id, t) +
-          " · ★ " +
-          stars[player];
-      if (club.visible) {
-        restart.hidden = true;
-        return;
-      }
-      restart.innerHTML = icon("retry") + t("Retry hole", "Reintentar hoyo");
-      restart.onclick = () => {
-        resume();
-        retry();
-      };
-      const add = (
-        page: Page,
-        label: string,
-        g: Parameters<typeof icon>[0],
-      ) => {
-        const el = document.createElement("button");
-        el.innerHTML = icon(g) + label;
-        el.dataset.golf = page;
-        el.onclick = () => {
-          resume();
-          browse(page);
-        };
-        panel.querySelector("#exit")!.before(el);
-      };
-      add("map", t("Select a hole", "Seleccionar hoyo"), "map");
-      add("settings", t("Settings", "Ajustes"), "gear");
-      add("home", t("Main menu", "Menú principal"), "home");
-      if (slot !== "practice")
-        add("reset", t("Restart tour", "Reiniciar circuito"), "retry");
-    },
+    panel: showPanel,
     music: arrange,
     replay: () => ({ seed: ctx.seed, level: single ? 2 : 1 }),
     recordKey: () =>
@@ -1085,6 +1100,7 @@ export async function create(ctx: GameContext): Promise<Game> {
       view.resize(dpr);
     },
     pause() {
+      if (!ctx.openGameMenu) adaptLegacyPause(hud, showPanel);
       fingers.clear();
       pinch = 0;
       persist();
