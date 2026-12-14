@@ -45,16 +45,9 @@ export type Effect = {
   points: number;
   combo: number;
 };
-function random(seed: number) {
-  let state = seed >>> 0;
-  return () => {
-    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
-    return state / 4294967296;
-  };
-}
 export class Basket {
   fruits: Fruit[] = [];
-  private rand: () => number;
+  private randomState: number;
   private serial = 0;
   private lastImpact = -1;
   private rest = 0;
@@ -98,7 +91,7 @@ export class Basket {
     readonly daily = false,
     private emit: (e: Effect) => void = () => {},
   ) {
-    this.rand = random(seed);
+    this.randomState = seed >>> 0;
     // A complete starter row presents the first six types and a predictable first match.
     const row = [4, 1, 3, 2, 5, 0];
     const gap =
@@ -119,8 +112,89 @@ export class Basket {
     this.active = 2;
     this.next = [1, 0, this.sample()];
   }
+  snapshot() {
+    const {
+      fruits,
+      randomState,
+      serial,
+      lastImpact,
+      rest,
+      finishTime,
+      next,
+      score,
+      combo,
+      maxCombo,
+      sunlight,
+      merges,
+      drops,
+      cooldown,
+      danger,
+      time,
+      active,
+      highest,
+      clock,
+      finished,
+      victory,
+      aim,
+      daily,
+    } = this;
+    return {
+      fruits: fruits.map((f) => ({ ...f })),
+      randomState,
+      serial,
+      lastImpact,
+      rest,
+      finishTime,
+      next: [...next],
+      score,
+      combo,
+      maxCombo,
+      sunlight,
+      merges,
+      drops,
+      cooldown,
+      danger,
+      time,
+      active,
+      highest,
+      clock,
+      finished,
+      victory,
+      aim,
+      daily,
+    };
+  }
+  static restore(
+    data: ReturnType<Basket["snapshot"]>,
+    emit?: (e: Effect) => void,
+  ): Basket {
+    if (
+      !data ||
+      data.next?.length !== 3 ||
+      !Array.isArray(data.fruits) ||
+      !Number.isInteger(data.randomState) ||
+      !Number.isFinite(data.score) ||
+      data.fruits.some(
+        (f) =>
+          O.radii[f.tier] !== f.r || !Number.isFinite(f.x + f.y + f.vx + f.vy),
+      ) ||
+      [data.active, ...data.next].some((t) => !O.radii[t])
+    )
+      throw Error("Invalid board");
+    const board = new Basket(0, data.daily, emit);
+    const values = board.snapshot();
+    for (const key of Object.keys(values)) {
+      if (!Object.hasOwn(data, key)) throw Error("Incomplete board");
+      Object.assign(board, { [key]: data[key as keyof typeof data] });
+    }
+    board.fruits = data.fruits.map((f) => ({ ...f }));
+    board.next = [...data.next];
+    return board;
+  }
   private sample() {
-    return Math.floor(this.rand() * (O.maxTierAtDrop + 1));
+    this.randomState =
+      (Math.imul(this.randomState, 1664525) + 1013904223) >>> 0;
+    return Math.floor((this.randomState / 4294967296) * (O.maxTierAtDrop + 1));
   }
   private spawn(tier: number, x: number, y: number) {
     const f: Fruit = {

@@ -905,6 +905,10 @@ function panel(title: string, body: string, mode: "end" | "paused" | "error") {
 function pause() {
   if (phase !== "running") return;
   event("game_pause");
+  if (game?.suspend?.()) {
+    store();
+    return;
+  }
   game?.pause();
   store();
   panel(t("Paused", "En pausa"), selected!.title, "paused");

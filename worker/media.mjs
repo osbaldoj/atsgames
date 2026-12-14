@@ -1,3 +1,4 @@
+import { rankings, route as fruitRoute } from "./fruit-rankings.mjs";
 import {community} from "./metrics/community.mjs";
 import { collect, popular, expire } from "./metrics/collector.mjs";
 import { retiredEntry } from "./arcade-entries.mjs";
@@ -61,6 +62,7 @@ export default {
   async fetch(request, env, ctx) {
     const { ASSETS } = env;
     const { pathname } = new URL(request.url);
+    if (pathname === fruitRoute) return rankings(request,env);
     if (["/games/ratings","/games/discovery"].includes(pathname)) return community(request,env,ctx);
     if (pathname === "/games/measure") return collect(request, env);
     if (pathname === "/games/popular" && request.method === "GET") {

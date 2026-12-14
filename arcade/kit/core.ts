@@ -46,6 +46,8 @@ export interface Game {
   destroy(): void;
   /** Optional in-game navigation. The host still owns suspension and focus. */
   back?: () => boolean;
+  /** Returns true if the game has presented its own pause screen. */
+  suspend?: () => boolean;
   panel?: (
     root: HTMLElement,
     kind: "paused" | "end",

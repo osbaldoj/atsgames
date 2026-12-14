@@ -18,3 +18,9 @@ Juego de física en Canvas 2D. Los once personajes, huertos y caja se dibujan en
 - Se probó la integración de la ficha, partida real, reinicio, récord local, selección diaria y regreso al catálogo en Chromium y WebKit con vista móvil. Faltan iPhone, mando físico y sesiones largas de rendimiento en hardware modesto.
 
 Valoración editorial provisional **8,2/10 · B**. Los rostros, el gesto de caída y el recurso solar se entienden rápido. La guía de evolución solo cabe en paisajes amplios. Faltan pruebas físicas y validar si las partidas libres largas necesitan un guardado de reanudación.
+
+## Versión 1.1 · juego compartido con iPhone
+
+La fuente común es Game en el proyecto iOS. Ejecutar node Tools/sync-arcade.mjs con la ruta del repositorio web desde iOS. El adaptador game.ts conserva el guardado anterior, los controles de Arcade y las ayudas directas con límite. wide.ts coloca los controles a los lados en horizontal. shell.ts se genera desde la plantilla y estilos de iOS.
+
+Para probar la versión actual, servir dist en 127.0.0.1 puerto 8866 y ejecutar node arcade/fruit/qa.mjs. Con BASE=https://atsgames.com comprueba también la continuidad de sesión de Unity sin publicar puntuaciones. node tests/fruit-rankings.mjs verifica el adaptador con respuestas simuladas. El modo anterior de generación de imágenes de QA se retiró.

@@ -16,19 +16,7 @@ export const fruitColors = [
   ["#fff5a0", "#ffbc33", "#e77125", "#ad4933"],
   ["#b9f697", "#4bce83", "#189271", "#176655"],
 ];
-export const fruitNames = [
-  ["Blueberry", "Arándano"],
-  ["Cherry", "Cereza"],
-  ["Lemon", "Limón"],
-  ["Lime", "Lima"],
-  ["Orange", "Naranja"],
-  ["Peach", "Durazno"],
-  ["Plum", "Ciruela"],
-  ["Dragon fruit", "Pitahaya"],
-  ["Pear", "Pera"],
-  ["Pineapple", "Piña"],
-  ["Watermelon", "Sandía"],
-] as const;
+
 const worlds = [
   [
     "#55bede",
@@ -521,7 +509,7 @@ export class View {
     layout: Layout,
     theme: number,
     clock: number,
-    es: boolean,
+    labels: { next: string; growth: string },
   ) {
     const c = this.ctx,
       { wide, left, top, scale } = layout;
@@ -623,32 +611,16 @@ export class View {
     }
     c.restore();
     const px = wide ? left * 0.5 : w * 0.5;
-    const py = wide ? Math.max(100, top + O.floor * scale * 0.4) : top - 27;
+    const py = wide ? h - 48 : top - 27;
     const bar = wide ? Math.min(186, left - 24) : 182;
     box(c, px - bar * 0.5, py - 22, bar, 45, 22, "#42233efa");
     c.font = "bold 14px Space, sans-serif";
     c.fillStyle = "#fff6d6";
     c.textAlign = "center";
     c.textBaseline = "middle";
-    c.fillText(es ? "Sig." : "Next", px - bar * 0.29, py);
+    c.fillText(labels.next, px - bar * 0.29, py, 57);
     for (const [i, tier] of b.queued.entries())
       fruit(c, tier, px + bar * (-0.035 + i * 0.19), py + 1, 14 - i);
-    if (wide && left > 220 && h >= 470) {
-      const tx = w - left * 0.5,
-        ty = top + O.floor * scale * 0.41;
-      box(c, tx - 91, ty - 67, 182, 134, 26, "#42233eed");
-      c.font = "bold 15px Space, sans-serif";
-      c.fillStyle = "#ffe5ab";
-      c.fillText(es ? "Evolución" : "Growth", tx, ty - 45);
-      for (let i = 0; i < O.radii.length; i++)
-        fruit(
-          c,
-          i,
-          tx - 71 + (i % 6) * 28 + (i > 5 ? 14 : 0),
-          ty - 9 + Math.floor(i / 6) * 37,
-          13,
-        );
-    }
   }
   dispose() {
     this.bg.width = this.bg.height = 1;

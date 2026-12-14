@@ -13,6 +13,10 @@
             "On your iPhone",
             "Your game, scores and settings stay on this device. No ATS account or ATS cloud sync is required. Deleting the app removes its local save. Device backups depend on your iOS settings. Apple processes any App Store purchases. The game checks entitlements without receiving your card details."
           ],
+          "ranking": [
+            "Optional world rankings",
+            "If you join, ATS processes your score, mode, date, drops and merges to check results. Unity Authentication and Leaderboards store a player ID and scores. A session cookie identifies this installation or browser. Your generated alias, rank and scores are public. Stop sharing in Rankings to prevent future submissions. For removal, contact us with your alias."
+          ],
           "ads": [
             "Ads and consent",
             "Google’s consent service may check your region and choices at launch, even if you skip videos. Optional rewarded ads use Google AdMob. Google may process IP addresses and approximate location, device identifiers, interactions, ad views and taps, crashes, performance and other diagnostics to manage consent, deliver and measure ads, analyze usage and prevent fraud."
@@ -61,6 +65,10 @@
           "local": [
             "En tu iPhone",
             "La partida, las puntuaciones y los ajustes se guardan en el dispositivo. No necesitas cuenta de ATS y el juego no sincroniza partidas con ATS. Eliminar la app borra la partida local. Las copias de seguridad dependen de los ajustes de iOS. Apple procesa las compras del App Store. El juego comprueba las compras sin recibir datos de tu tarjeta."
+          ],
+          "ranking": [
+            "Clasificación mundial opcional",
+            "Si participas, ATS procesa puntos, modo, fecha, tiros y fusiones para comprobar los resultados. Unity Authentication y Leaderboards guardan un identificador de jugador y las puntuaciones. Una cookie de sesión identifica la instalación o el navegador. Se publican tu alias generado, posición y puntos. Puedes detener los envíos desde Clasificación mundial. Para solicitar el borrado, escríbenos con tu alias."
           ],
           "ads": [
             "Anuncios y consentimiento",
@@ -111,6 +119,10 @@
             "Sur votre iPhone",
             "La partie, les scores et les réglages restent sur l’appareil. Aucun compte ATS ni synchronisation avec ATS. Supprimer l’app efface la sauvegarde locale. Les sauvegardes de l’appareil dépendent des réglages iOS. Apple traite les achats sur l’App Store. Le jeu vérifie les droits acquis sans recevoir les données de votre carte."
           ],
+          "ranking": [
+            "Classement mondial facultatif",
+            "Si vous participez, ATS traite les points, le mode, la date, les lancers et les fusions pour vérifier vos résultats. Unity Authentication et Leaderboards conservent un identifiant et les scores. Un cookie de session identifie cette installation ou ce navigateur. Le pseudo généré, le rang et les scores sont publics. Arrêtez les envois dans le classement. Pour demander la suppression, écrivez-nous avec votre pseudo."
+          ],
           "ads": [
             "Annonces et consentement",
             "Au démarrage, le service de consentement de Google peut vérifier votre région et vos choix même si vous ignorez les vidéos. Les annonces récompensées facultatives utilisent Google AdMob. Google peut traiter l’adresse IP, la position approximative, les identifiants de l’appareil, les interactions, les vues et clics publicitaires, les plantages, les performances et d’autres diagnostics pour gérer le consentement, diffuser et mesurer les annonces, analyser l’utilisation et prévenir la fraude."
@@ -159,6 +171,10 @@
           "local": [
             "No seu iPhone",
             "A partida, as pontuações e os ajustes ficam no aparelho. O jogo não exige conta da ATS nem sincroniza partidas com a ATS. Apagar o app remove a partida local. Os backups dependem dos ajustes do iOS. A Apple processa as compras da App Store. O jogo verifica os direitos de compra sem receber dados do cartão."
+          ],
+          "ranking": [
+            "Ranking mundial opcional",
+            "Ao participar, a ATS processa pontos, modo, data, jogadas e fusões para validar os resultados. Unity Authentication e Leaderboards guardam um ID de jogador e pontuações. Um cookie de sessão identifica a instalação ou o navegador. Apelido gerado, posição e pontos são públicos. Pare de enviar no ranking. Para solicitar a exclusão, escreva com seu apelido."
           ],
           "ads": [
             "Anúncios e consentimento",
@@ -209,6 +225,10 @@
             "iPhone 上的数据",
             "游戏进度、分数和设置保存在本机。无需 ATS 账号，游戏不会将进度同步到 ATS。删除应用会清除本地存档。设备备份取决于 iOS 设置。App Store 购买由 Apple 处理。游戏会核验购买权益，不会收到你的银行卡信息。"
           ],
+          "ranking": [
+            "可选全球排行榜",
+            "参加后，ATS 会处理分数、模式、日期、投放次数和合并次数来验证成绩。Unity Authentication 和 Leaderboards 保存玩家编号和分数。会话 Cookie 用于识别本次安装或浏览器。自动生成的昵称、排名和分数会公开。可以在排行榜停止上传。如需删除，请联系我们并提供昵称。"
+          ],
           "ads": [
             "广告与同意",
             "即使不观看视频，Google 的同意管理服务也可能在游戏启动时检查你所在的地区和隐私选择。可选的激励广告使用 Google AdMob。Google 可能处理 IP 地址、大致位置、设备标识符、互动记录、广告展示与点击、崩溃、性能及其他诊断数据，用于管理同意选项、投放广告、衡量广告效果、分析使用情况和防范欺诈。"
@@ -257,6 +277,10 @@
           "local": [
             "आपके iPhone पर",
             "खेल की प्रगति, स्कोर और सेटिंग इसी डिवाइस पर रहते हैं। ATS खाते की ज़रूरत नहीं है और प्रगति ATS से सिंक नहीं होती। ऐप डिलीट करने से स्थानीय सेव मिट जाता है। बैकअप iOS की सेटिंग पर निर्भर है। App Store की खरीदारी Apple संभालता है। गेम को खरीदारी की पुष्टि के लिए आपके कार्ड की जानकारी नहीं मिलती।"
+          ],
+          "ranking": [
+            "वैकल्पिक विश्व रैंकिंग",
+            "जुड़ने पर ATS नतीजे की जाँच के लिए स्कोर, मोड, तारीख, चालों और विलय की संख्या संसाधित करता है। Unity Authentication और Leaderboards खिलाड़ी की आईडी और स्कोर रखते हैं। एक सत्र कुकी इस इंस्टॉलेशन या ब्राउज़र को पहचानती है। स्वतः बना उपनाम, रैंक और स्कोर सार्वजनिक हैं। रैंकिंग से साझा करना रोक सकते हैं। मिटाने के लिए उपनाम के साथ हमसे संपर्क करें।"
           ],
           "ads": [
             "विज्ञापन और सहमति",
@@ -307,6 +331,10 @@
             "على جهاز iPhone",
             "تُحفظ اللعبة والنتائج والإعدادات على الجهاز دون الحاجة إلى حساب لدى ATS أو مزامنة التقدم معها. يؤدي حذف التطبيق إلى حذف الحفظ المحلي. تعتمد النسخ الاحتياطية على إعدادات iOS. تعالج Apple مشتريات App Store وتتحقق اللعبة من الاستحقاقات دون تلقي بيانات بطاقتك."
           ],
+          "ranking": [
+            "الترتيب العالمي الاختياري",
+            "عند المشاركة تعالج ATS النقاط والنمط والتاريخ والرميات والدمجات للتحقق من النتيجة. تحفظ Unity Authentication وLeaderboards معرّف اللاعب والنتائج. يحدد ملف تعريف ارتباط للجلسة نسخة التطبيق أو المتصفح. يظهر الاسم المستعار التلقائي والترتيب والنقاط للعامة. يمكنك إيقاف الإرسال من الترتيب. لطلب الحذف راسلنا مع اسمك المستعار."
+          ],
           "ads": [
             "الإعلانات والموافقة",
             "قد تتحقق خدمة الموافقة من Google من منطقتك وخياراتك عند التشغيل حتى إن لم تشاهد مقاطع الفيديو. تستخدم إعلانات المكافآت الاختيارية Google AdMob. قد تعالج Google عنوان IP والموقع التقريبي ومعرّفات الجهاز والتفاعلات ومشاهدات الإعلانات والنقرات والأعطال والأداء وبيانات التشخيص الأخرى لإدارة الموافقة وعرض الإعلانات وقياسها وتحليل الاستخدام ومنع الاحتيال."
@@ -355,6 +383,10 @@
           "local": [
             "আপনার iPhone-এ",
             "খেলার অগ্রগতি, স্কোর ও সেটিংস এই ডিভাইসে থাকে। ATS অ্যাকাউন্ট লাগে না এবং অগ্রগতি ATS-এর সঙ্গে সিঙ্ক হয় না। অ্যাপ মুছে দিলে স্থানীয় সেভ মুছে যায়। ব্যাকআপ iOS সেটিংসের ওপর নির্ভর করে। App Store-এর কেনাকাটা Apple পরিচালনা করে। গেম কার্ডের তথ্য না পেয়েই কেনাকাটার অধিকার যাচাই করে।"
+          ],
+          "ranking": [
+            "ঐচ্ছিক বিশ্ব র‍্যাঙ্কিং",
+            "যোগ দিলে ফল যাচাই করতে ATS স্কোর, মোড, তারিখ, চাল এবং একত্র করার সংখ্যা প্রক্রিয়া করে। Unity Authentication ও Leaderboards খেলোয়াড়ের আইডি এবং স্কোর রাখে। সেশন কুকি দিয়ে ইনস্টলেশন বা ব্রাউজার শনাক্ত হয়। স্বয়ংক্রিয় ছদ্মনাম, স্থান ও স্কোর প্রকাশিত হয়। র‍্যাঙ্কিং থেকে শেয়ার বন্ধ করা যায়। মুছতে ছদ্মনামসহ যোগাযোগ করুন।"
           ],
           "ads": [
             "বিজ্ঞাপন ও সম্মতি",

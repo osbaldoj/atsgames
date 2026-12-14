@@ -12,12 +12,12 @@
   "offline": true,
   "inputs": ["touch", "mouse", "keyboard", "gamepad"],
   "controls": [
-    "Drag to aim, release to drop. Arrows and Space or stick and A also work. After five merges, press X to ripen a fruit. Keep the pile below the line.",
-    "Arrastra para apuntar y suelta. También puedes usar flechas y Espacio o el stick y A. Tras cinco fusiones, pulsa X para madurar una fruta. Mantén la pila bajo la línea."
+    "Drag to aim, release to drop. Arrows and Space or stick and A also work. Press X to upgrade after five merges or E to remove a fruit type in Classic. Open Pause for world rankings.",
+    "Arrastra para apuntar y suelta. También puedes usar flechas y Espacio o el stick y A. Pulsa X para mejorar tras cinco fusiones o E para eliminar un tipo de fruta en Clásico. La clasificación mundial está en Pausa."
   ],
   "orientations": ["portrait", "landscape"],
   "status": "live",
-  "version": "1.0",
+  "version": "1.1",
   "readySelector": "#fruit-merge",
   "cover": "cover.webp",
   "shots": ["shot1.webp", "shot2.webp", "shot3.webp"]
