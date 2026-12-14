@@ -884,7 +884,7 @@ function incompatible(g: Listing) {
   );
   q("#restart").textContent = t("Try again", "Reintentar");
 }
-function error(err: unknown) {
+function error(err: unknown, loadingFiles = false) {
   event("game_error");
   if (
     selected?.engine === "webgl2" &&
@@ -896,16 +896,23 @@ function error(err: unknown) {
   console.error(err);
   panel(
     t("Unable to start", "No se pudo iniciar"),
-    t(
-      err instanceof TypeError
-        ? "The game could not be loaded. Check the connection and retry."
-        : "The game could not start. Try again or return to Arcade.",
-      err instanceof TypeError
-        ? "No se pudo cargar el juego. Comprueba la conexión e inténtalo de nuevo."
-        : "El juego no pudo iniciarse. Reintenta o vuelve al catálogo.",
-    ),
+    loadingFiles
+      ? t(
+          "Some game files couldn’t load. Reload the page and try again.",
+          "No se pudieron cargar los archivos del juego. Recarga la página e inténtalo de nuevo.",
+        )
+      : t(
+          "The game could not start. Try again or return to Arcade.",
+          "El juego no pudo iniciarse. Reintenta o vuelve al catálogo.",
+        ),
     "error",
   );
+  // Browsers can retain a failed dynamic import for the life of the document.
+  if (loadingFiles && !party) {
+    const reload = q("#restart");
+    reload.textContent = t("Reload page", "Recargar página");
+    reload.onclick = () => location.reload();
+  }
 }
 async function start(g: Listing, restart = false, gesture?: Event) {
   stop(true);
@@ -1093,7 +1100,13 @@ async function start(g: Listing, restart = false, gesture?: Event) {
         return;
       }
     }
-    const [module]: [Module, void] = await Promise.all([import(g.url), css]);
+    let module: Module;
+    try {
+      [module] = await Promise.all([import(g.url), css]);
+    } catch (err) {
+      if (token === generation) error(err, true);
+      return;
+    }
     if (token !== generation) return;
     const next = await module.create({
       listing: { id: g.id, title: g.title, description: g.description[i] },

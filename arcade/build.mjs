@@ -1,4 +1,5 @@
 import { build } from "esbuild";
+import { indexEntries, indexPath } from "../worker/arcade-entries.mjs";
 import * as fs from "node:fs/promises";
 import { createHash } from "node:crypto";
 import sharp from "sharp";
@@ -300,6 +301,8 @@ for (const g of games) {
 
   delete g.source;
 }
+// Index all playable entries before alternate modes are folded into parents.
+await fs.writeFile(process.argv[2] + indexPath, JSON.stringify(indexEntries(games)));
 // Each playable mode keeps its own module and save ID. Only the parent is listed.
 const catalog = games.filter((g) => !g.mode?.parent);
 for (const child of games.filter((g) => g.mode?.parent)) {

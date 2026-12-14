@@ -80,3 +80,42 @@ test("Arcade landing pages apply regional naming and keep studio responses isola
     if (!corporate) assert.match(response.headers.get("Cache-Control"), /no-cache/);
   }
 });
+
+test("retired game entries resolve only to the matching current script or stylesheet", async () => {
+  const { indexEntries, indexPath } = await import("../worker/arcade-entries.mjs");
+  const current = {
+    url: "/games/bin/example-game-ABC34DEF.js",
+    css: "/games/bin/shared-a123456789.css",
+  };
+  const entries = indexEntries([current, current]);
+  let lookups = 0;
+  const assets = { ASSETS: { fetch(request) {
+    const path = new URL(request.url).pathname;
+    if (path === indexPath) {
+      lookups++;
+      return Response.json(entries);
+    }
+    return new Response(null, { status: path === current.url ? 200 : 404 });
+  } } };
+  const get = (path, method = "GET") =>
+    worker.fetch(new Request(new URL(path, url), { method }), assets);
+  assert.equal((await get(current.url)).status, 200);
+  assert.equal(lookups, 0);
+  for (const [path, target] of [
+    ["/games/bin/example-game-ZZ123456.js", current.url],
+    ["/games/bin/shared-0123456789.css", current.css],
+  ]) {
+    for (const method of ["GET", "HEAD"]) {
+      const r = await get(path, method);
+      assert.equal(r.status, 307);
+      assert.equal(r.headers.get("location"), target);
+      assert.equal(r.headers.get("cache-control"), "no-store");
+    }
+  }
+  for (const path of [
+    "/games/bin/chunk-ZZ123456.js", "/games/bin/missing-ZZ123456.js",
+    "/games/bin/example-game-0123456789.css", "/games/bin/example-game.js",
+    "/games/bin/main-ZZ123456.js", "/games/bin/entries.json/missing", current.css,
+  ]) assert.equal((await get(path)).status, 404);
+  assert.equal((await get("/games/bin/example-game-ZZ123456.js", "POST")).status, 404);
+});

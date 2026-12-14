@@ -1,3 +1,4 @@
+import { retiredEntry } from "./arcade-entries.mjs";
 import site from "../content/site.json" with { type: "json" };
 import classics from "../arcade/classics/catalog.json" with { type: "json" };
 import collections from "../arcade/collections.json" with { type: "json" };
@@ -21,6 +22,10 @@ async function arcade(request,ASSETS) {
     asset=new Request(request,{headers});
   }
   const response=await ASSETS.fetch(asset);
+  if (response.status === 404 && ["GET", "HEAD"].includes(request.method)) {
+    const redirect = await retiredEntry(url, ASSETS);
+    if (redirect) return redirect;
+  }
   const headers=new Headers(response.headers);
   headers.set("Content-Security-Policy", "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; frame-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'");
   if(!headers.get("Content-Type")?.startsWith("text/html")||response.status!==200)

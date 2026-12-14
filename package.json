@@ -26,7 +26,7 @@
     "test:simulations": "node arcade/qa/simulate.mjs",
     "test:catalog": "node arcade/qa/library.mjs",
     "test:mobile": "node arcade/qa/matrix.mjs && ENGINE=webkit node arcade/qa/matrix.mjs",
-    "test:upgrade": "node arcade/qa/update.mjs",
+    "test:upgrade": "node arcade/qa/update.mjs && node arcade/qa/stale-entry.mjs",
     "rooms:dev": "ATS_ROOMS=1 ATS_QA=1 npm run preview:build && wrangler dev --config wrangler.rooms.jsonc --port 8819",
     "test:rooms": "node arcade/qa/rooms.mjs && node arcade/qa/rooms.mjs tiny-kingdom && node arcade/qa/rooms.mjs kart-racing",
     "arcade:health": "npm run build && python3 scripts/arcade_review.py health",
