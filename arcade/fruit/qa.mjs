@@ -47,6 +47,14 @@ for (const [engine, width, height] of [
     await get(".reroll").click();
     const chosen = await get(".aliasPreview").innerText();
     assert.notEqual(chosen, initial);
+    if (width > height) {
+      assert(
+        await get("section").evaluate(
+          (el) => el.scrollHeight <= el.clientHeight + 1,
+        ),
+        "Alias controls need scrolling",
+      );
+    }
     await shot("alias");
     await get(".acceptAlias").click();
     if (!base.startsWith("https:")) {
