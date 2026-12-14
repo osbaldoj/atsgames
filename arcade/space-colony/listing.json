@@ -1,0 +1,36 @@
+{
+  "id": "space-colony",
+  "title": "Space Colony",
+  "family": "quick",
+  "description": [
+    "Expand a frontier settlement through three solar storms. Sustain 16 settlers for the final night.",
+    "Amplía una base espacial y supera tres tormentas solares. Mantén a 16 colonos la última noche."
+  ],
+  "genre": [
+    "Tycoon & Management",
+    "Negocios y gestión"
+  ],
+  "category": "strategy",
+  "players": 1,
+  "inputs": [
+    "touch",
+    "mouse",
+    "keyboard"
+  ],
+  "controls": [
+    "Balance oxygen, food and power. Build habitats to add settlers. Review the daily changes before advancing.",
+    "Equilibra oxígeno, comida y energía. Construye hábitats para recibir colonos. Revisa el consumo antes de avanzar."
+  ],
+  "orientations": [
+    "portrait",
+    "landscape"
+  ],
+  "version": "1.0",
+  "readySelector": ".quick-play",
+  "cover": "cover.webp",
+  "shots": [
+    "shot1.webp",
+    "shot2.webp",
+    "shot3.webp"
+  ]
+}

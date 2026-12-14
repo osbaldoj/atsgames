@@ -1,0 +1,36 @@
+{
+  "id": "railway-manager",
+  "title": "Railway Manager",
+  "family": "quick",
+  "description": [
+    "Route trains over mountains and water to connect six stations in 16 days.",
+    "Traza vías por montañas y ríos para conectar seis estaciones en 16 días."
+  ],
+  "genre": [
+    "Tycoon & Management",
+    "Negocios y gestión"
+  ],
+  "category": "strategy",
+  "players": 1,
+  "inputs": [
+    "touch",
+    "mouse",
+    "keyboard"
+  ],
+  "controls": [
+    "Select a highlighted lot to lay track. Add trains and advance a day to collect fares.",
+    "Elige un terreno resaltado para colocar vía. Añade trenes y avanza un día para cobrar los viajes."
+  ],
+  "orientations": [
+    "portrait",
+    "landscape"
+  ],
+  "version": "1.0",
+  "readySelector": ".quick-play",
+  "cover": "cover.webp",
+  "shots": [
+    "shot1.webp",
+    "shot2.webp",
+    "shot3.webp"
+  ]
+}

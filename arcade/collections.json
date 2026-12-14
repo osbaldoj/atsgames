@@ -228,6 +228,60 @@
     "browse": true
   },
   {
+    "id": "tycoon-management",
+    "names": [
+      "Tycoon & Management",
+      "Negocios y gestión"
+    ],
+    "copy": [
+      "Run an airport, grow a city or keep a colony alive.",
+      "Administra un aeropuerto, construye una ciudad o mantén viva una colonia."
+    ],
+    "members": [
+      "tiny-airport",
+      "railway-manager",
+      "pocket-city-builder",
+      "mini-supermarket",
+      "space-colony",
+      "island-tycoon",
+      "factory-idle",
+      "cozy-farm"
+    ],
+    "picks": [
+      "tiny-airport",
+      "railway-manager",
+      "pocket-city-builder"
+    ],
+    "browse": true
+  },
+  {
+    "id": "cozy-relaxing",
+    "names": [
+      "Cozy & Relaxing",
+      "Para relajarse"
+    ],
+    "copy": [
+      "Fish at sunset, assemble a landscape or tend the farm at your own pace.",
+      "Pesca al atardecer, arma un paisaje o cuida la granja a tu ritmo."
+    ],
+    "members": [
+      "fishing-adventure",
+      "jigsaw-puzzle",
+      "cozy-farm",
+      "mahjong-solitaire",
+      "nonogram",
+      "water-sort",
+      "ball-sort",
+      "solitaire"
+    ],
+    "picks": [
+      "fishing-adventure",
+      "jigsaw-puzzle",
+      "cozy-farm"
+    ],
+    "browse": true
+  },
+  {
     "id": "simulation",
     "names": [
       "Simulation",
@@ -242,7 +296,13 @@
       "factory-idle",
       "island-tycoon",
       "space-miner",
-      "island-survivor"
+      "island-survivor",
+      "tiny-airport",
+      "railway-manager",
+      "pocket-city-builder",
+      "mini-supermarket",
+      "space-colony",
+      "fishing-adventure"
     ],
     "picks": [
       "cozy-farm",
@@ -288,7 +348,8 @@
       "black-hole-golf",
       "singularity",
       "orbit",
-      "snake"
+      "snake",
+      "space-colony"
     ],
     "picks": [
       "event-horizon",

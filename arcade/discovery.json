@@ -91,5 +91,12 @@
   "dark-matter": {"engine": "canvas", "pace": "short", "tags": ["space", "reflex", "timing"], "seeded": true},
   "gravity-well": {"engine": "canvas", "pace": "short", "tags": ["space", "physics", "precision"], "seeded": true},
   "last-signal": {"engine": "canvas", "pace": "short", "tags": ["space", "logic", "grid"], "seeded": true},
-  "black-hole-golf": {"engine": "canvas", "pace": "short", "tags": ["space", "physics", "precision"], "seeded": true}
+  "black-hole-golf": {"engine": "canvas", "pace": "short", "tags": ["space", "physics", "precision"], "seeded": true},
+  "tiny-airport": {"engine":"canvas","pace":"long","tags":["flight","building","resource"]},
+  "railway-manager": {"engine":"canvas","pace":"long","tags":["building","spatial","strategy"]},
+  "pocket-city-builder": {"engine":"canvas","pace":"long","tags":["building","grid","resource"]},
+  "mini-supermarket": {"engine":"canvas","pace":"long","tags":["resource","upgrades","strategy"]},
+  "space-colony": {"engine":"canvas","pace":"long","tags":["space","building","resource","survival"]},
+  "fishing-adventure": {"engine":"canvas","pace":"medium","tags":["outdoor","timing","upgrades"]},
+  "jigsaw-puzzle": {"engine":"canvas","pace":"medium","tags":["spatial","grid","outdoor"]}
 }

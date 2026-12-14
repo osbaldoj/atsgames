@@ -1,0 +1,36 @@
+{
+  "id": "tiny-airport",
+  "title": "Tiny Airport",
+  "family": "quick",
+  "description": [
+    "Manage queues, expand your runways and board 850 passengers before closing.",
+    "Organiza vuelos, amplía las pistas y embarca a 850 pasajeros antes del cierre."
+  ],
+  "genre": [
+    "Tycoon & Management",
+    "Negocios y gestión"
+  ],
+  "category": "strategy",
+  "players": 1,
+  "inputs": [
+    "touch",
+    "mouse",
+    "keyboard"
+  ],
+  "controls": [
+    "Pick a flight and an open runway. Advance an hour to board passengers. Hire a crew to shorten delays.",
+    "Elige un vuelo y una pista libre. Avanza una hora para embarcar. Contrata personal para reducir las esperas."
+  ],
+  "orientations": [
+    "portrait",
+    "landscape"
+  ],
+  "version": "1.0",
+  "readySelector": ".quick-play",
+  "cover": "cover.webp",
+  "shots": [
+    "shot1.webp",
+    "shot2.webp",
+    "shot3.webp"
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "id": "fishing-adventure",
+  "title": "Fishing Adventure",
+  "family": "quick",
+  "description": [
+    "Discover nine species across three lakes and upgrade your fishing rod.",
+    "Descubre nueve especies en tres lagos y mejora tu caña de pesca."
+  ],
+  "genre": [
+    "Cozy & Relaxing",
+    "Para relajarse"
+  ],
+  "category": "adventure",
+  "players": 1,
+  "inputs": [
+    "touch",
+    "mouse",
+    "keyboard"
+  ],
+  "controls": [
+    "Cast over a fish, wait for the splash, then tap to hook and reel. Ease off as the red bar rises.",
+    "Lanza sobre un pez y espera el chapoteo. Toca para enganchar y recoger. Descansa si sube la barra roja."
+  ],
+  "orientations": [
+    "portrait",
+    "landscape"
+  ],
+  "version": "1.0",
+  "readySelector": ".quick-play",
+  "cover": "cover.webp",
+  "shots": [
+    "shot1.webp",
+    "shot2.webp",
+    "shot3.webp"
+  ]
+}

@@ -9,5 +9,12 @@
   "tiny-kingdom":{"key":"mission","offset":1,"label":["Mission {n}","Misión {n}"]},
   "space-miner":{"key":"delivered","offset":0,"label":["Delivered · {n}","Entregas · {n}"]},
   "kart-racing":{"key":"cup","offset":1,"label":["Cup · Race {n}","Copa · Carrera {n}"]},
-  "island-survivor":{"key":"time","offset":0,"label":["Survived · {n} s","Supervivencia · {n} s"]}
+  "island-survivor":{"key":"time","offset":0,"label":["Survived · {n} s","Supervivencia · {n} s"]},
+  "tiny-airport": {"key":"decisions","offset":0,"label":["Moves · {n}","Acciones · {n}"]},
+  "railway-manager": {"key":"decisions","offset":0,"label":["Moves · {n}","Acciones · {n}"]},
+  "pocket-city-builder": {"key":"decisions","offset":0,"label":["Moves · {n}","Acciones · {n}"]},
+  "mini-supermarket": {"key":"decisions","offset":0,"label":["Moves · {n}","Acciones · {n}"]},
+  "space-colony": {"key":"decisions","offset":0,"label":["Moves · {n}","Acciones · {n}"]},
+  "fishing-adventure": {"key":"decisions","offset":0,"label":["Moves · {n}","Acciones · {n}"]},
+  "jigsaw-puzzle": {"key":"decisions","offset":0,"label":["Moves · {n}","Acciones · {n}"]}
 }

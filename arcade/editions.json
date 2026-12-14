@@ -1,6 +1,18 @@
 [
   {
     "date": "2026-12-14",
+    "games": [
+      "tiny-airport",
+      "railway-manager",
+      "pocket-city-builder",
+      "mini-supermarket",
+      "space-colony",
+      "fishing-adventure",
+      "jigsaw-puzzle"
+    ]
+  },
+  {
+    "date": "2026-12-14",
     "collection": "singularity-collection",
     "games": [
       "event-horizon",

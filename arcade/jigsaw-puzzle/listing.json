@@ -1,0 +1,36 @@
+{
+  "id": "jigsaw-puzzle",
+  "title": "Jigsaw Puzzle",
+  "family": "quick",
+  "description": [
+    "Rebuild three illustrated lake scenes with 9, 16 or 25 interlocking pieces.",
+    "Reconstruye tres paisajes ilustrados con 9, 16 o 25 piezas encajables."
+  ],
+  "genre": [
+    "Cozy & Relaxing",
+    "Para relajarse"
+  ],
+  "category": "puzzles",
+  "players": 1,
+  "inputs": [
+    "touch",
+    "mouse",
+    "keyboard"
+  ],
+  "controls": [
+    "Tap two pieces or drag one onto another to swap. Use Preview to check the image or change puzzles.",
+    "Intercambia dos piezas con toques o arrastrando. Abre Vista para consultar la imagen o cambiar el rompecabezas."
+  ],
+  "orientations": [
+    "portrait",
+    "landscape"
+  ],
+  "version": "1.0",
+  "readySelector": ".quick-play",
+  "cover": "cover.webp",
+  "shots": [
+    "shot1.webp",
+    "shot2.webp",
+    "shot3.webp"
+  ]
+}

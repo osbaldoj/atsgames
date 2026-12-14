@@ -2,7 +2,10 @@ import { chromium } from "playwright";
 import sharp from "sharp";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-const recipes = JSON.parse(await readFile("arcade/quick/scenes.json"));
+const recipes = {
+  ...JSON.parse(await readFile("arcade/quick/scenes.json")),
+  ...JSON.parse(await readFile("arcade/studio/scenes.json")),
+};
 const browser = await chromium.launch({ channel: "chromium" });
 const base = process.env.BASE ?? "http://127.0.0.1:8927";
 const ids =

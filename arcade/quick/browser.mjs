@@ -8,6 +8,7 @@ const ids =
         .find((e) => e.games.includes("snake"))
         .games.concat(
           Object.keys(JSON.parse(await readFile("arcade/quick/scenes.json"))),
+          Object.keys(JSON.parse(await readFile("arcade/studio/scenes.json"))),
         );
 const base = process.env.BASE ?? "http://127.0.0.1:8930";
 const offline = process.env.OFFLINE === "1";
@@ -32,9 +33,11 @@ for (const engine of offline ? [chromium] : [chromium, webkit]) {
     );
     for (const id of ids) {
       const game = games.find((x) => x.id === id);
-      assert(game?.hubs.includes("quick-games"), id);
+      assert(game?.hubs.length, id);
+      if (game.pace === "short")
+        assert(game.hubs.includes("quick-games") && game.seeded, id);
       assert.equal(game.shots.length, 3);
-      assert(game.offline && game.seeded);
+      assert(game.offline);
       await p.goto(base + "/games/" + id + "/");
       if (offline) {
         await p.click("#offline");

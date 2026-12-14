@@ -1,0 +1,36 @@
+{
+  "id": "pocket-city-builder",
+  "title": "Pocket City Builder",
+  "family": "quick",
+  "description": [
+    "Plan a lakeside town for 120 residents. Grow your tax base in ten years.",
+    "Construye una ciudad para 120 habitantes y aumenta la recaudación en diez años."
+  ],
+  "genre": [
+    "Tycoon & Management",
+    "Negocios y gestión"
+  ],
+  "category": "strategy",
+  "players": 1,
+  "inputs": [
+    "touch",
+    "mouse",
+    "keyboard"
+  ],
+  "controls": [
+    "Select a building and a plot. Houses thrive by shops and parks. End the year to collect taxes.",
+    "Selecciona un edificio y un terreno. Las casas crecen cerca de tiendas y parques. Cobra impuestos al cerrar el año."
+  ],
+  "orientations": [
+    "portrait",
+    "landscape"
+  ],
+  "version": "1.0",
+  "readySelector": ".quick-play",
+  "cover": "cover.webp",
+  "shots": [
+    "shot1.webp",
+    "shot2.webp",
+    "shot3.webp"
+  ]
+}

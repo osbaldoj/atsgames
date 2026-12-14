@@ -1,0 +1,36 @@
+{
+  "id": "mini-supermarket",
+  "title": "Mini Supermarket",
+  "family": "quick",
+  "description": [
+    "Set prices, restock the shelves and hire cashiers. Save $400 in twelve days.",
+    "Fija precios, repón mercancía y contrata personal. Junta $400 en doce días."
+  ],
+  "genre": [
+    "Tycoon & Management",
+    "Negocios y gestión"
+  ],
+  "category": "strategy",
+  "players": 1,
+  "inputs": [
+    "touch",
+    "mouse",
+    "keyboard"
+  ],
+  "controls": [
+    "Buy batches of four. Tap a price to see demand change. Open the store to sell from the top shelf down.",
+    "Compra lotes de cuatro. Toca un precio para ver la demanda. Abre la tienda para vender desde el estante superior."
+  ],
+  "orientations": [
+    "portrait",
+    "landscape"
+  ],
+  "version": "1.0",
+  "readySelector": ".quick-play",
+  "cover": "cover.webp",
+  "shots": [
+    "shot1.webp",
+    "shot2.webp",
+    "shot3.webp"
+  ]
+}
