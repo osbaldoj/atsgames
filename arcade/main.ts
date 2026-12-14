@@ -23,6 +23,7 @@ import { downloads } from "./kit/downloads";
 import { stats } from "./kit/progress";
 import {
   controls,
+  browse,
   shelves,
   spotlight,
   recommend,
@@ -385,7 +386,7 @@ function collection() {
   const classic = inHub();
   const titles = classic
     ? (classic.picks?.map((id) => catalog.find((g) => g.id === id)!) ??
-      catalog.filter((g) => g.hubs.includes(classic.id)))
+      catalog.filter((g) => g.hubs.includes(classic.id)).sort((a,b)=>classic.latest ? (a.releaseOrder??0)-(b.releaseOrder??0):0))
     : featured
         .map((_, j) => featured[(j + editorialOffset) % featured.length])
         .slice(0, 3);
@@ -421,7 +422,7 @@ function collection() {
    .join("")}</div></section>`
        : spotlight(titles, state, t)
  }
- ${classic ? "" : `<section id="discovery">${shelves(catalog, state, t, titles, `<div class="daily-wrap">${daily(state, catalog, t)}<a class="open-daily" href="/games/daily/">${t("Daily calendar", "Calendario de retos")} →</a></div>`)}</section><h2 class="all-label">${t("All games", "Todos los juegos")} <small>${catalog.length}</small></h2>`}
+ ${classic ? "" : `${browse(catalog,t)}<section id="discovery">${shelves(catalog, state, t, titles, `<div class="daily-wrap">${daily(state, catalog, t)}<a class="open-daily" href="/games/daily/">${t("Daily calendar", "Calendario de retos")} →</a></div>`)}</section><h2 class="all-label">${t("All games", "Todos los juegos")} <small>${catalog.length}</small></h2>`}
  <span id="update" role="status"></span><section id="library" tabindex="-1" aria-label="${t("Games", "Juegos")}"></section>`;
   wireHeader();
   drawLibrary(catalog, titles[0], state, t);
@@ -583,7 +584,7 @@ function list(item: Listing, quick?: MouseEvent) {
     special?.kind === "daily"
       ? collections.find((c) => c.daily)
       : g.classic && !history.state?.fromArcade
-        ? (collections.find((c) => c.category === g.category) ?? collections[0])
+        ? (collections.find((c) => c.category === g.category) ?? collections.find(c=>c.classic))
         : undefined;
   const fav = state.favorites.some((id) => owns(item, id)),
     best = state.games[g.id]?.best ?? 0;

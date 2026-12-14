@@ -1,0 +1,37 @@
+{
+  "id": "neon-paddle",
+  "title": "Neon Paddle",
+  "family": "quick",
+  "description": [
+    "Race to seven in a light court with a moving center bumper.",
+    "Llega a siete en una pista de luz con un obstáculo móvil."
+  ],
+  "genre": [
+    "Arcade Classics",
+    "Clásicos arcade"
+  ],
+  "category": "action",
+  "players": 1,
+  "inputs": [
+    "touch",
+    "mouse",
+    "keyboard",
+    "gamepad"
+  ],
+  "controls": [
+    "Drag or use arrows. Tap or Space to serve.",
+    "Arrastra o usa flechas. Toca o pulsa Espacio para sacar."
+  ],
+  "orientations": [
+    "portrait",
+    "landscape"
+  ],
+  "version": "1.0",
+  "readySelector": ".quick-play",
+  "cover": "cover.webp",
+  "shots": [
+    "shot1.webp",
+    "shot2.webp",
+    "shot3.webp"
+  ]
+}

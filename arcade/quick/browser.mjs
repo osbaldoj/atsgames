@@ -1,9 +1,12 @@
 import { chromium, webkit } from "playwright";
 import { readFile } from "node:fs/promises";
 import assert from "node:assert/strict";
-const ids = JSON.parse(await readFile("arcade/editions.json")).find((e) =>
-  e.games.includes("snake"),
-).games;
+const ids =
+  process.argv.length > 2
+    ? process.argv.slice(2)
+    : JSON.parse(await readFile("arcade/editions.json")).find((e) =>
+        e.games.includes("snake"),
+      ).games;
 const base = process.env.BASE ?? "http://127.0.0.1:8930";
 const offline = process.env.OFFLINE === "1";
 for (const engine of offline ? [chromium] : [chromium, webkit]) {
@@ -77,7 +80,8 @@ for (const engine of offline ? [chromium] : [chromium, webkit]) {
           [engine.name(), id, width, JSON.stringify(layout)].join(" "),
         );
       }
-      await p.locator(".quick-play button").last().tap();
+      const keys = p.locator(".quick-play button");
+      if (await keys.count()) await keys.last().tap();
       if (id === "snake") await p.tap("[data-act=right]");
       else if (id === "fusion-2048") await p.keyboard.press("ArrowDown");
       else await p.touchscreen.tap(160, 280);

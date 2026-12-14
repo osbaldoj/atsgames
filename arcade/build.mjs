@@ -378,6 +378,8 @@ for (const game of catalog) {
   game.hubs = collections
     .filter(
       (h) =>
+        (!h.latest || game.added === editions[0]?.date) &&
+        (!h.members || h.members.includes(game.id)) &&
         (!h.classic || game.classic) &&
         (!h.original || !game.classic) &&
         (!h.daily ||
@@ -400,10 +402,11 @@ for (const game of catalog) {
     game.preview = "/games/previews/" + file;
   }
 }
-const hubs = collections.map(({ id, names, copy, picks }) => {
+const hubs = collections.map(({ id, names, copy, picks, members: curated }) => {
   const members = catalog.filter((g) => g.hubs.includes(id));
   if (
     !members.length ||
+    curated?.some((key) => !members.some((g) => g.id === key)) ||
     picks?.some((key) => !members.some((g) => g.id === key))
   )
     throw Error("Invalid collection " + id);

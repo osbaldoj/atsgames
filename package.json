@@ -10,7 +10,7 @@
     "validate": "npm run build && npm run check && tsc --noEmit && npm test && npm run test:physics && npm run test:golf && npm run test:economy && npm run test:quick",
     "deploy": "npm run validate && wrangler deploy",
     "dev": "npm run build && wrangler dev",
-    "test:quick": "tsx arcade/quick/test.ts",
+    "test:quick": "tsx arcade/quick/test.ts && tsx arcade/quick/series-test.ts",
     "test:quick:browser": "node arcade/quick/browser.mjs && OFFLINE=1 node arcade/quick/browser.mjs",
     "test:physics": "tsx arcade/qa/physics.ts",
     "test:e2e": "node arcade/qa/play.mjs",

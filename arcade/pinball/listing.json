@@ -1,0 +1,37 @@
+{
+  "id": "pinball",
+  "title": "Pinball",
+  "family": "quick",
+  "description": [
+    "Light the three bumpers for a multiplier. Keep all three balls in play.",
+    "Enciende los tres rebotes para multiplicar tus puntos. Tienes tres bolas."
+  ],
+  "genre": [
+    "Arcade Classics",
+    "Clásicos arcade"
+  ],
+  "category": "action",
+  "players": 1,
+  "inputs": [
+    "touch",
+    "mouse",
+    "keyboard",
+    "gamepad"
+  ],
+  "controls": [
+    "Tap to launch. Tap each side or press ← and → for the flippers.",
+    "Toca para lanzar. Toca cada lado o usa ← y → para las paletas."
+  ],
+  "orientations": [
+    "portrait",
+    "landscape"
+  ],
+  "version": "1.0",
+  "readySelector": ".quick-play",
+  "cover": "cover.webp",
+  "shots": [
+    "shot1.webp",
+    "shot2.webp",
+    "shot3.webp"
+  ]
+}

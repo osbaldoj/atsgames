@@ -2718,3 +2718,17 @@ dialog .install-target {
   font-weight: 700;
   text-decoration: underline;
 }
+
+.arcade-categories {
+  display:flex; gap:8px; overflow-x:auto; flex-wrap:nowrap;
+  padding:8px 1px 12px; margin:12px 0 0; scrollbar-width:thin;
+  scrollbar-color:#414651 transparent; scroll-snap-type:x proximity;
+}
+.arcade-categories a {
+  scroll-snap-align:start; flex:none; display:flex; align-items:center; gap:9px;
+  min-height:44px; font-size:14px; font-weight:650; padding:9px 14px;
+  border:1px solid #30343d; background:#181a21; border-radius:14px;
+}
+.arcade-categories a:hover,.arcade-categories a:focus-visible{border-color:var(--accent)}
+.arcade-categories small{font-variant-numeric:tabular-nums;color:#ff936a}
+@media(min-width:900px){.arcade-categories{flex-wrap:wrap}}

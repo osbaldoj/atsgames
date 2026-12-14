@@ -1,3 +1,4 @@
+import collections from "../collections.json";
 import {prefersTouch} from "./input";
 import weights from "../affinity.json";
 import { checkpoint, lastPlayed } from "./progress";
@@ -155,6 +156,14 @@ export function rail(
    })
    .join("")}</div></section>`;
 }
+export function browse(catalog:Listing[], t:Copy){
+ const items=collections.filter(h=>h.browse)
+ const i=+ (t('en','es')==='es')
+ return '<nav class="arcade-categories" aria-label="'+t('Categories','Categorías')+'">'+items.map(h=>{
+  const count=catalog.filter(g=>g.hubs.includes(h.id)).length
+  return '<a href="/games/'+h.id+'/">'+h.names[i]+'<small>'+count+'</small></a>'
+ }).join('')+'</nav>'
+}
 export function shelves(
   catalog: Listing[],
   p: Profile,
@@ -194,6 +203,7 @@ export function shelves(
       newGames(choices),
       p,
       t,
+      "new-games",
     ) +
     (saved.length
       ? rail("recent", t("Recently played", "Recientes"), history, p, t)

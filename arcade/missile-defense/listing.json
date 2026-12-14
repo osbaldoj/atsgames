@@ -1,0 +1,37 @@
+{
+  "id": "missile-defense",
+  "title": "Missile Defense",
+  "family": "quick",
+  "description": [
+    "Shield three lunar cities from waves of falling plasma.",
+    "Protege tres ciudades lunares de las lluvias de plasma."
+  ],
+  "genre": [
+    "Arcade Classics",
+    "Clásicos arcade"
+  ],
+  "category": "action",
+  "players": 1,
+  "inputs": [
+    "touch",
+    "mouse",
+    "keyboard",
+    "gamepad"
+  ],
+  "controls": [
+    "Tap to expand a shield. Arrows aim and Space activates it.",
+    "Toca para crear un escudo. Usa flechas y Espacio para activarlo."
+  ],
+  "orientations": [
+    "portrait",
+    "landscape"
+  ],
+  "version": "1.0",
+  "readySelector": ".quick-play",
+  "cover": "cover.webp",
+  "shots": [
+    "shot1.webp",
+    "shot2.webp",
+    "shot3.webp"
+  ]
+}

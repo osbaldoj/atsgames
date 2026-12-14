@@ -104,7 +104,10 @@ export function library(
   const hub = currentHub();
   const detail = !hub && !isHome();
   if (catalog.length < 2) return;
-  if (hub) catalog = catalog.filter((g) => g.hubs.includes(hub.id));
+  if (hub) {
+    catalog = catalog.filter((g) => g.hubs.includes(hub.id));
+    if(hub.latest) catalog.sort((a,b)=>(a.releaseOrder??0)-(b.releaseOrder??0))
+  }
   const byId = (ids: string[]) => [
     ...new Set(
       ids

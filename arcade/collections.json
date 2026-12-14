@@ -1,15 +1,107 @@
 [
   {
-    "id": "classics",
+    "id": "new-games",
     "names": [
-      "Classics",
-      "Clásicos"
+      "New Games",
+      "Novedades"
     ],
     "copy": [
-      "Boards, cards and puzzles. Play solo or pass the screen.",
-      "Tableros, cartas e ingenio. Juega a solas o comparte la pantalla."
+      "Catch up on the latest games to land in the arcade.",
+      "Descubre los últimos juegos que llegaron a la sala."
     ],
-    "classic": true
+    "latest": true,
+    "browse": true
+  },
+  {
+    "id": "quick-games",
+    "names": [
+      "Quick Play",
+      "Partidas rápidas"
+    ],
+    "copy": [
+      "Feed a black hole, grow a snake or chase a new high score.",
+      "Alimenta un agujero negro, haz crecer tu serpiente o supera tu récord."
+    ],
+    "pace": "short",
+    "picks": [
+      "snake",
+      "singularity",
+      "fusion-2048"
+    ],
+    "browse": true
+  },
+  {
+    "id": "one-tap",
+    "names": [
+      "One Tap",
+      "Un toque"
+    ],
+    "copy": [
+      "Time every tap, change gravity or catch an orbit.",
+      "Encuentra el ritmo, invierte la gravedad o cambia de órbita."
+    ],
+    "members": [
+      "gravity-flip",
+      "orbit",
+      "honey-dash",
+      "tower-builder"
+    ],
+    "picks": [
+      "gravity-flip",
+      "orbit",
+      "honey-dash"
+    ],
+    "browse": true
+  },
+  {
+    "id": "arcade-classics",
+    "names": [
+      "Arcade Classics",
+      "Clásicos arcade"
+    ],
+    "copy": [
+      "Beat your best across the retro arcade.",
+      "Supera tu récord en las recreativas de ATS."
+    ],
+    "members": [
+      "neon-paddle",
+      "maze-chaser",
+      "missile-defense",
+      "pinball",
+      "snake",
+      "brick-breaker",
+      "asteroid-rush",
+      "space-invasion",
+      "falling-blocks",
+      "bubble-shooter"
+    ],
+    "picks": [
+      "neon-paddle",
+      "maze-chaser",
+      "missile-defense"
+    ],
+    "browse": true
+  },
+  {
+    "id": "puzzle-games",
+    "names": [
+      "Brain Games",
+      "Lógica e ingenio"
+    ],
+    "copy": [
+      "Try a number grid, spot a pair or slide tiles into place.",
+      "Prueba un tablero de números, encuentra parejas u ordena fichas."
+    ],
+    "picks": [
+      "number-grid",
+      "fifteen",
+      "pairs"
+    ],
+    "categories": [
+      "puzzles",
+      "numbers"
+    ],
+    "browse": true
   },
   {
     "id": "numbers",
@@ -26,7 +118,8 @@
       "number-grid",
       "inequalities",
       "magic-square"
-    ]
+    ],
+    "browse": true
   },
   {
     "id": "board-games",
@@ -43,7 +136,26 @@
       "draughts",
       "go"
     ],
-    "category": "board"
+    "category": "board",
+    "browse": true
+  },
+  {
+    "id": "card-games",
+    "names": [
+      "Card games",
+      "Cartas"
+    ],
+    "copy": [
+      "Seven solitaire variants. Try Klondike, Spider or FreeCell.",
+      "Siete variantes de solitario. Prueba Klondike, Spider o FreeCell."
+    ],
+    "picks": [
+      "solitaire",
+      "spider",
+      "cells"
+    ],
+    "category": "cards",
+    "browse": true
   },
   {
     "id": "racing-games",
@@ -60,7 +172,67 @@
       "drift-king",
       "highway-outlaws"
     ],
-    "category": "racing"
+    "category": "racing",
+    "browse": true
+  },
+  {
+    "id": "sports",
+    "names": [
+      "Skill & Sports",
+      "Habilidad y deportes"
+    ],
+    "copy": [
+      "Line up your shot or try a new trick.",
+      "Afina la puntería o prueba un truco nuevo."
+    ],
+    "members": [
+      "voxel-golf",
+      "eight-ball-pool",
+      "skate-rush"
+    ],
+    "picks": [
+      "voxel-golf",
+      "eight-ball-pool",
+      "skate-rush"
+    ],
+    "browse": true
+  },
+  {
+    "id": "strategy-games",
+    "names": [
+      "Strategy games",
+      "Estrategia"
+    ],
+    "copy": [
+      "Plan your next upgrade, manage resources or capture the neighboring islands.",
+      "Planea mejoras, administra tus recursos o conquista las islas vecinas."
+    ],
+    "category": "strategy",
+    "browse": true
+  },
+  {
+    "id": "simulation",
+    "names": [
+      "Simulation",
+      "Simulación"
+    ],
+    "copy": [
+      "Grow your farm, build a factory or manage a port.",
+      "Cultiva tu granja, monta una fábrica o gestiona un puerto."
+    ],
+    "members": [
+      "cozy-farm",
+      "factory-idle",
+      "island-tycoon",
+      "space-miner",
+      "island-survivor"
+    ],
+    "picks": [
+      "cozy-farm",
+      "factory-idle",
+      "island-tycoon"
+    ],
+    "browse": true
   },
   {
     "id": "two-player-games",
@@ -77,27 +249,55 @@
       "chess",
       "dots"
     ],
-    "local": true
+    "local": true,
+    "browse": true
   },
   {
-    "id": "puzzle-games",
+    "id": "singularity-collection",
     "names": [
-      "Puzzles",
-      "Ingenio"
+      "Singularity Collection",
+      "Universo Singularity"
     ],
     "copy": [
-      "Try a number grid, spot a pair or slide tiles into place.",
-      "Prueba un tablero de números, encuentra parejas u ordena fichas."
+      "Bend light, orbit planets and feed a black hole. Try Cosmic mode in Snake.",
+      "Curva la luz, orbita planetas y alimenta un agujero negro. Prueba el modo Cósmico de Snake."
+    ],
+    "members": [
+      "singularity",
+      "orbit",
+      "snake"
     ],
     "picks": [
-      "number-grid",
-      "fifteen",
-      "pairs"
+      "singularity",
+      "orbit",
+      "snake"
     ],
-    "categories": [
-      "puzzles",
-      "numbers"
-    ]
+    "browse": true
+  },
+  {
+    "id": "daily",
+    "names": [
+      "ATS Daily",
+      "ATS Daily"
+    ],
+    "copy": [
+      "Take on three challenges each day. Finish one to grow your streak, or all three for bonus XP.",
+      "Tres retos cada día. Completa uno para mantener tu racha o los tres para ganar XP extra."
+    ],
+    "daily": true,
+    "browse": true
+  },
+  {
+    "id": "classics",
+    "names": [
+      "Classics",
+      "Clásicos"
+    ],
+    "copy": [
+      "Boards, cards and puzzles. Play solo or pass the screen.",
+      "Tableros, cartas e ingenio. Juega a solas o comparte la pantalla."
+    ],
+    "classic": true
   },
   {
     "id": "offline-games",
@@ -117,23 +317,6 @@
     "offline": true
   },
   {
-    "id": "card-games",
-    "names": [
-      "Card games",
-      "Cartas"
-    ],
-    "copy": [
-      "Seven solitaire variants. Try Klondike, Spider or FreeCell.",
-      "Siete variantes de solitario. Prueba Klondike, Spider o FreeCell."
-    ],
-    "picks": [
-      "solitaire",
-      "spider",
-      "cells"
-    ],
-    "category": "cards"
-  },
-  {
     "id": "arcade",
     "names": [
       "ATS Originals",
@@ -149,46 +332,5 @@
       "honey-dash",
       "island-tycoon"
     ]
-  },
-  {
-    "id": "quick-games",
-    "names": [
-      "Quick games",
-      "Partidas rápidas"
-    ],
-    "copy": [
-      "Feed a black hole, grow a snake or chase a new high score.",
-      "Alimenta un agujero negro, haz crecer tu serpiente o supera tu récord."
-    ],
-    "pace": "short",
-    "picks": [
-      "snake",
-      "singularity",
-      "fusion-2048"
-    ]
-  },
-  {
-    "id": "strategy-games",
-    "names": [
-      "Strategy games",
-      "Estrategia"
-    ],
-    "copy": [
-      "Plan your next upgrade, manage resources or capture the neighboring islands.",
-      "Planea mejoras, administra tus recursos o conquista las islas vecinas."
-    ],
-    "category": "strategy"
-  },
-  {
-    "id": "daily",
-    "names": [
-      "ATS Daily",
-      "ATS Daily"
-    ],
-    "copy": [
-      "Take on three challenges each day. Finish one to grow your streak, or all three for bonus XP.",
-      "Tres retos cada día. Completa uno para mantener tu racha o los tres para ganar XP extra."
-    ],
-    "daily": true
   }
 ]

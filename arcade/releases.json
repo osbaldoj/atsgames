@@ -25,5 +25,9 @@
   "gravity-flip",
   "block-puzzle",
   "space-invasion",
-  "orbit"
+  "orbit",
+  "neon-paddle",
+  "maze-chaser",
+  "missile-defense",
+  "pinball"
 ]

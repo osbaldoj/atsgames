@@ -1,0 +1,33 @@
+{
+  "neon-paddle": [
+    "Space",
+    450,
+    "ArrowLeft",
+    425
+  ],
+  "maze-chaser": [
+    "ArrowRight",
+    180,
+    "ArrowRight",
+    "ArrowDown",
+    "ArrowRight"
+  ],
+  "missile-defense": [
+    [
+      100,
+      130
+    ],
+    420,
+    [
+      225,
+      195
+    ],
+    530
+  ],
+  "pinball": [
+    "Space",
+    670,
+    "ArrowRight",
+    680
+  ]
+}
