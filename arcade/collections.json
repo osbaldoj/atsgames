@@ -194,15 +194,23 @@
       "Afina la puntería o prueba un truco nuevo."
     ],
     "members": [
+      "bottle-flip",
+      "skip-stones",
+      "mini-basketball",
+      "paper-toss",
+      "air-hockey",
+      "bowling",
+      "penalty-shootout",
+      "balance-ball",
       "voxel-golf",
       "eight-ball-pool",
       "skate-rush",
       "perfect-dunk"
     ],
     "picks": [
-      "voxel-golf",
-      "eight-ball-pool",
-      "skate-rush"
+      "bottle-flip",
+      "skip-stones",
+      "mini-basketball"
     ],
     "browse": true
   },

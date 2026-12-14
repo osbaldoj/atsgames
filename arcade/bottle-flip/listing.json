@@ -1,0 +1,37 @@
+{
+  "id": "bottle-flip",
+  "title": "Bottle Flip",
+  "family": "quick",
+  "description": [
+    "Stick the landing on a shrinking platform. Chain perfect flips.",
+    "Aterriza de pie en plataformas cada vez más pequeñas."
+  ],
+  "genre": [
+    "Skill & Sports",
+    "Habilidad y deportes"
+  ],
+  "category": "sports",
+  "players": 1,
+  "inputs": [
+    "touch",
+    "mouse",
+    "keyboard",
+    "gamepad"
+  ],
+  "controls": [
+    "Tap or press Space when the power needle enters the green band.",
+    "Toca o pulsa Espacio cuando la aguja pase por la franja verde."
+  ],
+  "orientations": [
+    "portrait",
+    "landscape"
+  ],
+  "version": "1.0",
+  "readySelector": ".quick-play",
+  "cover": "cover.webp",
+  "shots": [
+    "shot1.webp",
+    "shot2.webp",
+    "shot3.webp"
+  ]
+}

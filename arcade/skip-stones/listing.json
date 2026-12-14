@@ -1,0 +1,37 @@
+{
+  "id": "skip-stones",
+  "title": "Skip Stones",
+  "family": "quick",
+  "description": [
+    "Skim a smooth stone across the tidal flats and extend each bounce.",
+    "Haz rebotar una piedra sobre el mar y alarga cada salto."
+  ],
+  "genre": [
+    "Skill & Sports",
+    "Habilidad y deportes"
+  ],
+  "category": "sports",
+  "players": 1,
+  "inputs": [
+    "touch",
+    "mouse",
+    "keyboard",
+    "gamepad"
+  ],
+  "controls": [
+    "Tap to throw. Tap again as the stone enters the blue band before each bounce.",
+    "Toca para lanzar y vuelve a tocar al caer dentro de la zona azul."
+  ],
+  "orientations": [
+    "portrait",
+    "landscape"
+  ],
+  "version": "1.0",
+  "readySelector": ".quick-play",
+  "cover": "cover.webp",
+  "shots": [
+    "shot1.webp",
+    "shot2.webp",
+    "shot3.webp"
+  ]
+}

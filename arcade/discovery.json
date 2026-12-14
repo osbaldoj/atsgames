@@ -77,5 +77,13 @@
   "one-line": {"engine": "canvas", "pace": "short", "tags": ["spatial", "logic", "sequence"], "seeded": true},
   "hex-merge": {"engine": "canvas", "pace": "short", "tags": ["digits", "merging", "spatial"], "seeded": true},
   "unblock": {"engine": "canvas", "pace": "short", "tags": ["sliding", "spatial", "logic"], "seeded": true},
-  "parking-jam": {"engine": "canvas", "pace": "short", "tags": ["sequence", "strategy", "grid"], "seeded": true}
+  "parking-jam": {"engine": "canvas", "pace": "short", "tags": ["sequence", "strategy", "grid"], "seeded": true},
+  "bottle-flip": {"engine": "canvas", "pace": "short", "tags": ["precision", "physics", "timing"], "seeded": true},
+  "skip-stones": {"engine": "canvas", "pace": "short", "tags": ["precision", "timing", "physics"], "seeded": true},
+  "mini-basketball": {"engine": "canvas", "pace": "short", "tags": ["precision", "physics", "timing"], "seeded": true},
+  "paper-toss": {"engine": "canvas", "pace": "short", "tags": ["physics", "precision", "wind"], "seeded": true},
+  "air-hockey": {"engine": "canvas", "pace": "short", "tags": ["precision", "sports", "physics"], "seeded": true},
+  "bowling": {"engine": "canvas", "pace": "short", "tags": ["sports", "precision", "physics"], "seeded": true},
+  "penalty-shootout": {"engine": "canvas", "pace": "short", "tags": ["sports", "reflex", "timing"], "seeded": true},
+  "balance-ball": {"engine": "canvas", "pace": "short", "tags": ["precision", "physics", "spatial"], "seeded": true}
 }

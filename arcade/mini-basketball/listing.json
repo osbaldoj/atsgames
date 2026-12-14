@@ -1,0 +1,37 @@
+{
+  "id": "mini-basketball",
+  "title": "Mini Basketball",
+  "family": "quick",
+  "description": [
+    "Beat the 60-second clock with bank shots and clean swishes.",
+    "Encesta contra el reloj durante 60 segundos. Aprovecha el tablero."
+  ],
+  "genre": [
+    "Skill & Sports",
+    "Habilidad y deportes"
+  ],
+  "category": "sports",
+  "players": 1,
+  "inputs": [
+    "touch",
+    "mouse",
+    "keyboard",
+    "gamepad"
+  ],
+  "controls": [
+    "Drag towards the hoop and release. Arrows adjust aim, Space shoots.",
+    "Arrastra hacia el aro y suelta. Flechas para apuntar y Espacio para lanzar."
+  ],
+  "orientations": [
+    "portrait",
+    "landscape"
+  ],
+  "version": "1.0",
+  "readySelector": ".quick-play",
+  "cover": "cover.webp",
+  "shots": [
+    "shot1.webp",
+    "shot2.webp",
+    "shot3.webp"
+  ]
+}

@@ -122,3 +122,23 @@ for (let seed = 0; seed < 30; seed++) {
   }
   assert(lot.won);
 }
+import { total, Play as Lane } from "../bowling/game";
+import { Play as Hockey } from "../air-hockey/game";
+const frames = (frame: number[], last: number[]) =>
+  Array.from({ length: 10 }, (_, i) => (i === 9 ? last : frame));
+assert.equal(total(frames([10], [10, 10, 10])), 300);
+assert.equal(total(frames([5, 5], [5, 5, 5])), 150);
+assert.equal(total(frames([7, 1], [8, 0])), 80);
+const lane = new Lane(...setup);
+for (let i = 0; i < 21 && !lane.over; i++) {
+  lane.key("boost");
+  advance(lane, 100);
+}
+assert(lane.over && lane.marks.length === 10 && lane.score <= 300);
+const hockey = new Hockey(...setup);
+hockey.key("boost");
+for (let i = 0; i < 5; i++) {
+  hockey.p = { x: 180, y: 12, vx: 0, vy: -360 };
+  advance(hockey, 2);
+}
+assert(hockey.won && hockey.score === 500);

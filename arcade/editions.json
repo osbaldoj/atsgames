@@ -1,6 +1,20 @@
 [
   {
     "date": "2026-12-14",
+    "collection": "sports",
+    "games": [
+      "bottle-flip",
+      "skip-stones",
+      "mini-basketball",
+      "paper-toss",
+      "air-hockey",
+      "bowling",
+      "penalty-shootout",
+      "balance-ball"
+    ]
+  },
+  {
+    "date": "2026-12-14",
     "collection": "puzzle-games",
     "games": [
       "water-sort",

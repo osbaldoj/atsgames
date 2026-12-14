@@ -1,0 +1,37 @@
+{
+  "id": "bowling",
+  "title": "Bowling",
+  "family": "quick",
+  "description": [
+    "Play a ten-frame series with curving shots, spare bonuses and strikes.",
+    "Juega diez entradas con efecto, plenos y semiplenos."
+  ],
+  "genre": [
+    "Skill & Sports",
+    "Habilidad y deportes"
+  ],
+  "category": "sports",
+  "players": 1,
+  "inputs": [
+    "touch",
+    "mouse",
+    "keyboard",
+    "gamepad"
+  ],
+  "controls": [
+    "Time the moving guide. Tap or Space to roll. Arrows adjust aim and spin.",
+    "Sigue la guía. Toca o pulsa Espacio para tirar. Flechas para apuntar y dar efecto."
+  ],
+  "orientations": [
+    "portrait",
+    "landscape"
+  ],
+  "version": "1.0",
+  "readySelector": ".quick-play",
+  "cover": "cover.webp",
+  "shots": [
+    "shot1.webp",
+    "shot2.webp",
+    "shot3.webp"
+  ]
+}

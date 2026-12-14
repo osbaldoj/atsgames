@@ -1,0 +1,37 @@
+{
+  "id": "air-hockey",
+  "title": "Air Hockey",
+  "family": "quick",
+  "description": [
+    "Slide into a fast tabletop duel. First to five goals wins.",
+    "Desliza la ficha en un duelo de mesa. Gana quien marque cinco goles."
+  ],
+  "genre": [
+    "Skill & Sports",
+    "Habilidad y deportes"
+  ],
+  "category": "sports",
+  "players": 1,
+  "inputs": [
+    "touch",
+    "mouse",
+    "keyboard",
+    "gamepad"
+  ],
+  "controls": [
+    "Drag your striker or use arrows. Defend the lower goal.",
+    "Arrastra la ficha o usa las flechas. Defiende la portería inferior."
+  ],
+  "orientations": [
+    "portrait",
+    "landscape"
+  ],
+  "version": "1.0",
+  "readySelector": ".quick-play",
+  "cover": "cover.webp",
+  "shots": [
+    "shot1.webp",
+    "shot2.webp",
+    "shot3.webp"
+  ]
+}

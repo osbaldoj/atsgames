@@ -1,0 +1,37 @@
+{
+  "id": "paper-toss",
+  "title": "Paper Toss",
+  "family": "quick",
+  "description": [
+    "Read the fan and land crumpled paper in a moving office bin.",
+    "Calcula la corriente de aire y encesta papel en una papelera móvil."
+  ],
+  "genre": [
+    "Skill & Sports",
+    "Habilidad y deportes"
+  ],
+  "category": "sports",
+  "players": 1,
+  "inputs": [
+    "touch",
+    "mouse",
+    "keyboard",
+    "gamepad"
+  ],
+  "controls": [
+    "Drag to aim and release. Adjust for the fan. Arrows and Space also work.",
+    "Arrastra y suelta. Compensa el viento. También puedes usar flechas y Espacio."
+  ],
+  "orientations": [
+    "portrait",
+    "landscape"
+  ],
+  "version": "1.0",
+  "readySelector": ".quick-play",
+  "cover": "cover.webp",
+  "shots": [
+    "shot1.webp",
+    "shot2.webp",
+    "shot3.webp"
+  ]
+}

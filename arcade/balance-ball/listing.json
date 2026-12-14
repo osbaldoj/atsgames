@@ -1,0 +1,37 @@
+{
+  "id": "balance-ball",
+  "title": "Balance Ball",
+  "family": "quick",
+  "description": [
+    "Tilt a suspended marble board through three courses without falling into the pits.",
+    "Inclina el tablero y lleva la canica por tres recorridos sin caer en los huecos."
+  ],
+  "genre": [
+    "Skill & Sports",
+    "Habilidad y deportes"
+  ],
+  "category": "sports",
+  "players": 1,
+  "inputs": [
+    "touch",
+    "mouse",
+    "keyboard",
+    "gamepad"
+  ],
+  "controls": [
+    "Drag to tilt or hold arrows. Reach the green ring.",
+    "Arrastra para inclinar o mantén las flechas. Llega al aro verde."
+  ],
+  "orientations": [
+    "portrait",
+    "landscape"
+  ],
+  "version": "1.0",
+  "readySelector": ".quick-play",
+  "cover": "cover.webp",
+  "shots": [
+    "shot1.webp",
+    "shot2.webp",
+    "shot3.webp"
+  ]
+}

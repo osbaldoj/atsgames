@@ -1,0 +1,37 @@
+{
+  "id": "penalty-shootout",
+  "title": "Penalty Shootout",
+  "family": "quick",
+  "description": [
+    "Take five penalties and save five in a floodlit stadium.",
+    "Lanza cinco penaltis y defiende otros cinco en un estadio iluminado."
+  ],
+  "genre": [
+    "Skill & Sports",
+    "Habilidad y deportes"
+  ],
+  "category": "sports",
+  "players": 1,
+  "inputs": [
+    "touch",
+    "mouse",
+    "keyboard",
+    "gamepad"
+  ],
+  "controls": [
+    "Pick a corner to shoot, then a zone to defend. Use arrows and Space or tap.",
+    "Toca para tirar y luego para atajar. También puedes usar las flechas y Espacio."
+  ],
+  "orientations": [
+    "portrait",
+    "landscape"
+  ],
+  "version": "1.0",
+  "readySelector": ".quick-play",
+  "cover": "cover.webp",
+  "shots": [
+    "shot1.webp",
+    "shot2.webp",
+    "shot3.webp"
+  ]
+}
