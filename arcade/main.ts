@@ -25,6 +25,7 @@ import {
   controls,
   browse,
   shelves,
+  rail,
   spotlight,
   recommend,
   isFavorite,
@@ -55,6 +56,7 @@ import {
   type Listing,
 } from "./kit/library";
 import { migrate, Session, key, periods, badges } from "./kit/profile";
+import { measurement } from "./kit/measurement";
 import { telemetry } from "./kit/telemetry";
 import { notify } from "./kit/feedback";
 const previousStudio = legacyStudioTarget(new URL(location.href));
@@ -160,7 +162,8 @@ let generation = 0,
   acc = 0,
   frames = 0,
   sample = 0;
-const event = telemetry();
+const reports = measurement(t, !__QA__, () => session?.activeSeconds ?? 0);
+const event = telemetry(reports.handle);
 let diagnostics: ReturnType<typeof monitor> | undefined;
 
 if (__QA__) Object.assign(window, { atsSnapshot: () => game?.snapshot() });
@@ -194,6 +197,7 @@ function settings() {
  <label>${t("Language", "Idioma")}<select id="lang"><option value="en">English</option><option value="es" ${es ? "selected" : ""}>Español</option></select></label>
  ${"serviceWorker" in navigator ? action("manage-downloads", t("Manage downloads", "Administrar descargas")) : ""}
  <p>${t("Your scores and settings stay on this device.", "Tus récords y ajustes se guardan en este dispositivo.")}</p>`);
+  reports.preferences(dialog, true);
   const manager = q("#manage-downloads");
   if (manager)
     manager.onclick = () =>
@@ -356,6 +360,13 @@ function header() {
 }
 function wireHeader() {
   q("#settings").onclick = settings;
+  const anchor =
+    main.querySelector(".below, .arcade-categories") ?? q("#library");
+  if (anchor) {
+    const slot = document.createElement("div");
+    anchor.after(slot);
+    reports.preferences(slot);
+  }
   if (q("#find-games"))
     q("#find-games").onclick = () => {
       const search = q<HTMLInputElement>("#search");
@@ -381,6 +392,19 @@ function refreshArrows(strip: HTMLElement) {
         : strip.scrollLeft >= limit - 1;
 }
 let editorialOffset = today() % featured.length;
+function wireRails(container: HTMLElement) {
+  for (const rail of container.querySelectorAll<HTMLElement>(".rail")) {
+    const strip = rail.querySelector<HTMLElement>(".strip")!;
+    stripObserver.observe(strip);
+    strip.onscroll = () => refreshArrows(strip);
+    for (const arrow of rail.querySelectorAll<HTMLButtonElement>("[data-step]"))
+      arrow.onclick = () =>
+        strip.scrollBy({
+          left: Number(arrow.dataset.step) * strip.clientWidth * 0.85,
+          behavior: reduce() ? "instant" : "smooth",
+        });
+  }
+}
 function collection() {
   stripObserver.disconnect();
   const classic = inHub();
@@ -451,17 +475,32 @@ function collection() {
           "Vuelve a conectarte para cargar el reto de ajedrez.",
         );
       });
-  for (const rail of main.querySelectorAll<HTMLElement>(".rail")) {
-    const strip = rail.querySelector<HTMLElement>(".strip")!;
-    stripObserver.observe(strip);
-    strip.onscroll = () => refreshArrows(strip);
-    for (const arrow of rail.querySelectorAll<HTMLButtonElement>("[data-step]"))
-      arrow.onclick = () =>
-        strip.scrollBy({
-          left: Number(arrow.dataset.step) * strip.clientWidth * 0.85,
-          behavior: reduce() ? "instant" : "smooth",
-        });
-  }
+  wireRails(main);
+  const discovery = q("#discovery");
+  if (discovery && navigator.onLine)
+    void fetch("/games/popular", {
+      credentials: "omit",
+      referrerPolicy: "no-referrer",
+    })
+      .then((res) => (res.ok ? res.json() : []))
+      .then((ids: unknown) => {
+        if (!discovery.isConnected || !Array.isArray(ids)) return;
+        const games = ids
+          .map((id) => catalog.find((g) => g.id === id))
+          .filter((g): g is Listing => !!g);
+        if (!games.length) return;
+        const area = document.createElement("div");
+        area.innerHTML = rail(
+          "trending",
+          t("Trending this week", "Tendencias de la semana"),
+          games,
+          state,
+          t,
+        );
+        discovery.append(area);
+        wireRails(area);
+      })
+      .catch(() => {});
   bindPreviews(main, !reduce() && state.graphics !== "low" && !modestDevice);
   if (q("#explore"))
     q("#explore").onclick = () => {
@@ -813,6 +852,7 @@ function panel(title: string, body: string, mode: "end" | "paused" | "error") {
   const paused = mode === "paused";
   q("#panel").innerHTML =
     `<section aria-labelledby="panel-title"><h2 id="panel-title">${title}</h2><p>${body}</p><div class="panel-actions">${paused ? action("resume", t("Resume", "Continuar"), true) : ""}${action("restart", t("Restart", "Reiniciar"), !paused)}${action("exit", t("Back to Arcade", "Volver al catálogo"))}</div></section>`;
+  if (mode === "end") reports.rating(q("#panel section"));
   q("#exit").onclick = home;
   if (selected?.modes) {
     const item = findListing(catalog, selected.id)!;
@@ -923,6 +963,7 @@ function error(err: unknown, loadingFiles = false) {
 }
 async function start(g: Listing, restart = false, gesture?: Event) {
   stop(true);
+  reports.begin(findListing(catalog, g.id)?.id ?? g.id, restart);
   const token = generation,
     loadingAt = performance.now();
   selected = g;

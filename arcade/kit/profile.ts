@@ -156,6 +156,7 @@ export class Session {
   seconds = 0;
   private paid = 0;
   private active = 0;
+  get activeSeconds() { return this.active; }
   private qualified = false;
   private count = false;
   constructor(

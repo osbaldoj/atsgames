@@ -1,0 +1,66 @@
+.measure-choice {
+  background: #161a20;
+  border: 1px solid #353942;
+  border-radius: 14px;
+  margin: 20px 0;
+  padding: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  color: #fafafa;
+  font-size: 15px;
+  text-align: left;
+}
+.measure-choice > div:first-child {
+  flex: 1 1 340px;
+}
+.measure-choice p,
+.measure-choice summary {
+  font-size: 14px;
+  line-height: 1.45;
+  color: #c7cbd1;
+  margin: 4px 0;
+}
+.measure-choice summary,
+.measure-choice a {
+  color: #ff966b;
+  cursor: pointer;
+}
+.measure-choice > div:last-child {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.measure-choice button,
+.measure-rating button {
+  background: #222732;
+  color: white;
+  border: 1px solid #484d58;
+  min-height: 44px;
+  padding: 8px 12px;
+  cursor: pointer;
+  border-radius: 10px;
+  font-size: 14px;
+}
+.measure-choice button[aria-pressed="true"] {
+  border-color: #ff966b;
+  color: #ff966b;
+}
+.measure-rating {
+  display: flex;
+  gap: 4px;
+  justify-content: center;
+  margin-top: 14px;
+}
+.measure-rating button {
+  color: #ffc567;
+  font-size: 22px;
+  min-width: 40px;
+  padding: 6px;
+}
+dialog:has(.measure-choice) {
+  max-height: 88svh;
+  overflow-y: auto;
+}

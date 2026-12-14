@@ -1,0 +1,201 @@
+import { domain } from "../../content/site.json";
+import type { Copy } from "./core";
+import type { EventName } from "./telemetry";
+const preference = "ats.arcade.measure.v1",
+  identityDays = 32,
+  day = 86400000;
+const origins = [domain, domain.replace("://", "://www.")];
+function token() {
+  return Array.from(crypto.getRandomValues(new Uint8Array(16)), (v) =>
+    v.toString(16).padStart(2, "0"),
+  ).join("");
+}
+function choice(): { actor: string; until: number } | undefined {
+  try {
+    const value = JSON.parse(localStorage.getItem(preference) || "null");
+    if (
+      value?.until > Date.now() &&
+      value.until <= Date.now() + identityDays * day &&
+      /^(?:[0-9a-f]{32})?$/.test(value.actor)
+    )
+      return value;
+    if (value) localStorage.removeItem(preference);
+  } catch {}
+}
+function device() {
+  if (!matchMedia("(pointer:coarse)").matches) return "desktop";
+  return Math.min(screen.width, screen.height) < 700 ? "mobile" : "tablet";
+}
+function newPlay(game: string, actor: string, restart: boolean) {
+  return {
+    run: token(),
+    actor,
+    game,
+    restart: +restart,
+    device: device(),
+    seconds: 0,
+    revision: 0,
+    stars: 0,
+    fps: 0,
+    load: 0,
+    state: "pending",
+  };
+}
+export function measurement(
+  t: Copy,
+  production: boolean,
+  elapsed: () => number,
+) {
+  const enabled =
+    production &&
+    origins.includes(location.origin) &&
+    !navigator.webdriver &&
+    !(navigator as Navigator & { globalPrivacyControl?: boolean })
+      .globalPrivacyControl &&
+    navigator.doNotTrack !== "1";
+  let play: ReturnType<typeof newPlay> | undefined,
+    count = 0,
+    total = 0,
+    lastTime = 0;
+  function send() {
+    if (!play || play.state === "pending" || !navigator.onLine) return;
+    if (choice()?.actor !== play.actor) {
+      play = undefined;
+      return;
+    }
+    play.seconds = Math.min(
+      86400,
+      Math.max(play.seconds, Math.floor(elapsed())),
+    );
+    play.revision++;
+    lastTime = play.seconds;
+    void fetch("/games/measure", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(play),
+      credentials: "omit",
+      referrerPolicy: "no-referrer",
+      redirect: "error",
+      keepalive: true,
+    }).catch(() => {});
+  }
+  function begin(game: string, restart: boolean) {
+    if (!enabled) return;
+    count = total = lastTime = 0;
+    const actor = choice()?.actor;
+    play = actor ? newPlay(game, actor, restart) : undefined;
+  }
+  function handle(
+    name: EventName,
+    fields: Record<string, string | number | boolean>,
+  ) {
+    if (!play) return;
+    if (name === "game_exit") {
+      play = undefined;
+      return;
+    }
+    if (
+      play.state === "end" ||
+      play.state === "exit" ||
+      play.state === "error" ||
+      play.state === "failed"
+    )
+      return;
+    switch (name) {
+      case "game_start":
+        play.load = Math.max(0, Math.min(120000, Number(fields.loadMs) || 0));
+        play.state = "start";
+        break;
+      case "game_end":
+        play.state = "end";
+        break;
+      case "game_abandoned":
+        play.state = "exit";
+        break;
+      case "game_error":
+        play.state = play.state === "pending" ? "failed" : "error";
+        break;
+      case "game_pause":
+        if (elapsed() - lastTime < 1) return;
+        break;
+      case "fps":
+        total += Number(fields.fps);
+        play.fps = Math.min(240, Math.round(total / ++count));
+        if (elapsed() - lastTime < 60) return;
+        break;
+      default:
+        return;
+    }
+    send();
+  }
+  function preferences(root: HTMLElement, force = false) {
+    if (!enabled && !force) return;
+    const current = choice();
+    if (current && !force) return;
+    const note = document.createElement("aside");
+    note.className = "measure-choice";
+    note.innerHTML = `<div><strong>${t("Help improve ATS Arcade?", "¿Nos ayudas a mejorar ATS Arcade?")}</strong>
+ <p>${t("Optional play statistics for adults. You can play either way. Change your choice in Settings.", "Estadísticas opcionales para adultos. Puedes jugar elijas lo que elijas. Cambia tu decisión en Ajustes.")}</p>
+ <details><summary>${t("Privacy and data", "Privacidad y datos")}</summary>
+ <p>${t("After The Singularity Games Limited uses Cloudflare to measure games, versions, country, device category, play time, restarts, outcomes, performance, errors and optional ratings. A random browser code lasts 32 days to measure returns. Play records expire after 35 days. No ads, names or scores. Cloudflare processes requests for delivery and security. We keep aggregate traffic statistics for 90 days. Declining stops future play reports and removes the code.", "After The Singularity Games Limited usa Cloudflare para medir juegos, versiones, país, tipo de dispositivo, duración, reinicios, resultados, rendimiento, errores y valoraciones opcionales. Un código aleatorio del navegador dura 32 días para medir retornos. Las partidas se eliminan a los 35 días. Sin anuncios, nombres ni puntuaciones. Cloudflare procesa solicitudes para prestar el servicio y protegerlo. Conservamos tráfico agregado 90 días. Rechazar detiene los informes futuros y quita el código.")} <a href="mailto:support@atsgames.com">support@atsgames.com</a></p></details></div>`;
+    if (enabled) {
+      const actions = document.createElement("div");
+      for (const yes of [false, true]) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.dataset.measure = yes ? "allow" : "deny";
+        button.textContent = yes
+          ? t("I’m 18+ · Accept", "Soy mayor de 18 · Aceptar")
+          : t("Decline", "Rechazar");
+        if (current)
+          button.setAttribute("aria-pressed", String(!!current.actor === yes));
+        button.onclick = () => {
+          play = undefined;
+          try {
+            localStorage.removeItem(preference);
+            localStorage.setItem(
+              preference,
+              JSON.stringify({
+                actor: yes ? current?.actor || token() : "",
+                until:
+                  yes && current?.actor
+                    ? current.until
+                    : Date.now() + identityDays * day,
+              }),
+            );
+          } catch {}
+          document
+            .querySelectorAll(".measure-choice")
+            .forEach((x) => x.remove());
+          if (force) preferences(root, true);
+        };
+        actions.append(button);
+      }
+      note.append(actions);
+    } else note.append(t("Analytics disabled", "Analítica desactivada"));
+    root.append(note);
+  }
+  function rating(root: Element) {
+    if (!play || play.state !== "end") return;
+    const bar = document.createElement("div");
+    bar.className = "measure-rating";
+    bar.setAttribute("role", "group");
+    bar.setAttribute("aria-label", t("Rate this game", "Valora el juego"));
+    for (let i = 1; i <= 5; i++) {
+      const star = document.createElement("button");
+      star.type = "button";
+      star.innerText = "☆";
+      star.setAttribute("aria-label", i + " / 5");
+      star.onclick = () => {
+        if (play && play.state === "end") {
+          play.stars = i;
+          send();
+          bar.textContent = t("Thank you!", "¡Gracias!");
+        }
+      };
+      bar.append(star);
+    }
+    root.append(bar);
+  }
+  return { begin, handle, preferences, rating };
+}

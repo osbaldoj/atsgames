@@ -240,7 +240,7 @@ for (const [family, file, local] of [
     root + "/" + local + "-license.txt",
   );
 }
-await fs.copyFile("arcade/style.css", root + "/style.css");
+await save("style.css", (await read("arcade/style.css"))+"\n"+(await read("arcade/kit/measurement.css")));
 const shell = [
   "/games/",
   ...new Set(deps(entry("main")).map(url)),
@@ -305,6 +305,7 @@ for (const g of games) {
 await fs.writeFile(process.argv[2] + indexPath, JSON.stringify(indexEntries(games)));
 // Each playable mode keeps its own module and save ID. Only the parent is listed.
 const catalog = games.filter((g) => !g.mode?.parent);
+await fs.writeFile(root + "/bin/titles.json",JSON.stringify(Object.fromEntries(catalog.map(g=>[g.id,{title:g.title,version:String(g.version ?? "1.0")}]))))
 for (const child of games.filter((g) => g.mode?.parent)) {
   const parent = catalog.find((g) => g.id === child.mode.parent);
   if (

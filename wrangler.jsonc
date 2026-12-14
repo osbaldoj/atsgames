@@ -18,5 +18,13 @@
     { "pattern": "atsgames.com", "custom_domain": true },
     { "pattern": "www.atsgames.com", "custom_domain": true },
   ],
+  "d1_databases": [
+    { "binding": "METRICS", "database_name": "ats-arcade-live", "database_id": "3a475796-0414-458b-90be-3aca7e897f83" }
+  ],
+  "ratelimits": [
+    { "name": "ARCADE_LIMIT", "namespace_id": "84731", "simple": { "limit": 60, "period": 60 } },
+    { "name": "SITE_LIMIT", "namespace_id": "84732", "simple": { "limit": 180, "period": 60 } }
+  ],
+  "triggers": { "crons": ["12 0 * * *"] },
   "observability": { "enabled": false },
 }

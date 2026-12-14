@@ -2,7 +2,7 @@
 
 Consulta [Tableros, IA, práctica, salas y validación](BOARD_ARCADE.md) para los doce juegos competitivos.
 
-Fast guest play, original games and local progress. No advertising, accounts, external analytics or payments. The existing corporate generator, video handler and Cloudflare deployment remain authoritative.
+Fast guest play, original games and local progress. No ads, accounts or payments. Optional first-party measurement for adults is off until affirmative opt-in. See the bilingual notice in Settings. The existing corporate generator, video handler and Cloudflare deployment remain authoritative.
 
 ## Development and release
 
@@ -68,3 +68,11 @@ The five groups in `arcade/editions.json` are Arcade Classics, One Tap, Brain Ga
 Run `npm run validate` for seeded simulations, maze and puzzle solutions, score checks and orbital trajectories. Use `BASE=http://127.0.0.1:8930 npm run test:quick:browser` with the normal local Worker. To limit the browser run to one group, pass its slugs to `node arcade/quick/browser.mjs`. Test collection links and search with `BASE=http://127.0.0.1:8930 node arcade/qa/discovery.mjs`.
 
 Use the local capture preview described above with `BASE=http://127.0.0.1:8927 node arcade/quick/portfolio.mjs` and optional game slugs. Inputs are recorded in `arcade/quick/scenes.json` as keys, waits in milliseconds or field coordinates. The three gameplay frames and cover come from the running game. Check the frames visually before committing. Keep preview capture output separate from the public build.
+
+## Optional Arcade measurement
+
+The catalog generates the supported title IDs and versions. Only the production hosts accept play reports. Consent lasts 32 days, is optional and reversible under Settings. Automated browsers and QA builds do not report. A fresh random browser ID is unrelated to the save and transformed before storage. No player text, full URL, IP, score or user-agent is stored in the application tables. Cloudflare processes traffic independently to deliver the site. Keep the separate Web Analytics script off.
+
+Each run has one row. Higher revisions replace earlier snapshots. A missing close stays unconfirmed. Only explicit exit or restart before the end counts as abandonment. Browser metrics cover consenting online play only and self-reported events are not fraud-proof. The public ranking releases game IDs only after ten distinct qualifying browsers over seven UTC dates. The private dashboard is maintained separately.
+
+Apply worker/metrics/001.sql before binding a new database. To pause intake, set settings.value to 0 for the enabled key. The daily scheduled handler expires play rows after 35 UTC dates and aggregate traffic after 90. Provider recovery windows are separate. Verify with node tests/metrics.mjs and node arcade/qa/measurement.mjs after building. The latter intercepts the test origin and never writes to production.

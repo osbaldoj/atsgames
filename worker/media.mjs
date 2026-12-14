@@ -1,3 +1,4 @@
+import { collect, popular, expire } from "./metrics/collector.mjs";
 import { retiredEntry } from "./arcade-entries.mjs";
 import site from "../content/site.json" with { type: "json" };
 import classics from "../arcade/classics/catalog.json" with { type: "json" };
@@ -50,8 +51,21 @@ async function arcade(request,ASSETS) {
   return new Response(html,{headers});
 }
 export default {
-  async fetch(request, { ASSETS }) {
+  async scheduled(_event, env) {
+    if (env.METRICS) await expire(env.METRICS);
+  },
+  async fetch(request, env, ctx) {
+    const { ASSETS } = env;
     const { pathname } = new URL(request.url);
+    if (pathname === "/games/measure") return collect(request, env);
+    if (pathname === "/games/popular" && request.method === "GET") {
+      if (!env.METRICS || new URL(request.url).search) return Response.json([]);
+      const cached = await caches.default.match(request);
+      if (cached) return cached;
+      const response = await popular(env);
+      if (response.headers.has("Cache-Control")) ctx.waitUntil(caches.default.put(request,response.clone()));
+      return response;
+    }
     if (entryPaths.has(pathname) || (pathname.startsWith("/games/") && !pathname.startsWith("/games/previews/"))) {
       return arcade(request, ASSETS);
     }
