@@ -1,10 +1,9 @@
 {
   "id": "snake",
   "title": "Snake",
-  "family": "quick",
   "description": [
-    "Grow a longer tail across five modes, from a maze to cosmic portals.",
-    "Haz crecer tu cola en cinco modos, desde un laberinto hasta portales cósmicos."
+    "Chase apples through five modes and two seeded levels. Choose from six looks and join optional leaderboards.",
+    "Recoge manzanas en cinco modos y dos niveles con semilla. Desbloquea aspectos y participa en clasificaciones opcionales."
   ],
   "genre": [
     "Survival",
@@ -23,14 +22,14 @@
     "gamepad"
   ],
   "controls": [
-    "Swipe or use arrows. Change modes with ↻ or X before starting.",
-    "Desliza o usa las flechas. Cambia de modo con ↻ o X antes de empezar."
+    "Swipe, use arrows or the D-pad to turn. Pick a mode before playing. Avoid your tail.",
+    "Desliza o usa las flechas y la cruceta para girar. Elige un modo antes de jugar. Evita tu cola."
   ],
   "orientations": [
     "portrait",
     "landscape"
   ],
-  "version": "1.0",
+  "version": "2.0",
   "readySelector": ".quick-play",
   "cover": "cover.webp",
   "shots": [

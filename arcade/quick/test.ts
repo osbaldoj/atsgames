@@ -14,13 +14,18 @@ import { Play as Bubbles } from "../bubble-shooter/game";
 import { Grid, rotate, shapes } from "./shapes";
 import { type Round, dirs, random } from "./model";
 const ctx = [1701, (en: string) => en, "#55ffff"] as const;
-function tick(g: Round, n = 1, h = 0, v = 0) {
+function tick(
+  g: Pick<Round, "active" | "time" | "over" | "step">,
+  n = 1,
+  h = 0,
+  v = 0,
+) {
   for (let i = 0; i < n && !g.over; i++) {
     if (g.active) g.time += 1 / 60;
     g.step(1 / 60, h, v);
   }
 }
-const s = new Snake(...ctx);
+const s = new Snake(ctx[0]);
 s.key("left");
 assert(!s.active);
 s.key("right");
@@ -29,12 +34,12 @@ assert.equal(s.score, 10);
 assert.equal(s.body.length, 6);
 tick(s, 100);
 assert(s.over);
-const wrap = new Snake(...ctx);
+const wrap = new Snake(ctx[0]);
 wrap.key("secondary");
 wrap.key("right");
 tick(wrap, 130);
 assert(!wrap.over);
-const portal = new Snake(...ctx);
+const portal = new Snake(ctx[0]);
 portal.mode = 4;
 portal.body = [51, 50, 49];
 portal.key("right");
@@ -119,7 +124,11 @@ for (let i = 1; i <= 20; i++) {
   assert(rocks.over, "Idle ship survived red zones");
 }
 const games = [
-  Snake,
+  class extends Snake {
+    constructor(seed: number) {
+      super(seed);
+    }
+  },
   Fusion,
   Mines,
   Bricks,

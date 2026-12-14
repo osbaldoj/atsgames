@@ -59,9 +59,9 @@ for (const engine of offline ? [chromium] : [chromium, webkit]) {
         await p.waitForTimeout(100);
         const layout = await p.evaluate(() => {
           const rect = (s) => document.querySelector(s).getBoundingClientRect();
-          const controls = [
-            ...document.querySelectorAll(".quick-play button"),
-          ].map((e) => e.getBoundingClientRect());
+          const controls = [...document.querySelectorAll(".quick-play button")]
+            .filter((e) => e.offsetWidth)
+            .map((e) => e.getBoundingClientRect());
           const game = rect(".well"),
             tools = rect("#tools");
           return {
@@ -86,15 +86,30 @@ for (const engine of offline ? [chromium] : [chromium, webkit]) {
         );
       }
       const keys = p.locator(".quick-play button");
-      if (await keys.count()) await keys.last().tap();
-      if (id === "snake") await p.tap("[data-act=right]");
-      else if (id === "fusion-2048") await p.keyboard.press("ArrowDown");
+      if (id === "snake") {
+        await p.tap("[data-go=modes]");
+        await p.tap('[data-go="mode:1"]');
+        await p.tap("[data-go=play]");
+        await p.tap("[data-act=right]");
+      } else if (await keys.count()) await keys.last().tap();
+      if (id === "snake") {
+        await p.waitForFunction(
+          () =>
+            document.querySelector(".snScore strong")?.textContent === "00010",
+        );
+        await p.tap("#pause");
+        await p.tap("#snakeHome");
+        assert.match(await p.innerText("[data-go=play]"), /Continuar|Continue/);
+        assert.equal(await p.innerText(".snScore strong"), "00010");
+        await p.tap("[data-go=play]");
+      } else if (id === "fusion-2048") await p.keyboard.press("ArrowDown");
       else await p.touchscreen.tap(160, 280);
       await p.waitForTimeout(120);
       await p.tap("#pause");
       await p.tap("#resume");
       await p.tap("#pause");
       await p.tap("#restart");
+      if (id === "snake") await p.tap("#restart[data-sure]");
       await p.waitForSelector(".quick-play");
       assert.equal(await p.locator("canvas").count(), 1);
       assert.equal(
@@ -104,13 +119,14 @@ for (const engine of offline ? [chromium] : [chromium, webkit]) {
       if (id === "snake") {
         // Restart keeps the chosen rules. Return from Wrap to Classic to hit a wall.
         assert.match(await p.innerText(".quick-play b"), /Infinito|Wrap/);
-        for (const mode of [
+        for (const [i, mode] of [
           /Laberinto|Maze/,
           /Blitz/,
           /Cósmico|Cosmic/,
           /Clásico|Classic/,
-        ]) {
-          await p.tap("[data-act=secondary]");
+        ].entries()) {
+          await p.tap("[data-go=modes]");
+          await p.tap(`[data-go="mode:${[2, 3, 4, 0][i]}"]`);
           await p.waitForFunction(
             (source) =>
               new RegExp(source).test(

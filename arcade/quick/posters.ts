@@ -1,3 +1,5 @@
+import { landscape, draw as drawSnake, skins } from "../snake/art";
+import { Play as Snake, index } from "../snake/rules";
 import {
   colors,
   halo,
@@ -21,30 +23,25 @@ const posters: Record<string, Poster> = {
   snake: [
     0,
     (c) => {
-      const trail = [
-        [50, -12],
-        [16, -12],
-        [-18, -12],
-        [-52, -12],
-        [-52, 22],
-        [-52, 56],
-        [-86, 56],
-        [-120, 56],
-        [-154, 56],
-        [-154, 22],
-        [-154, -12],
-        [-154, -46],
-        [-188, -46],
-        [-222, -46],
-        [-256, -46],
-      ];
-      trail.reverse().forEach(([x, y], i) => {
-        tile(c, x - 18, y - 18, 36, 36, i === 14 ? "#afffae" : colors[0], 10);
-      });
-      for (const y of [-21, -3]) dot(c, 57, y, 5, "#101623");
-      halo(c, 113, -12, 52, "#ff633cca");
-      jewel(c, 113, -12, 20, colors[1]);
-      line(c, 113, -30, 123, -40, colors[0], 7);
+      const g = new Snake(0);
+      g.body = [
+        [9, 7],
+        [8, 7],
+        [7, 7],
+        [7, 8],
+        [7, 9],
+        [6, 9],
+        [5, 9],
+        [5, 8],
+        [5, 7],
+        [4, 7],
+        [3, 7],
+        [2, 7],
+      ].map(([x, y]) => index(x, y));
+      g.food = index(11, 7);
+      c.scale(1.68, 1.68);
+      c.translate(-380, -310);
+      drawSnake(c, g, skins[0], 0.63, false, -1, 0);
     },
   ],
   singularity: [
@@ -243,7 +240,8 @@ export function render(id: string) {
     dot(c, x, y, rnd() * 1.1, "#ffffff91");
     if (i % 8 === 0) line(c, x, y, x - 15 - rnd() * 63, y + 9, hue + "30", 1);
   }
-  c.translate(389, 120);
+  if (id === "snake") landscape(c, 576, 240, 0);
+  c.translate(id === "snake" ? 360 : 389, 120);
   c.rotate(id === "singularity" ? -0.065 : -0.16);
   c.shadowColor = "#03061575";
   c.shadowBlur = 18;

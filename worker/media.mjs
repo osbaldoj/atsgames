@@ -1,3 +1,4 @@
+import { snakeRankings, snakeRoute } from "./snake-rankings.mjs";
 import { collectionTitle, gameTitle } from "../arcade/metadata.mjs";
 import { rankings, route as fruitRoute } from "./fruit-rankings.mjs";
 import {community} from "./metrics/community.mjs";
@@ -64,6 +65,7 @@ export default {
   async fetch(request, env, ctx) {
     const { ASSETS } = env;
     const { pathname } = new URL(request.url);
+    if (pathname === snakeRoute) return snakeRankings(request,env);
     if (pathname === fruitRoute) return rankings(request,env);
     if (["/games/ratings","/games/discovery"].includes(pathname)) return community(request,env,ctx);
     if (pathname === "/games/measure") return collect(request, env);

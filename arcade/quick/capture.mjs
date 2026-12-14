@@ -41,10 +41,17 @@ try {
       await shot(1);
       switch (id) {
         case "snake":
-          await key("KeyX", "KeyX");
+          await p.click("[data-go=modes]");
+          await p.click('[data-go="mode:5"]');
+          await key("ArrowRight");
+          await wait(1090);
           await shot(2);
-          await key("KeyX", "KeyX", "ArrowRight");
-          await wait(965);
+          await p.click("#pause");
+          await p.click("#snakeHome");
+          await p.click("[data-go=modes]");
+          await p.click('[data-go="mode:6"]');
+          await key("ArrowRight");
+          await wait(1540);
           break;
         case "fusion-2048":
           for (let i = 0; i < 9; i++) {
