@@ -1,0 +1,510 @@
+.playing:has(.bb) canvas {
+  touch-action: none;
+  outline: none;
+}
+.bb,
+.bbMenu {
+  color: #f6f4ff;
+  text-shadow: none;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.bb {
+  position: absolute;
+  inset: var(--top) var(--x) var(--bottom);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas: "hud" "well" "keys";
+  gap: 10px;
+}
+.bb .well {
+  grid-area: well;
+  min-height: 0;
+  min-width: 0;
+}
+.bb header {
+  grid-area: hud;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  grid-template-areas: "score score score" "title wave lives" "tip tip tip";
+  align-items: center;
+  gap: 5px 9px;
+  margin: 0;
+  padding: 0;
+  position: static;
+  border: 0;
+  background: none;
+}
+.bb header div {
+  grid-area: score;
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  line-height: 1.1;
+  min-height: 46px;
+}
+.bb strong {
+  font:
+    italic 900 30px/0.98 Race,
+    sans-serif;
+  letter-spacing: 0.025em;
+  color: var(--ink);
+}
+.bb small {
+  font-size: 12px;
+  color: #c8c7ed;
+}
+.bb h2 {
+  grid-area: title;
+  text-transform: uppercase;
+  font-size: 11px;
+  color: var(--ink);
+  letter-spacing: 0.085em;
+  margin: 0;
+}
+.bb b {
+  grid-area: lives;
+  color: #ffbd86;
+  font-size: 15px;
+  letter-spacing: 0.04em;
+}
+.bbStage {
+  grid-area: wave;
+  font:
+    italic 900 clamp(18px, 5vw, 25px)/1 Race,
+    sans-serif;
+  text-transform: uppercase;
+}
+.bb p {
+  grid-area: tip;
+  color: #c6c7e3;
+  font-size: clamp(12px, 3vw, 15px);
+  margin: 0;
+  line-height: 1.25;
+  min-height: 2.5em;
+}
+.bb button,
+.bbMenu button {
+  min-height: 44px;
+  min-width: 44px;
+  border-radius: 13px;
+  border: 1px solid #878ac85e;
+  pointer-events: auto;
+  background: linear-gradient(140deg, #2c3056, #1c1e39);
+  color: inherit;
+  font-weight: 700;
+  box-shadow: 0 3px 0 #070b1a91;
+  touch-action: none;
+}
+.bb button:active,
+.bbMenu button:active {
+  filter: brightness(1.35);
+  transform: translateY(2px);
+}
+.bb button:focus-visible,
+.bbMenu button:focus-visible,
+#panel .bbPause button:focus-visible {
+  outline: 2px solid #ffe49a;
+  outline-offset: -2px;
+}
+.bb #bbMenu {
+  grid-area: score;
+  justify-self: end;
+  margin-right: 156px;
+  font-size: 13px;
+  padding: 0 10px;
+}
+.bb footer {
+  grid-area: keys;
+  display: grid;
+  grid-template-columns: 1fr 1.45fr 1fr;
+  gap: 9px;
+  width: min(100%, 470px);
+  margin: 0 auto;
+  padding: 0;
+  border: 0;
+}
+.bb footer button {
+  font-size: 26px;
+  height: clamp(52px, 8dvh, 76px);
+  color: var(--ink);
+  line-height: 1;
+}
+.bb footer [data-act="boost"],
+.bbMenu #brickContinue,
+#panel .bbPause .primary {
+  background: linear-gradient(115deg, #a3fff0, #59e4ff);
+  border: 0;
+  color: #0b1930;
+  font-size: 17px;
+  box-shadow: inset 0 -4px #2595b555;
+}
+.bb.inFlight [data-act="boost"] {
+  visibility: hidden;
+}
+.bbMeter {
+  grid-area: keys;
+  justify-self: center;
+  align-self: center;
+  text-align: center;
+  max-width: 38%;
+  color: var(--ink);
+  font-size: 14px;
+}
+.bb:not(.inFlight) .bbMeter {
+  display: none;
+}
+.bbMenu {
+  position: absolute;
+  inset: 0;
+  background: #05061bb3;
+  backdrop-filter: blur(9px);
+  pointer-events: auto;
+  display: grid;
+  place-items: safe center;
+  padding: var(--top) var(--x) var(--bottom);
+  overflow: auto;
+}
+.bbMenu > div,
+#panel section.bbPause {
+  width: min(390px, 100%);
+  border-radius: 22px;
+  background: linear-gradient(150deg, #28204a, #0c142d 72%);
+  border: 1px solid #a3ccff4a;
+  box-shadow: 0 18px 70px #0203128f;
+  padding: 22px;
+  text-align: center;
+}
+.bbMenu > div {
+  display: grid;
+  gap: 10px;
+}
+.bbMenu h2 {
+  font:
+    italic 900 43px/0.95 Race,
+    sans-serif;
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+.bbMenu em {
+  color: #76f7f3;
+}
+.bbMenu small {
+  text-transform: uppercase;
+  color: #ffb178;
+  font-size: 12px;
+  letter-spacing: 0.16em;
+}
+.bbMenu p {
+  font-size: 14px;
+  line-height: 1.4;
+  color: #d8d9f5;
+  margin: 3px 0 9px;
+}
+.bbMenu #brickExit,
+#panel .bbPause #exit {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  color: #c8cce7;
+  font-size: 14px;
+}
+.bbMenu [data-sure],
+#panel .bbPause [data-sure] {
+  background: #892448 !important;
+  color: white !important;
+}
+#panel .bbPause #brickHome {
+  border: 1px solid #79ebff9c;
+  background: #1a3050;
+}
+.bbGuide div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin: 10px 0;
+}
+.bbGuide span {
+  background: #ffffff0c;
+  border-radius: 9px;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 8px;
+  font-size: 13px;
+}
+.bbGuide i {
+  font-size: 18px;
+  width: 26px;
+}
+.bbMenu[hidden],
+.bbMenu [hidden],
+.bbHome + #tools {
+  display: none !important;
+}
+@media (min-aspect-ratio: 6/5) and (min-width: 540px) {
+  .bb {
+    inset: var(--top) max(var(--x), 4vw) var(--bottom);
+    grid-template-areas: "hud well" "keys well";
+    grid-template-columns: clamp(222px, 30vw, 370px) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: clamp(12px, 3vw, 44px);
+    max-width: 1220px;
+    margin: auto;
+  }
+  .bb .well {
+    margin: 54px 0 0;
+  }
+  .bb header {
+    display: flex;
+    flex-direction: column;
+    align-items: start;
+    justify-content: center;
+    gap: clamp(8px, 1.9dvh, 20px);
+  }
+  .bb h2 {
+    order: -1;
+    display: flex;
+    flex-direction: column;
+    align-items: start;
+    color: #ffb078;
+    gap: 13px;
+    font-size: 13px;
+  }
+  .bb h2:before {
+    content: "BRICK\A BREAKER";
+    white-space: pre;
+    color: white;
+    font:
+      italic 900 clamp(45px, 6.7vw, 90px)/0.86 Race,
+      sans-serif;
+    letter-spacing: -0.025em;
+    text-shadow: 0 3px #683e86;
+  }
+  .bb strong {
+    font-size: clamp(40px, 7dvh, 66px);
+  }
+  .bb small {
+    font-size: 16px;
+  }
+  .bbStage {
+    font-size: clamp(22px, 4.6dvh, 36px);
+    order: 1;
+  }
+  .bb b {
+    order: 2;
+    font-size: 20px;
+  }
+  .bb p {
+    order: 3;
+    font-size: clamp(13px, 2.2dvh, 18px);
+  }
+  .bb #bbMenu {
+    order: 4;
+    margin: 0;
+    padding: 0 20px;
+    font-size: 15px;
+  }
+  .bb footer {
+    padding-bottom: 1vh;
+  }
+  .bb footer button {
+    height: clamp(48px, 8dvh, 72px);
+  }
+}
+@media (max-height: 600px) and (orientation: landscape) {
+  .bb {
+    inset: var(--top) var(--x) max(8px, env(safe-area-inset-bottom));
+    grid-template-areas: "hud well" "keys well";
+    grid-template-columns: clamp(210px, 36vw, 330px) minmax(0, 1fr);
+    grid-template-rows: 1fr auto;
+    gap: 6px 10px;
+  }
+  .bb header {
+    display: flex;
+    flex-direction: column;
+    align-items: start;
+    justify-content: center;
+    gap: 6px;
+  }
+  .bb h2 {
+    font-size: 11px;
+    order: -1;
+  }
+  .bb h2:before {
+    display: none;
+  }
+  .bb strong {
+    font-size: 32px;
+  }
+  .bb p {
+    font-size: 13px;
+    min-height: 2.5em;
+  }
+  .bb b,
+  .bb small {
+    font-size: 14px;
+  }
+  .bbStage {
+    font-size: 22px;
+  }
+  .bb #bbMenu {
+    padding: 0 17px;
+    margin: 0;
+    order: 4;
+  }
+  .bb footer {
+    gap: 5px;
+    padding: 0;
+  }
+  .bb footer button,
+  .bb footer [data-act="boost"] {
+    font-size: 15px;
+    height: 46px;
+  }
+  .bb .well {
+    margin-top: 53px;
+  }
+  .bbMenu > div,
+  #panel section.bbPause {
+    padding: 10px 14px;
+  }
+  .bbMenu > div {
+    width: min(580px, 100%);
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    gap: 6px 15px;
+  }
+  .bbMenu button {
+    grid-column: 2;
+  }
+  .bbMenu small,
+  .bbMenu h2,
+  .bbMenu #brickRun {
+    grid-column: 1;
+  }
+  .bbMenu small {
+    grid-row: 1;
+  }
+  .bbMenu h2 {
+    grid-row: 2/4;
+  }
+  .bbMenu #brickRun {
+    grid-row: 4;
+  }
+  .bbMenu #brickContinue {
+    grid-row: 1;
+  }
+  .bbMenu #brickMode {
+    grid-row: 2;
+  }
+  .bbMenu:has(.bbGuide:not([hidden])) > div {
+    display: block;
+  }
+  .bbMenu:has(.bbGuide:not([hidden])) :is(small, h2) {
+    display: none;
+  }
+  .bbMenu .bbGuide p {
+    font-size: 12px;
+  }
+  .bbMenu #brickHelp {
+    width: 100%;
+  }
+  #panel section.bbPause button {
+    min-height: 44px;
+  }
+}
+@media (max-width: 365px) {
+  .bb #bbMenu {
+    position: absolute;
+    right: 0;
+    top: 53px;
+    margin: 0;
+    min-height: 44px;
+  }
+  .bb header {
+    grid-template-areas: "score score score" "title wave lives" "tip tip tip";
+    padding-right: 65px;
+    gap: 6px;
+  }
+  .bb h2 {
+    display: none;
+  }
+  .bbStage {
+    grid-column: 1/3;
+  }
+  .bb b {
+    font-size: 13px;
+  }
+  .bb p {
+    font-size: 11px;
+  }
+}
+
+.bbBrand {
+  display: none;
+}
+@media (orientation: portrait) and (min-aspect-ratio: 1/3) and (max-aspect-ratio: 3/5) and (min-height: 660px) {
+  .bbBrand {
+    display: block;
+    position: absolute;
+    top: clamp(112px, 15dvh, 190px);
+    width: 100%;
+    text-align: center;
+    font:
+      italic 900 clamp(26px, 9.4vw, 55px)/1 Race,
+      sans-serif;
+    letter-spacing: 0.01em;
+    text-shadow: 0 2px #7e327d;
+  }
+  .bbBrand span {
+    color: var(--ink);
+  }
+  .bb.inFlight .bbBrand {
+    opacity: 0.64;
+  }
+}
+.bbHome .bb {
+  visibility: hidden;
+}
+.bbMenu {
+  background: radial-gradient(ellipse at 65% 45%, #21194388, #05061bb8);
+  backdrop-filter: blur(5px);
+}
+.bb header div {
+  max-width: calc(100% - 224px);
+}
+@media (orientation: landscape), (max-width: 365px) {
+  .bb header div {
+    max-width: none;
+  }
+}
+@media (max-width: 440px) {
+  .bb strong {
+    font-size: 26px;
+  }
+  .bb small {
+    font-size: 11px;
+  }
+}
+.bb #bbMenu {
+  background: #20223b;
+}
+.bb.inFlight .bbMeter {
+  font-size: 13px;
+}
+
+@media (max-height: 480px) and (orientation: landscape) {
+  #panel section.bbPause:has(.panel-actions) {
+    width: min(100%, 630px);
+    padding: 10px 15px;
+  }
+  #panel .bbPause .community {
+    grid-column: 1/-1;
+  }
+  #panel .bbPause .community button {
+    min-width: 0;
+    min-height: 40px;
+    padding: 5px;
+  }
+}

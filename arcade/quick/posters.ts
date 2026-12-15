@@ -78,24 +78,84 @@ const posters: Record<string, Poster> = {
     },
   ],
   "brick-breaker": [
-    1,
+    4,
     (c) => {
-      for (let i = 0; i < 18; i++) {
-        if ([9, 14, 15, 16].includes(i)) continue;
-        tile(
+      // Ringed sunset, jewel faces and a luminous return shot.
+      c.save();
+      c.translate(94, 47);
+      c.rotate(-0.25);
+      halo(c, 0, 0, 110, "#ff4269bb");
+      const sun = c.createLinearGradient(0, -63, 0, 63);
+      sun.addColorStop(0, "#ffcb65");
+      sun.addColorStop(0.55, "#fe606e");
+      sun.addColorStop(1, "#a5378e");
+      dot(c, 0, 0, 65, sun);
+      c.shadowBlur = 0;
+      c.shadowOffsetY = 0;
+      c.beginPath();
+      c.arc(0, 0, 65, 0, tau);
+      c.clip();
+      for (let j = 0; j < 8; j++)
+        line(c, -70, j * 8, 70, j * 8, "#461d60", 1 + j * 0.72);
+      c.restore();
+      c.save();
+      c.shadowBlur = 0;
+      c.shadowOffsetY = 0;
+      c.beginPath();
+      c.ellipse(94, 47, 104, 15, -0.25, 0, Math.PI);
+      c.strokeStyle = "#ffd0a4cc";
+      c.lineWidth = 2;
+      c.stroke();
+      c.restore();
+      for (let i = 0; i < 22; i++) {
+        if ([14, 17, 18, 19, 20].includes(i)) continue;
+        const x = -210 + (i % 7) * 54,
+          y = -111 + Math.floor(i / 7) * 31;
+        const shade = ["#ff617b", "#ff9f55", "#ffde67", "#59f7c9"][
+          Math.floor(i / 7)
+        ];
+        tile(c, x, y, 50, 26, shade, 6);
+        c.save();
+        c.shadowBlur = 0;
+        c.shadowOffsetY = 0;
+        line(c, x + 5, y + 3, x + 39, y + 3, "#ffffffbb", 2);
+        line(c, x + 39, y + 6, x + 29, y + 17, "#ffffff52", 6);
+        c.restore();
+      }
+      c.shadowBlur = 0;
+      c.shadowOffsetY = 0;
+      const glow = c.createLinearGradient(-71, 62, 5, -28);
+      glow.addColorStop(0, "#00d3ff00");
+      glow.addColorStop(1, "#b4fbff");
+      c.fillStyle = glow;
+      c.beginPath();
+      c.moveTo(-84, 68);
+      c.lineTo(-10, -39);
+      c.lineTo(18, -15);
+      c.closePath();
+      c.fill();
+      halo(c, 5, -29, 49, "#64ecff");
+      dot(c, 5, -29, 16, "#fff");
+      for (let j = 0; j < 16; j++) {
+        const a = (tau * j) / 16,
+          r = 25 + ((j * 19) % 33);
+        const x = 5 + Math.cos(a) * r,
+          y = -29 + Math.sin(a) * r;
+        line(
           c,
-          -190 + (i % 6) * 58,
-          -100 + Math.floor(i / 6) * 33,
-          55,
-          30,
-          colors[1 + Math.floor(i / 6)],
-          6,
+          x,
+          y,
+          x + Math.cos(a) * 8,
+          y + Math.sin(a) * 8,
+          j % 2 ? "#fff" : "#ffe25a",
+          3,
         );
       }
-      for (let i = 0; i < 30; i++)
-        dot(c, 9 + i * 2.6, -16 + i * 2, 16 - i * 0.5, "#fffac244");
-      dot(c, 9, -16, 15, "white");
-      tile(c, 10, 66, 135, 19, colors[0], 10);
+      halo(c, -93, 69, 94, "#34ecff89");
+      box(c, -168, 59, 157, 24, 12, "#6affff");
+      box(c, -156, 64, 133, 13, 7, "#123665");
+      for (const x of [-159, -33]) box(c, x, 57, 13, 27, 5, "white");
+      for (let j = 0; j < 3; j++) box(c, -107 + j * 14, 67, 8, 6, 2, "#84fcff");
     },
   ],
   "asteroid-rush": [

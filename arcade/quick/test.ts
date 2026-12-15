@@ -1,3 +1,4 @@
+import "../brick-breaker/test";
 import assert from "node:assert/strict";
 import { Play as Snake } from "../snake/game";
 import { Play as Fusion } from "../fusion-2048/game";
