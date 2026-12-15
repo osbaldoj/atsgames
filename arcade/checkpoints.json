@@ -1,4 +1,5 @@
 {
+  "honey-dash":{"key":"flightRoute","offset":0,"label":["Route {n}","Ruta {n}"]},
   "mahjong-solitaire":{"key":"mjRemaining","offset":0,"label":["Tiles left · {n}","Fichas · {n}"]},
   "cozy-farm":{"key":"harvests","offset":0,"label":["Harvests · {n}","Cosechas · {n}"]},
   "kingdom-defense":{"key":"kdWave","offset":0,"label":["Wave · {n}","Oleada · {n}"]},

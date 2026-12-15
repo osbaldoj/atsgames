@@ -61,3 +61,53 @@ for (let seed = 1; seed <= 24; seed++) {
   assert.equal(f.life, 3);
   assert.equal(f.petals, 3);
 }
+
+import { fly } from "./pilot";
+import {
+  routes,
+  flightRules,
+  looks,
+  selection,
+  stars,
+  starKey,
+  totalStars,
+  unlocked,
+  type Save,
+} from "./routes";
+const saved: Save = { honey: 42, petals: 3, skin: 3, best: 780 };
+assert.deepEqual(looks(saved), [0, 1, 2, 3]);
+assert.equal(selection(saved), routes[0]);
+assert.equal(selection({ flightRoute: 10 }), routes[0]);
+assert.equal(selection({ flightRoute: 0 }), undefined);
+assert.equal(new Set(routes.map((r) => r.id)).size, routes.length);
+for (const [index, r] of routes.entries()) {
+  assert(unlocked(saved, index));
+  assert(!unlocked(saved, index + 1));
+  for (const lag of [4, 6, 8]) {
+    const { f } = fly(r, lag);
+    assert.equal(f.stars, 3, "route " + r.id + " lag " + lag);
+    assert.equal(f.passed, r.path.length);
+    assert.equal(f.y, 360);
+    const score = f.score;
+    f.step(true, true);
+    assert.equal(f.score, score);
+  }
+  const missed = new Flight(1, undefined, undefined, r);
+  for (let i = 0; i < 1200; i++) missed.step(true, i === 0);
+  assert.equal(missed.life, 0);
+  assert.equal(missed.stars, 0);
+  saved[starKey(r)] = 3;
+  assert.equal(stars(saved, r), 3);
+}
+assert.equal(totalStars(saved), 30);
+assert.equal(looks(saved).length, 6);
+const guarded = new Flight(1, undefined, undefined, routes[1]);
+guarded.shield = true;
+while (guarded.passed < 1) guarded.step(true);
+assert.equal(guarded.shield, false);
+assert.equal(guarded.life, flightRules.lives);
+while (guarded.passed < 2) guarded.step(true);
+assert.equal(guarded.life, flightRules.lives - 1);
+console.log(
+  "All routes at three input rates, arrival, failed flights, shield absorption, unlocks and legacy wallet passed.",
+);

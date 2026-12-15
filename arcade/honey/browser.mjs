@@ -1,0 +1,187 @@
+import { chromium, webkit } from "playwright";
+import assert from "node:assert/strict";
+import { mkdir } from "node:fs/promises";
+import { fly } from "./pilot.ts";
+import { routes } from "./routes.ts";
+import { schedule } from "../kit/daily.ts";
+const url =
+  (process.env.BASE || "http://127.0.0.1:8944") + "/games/honey-dash/";
+const dir = "arcade-results/honey";
+await mkdir(dir, { recursive: true });
+for (const engine of [chromium, webkit]) {
+  const es = engine === chromium;
+  const b = await engine.launch(es ? { channel: "chromium" } : {});
+  const p = await b.newPage({
+    locale: es ? "es" : "en",
+    hasTouch: true,
+    viewport: { width: 390, height: 844 },
+    reducedMotion: es ? "no-preference" : "reduce",
+  });
+  p.setDefaultTimeout(6000);
+  const errors = [];
+  p.on("pageerror", (e) => errors.push(e.message));
+  p.on("console", (m) => {
+    if (m.type() === "error") errors.push(m.text());
+  });
+  // Step browser animation frames on demand for repeatable keyboard replays.
+  // Game state, simulation and rendering run unmodified in the built site.
+  await p.addInitScript(() => {
+    const native = requestAnimationFrame.bind(window);
+    let pending = [],
+      now = 0;
+    window.requestAnimationFrame = (fn) =>
+      window.stepping ? pending.push(fn) : native(fn);
+    window.tick = (ms) => {
+      now = (now || performance.now()) + ms;
+      const q = pending;
+      pending = [];
+      q.forEach((fn) => fn(now));
+    };
+    window.key = (down) =>
+      window.dispatchEvent(
+        new KeyboardEvent(down ? "keydown" : "keyup", {
+          code: "Space",
+          key: " ",
+          bubbles: true,
+        }),
+      );
+  });
+  const shot = async (name) => {
+    if (es) await p.screenshot({ path: dir + "/" + name + ".png" });
+  };
+  const start = async (query = "") => {
+    await p.goto(url + query);
+    await p.tap("#play");
+    await p.waitForSelector("#honey");
+    await p.evaluate(() => document.fonts.ready);
+  };
+  const save = () =>
+    p.evaluate(
+      () => JSON.parse(localStorage["ats.arcade.v1"]).games["honey-dash"],
+    );
+  const click = (s) => p.locator(s).evaluate((el) => el.click());
+  const step = async () => {
+    await p.evaluate(() => (window.stepping = true));
+    await p.waitForTimeout(100);
+    await p.evaluate(() => tick(100));
+  };
+  const replay = async (keys, from = 0) => {
+    await p.evaluate(
+      ({ keys, from }) => {
+        if (!from) {
+          key(true);
+          key(false);
+        }
+        for (let i = 0; i < keys.length; i += 3) {
+          if (!i || keys[i] !== keys[i - 1]) key(keys[i]);
+          tick(50);
+        }
+      },
+      { keys, from },
+    );
+  };
+  try {
+    await start();
+    await shot("inicio");
+    await p.tap(".bee-map");
+    await shot("mapa");
+    assert.equal(
+      await p.locator(".bee-grid button:disabled").count(),
+      routes.length - 1,
+    );
+    await p.tap(".bee-close");
+    await p.tap(".bee-skin");
+    await shot("trajes");
+    assert.equal(await p.locator(".bee-grid button:disabled").count(), 5);
+    await p.tap(".bee-close");
+    await p.tap(".bee-mode");
+    assert.match(
+      await p.locator(".bee-launch strong").innerText(),
+      /infinito|Endless/,
+    );
+    await p.tap("canvas");
+    await p.waitForSelector(".bee-flight:visible");
+    await p.tap("#pause");
+    await p.tap("#resume");
+    await p.tap("#pause");
+    await p.tap("#restart");
+    await p.waitForSelector(".bee-launch:visible");
+    await p.tap(".bee-mode");
+    await p.waitForTimeout(90);
+    await step();
+    for (const r of routes) {
+      const { keys } = fly(r);
+      assert.match(
+        await p.locator(".bee-launch strong").innerText(),
+        new RegExp("^" + r.id + "/"),
+      );
+      const splits =
+        r.id === 2
+          ? [
+              [357, "bifurcacion"],
+              [492, "escudo"],
+            ]
+          : r.id === 4
+            ? [[396, "cometa"]]
+            : r.id === 10
+              ? [[keys.length - 48, "colmena"]]
+              : [];
+      let index = 0;
+      for (const [at, name] of splits) {
+        const n = at - (at % 3);
+        await replay(keys.slice(index, n), index);
+        await shot(name);
+        index = n;
+      }
+      await replay(keys.slice(index), index);
+      await p.evaluate(() => {
+        key(false);
+        tick(100);
+        tick(100);
+      });
+      assert.match(await p.locator("#panel p").innerText(), /★★★/);
+      if (r.id === 1 || r.id === 10) await shot("victoria" + r.id);
+      assert.equal((await save())["flightStars" + r.id], 3);
+      if (r.id < routes.length) {
+        await click("#bee-next");
+        await p.waitForSelector(".bee-launch:visible");
+        await p.evaluate(() => tick(100));
+      }
+    }
+    assert.equal((await save()).best, undefined);
+    await start();
+    await p.tap(".bee-map");
+    await shot("completado");
+    assert.match(await p.locator(".bee-drawer strong").innerText(), /30\/30/);
+    await p.tap(".bee-grid button:first-child");
+    await p.tap(".bee-skin");
+    assert.equal(await p.locator(".bee-grid button:disabled").count(), 0);
+    await p.tap(".bee-grid button:last-child");
+    assert.equal((await save()).skin, 5);
+    await p.tap(".bee-mode");
+    await step();
+    await replay(Array(520).fill(true));
+    assert((await save()).best > 0);
+    assert.equal((await save()).flightStars1, 3);
+    await start("#duel=1.12.100.1");
+    assert.equal(await p.locator(".bee-map").isVisible(), false);
+    const day = Array.from({ length: 90 }, (_, i) => 22000 + i).find((d) =>
+      schedule(d).some((t) => t.id === "honey-dash"),
+    );
+    assert(day);
+    await p.clock.setFixedTime(new Date(day * 86400000 + 3600000));
+    await start("?daily=" + day);
+    assert.equal(await p.locator(".bee-mode").isVisible(), false);
+    assert.deepEqual(errors, []);
+    console.log(
+      engine.name(),
+      "10 wins, 30 stars, keyboard, touch, pause, reload, outfits, endless loss, separate records, friend and daily OK",
+    );
+  } catch (e) {
+    console.log(errors, await p.locator("body").innerText());
+    await p.screenshot({ path: dir + "/failure.png" });
+    throw e;
+  } finally {
+    await b.close();
+  }
+}

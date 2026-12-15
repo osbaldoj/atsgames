@@ -1,4 +1,5 @@
-import { Flight, center } from "./sim";
+import { Flight, center, opening, dropY } from "./sim";
+import { outfits } from "./routes";
 const scenes = [
   ["#9f3828", "#ffae32", "#ffe990", "#8c2f31", "#572235"],
   ["#277fbf", "#6edae0", "#ffe9a1", "#287a63", "#164852"],
@@ -277,7 +278,7 @@ export class Apiary {
       c.restore();
     }
     this.oval(-27, 2, 12, 4, dark);
-    const yellow = ["#ffbc14", "#ff8da2", "#75eece", "#ad85ff"][skin];
+    const yellow = outfits[skin].color;
     this.oval(-5, 0, 27, 21, dark);
     this.oval(-5, -1, 25, 18, yellow);
     this.oval(-16, -1, 6, 17, dark);
@@ -297,6 +298,27 @@ export class Apiary {
       this.oval(ex - 1, 7, 4, 2, "#ff9872");
     }
     this.curve(13, 5, 16, 10, 20, 5, dark, 2);
+    if (skin === 4) {
+      this.oval(-7, 13, 14, 6, "#2965a3", 0.2);
+      this.oval(-21, 16, 11, 4, "#b6fbff", -0.3);
+      this.flower(7, -20, 10, "#ecffff", 0);
+    }
+    if (skin === 5) {
+      c.fillStyle = "#823546";
+      c.beginPath();
+      c.moveTo(-1, -14);
+      c.lineTo(-4, -33);
+      c.lineTo(6, -25);
+      c.lineTo(11, -38);
+      c.lineTo(16, -25);
+      c.lineTo(26, -33);
+      c.lineTo(23, -14);
+      c.fill();
+      this.oval(11, -19, 12, 5, "#ffd25a");
+      this.comb(11, -21, 4, "#fa4779");
+      for (const i of [-1, 0, 1])
+        this.oval(11 + i * 14, i ? -32 : -37, 3, 3, "#ffdd64");
+    }
     if (skin === 1) this.flower(5, -19, 8, "#ff7187", 0.2);
     if (skin === 3) {
       for (let i = -1; i <= 1; i++) {
@@ -311,22 +333,73 @@ export class Apiary {
     }
     c.restore();
   }
+  badge(x: number, y: number, size: number) {
+    const c = this.c;
+    c.save();
+    c.translate(x, y);
+    c.scale(size, size);
+    this.oval(0, 0, 29, 29, "#e1ffffa0");
+    c.beginPath();
+    c.moveTo(0, -26);
+    c.lineTo(22, -16);
+    c.quadraticCurveTo(22, 16, 0, 26);
+    c.quadraticCurveTo(-22, 16, -22, -16);
+    c.closePath();
+    c.fillStyle = "#27cfef";
+    c.fill();
+    c.lineWidth = 4;
+    c.strokeStyle = "#123d76";
+    c.stroke();
+    this.curve(-12, -9, -4, -11, 0, -15, "#feffed", 4);
+    this.comb(0, 3, 9, "white");
+    c.restore();
+  }
+  hive(x: number, y: number, size: number, t: number) {
+    const c = this.c;
+    c.save();
+    c.translate(x, y);
+    c.scale(size, size);
+    for (let i = 0; i < 12; i++) {
+      const a = (i * tau) / 12 + t * 0.36;
+      this.comb(132 * Math.cos(a), 132 * Math.sin(a), i % 2 ? 4 : 7, "#fffbb8");
+    }
+    for (let i = 0; i < 5; i++) {
+      const w = 90 - 5 * (i - 3) ** 2;
+      this.oval(0, -74 + i * 34, w, 33, "#793044");
+      this.oval(0, -74 + i * 34, w - 5, 27, "#f18a1e");
+      this.oval(0, -80 + i * 34, w - 7, 19, "#ffd34b");
+      this.oval(-w * 0.53, -87 + i * 34, w * 0.18, 4, "#fff2a6");
+    }
+    this.oval(0, 26, 40, 48, "#ffec77");
+    this.oval(0, 29, 34, 44, "#572239");
+    this.flower(-69, 59, 30, "#fffde1", 0.12);
+    this.flower(71, 60, 23, "#ffa4c5", 0.24);
+    c.restore();
+  }
   draw(run: Flight, w: number, h: number, time: number, skin: number) {
     const c = this.c,
-      sy = h / 720,
+      top = Math.max(0, 73 - h * 0.086),
+      bottom = Math.max(0, (h > 510 ? 114 : 60) - h * 0.06),
+      sy = (h - top - bottom) / 720,
       sx = w / 800,
       px = w * 0.26;
     const size = Math.min(1.42, sy, Math.max(0.82, w / 710));
     this.backdrop(run, w, h, time);
+    c.save();
+    c.translate(0, top);
+    const home = px + (run.finishX - run.x) * sx;
+    if (home < w + 140 * size) this.hive(home, 360 * sy, size, time);
     for (const g of run.gates) {
       const gx = px + (g.x - run.x) * sx,
         y = center(g, run.time);
       if (gx < -80 || gx > w + 150) continue;
       for (const sign of [-1, 1]) {
-        const edge = (y + sign * g.half) * sy;
-        if (g.secret && Math.sign(g.secret - 360) === sign) {
-          this.thorn(gx, (g.secret + sign * 55) * sy, sign, size, time);
-          const a = (g.secret - sign * 55) * sy;
+        const half = opening(g, run.time);
+        const edge = (y + sign * half) * sy;
+        if (g.secret && Math.sign(g.secret - y) === sign) {
+          const radius = g.shield ? half : 55;
+          this.thorn(gx, (g.secret + sign * radius) * sy, sign, size, time);
+          const a = (g.secret - sign * radius) * sy;
           c.fillStyle = "#542540";
           c.fillRect(
             gx - 16 * size,
@@ -336,8 +409,30 @@ export class Apiary {
           );
           this.oval(gx, a, 18 * size, 7 * size, "#8d3f67");
           this.oval(gx, edge, 18 * size, 7 * size, "#8d3f67");
-          this.flower(gx, g.secret * sy, 19 * size, "#ffd3fd", time);
+          if (!g.passed) {
+            const fy = g.secret * sy;
+            this.oval(gx, fy, 32 * size, 32 * size, "#fffcea99");
+            this.flower(gx, fy, 26 * size, "#9f2459", time);
+            this.flower(gx, fy, 21 * size, "#ff85bb", time);
+            if (g.shield) this.badge(gx, g.shield * sy, size);
+          }
         } else this.thorn(gx, edge, sign, size, time);
+      }
+      if (g.pulse || g.sway) {
+        for (const sign of [-1, 1]) {
+          const edge = (y + sign * opening(g, run.time)) * sy;
+          const dir = g.pulse ? -sign : sign;
+          c.strokeStyle = "#ffe68e";
+          c.lineWidth = 4 * size;
+          for (const k of [0, 1]) {
+            const v = edge + sign * (29 + k * 11) * size;
+            c.beginPath();
+            c.moveTo(gx - 9 * size, v);
+            c.lineTo(gx, v + dir * 6 * size);
+            c.lineTo(gx + 9 * size, v);
+            c.stroke();
+          }
+        }
       }
       if (g.petal && !g.passed) {
         const py = (y + g.petal) * sy;
@@ -361,10 +456,18 @@ export class Apiary {
         this.flower(gx, py, 19 * s, "#4d257d", time * 0.6);
         this.flower(gx, py, 15 * s, "#be8fff", time * 0.6);
       }
+      if (!g.passed && run.route) {
+        c.lineWidth = 2.4 * size;
+        c.strokeStyle = "#fff1a3b0";
+        c.beginPath();
+        for (const dot of g.trail)
+          c.lineTo(px + (dot.x - run.x) * sx, dropY(g, dot, run.time) * sy);
+        c.stroke();
+      }
       for (const d of g.trail)
-        if (!d.taken) {
+        if (!d.taken && !(g.passed && run.route)) {
           const x = px + (d.x - run.x) * sx,
-            y = d.y * sy + Math.sin(time * 3 + d.x) * 3;
+            y = dropY(g, d, run.time) * sy + Math.sin(time * 3 + d.x) * 3;
           this.oval(x, y, 13 * size, 13 * size, "#fff49955");
           this.comb(x, y, 11 * size, "#ae4819");
           this.comb(x, y - 1, 9.3 * size, "#ffcf28");
@@ -378,8 +481,8 @@ export class Apiary {
         this.oval(
           px - 22 * size - j * 4 * size,
           this.trail[j] * sy,
-          Math.max(0.6, (19 - j) * 0.32) * size,
-          Math.max(0.6, (19 - j) * 0.32) * size,
+          Math.max(0.6, (19 - j) * (run.power ? 0.83 : 0.32)) * size,
+          Math.max(0.6, (19 - j) * (run.power ? 0.83 : 0.32)) * size,
           run.power ? "#fff799cc" : "#fff4aa83",
         );
     }
@@ -394,7 +497,29 @@ export class Apiary {
           a.x * 0.02,
         );
     c.globalAlpha = run.cool && time % 0.18 > 0.12 ? 0.63 : 1;
+    if (run.shield || run.power) {
+      const color = run.power ? "#fff798" : "#90faff";
+      c.beginPath();
+      c.arc(px, py - 5 * size, 46 * size, 0, tau);
+      c.fillStyle = run.power ? "#ffba2240" : "#2bdcff45";
+      c.fill();
+      c.strokeStyle = run.power ? "#cc6e1e" : "#2172b7";
+      c.lineWidth = 6 * size;
+      c.stroke();
+      c.strokeStyle = color;
+      c.lineWidth = 3 * size;
+      c.stroke();
+      for (let k = 0; k < 5; k++) {
+        const a = time * 2 + (k * tau) / 5;
+        this.comb(
+          px + size * 46 * Math.cos(a),
+          py + size * (46 * Math.sin(a) - 5),
+          6 * size,
+          color,
+        );
+      }
+    }
     this.bee(px, py, time, size, run, skin);
-    c.globalAlpha = 1;
+    c.restore();
   }
 }

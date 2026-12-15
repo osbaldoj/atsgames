@@ -1,8 +1,21 @@
 # Honey Dash
 
+## 2.0 · Hive routes
+
+One-button flight in portrait and landscape. The launch screen opens on the selected route. Hold to climb, release to fall and tap for a short lift. Change routes with the arrows and cycle available outfits with X before takeoff. The wardrobe and route map also support pointer selection. Daily runs and friend invitations use the seeded endless course.
+
+- `routes.ts` contains the ordered route definitions, geometry, bilingual objectives, scoring parameters, cosmetics and unlock checks. Keep identifiers stable when adding routes. The costs are thresholds, never deductions.
+- `sim.ts` advances at 60 Hz. Sway shifts the entire opening, pulse varies its size. At forks a blue shield absorbs one impact and a pink flower activates the comet. Protection does not stack beyond one saved shield. A full trio is awarded at the gate crossing. After the last gate the bee glides to the hive automatically.
+- `game.ts` owns input, sound and results. `hud.ts` presents the goal, progress, cues and controls. `art.ts` draws the course and uses the simulation's geometry.
+- The selected route is the checkpoint. A retry starts at that route’s first gate. Finishing unlocks the next route. The best single attempt earns up to three stars for arrival, the objective and all hearts. Scores are separate per route. The existing best, honey, skin and petals keys remain in use for the endless record and shared wardrobe.
+- Run `npx tsx arcade/honey/test.ts` for simulation checks. Run `BASE=http://127.0.0.1:8944 node --import tsx arcade/honey/browser.mjs` against a local Worker for both languages and both browser engines. The pilot uses lift and release inputs. Local ratings require the existing 001 and 002 metrics schemas.
+- Run `node arcade/honey/poster.mjs` to regenerate the cover and gameplay gallery. Set FFMPEG to the local executable to include the silent catalogue preview.
+
+## 1.0 · Original design
+
 Arcade portrait flight. Hand-painted geometric canvas layers, 60 Hz flight simulation, 8 motifs with capped vertical joins, 5 environments. Tap for a small burst. Hold for sustained lift. Fly through a blossom for a comet bonus. Honey is banked on death. Unlocks at 12 and 42.
 
-## Six tested passes
+## 1.0 · Six tested passes
 
 Subjective grades in order — core, feel, controls, visuals, art, level design, environment, animation, effects, sound, music, UI, replay, progression, mobile, performance, stability. Dashes indicate unassessed categories. These are design judgments, not user research.
 

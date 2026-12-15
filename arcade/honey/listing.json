@@ -3,21 +3,21 @@
   "source": "honey",
   "title": "Honey Dash",
   "description": [
-    "Ride the pollen trail, weave between thistles and turn into a golden comet.",
-    "Sigue el polen, esquiva los cardos y conviértete en un cometa dorado."
+    "Fly 10 routes to the hive or go endless. Choose a shield or a comet and dodge the thistles.",
+    "Vuela por 10 rutas hasta la colmena o juega sin fin. Elige escudo o cometa y esquiva los cardos."
   ],
-  "genre": ["Flying runner", "Vuelo sin fin"],
+  "genre": ["Flying runner", "Vuelo arcade"],
   "category": "action",
   "players": 1,
   "offline": true,
   "inputs": ["touch", "keyboard", "gamepad"],
   "controls": [
-    "Hold to climb. Release to descend. Space or A also works.",
-    "Mantén pulsado para subir. Suelta para bajar. También puedes usar Espacio o A."
+    "Hold to climb, release to descend. Tap for a short lift. Space or A also works. Before takeoff use left/right to change routes and X for outfits.",
+    "Mantén para subir y suelta para bajar. Da toques cortos para ajustar la altura. Usa Espacio o A. Antes de salir, cambia de ruta con ← → y de traje con X."
   ],
   "orientations": ["portrait", "landscape"],
   "status": "live",
-  "version": "1.0",
+  "version": "2.0",
   "readySelector": "#honey",
   "cover": "cover.webp",
   "shots": ["shot1.webp", "shot2.webp", "shot3.webp"]
