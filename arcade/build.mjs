@@ -130,7 +130,7 @@ const output = await build({
           ? "arcade/boards/game.ts"
           : g.classic
             ? "arcade/classics/rules/" + g.engine + ".ts"
-            : "arcade/" + g.source + "/game.ts",
+            : "arcade/" + g.source + (g.standalone ? "/game.js" : "/game.ts"),
       ]),
     ),
   },
@@ -303,6 +303,19 @@ for (const g of games) {
   if (g.bytes > 15 * 1024 * 1024)
     throw Error("Game exceeds initial size target: " + g.id);
   if (g.css) g.assets.push(g.css);
+  // A standalone game has its own document, outside the Arcade runtime.
+  // Keep the catalog detail as assets[0] for the offline navigation handler.
+  if (g.standalone) {
+    if (!g.css || g.mode || g.classic) throw Error("Invalid standalone listing: " + g.id);
+    g.playPath = g.assets[0] + "play/";
+    const html = (await read("arcade/" + g.source + "/index.html"))
+      .replace("$module", g.url)
+      .replace("$style", g.css);
+    await fs.mkdir(process.argv[2] + g.playPath, { recursive: true });
+    await fs.writeFile(process.argv[2] + g.playPath + "index.html", html);
+    g.assets.push(g.playPath);
+    delete g.standalone;
+  }
   if (g.id === "chess")
     for (const file of (await fs.readdir(root + "/" + enginePath)).sort())
       g.assets.push("/games/" + enginePath + "/" + file);
@@ -327,7 +340,7 @@ for (const g of games) {
     await Promise.all(
       g.assets
         .slice(1)
-        .map(async (file) => (await fs.stat(process.argv[2] + file)).size),
+        .map(async (file) => (await fs.stat(process.argv[2] + file + (file.endsWith("/") ? "index.html" : ""))).size),
     )
   ).reduce((a, b) => a + b, 0);
   shell.push("/games/art/" + g.thumbnail);

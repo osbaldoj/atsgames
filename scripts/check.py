@@ -25,10 +25,19 @@ ARCADE_HOMES = {Path(output_path(locale, 'index.html'))
                 for locale in json.loads((ROOT / 'content/site.json').read_text())['locales']}
 
 
+# A game-only page is allowed to load only its own versioned entry.
+STANDALONE = {item['id'] for folder in json.loads((ROOT / 'arcade/releases.json').read_text())
+              if (item := json.loads((ROOT / 'arcade' / folder / 'listing.json').read_text())).get('standalone')}
+
 def allowed_scripts(parser, path):
     if path.parts[0] == 'games' or path in ARCADE_HOMES:
         import re
-        return parser.scripts == 1 and len(parser.modules) == 1 and bool(re.fullmatch(r'/games/bin/main-[A-Z0-9]+[.]js',parser.modules[0]))
+        entry = 'main'
+        if len(path.parts) == 4 and path.parts[2:] == ('play', 'index.html'):
+            entry = path.parts[1]
+            if entry not in STANDALONE: return False
+        return parser.scripts == 1 and len(parser.modules) == 1 and bool(re.fullmatch(
+            r'/games/bin/' + re.escape(entry) + r'-[A-Z0-9]+[.]js', parser.modules[0]))
     return parser.scripts == 0
 
 def check(directory):

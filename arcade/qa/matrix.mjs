@@ -86,7 +86,10 @@ try {
     if (await launch.count()) await launch.tap();
     await p.waitForTimeout(190);
     // For games that stay silent until input, sample a real effect on demand.
-    if (process.env.AUDIO_KEY) await p.keyboard.press(process.env.AUDIO_KEY);
+    if (game.playPath) {
+      const hit = await p.locator(game.readySelector).first().boundingBox();
+      await p.touchscreen.tap(hit.x + hit.width / 2, hit.y + hit.height / 2);
+    } else if (process.env.AUDIO_KEY) await p.keyboard.press(process.env.AUDIO_KEY);
     const audio = await p.evaluate(async () => {
       const a = window.meter,
         d = new Float32Array(a.fftSize);
@@ -145,7 +148,10 @@ try {
         await take(game.id + "-" + width);
     }
     const gameOver = await p.locator("#exit").isVisible();
-    if (!gameOver) await p.tap("#pause");
+    if (game.playPath) {
+      await p.focus("#lock");
+      await p.keyboard.press("Enter");
+    } else if (!gameOver) await p.tap("#pause");
     await p.waitForTimeout(170);
     const muted = await p.evaluate(
       () => window.meter.context.state === "suspended",

@@ -1,0 +1,23 @@
+{
+  "id": "burbujitas",
+  "title": "Burbujitas",
+  "standalone": true,
+  "description": [
+    "Pop smiling bubbles with a tap or a swipe. Gentle sounds, six colors and no timer or score. Made for ages 2–3.",
+    "Toca las burbujas o desliza los dedos para reventarlas. Seis colores y sonidos suaves, sin tiempo límite ni puntos. Para peques de 2 a 3 años."
+  ],
+  "genre": ["Free play", "Juego libre"],
+  "aliases": ["burbujas", "bebés", "infantil", "niños", "bubbles", "bubble pop", "toddlers", "kids", "baby"],
+  "category": "casual",
+  "players": 1,
+  "inputs": ["touch", "mouse", "keyboard"],
+  "controls": [
+    "Tap a bubble to pop it. Hold the lock for two seconds to adjust sound, movement, background and the number of bubbles.",
+    "Toca una burbuja para reventarla. Mantén pulsado el candado dos segundos para ajustar el sonido, el movimiento, el fondo y la cantidad de burbujas."
+  ],
+  "orientations": ["portrait", "landscape"],
+  "version": "1.0",
+  "readySelector": "#ocean .orb",
+  "cover": "cover.webp",
+  "shots": ["shot1.webp", "shot2.webp", "shot3.webp"]
+}

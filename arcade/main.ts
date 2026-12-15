@@ -648,7 +648,7 @@ function list(item: Listing, quick?: MouseEvent) {
  <div class="row">${action("play", special ? t("Play challenge", "Jugar reto") : checkpoint(item, state, t)?.id === g.id ? t("Continue", "Continuar") : t("Play now", "Jugar ahora"), true)}${btn("favorite", "heart", t("Favorite", "Favorito"))}</div>
  </div></section>
  <div class="below"><span>${svg("pad")}${g.opponent ? t("1–2 players · Vs. computer or local", "1–2 jugadores · Contra la máquina o en local") : g.classic && g.players === 2 ? t("2 local players", "2 jugadores locales") : g.players === 1 || ((typeof __ROOMS__ === "undefined" || !__ROOMS__) && !g.local) ? t("1 player", "1 jugador") : t("1–2 players", "1–2 jugadores")}${best ? " · " + t("Best ", "Récord ") + best : ""}</span>${"serviceWorker" in navigator && g.offline ? '<button id="offline" disabled hidden></button>' : ""}</div>
- <div class="game-meta"><div><b>${t("Controls", "Controles")}</b> · ${controls(g, t)}<p>${g.controls?.[i] ?? g.genre[i]}</p><small>${stats(g, state, t)}</small>${!best ? "<small>" + t("Personal best", "Récord personal") + " · —</small>" : ""}</div><div class="row">${btn("game-options", "settings", t("Game settings", "Ajustes del juego"))}${action("share", t("Share", "Compartir"))}</div></div>
+ <div class="game-meta"><div><b>${t("Controls", "Controles")}</b> · ${controls(g, t)}<p>${g.controls?.[i] ?? g.genre[i]}</p>${g.playPath ? "" : `<small>${stats(g, state, t)}</small>`}${!g.playPath && !best ? "<small>" + t("Personal best", "Récord personal") + " · —</small>" : ""}</div><div class="row">${g.playPath ? "" : btn("game-options", "settings", t("Game settings", "Ajustes del juego"))}${action("share", t("Share", "Compartir"))}</div></div>
  <span id="update" role="status"></span>
  <div id="library"></div>
  ${g.shots.length ? `<section><h2>${t("Gameplay", "En partida")}</h2><div class="shots">${g.shots.map((s, j) => `<button><img loading="lazy" src="${art(s)}" alt="${g.title} · ${j + 1}"></button>`).join("")}</div></section>` : ""}
@@ -657,7 +657,7 @@ function list(item: Listing, quick?: MouseEvent) {
     "afterend",
     `<div class="game-social"><div>${deviceBadges(g, t)}<small>${labels(t).time[duration(g)]}</small></div></div>`,
   );
-  rating(
+  if (!g.playPath) rating(
     q(".game-social"),
     item.id,
     t,
@@ -721,7 +721,7 @@ function list(item: Listing, quick?: MouseEvent) {
       if (!party && new URL(location.href).searchParams.has("room"))
         button.click();
     }
-    q("#game-options").onclick = () => gameSettings(g);
+    if (!g.playPath) q("#game-options").onclick = () => gameSettings(g);
     q("#share").onclick = async () => {
       const link = location.origin + modeUrl(item, g.id);
       try {
@@ -992,6 +992,10 @@ function error(err: unknown, loadingFiles = false) {
   }
 }
 async function start(g: Listing, restart = false, gesture?: Event) {
+  if (g.playPath) {
+    location.assign(g.playPath + "?lang=" + state.language);
+    return;
+  }
   stop(true);
   reports.begin(findListing(catalog, g.id)?.id ?? g.id, restart);
   const token = generation,

@@ -34,6 +34,7 @@ export type Listing = {
   tags: string[];
   similar?: string[];
   preview?: string;
+  playPath?: string;
   names?: string[];
   aliases?: string[];
   subtitle?: string[];

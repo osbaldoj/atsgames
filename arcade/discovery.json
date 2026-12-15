@@ -1,4 +1,5 @@
 {
+  "burbujitas": {"engine": "canvas", "pace": "short", "tags": ["color", "relaxing", "touch"]},
   "snake": {"engine": "canvas", "pace": "short", "tags": ["grid", "reflex", "survival"], "seeded": true},
   "singularity": {"engine": "canvas", "pace": "short", "tags": ["survival", "space", "reflex"], "seeded": true},
   "fusion-2048": {"engine": "canvas", "pace": "short", "tags": ["merging", "digits", "arithmetic", "sliding"], "seeded": true},
