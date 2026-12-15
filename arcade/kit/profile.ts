@@ -222,7 +222,8 @@ export class Session {
     if (id === "space-miner" && p.games[id]?.ruins) this.award("miner", 60);
     if (p.seconds >= 60) this.award("first", 20);
     if (this.active >= 300) this.award("five", 65);
-    if ((p.games["highway-outlaws"]?.coins ?? 0) >= 100)
+    const highway = p.games["highway-outlaws"];
+    if ((highway?.lifetime ?? highway?.coins ?? 0) >= 100)
       this.award("coins", 80);
     if (p.games["island-tycoon"]?.beacon) this.award("beacon", 65);
     // At most five paid minutes per session. Pauses do not call advance.

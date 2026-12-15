@@ -9,8 +9,8 @@
       "Carreras arcade"
     ],
     "description": [
-      "Outrun the patrol. Thread the traffic and skim past cars to charge your nitro.",
-      "Escapa de la patrulla. Pasa rozando el tráfico para recargar el nitro."
+      "Customize six cars, weave through traffic and outsmart the patrol with a last-second dodge.",
+      "Personaliza seis autos, esquiva el tráfico y despista a la patrulla en el último segundo."
     ],
     "inputs": [
       "touch",
@@ -23,7 +23,7 @@
     ],
     "players": 1,
     "offline": true,
-    "version": "3.1",
+    "version": "4.0",
     "status": "live",
     "shots": [
       "drive-8.webp",
@@ -33,8 +33,8 @@
     "category": "racing",
     "readySelector": "#score",
     "controls": [
-      "Tap an arrow or swipe on the road to change lanes. Arrow keys or stick to steer, Space or A for nitro, S or LT to brake.",
-      "Toca una flecha o desliza sobre la carretera para cambiar de carril. Flechas o stick para girar, espacio o A para el nitro, S o LT para frenar."
+      "Tap an arrow or swipe on the road to change lanes. Arrow keys or stick to steer, Space or A for nitro, S or LT to brake. Tap the car icon to customize your ride.",
+      "Toca una flecha o desliza sobre la carretera para cambiar de carril. Flechas o stick para girar, espacio o A para el nitro, S o LT para frenar. Toca el auto para abrir el taller."
     ]
   },
   {

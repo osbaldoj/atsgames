@@ -23,7 +23,10 @@ try {
   await page.tap("#play");
   await page.tap("#garage");
   assert.match(await page.textContent("#nextCar"), /Corsa/);
-  assert(await page.isDisabled("#swap"));
+  // Locked cars can be previewed, but cannot enter a run.
+  await page.tap("#swap");
+  assert(await page.isDisabled("#goDrive"));
+  await page.tap("#prevCar");
   await capture("first");
   await page.tap("#goDrive");
   await autopilot(page);
@@ -47,11 +50,11 @@ try {
       assert.match(await page.textContent("#swap"), /Corsa/);
       await capture("next");
       // Keep the same car for seed reproducibility.
-      await page.tap("#swap");
+      await page.tap("#prevCar");
       await page.tap("#goDrive");
     } else {
-      assert(await page.isHidden("#garageMeter"));
-      assert.match(await page.textContent("#nextCar"), /Todos/);
+      assert(await page.isVisible("#garageMeter"));
+      assert.match(await page.textContent("#nextCar"), /Phantom/);
       await page.tap("#swap");
       await page.tap("#swap");
       assert.match(await page.textContent("#swap"), /Bison/);

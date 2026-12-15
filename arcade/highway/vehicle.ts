@@ -6,13 +6,27 @@ const orange = 0xff480c,
   cream = 0xffeaca;
 const traffic = [0x2dbdb7, 0xffae19, 0xc7d7f1, 0x6945bc, 0xe4517d];
 export const tireRadius = 0.4;
-export function vehicle(kind: Kind | "hero", index = 0, variant = 0) {
+export function vehicle(
+  kind: Kind | "hero",
+  index = 0,
+  variant = 0,
+  interceptor = false,
+) {
   const m = new Model(),
     root = new T.Group();
   const hero = kind === "hero",
+    taxi = kind === "car" && index === 1,
+    suv = kind === "car" && index === 2,
+    pickup = kind === "car" && index === 3,
     van = kind === "van",
     cop = kind === "cop";
-  const paint = hero ? paints[index] : cop ? 0xf9f4ea : traffic[index],
+  const paint = hero
+      ? paints[index]
+      : cop
+        ? interceptor
+          ? 0x303347
+          : 0xf9f4ea
+        : traffic[index],
     glass = 0x222844;
   if (kind === "coin") {
     m.cylinder(0xff9d00, 0, 0.97, 0, 0.47, 0.47, 0.16, 10, 0, Math.PI / 2);
@@ -49,14 +63,29 @@ export function vehicle(kind: Kind | "hero", index = 0, variant = 0) {
       0.11,
       3.74,
     );
+    if (taxi) {
+      m.box(ink, 0, 1.51, 0, 0.71, 0.13, 0.28);
+      m.box(cream, 0, 1.55, 0.02, 0.62, 0.14, 0.31);
+    }
+    if (suv) {
+      m.box(glass, 0, 1.3, 0.62, 1.82, 0.6, 2.51);
+      m.box(paint, 0, 1.65, 0.62, 1.94, 0.18, 2.64);
+      for (const k of [-1, 1])
+        m.box(ink, 0.72 * k, 1.76, 0.62, 0.07, 0.13, 2.39);
+    }
+    if (pickup) {
+      m.box(ink, 0, 1, 1.35, 1.74, 0.1, 1.06);
+      for (const k of [-1, 1])
+        m.box(paint, k * 0.9, 1.03, 1.42, 0.13, 0.2, 1.17);
+    }
     m.box(glass, 0, 1.11, 0.1, 1.78, 0.48, 1.72);
     m.box(glass, 0, 1.14, -0.92, 1.78, 0.13, 0.95, -0.56);
-    m.box(glass, 0, 1.15, 1.0, 1.78, 0.13, 0.97, 0.56);
+    if (!pickup) m.box(glass, 0, 1.15, 1.0, 1.78, 0.13, 0.97, 0.56);
     m.box(paint, 0, 1.42, 0.05, 1.81, 0.12, 1.43);
     m.box(ink, 0, 0.71, 2.044, wide - 0.12, 0.37, 0.065);
     m.box(cream, 0, 0.65, 2.09, 0.43, 0.17, 0.04);
     for (const s of [-1, 1]) {
-      m.box(paint, s * 0.9, 1.15, 1.03, 0.11, 0.14, 1, 0.56);
+      if (!pickup) m.box(paint, s * 0.9, 1.15, 1.03, 0.11, 0.14, 1, 0.56);
       m.box(paint, s * 0.9, 1.15, -0.95, 0.11, 0.14, 1, -0.56);
       m.box(paint, s * 1.045, 1.011, -0.61, 0.28, 0.12, 0.21);
       m.box(ink, s * 0.91, 1.13, 0.31, 0.05, 0.45, 0.12);
@@ -109,6 +138,15 @@ export function vehicle(kind: Kind | "hero", index = 0, variant = 0) {
       for (const s of [-1, 1])
         m.box(ink, s * 0.72, 1.95, 0.35, 0.14, 0.15, 2.4);
     }
+    if (!hero) {
+      const brake = new T.Mesh(
+        new T.BoxGeometry(1.66, 0.092, 0.04),
+        new T.MeshBasicMaterial({ color: 0xff3527 }),
+      );
+      brake.name = "brake";
+      brake.position.set(0, 0.792, 2.147);
+      root.add(brake);
+    }
     if (van) {
       m.box(paint, 0, 1.54, 0.76, 1.99, 1.45, 2.72);
       for (const s of [-1, 1])
@@ -116,6 +154,15 @@ export function vehicle(kind: Kind | "hero", index = 0, variant = 0) {
       m.box(ink, 0, 1.55, 2.13, 1.75, 0.57, 0.06);
     }
     if (cop) {
+      m.box(ink, 0, 1.51, 0, 1.61, 0.09, 0.31);
+      m.box(ink, 0, 0.5, -2.051, 1.47, 0.16, 0.18);
+      m.box(0xffcc56, 0, 0.89, 2.084, 1.6, 0.049, 0.042);
+      for (const k of [-1, 1]) {
+        m.box(ink, k * 0.98, 0.75, 0, 0.051, 0.23, 3.62);
+        m.box(0xffbf44, k * 1.013, 0.75, 0, 0.02, 0.18, 0.36);
+        if (interceptor) m.box(ink, 0.79 * k, 1.081, 1.72, 0.12, 0.25, 0.21);
+      }
+      if (interceptor) m.box(ink, 0, 1.2, 1.72, 2.05, 0.1, 0.29);
       m.box(ink, 0, 0.95, -1.55, 1.92, 0.12, 0.76);
       for (const s of [-1, 1]) {
         const bar = new T.Mesh(

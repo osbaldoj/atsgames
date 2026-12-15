@@ -1,3 +1,14 @@
+import {
+  active,
+  catalog,
+  cost,
+  design,
+  goals,
+  quote,
+  slots,
+  stock,
+  type Part,
+} from "./custom";
 import assert from "node:assert/strict";
 import { Race, ready, neutral, tune, pursuit, type Signal } from "./sim";
 import { cars, available } from "./garage";
@@ -209,3 +220,52 @@ function testPursuit() {
 }
 
 run();
+
+// Old profiles, saved designs and purchases all share the same numeric profile.
+function testGarage() {
+  const save: Record<string, number> = {
+    coins: 25,
+    car: 2,
+    paint: 5,
+    closeCalls: 5,
+    distance: 1000,
+  };
+  assert.equal(design(save, 2).paint, 5);
+  assert.equal(quote(save, 3, 0, stock(3)).update, null);
+  assert.equal(quote(save, 2, 0, stock(2), true).update, null);
+  assert.equal(quote(save, 2, slots, stock(2)).update, null);
+  assert.equal(quote(save, 2, 0, { ...stock(2), paint: 999 }).update, null);
+  const custom = { ...stock(2), paint: 8, finish: 1 };
+  const price = quote(save, 2, 1, custom);
+  assert.equal(price.total, 22);
+  assert.equal(save.coins, 25);
+  Object.assign(save, price.update);
+  assert.equal(save.coins, 3);
+  assert.equal(active(save, 2), 1);
+  assert.deepEqual(design(save, 2), custom);
+  assert.equal(quote(save, 0, 2, custom).total, 0);
+  assert.equal(quote(save, 2, 0, { ...custom, wheel: 1 }).update, null);
+  assert.equal(quote(save, 2, 0, { ...custom, wing: 3 }).update, null);
+  for (const part of Object.keys(catalog) as Part[])
+    catalog[part].forEach(({ goal }, i) => {
+      if (!goal) return;
+      const key = goal === "mastery" ? "mastery_2" : goal;
+      const target = goals[goal][0];
+      assert.equal(cost({ [key]: target - 1 }, 2, part, i), Infinity);
+      assert.equal(cost({ [key]: target }, 2, part, i), 0);
+      if (goal === "mastery")
+        assert.equal(cost({ [key]: target }, 1, part, i), Infinity);
+    });
+  for (const [id, car] of cars.entries()) {
+    assert.equal(available(car.record).length, id + 1);
+    const data: Record<string, number> = { distance: car.record };
+    for (let slot = 0; slot < slots; slot++)
+      Object.assign(
+        data,
+        quote(data, id, slot, { ...stock(id), paint: slot }).update,
+      );
+    for (let slot = 0; slot < slots; slot++)
+      assert.equal(design(data, id, slot).paint, slot);
+  }
+}
+testGarage();

@@ -145,7 +145,7 @@ export class Sound {
     source.playbackRate.value = 0.86 + Math.random() * 0.27;
     this.voice(source, c.currentTime, duration, volume, cutoff, pan, false);
   }
-  engine(speed: number) {
+  engine(speed: number, pitch = 1) {
     const c = this.ctx;
     if (!c || !this.effects) return;
     if (!this.motor) {
@@ -157,7 +157,7 @@ export class Sound {
       osc.start();
     }
     this.motor.frequency.setTargetAtTime(
-      42 + speed * 1.4 + (speed % 12) * 2,
+      (42 + speed * 1.4 + (speed % 12) * 2) * pitch,
       c.currentTime,
       0.06,
     );
