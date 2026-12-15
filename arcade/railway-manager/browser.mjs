@@ -47,10 +47,14 @@ for (const engine of [chromium, webkit]) {
         locale: lang,
         isMobile: mobile,
         hasTouch: mobile,
+        serviceWorkers: "block",
+        reducedMotion: width === 390 ? "no-preference" : "reduce",
       });
+      for (const k of ["measure", "discovery", "ratings"])
+        await p.route("**/games/" + k, (r) => r.fulfill({ json: {} }));
       const errors = [];
       p.on("pageerror", (e) => errors.push(e.message));
-      p.setDefaultTimeout(5500);
+      p.setDefaultTimeout(base.startsWith("https:") ? 30000 : 8000);
       const read = () =>
         p.evaluate(() => {
           const game = JSON.parse(localStorage.getItem("ats.arcade.v1")).games[
@@ -69,7 +73,10 @@ for (const engine of [chromium, webkit]) {
         if (mobile) await el.tap();
         else await el.click();
       };
-      const tap = async (cmd) => use('[data-rail="' + cmd + '"]');
+      const tap = async (cmd) => {
+        await use('[data-rail="' + cmd + '"]');
+        await p.waitForSelector(".rm-moving", { state: "detached" });
+      };
       const start = async () => {
         await use("#play");
         await p.waitForSelector(".rm");

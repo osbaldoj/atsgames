@@ -1,7 +1,13 @@
 import { box, dot, line, type Pen } from "../quick/art";
 import { poly, pine } from "../studio/paint";
 import { random } from "../quick/model";
-import { trains, type Dispatch, type Run, type Side } from "./dispatch";
+import {
+  trains,
+  priority,
+  type Dispatch,
+  type Run,
+  type Side,
+} from "./dispatch";
 export const width = 720,
   height = 480;
 const ink = "#1a3240";
@@ -209,6 +215,41 @@ export function train(c: Pen, r: Run, x: number, loop = false) {
     c.restore();
   }
 }
+// Draw the actual diverging track rather than a second straight hint line.
+function highlightLoop(c: Pen, active: boolean) {
+  c.save();
+  c.lineWidth = active ? 9 : 6;
+  c.strokeStyle = active ? "#96ffde" : "#7eebff";
+  if (!active) c.setLineDash([11, 9]);
+  c.beginPath();
+  for (let x = 160; x <= 560; x += 4) c.lineTo(x, level(x, 1, true));
+  c.stroke();
+  for (const x of [220, 500]) {
+    const y = level(x, 1, true);
+    dot(c, x, y, 13, ink);
+    dot(c, x, y, 8, active ? "#96ffde" : "#7eebff");
+  }
+  c.restore();
+}
+function signal(c: Pen, side: Side, go: boolean, urgent: boolean) {
+  const dir = side ? -1 : 1;
+  const x = side ? 494 : 226,
+    y = side ? 382 : 145;
+  const color = go ? "#67ffb7" : urgent ? "#ffcf50" : "#ff705a";
+  box(c, x - 4, side ? y - 44 : y, 8, 45, 3, ink);
+  box(c, x - 21, y - 26, 42, 52, 12, "#fff2cb");
+  box(c, x - 18, y - 23, 36, 46, 10, "#071d2c");
+  dot(c, x, y, 15, color + "48");
+  dot(c, x, y, 12, color);
+  if (go) {
+    for (const k of [-1, 1])
+      line(c, x - dir * 4, y + k * 6, x + dir * 4, y, ink, 4);
+  } else if (urgent) {
+    line(c, x, y - 7, x, y + 1, ink, 4);
+    dot(c, x, y + 6, 2.4, ink);
+  } else line(c, x - 6, y, x + 6, y, ink, 4);
+}
+const duration = { approach: 0.52, express: 0.72, crossing: 0.94 };
 export class Valley {
   bg?: HTMLCanvasElement;
   index = -1;
@@ -225,7 +266,8 @@ export class Valley {
     this.clock += dt;
     if (!this.sequence.length) return;
     this.elapsed += dt;
-    if (this.elapsed >= (this.approach ? 0.58 : 1.08)) this.sequence = [];
+    if (this.elapsed >= (this.approach ? duration.approach : duration.crossing))
+      this.sequence = [];
   }
   paint(c: Pen, d: Dispatch) {
     if (!this.bg || this.index !== d.index) {
@@ -244,11 +286,15 @@ export class Valley {
       line(c, x, 110 + phase * 86, x + 14, 110 + phase * 86, "#d9fff7a9", 3);
     }
     const pair = this.sequence.length > 1;
+    if (
+      pair ||
+      (!this.sequence.length && d.available && d.head(0) && d.head(1))
+    )
+      highlightLoop(c, pair);
     for (const side of [0, 1] as const) {
       const active = this.sequence.find((r) => r.side === side);
       const r = active ?? d.head(side);
-      const x = side ? 525 : 195,
-        y = side ? 382 : 147;
+      const x = side ? 525 : 195;
       if (
         !r ||
         (!active &&
@@ -256,31 +302,23 @@ export class Valley {
           (!d.launched || (this.approach && this.sequence.length)))
       )
         continue;
-      box(
+      signal(
         c,
-        x + 14 * (side ? -1 : 1) - 3,
-        side ? y - 41 : y + 14,
-        6,
-        27,
-        2,
-        ink,
+        side,
+        !!active && !this.approach,
+        d.launched && !active && priority(r) === "now",
       );
-      box(c, x + 14 * (side ? -1 : 1) - 9, y - 14, 18, 34, 6, ink);
-      dot(
-        c,
-        x + 14 * (side ? -1 : 1),
-        y - 5,
-        6,
-        active ? "#72ffba" : "#ff6b55",
-      );
-      dot(c, x + 14 * (side ? -1 : 1), y + 10, 4, "#677485");
       const dir = side ? -1 : 1;
       let front = x;
       if (!d.launched) front = 112;
       if (active) {
         const p = smooth(
           this.elapsed /
-            (this.approach ? 0.58 : pair && r.type === "E" ? 0.8 : 1.08),
+            (this.approach
+              ? duration.approach
+              : pair && r.type === "E"
+                ? duration.express
+                : duration.crossing),
         );
         front = this.approach ? 112 + p * (x - 112) : x + dir * 680 * p;
       }

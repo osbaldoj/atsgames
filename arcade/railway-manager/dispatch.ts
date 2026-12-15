@@ -162,11 +162,16 @@ export type Run = {
   pay: number;
   late: boolean;
 };
-const sides = [0, 1] as const;
+export const sides = [0, 1] as const;
 export const clock = (shift: Shift, n: number) =>
   String(shift.start + Math.floor((n * minutes) / 60)).padStart(2, "0") +
   ":" +
   String((n * minutes) % 60).padStart(2, "0");
+// Slack is measured at arrival, not departure. A freight train may have
+// the earliest last departure even when the express has an earlier deadline.
+export const margin = (run: Run) => (run.due - run.arrival) * minutes;
+export const priority = (run: Run) =>
+  run.late ? "late" : margin(run) === 0 ? "now" : "wait";
 export class Dispatch {
   index = 0;
   bank = 0;
@@ -255,11 +260,15 @@ export class Dispatch {
   }
   // Show newly missed deadlines, including trains queued behind the visible pair.
   risk(order: Order) {
-    if (!this.launched) return 0;
+    return this.delays(order).length;
+  }
+  delays(order: Order) {
+    const losses: Run[] = [];
+    if (!this.launched) return losses;
     const runs = this.preview(order);
-    if (!runs.length) return 0;
+    if (!runs.length) return losses;
     const elapsed = Math.max(...runs.map((r) => r.arrival)) - this.slots;
-    let losses = 0;
+
     for (const side of sides) {
       let delay = 0;
       const sent = runs.find((r) => r.side === side && r.type !== "C");
@@ -274,7 +283,12 @@ export class Dispatch {
           earliest + (sent ? trains[sent.type].length : 0) <= r.due &&
           earliest + elapsed > r.due
         )
-          losses++;
+          losses.push({
+            ...r,
+            arrival: earliest + elapsed,
+            late: true,
+            pay: 0,
+          });
         delay += trains[r.type].length;
       }
     }

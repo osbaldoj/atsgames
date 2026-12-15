@@ -1,5 +1,14 @@
 import assert from "node:assert/strict";
-import { actions, Dispatch, shifts, type Order } from "./dispatch";
+import {
+  actions,
+  Dispatch,
+  shifts,
+  margin,
+  priority,
+  minutes,
+  trains,
+  type Order,
+} from "./dispatch";
 
 export function railwayTests() {
   const crossing = new Dispatch();
@@ -7,6 +16,9 @@ export function railwayTests() {
   assert(!crossing.act("east"));
   assert(crossing.act("west"));
   assert.equal(crossing.risk("west"), 1);
+  assert.equal(priority(crossing.head(1)!), "now");
+  assert.equal(margin(crossing.head(0)!), minutes);
+  assert.equal(crossing.delays("west")[0].type, "E");
   const late = Dispatch.restore(crossing.save());
   assert(late.act("west") && late.act("east"));
   assert.equal(late.punctual, 1);
@@ -14,6 +26,17 @@ export function railwayTests() {
   assert.equal(crossing.punctual, 2);
   assert.equal(crossing.risk("cargo"), 1);
   assert.equal(crossing.tutorialStep, 3);
+  const [missed] = crossing.delays("cargo");
+  assert.equal(missed.arrival - missed.due, trains.C.length);
+  assert.equal(missed.pay, 0);
+  const loop = new Dispatch();
+  loop.index = 1;
+  loop.launched = true;
+  assert.equal(loop.risk("loop"), 0);
+  assert(loop.act("west"));
+  assert.equal(priority(loop.head(1)!), "late");
+  assert.equal(loop.risk("east"), 1);
+  assert.equal(loop.delays("east")[0].type, "E");
   const extra = Dispatch.restore(crossing.save());
   assert(extra.act("cargo"));
   assert(!extra.contract);

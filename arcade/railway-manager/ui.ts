@@ -2,6 +2,10 @@ import type { Copy } from "../kit/core";
 import {
   clock,
   minutes,
+  margin,
+  priority,
+  sides,
+  type Run,
   other,
   shifts,
   station,
@@ -28,23 +32,24 @@ export type Panel =
 export const target = ["west", "east", "west", "dismiss"];
 function coach(step: number, t: Copy, practice: boolean, d: Dispatch) {
   const due = clock(d.shift, d.shift.lanes[1][0][1]);
-  const left = trains.F.length * minutes;
+  const freightDue = clock(d.shift, d.shift.lanes[0][0][1]);
+  const duration = trains.F.length * minutes;
   const copy = [
     t(
       "Send the freight train from Pines to the signal. The bridge has one track.",
       "Despacha la carga de Pinos hasta la señal. El puente tiene una sola vía.",
     ),
     t(
-      `Both need the bridge. Let the express go first to arrive by ${due}.`,
-      `Ambos necesitan el puente. Da paso al expreso para que llegue a las ${due}.`,
+      `Look for “Now”. Send the express first to arrive by ${due}.`,
+      `Busca «Ahora». Da paso al expreso para que llegue a las ${due}.`,
     ),
     t(
-      `Express delivered! Send the freight now. It still has ${left} minutes.`,
-      `¡Llegó el expreso! Da paso a la carga. Aún le quedan ${left} minutos.`,
+      `Freight takes ${duration} min. Send it now to arrive by ${freightDue}.`,
+      `La carga tarda ${duration} min. Envíala ya para llegar a las ${freightDue}.`,
     ),
     t(
-      "Two on time! The next express is urgent. Check the cost of the timber job.",
-      "¡Dos a tiempo! El próximo expreso tiene prisa. Revisa el riesgo del contrato.",
+      "Both on time! Check which train the timber contract would delay.",
+      "¡Dos a tiempo! Mira qué tren se retrasaría si aceptas la madera.",
     ),
   ];
   const text = practice
@@ -52,12 +57,84 @@ function coach(step: number, t: Copy, practice: boolean, d: Dispatch) {
     : step === 3
       ? t("Play on", "Seguir")
       : t("Skip", "Saltar");
-  return `<section class="rm-guide" aria-live="polite"><div><b>${step === 3 ? t("Tutorial complete", "Tutorial completo") : (practice ? t("Practice", "Práctica") : "Tutorial") + " · " + (step + 1) + "/3"}</b>${btn("dismiss", text)}</div><span id="rm-message">${copy[step]}</span></section>`;
+  return `<section class="rm-guide" data-step="${step}" aria-live="polite"><div><b>${step === 3 ? t("Tutorial complete", "Tutorial completo") : (practice ? t("Practice", "Práctica") : "Tutorial") + " · " + (step + 1) + "/3"}</b>${btn("dismiss", text)}</div><span id="rm-message">${copy[step]}</span></section>`;
 }
 const engine = `<svg viewBox="0 0 36 36" aria-hidden="true"><rect x="6" y="3" width="24" height="24" rx="6" fill="currentColor"/><path fill="#13242e" d="M10 9h16v9H10z"/><path stroke="currentColor" stroke-width="3" d="M13 26l-6 7m16-7 6 7M9 30h18"/><circle cx="12" cy="22" r="2"/><circle cx="24" cy="22" r="2"/></svg>`;
 function loss(d: Dispatch, cmd: Order, t: Copy) {
   const n = d.risk(cmd);
   return n ? `<em>${t("Delays ", "Retrasa a ")}${n}</em>` : "";
+}
+function platform(d: Dispatch, side: Side, t: Copy) {
+  const run = d.head(side);
+  let status = "";
+  if (d.launched && run) {
+    const slack = margin(run);
+    status =
+      slack === 0
+        ? t("Now", "Ahora")
+        : slack < 0
+          ? t("Late", "Tarde")
+          : t(slack + "′ spare", slack + "′ libres");
+  }
+  return `<span class="rm-stop" data-state="${status && run ? priority(run) : "idle"}">${station(side, t)}${status ? `<strong>${status}</strong>` : ""}</span>`;
+}
+export function receipt(runs: Run[], t: Copy) {
+  if (!runs.length) return "";
+  const late = runs.filter((run) => run.late);
+  const pay = runs.reduce((sum, run) => sum + run.pay, 0);
+  const name = (run: Run) => t(...trains[run.type].name);
+  if (late.length)
+    return runs
+      .map(
+        (run) =>
+          name(run) +
+          (run.late ? t(" late", " tarde") + " · $0" : " +$" + run.pay),
+      )
+      .join(" / ");
+  const trip =
+    runs.length === 2
+      ? t("Both on time", "Ambos puntuales")
+      : name(runs[0]) + (runs[0].type === "C" ? "" : t(" on time", " puntual"));
+  return "✓ " + trip + " · +$" + pay;
+}
+function advice(d: Dispatch, t: Copy) {
+  const ready = sides.flatMap((side) => d.head(side) ?? []);
+  if (!d.launched)
+    return t(
+      "Dispatch the freight to the signal, then choose who crosses.",
+      "Despacha la carga hasta la señal y elige quién cruza.",
+    );
+  if (
+    d.available &&
+    ready.length === 2 &&
+    d.risk("loop") < Math.min(d.risk("west"), d.risk("east"))
+  )
+    return t(
+      "The loop puts fewer trains at risk.",
+      "Con el desvío se retrasan menos trenes.",
+    );
+  const now = ready.filter((run) => priority(run) === "now");
+  if (now.length === 2)
+    return t(
+      "Both must leave now. Check the cost of waiting.",
+      "Ambos deben salir ya. Compara cuánto perderías.",
+    );
+  if (now.length === 1)
+    return (
+      t("Last chance from ", "Última salida puntual de ") +
+      station(now[0].side, t) +
+      " · $" +
+      now[0].pay
+    );
+  if (d.contract)
+    return t(
+      "Timber pays extra but occupies the bridge.",
+      "La madera paga extra y ocupa la vía.",
+    );
+  return t(
+    "Aim for " + d.shift.goal + " on time. Late trains earn $0.",
+    "Meta de " + d.shift.goal + " puntuales. Los retrasos pagan $0.",
+  );
 }
 function card(d: Dispatch, side: Side, t: Copy) {
   const r = d.head(side),
@@ -66,15 +143,19 @@ function card(d: Dispatch, side: Side, t: Copy) {
   const train = trains[r.type],
     deadline = clock(d.shift, r.due);
   const time = d.launched ? clock(d.shift, r.arrival) : t("Signal", "Señal");
-  const action = d.launched ? t("Go", "Paso") : t("Dispatch", "Despachar");
+  const action = !d.launched
+    ? t("Dispatch", "Despachar")
+    : priority(r) === "now"
+      ? t("Now", "Ahora")
+      : t("Go", "Paso");
   const risk = loss(d, cmd, t);
   const fare = "+$" + r.pay;
   return btn(
     cmd,
-    `<span class="rm-engine">${engine}</span><span><b>${t(...train.name)} · ${train.length * minutes} min</b><small>${route(side, t)}${risk && !r.late ? " · " + fare : ""}</small></span>
+    `<span class="rm-engine">${engine}</span><span><b>${t(...train.name)} · ${train.length * minutes} min</b><small>${r.late && risk ? station(side, t) + " · " + risk : route(side, t) + (risk ? " · " + fare : "")}</small></span>
  <span class="rm-arrive"><b>${time}</b><small>${t("Due ", "Lím. ")}${deadline}</small></span>
- <span class="rm-pay"><b>${action} ${side ? "←" : "→"}</b>${r.late ? `<em>${t("Late", "Tarde")}</em>` : risk || "<small>" + fare + "</small>"}</span>`,
-    "rm-card rm-" + r.type,
+ <span class="rm-pay"><b>${action} ${side ? "←" : "→"}</b>${r.late ? `<em>${t("Late", "Tarde")} · $0</em>` : risk || "<small>" + fare + "</small>"}</span>`,
+    "rm-card rm-" + r.type + (d.launched ? " rm-" + priority(r) : ""),
   );
 }
 export function dashboard(
@@ -83,35 +164,9 @@ export function dashboard(
   step: number,
   practice: boolean,
 ) {
-  const r = d.last;
-  const pay = r.reduce((s, k) => s + k.pay, 0);
-  const receipt = r.length
-    ? (r.some((x) => x.late)
-        ? t("Late", "Retraso")
-        : r.map((x) => t(...trains[x.type].name)).join(" + ")) +
-      " · +$" +
-      pay
-    : "";
-  const hint = !d.launched
-    ? t(
-        "Dispatch the freight to the signal. Then choose who crosses.",
-        "Despacha la carga hasta la señal y elige quién cruza.",
-      )
-    : d.available && d.head(0) && d.head(1)
-      ? t(
-          "Use the loop to send both together, or save it.",
-          "Usa el desvío para enviar ambos o guárdalo.",
-        )
-      : d.contract
-        ? t(
-            "Timber pays extra but occupies the bridge.",
-            "La madera paga extra y ocupa la vía.",
-          )
-        : t(
-            `Get ${d.shift.goal} on time. Late trains earn $0.`,
-            `Meta de ${d.shift.goal} puntuales. Los retrasos pagan $0.`,
-          );
-  const entry = d.index + 1 + " / " + shifts.length;
+  const result = receipt(d.last, t);
+  const hint = advice(d, t);
+  const entry = d.index + 1 + "/" + shifts.length;
   const stats =
     badge(t("Shift ", "Turno ") + entry, clock(d.shift, d.slots)) +
     badge(
@@ -143,18 +198,18 @@ export function dashboard(
     .join("");
   return `<div class="rm-header">${btn("menu", practice ? t("‹ My game", "‹ Mi partida") : "☰ " + t("Railway", "Ferrocarril"), "rm-brand")}</div>
  <div class="rm-stats">${btn("table", stats)}</div>
- <div class="well"><div class="rm-mission"><b>${goal}</b><div>${progress}</div></div><div class="rm-map"><span>${station(0, t)}</span><span>${station(1, t)}</span>${receipt ? `<b role="status">${receipt}</b>` : ""}</div><div class="rm-queue">${upcoming}</div></div>
+ <div class="well"><div class="rm-mission"><b>${goal}</b><div>${progress}</div></div><div class="rm-map">${platform(d, 0, t)}${platform(d, 1, t)}<b class="rm-receipt" data-late="${d.last.some((x) => x.late)}" role="status">${result}</b></div><div class="rm-queue">${upcoming}</div></div>
  <section class="rm-desk">
  ${step >= 0 ? coach(step, t, practice, d) : `<section class="rm-info"><b>${name(d, t)} · ${d.served}/${d.total}</b><span>${hint}</span></section>`}
  ${card(d, 0, t)}${card(d, 1, t)}
- ${d.available && d.head(0) && d.head(1) ? btn("loop", `<b>⇄ ${t("Passing loop", "Desvío")} ×${d.available}</b><small>${t("Send both", "Pasan ambos")} · ${Math.max(...d.preview("loop").map((x) => x.arrival - d.slots)) * minutes} min</small>`, "rm-aux rm-loop") : ""}
+ ${d.available && d.head(0) && d.head(1) ? btn("loop", `<b>⇄ ${t("Passing loop", "Desvío")} ×${d.available}</b><small>${t("Both", "Ambos")} · ${Math.max(...d.preview("loop").map((x) => x.arrival - d.slots)) * minutes} min ${loss(d, "loop", t)}</small>`, "rm-aux rm-loop") : ""}
  ${d.contract ? btn("offer", `<b>+ ${t("Timber", "Madera")} · $${trains.C.pay}</b><small>${trains.C.length * minutes} min ${loss(d, "cargo", t) || "›"}</small>`, "rm-aux rm-offer") : ""}
  <div class="rm-foot">${btn("table", "◷ " + t("Timetable", "Horarios"))}${btn("undo", "↶ " + t("Undo", "Deshacer"), "", !d.history.length)}</div>
  </section>`;
 }
 export function sheet(d: Dispatch, t: Copy, p: Panel, oldDay: number) {
-  const row = (l: string, v: string) =>
-    `<div class="rm-line"><span>${l}</span><b>${v}</b></div>`;
+  const row = (l: string, v: string, risk = false) =>
+    `<div class="rm-line${risk ? " rm-risk" : ""}"><span>${l}</span><b>${v}</b></div>`;
   const primary = (id: string, txt: string) => btn(id, txt, "rm-primary");
   const back = btn("close", t("Back", "Volver"));
   const classic = btn(
@@ -198,8 +253,8 @@ export function sheet(d: Dispatch, t: Copy, p: Panel, oldDay: number) {
       ) +
       "</p><p>" +
       t(
-        "Each side has a queue. Check upcoming trains in Timetable. From shift 2, a passing loop lets opposite trains cross together.",
-        "Hay una cola a cada lado. Mira los próximos trenes en Horarios. Desde el turno 2, el desvío permite que dos trenes opuestos se crucen.",
+        "“Now” means there is no time to spare. Check the queues in Timetable. From shift 2, a passing loop lets opposite trains cross together.",
+        "«Ahora» indica que no queda margen. Consulta las colas en Horarios. Desde el turno 2, el desvío permite que dos trenes opuestos se crucen.",
       ) +
       "</p><p>" +
       t(
@@ -218,7 +273,8 @@ export function sheet(d: Dispatch, t: Copy, p: Panel, oldDay: number) {
       primary("retry", t("Restart", "Reiniciar")) +
       back;
   } else if (p === "cargo") {
-    const risk = d.risk("cargo");
+    const affected = d.delays("cargo");
+    const risk = affected.length;
     title = t("Timber contract", "Contrato de madera");
     body =
       row(route(0, t), "+$" + trains.C.pay) +
@@ -226,20 +282,39 @@ export function sheet(d: Dispatch, t: Copy, p: Panel, oldDay: number) {
         t("Bridge occupied until", "Vía ocupada hasta"),
         clock(d.shift, d.slots + trains.C.length),
       ) +
+      (risk
+        ? row(
+            t("Fares lost", "Ingresos en riesgo"),
+            "−$" + affected.reduce((v, r) => v + trains[r.type].pay, 0),
+            true,
+          ) +
+          affected
+            .map((r) =>
+              row(
+                t(...trains[r.type].name) + " · " + station(r.side, t),
+                clock(d.shift, r.arrival) +
+                  " · " +
+                  t("due ", "lím. ") +
+                  clock(d.shift, r.due),
+                true,
+              ),
+            )
+            .join("")
+        : "") +
       "<p>" +
       (risk
         ? risk === 1
           ? t(
-              "At least one train will be late. It will earn $0.",
-              "Al menos un tren llegará tarde y perderás su ingreso.",
+              "This train will arrive late and earn $0.",
+              "Este tren llegará tarde y pagará $0.",
             )
           : t(
-              `At least ${risk} trains will be late.`,
-              `Se retrasarán al menos ${risk} trenes del horario.`,
+              "These trains will miss their deadlines and pay $0.",
+              "Estos trenes llegarán tarde y pagarán $0.",
             )
         : t(
-            "Check the next deadlines. Timber pays cash but does not count toward the on-time goal.",
-            "Revisa los próximos plazos. La madera paga, pero no cuenta para la meta de puntualidad.",
+            "Timber earns money but does not count toward your target.",
+            "La madera suma ingresos, pero no cuenta para la meta.",
           )) +
       "</p><p>" +
       t(

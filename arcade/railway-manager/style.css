@@ -575,3 +575,183 @@ body.playing:has(.rm) main {
     aspect-ratio: 1.55;
   }
 }
+
+/* Station cues use the same margin as the timetable, with shape and text. */
+.rm-map .rm-stop {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 5px 7px;
+  letter-spacing: 0.02em;
+  max-width: 48%;
+}
+.rm-map .rm-stop:first-child {
+  left: 3%;
+}
+.rm-map .rm-stop:nth-child(2) {
+  right: 3%;
+}
+.rm-stop strong {
+  color: var(--mint);
+  text-transform: none;
+  letter-spacing: 0;
+}
+.rm-stop[data-state="now"] strong {
+  color: #ffda69;
+}
+.rm-stop[data-state="late"] strong,
+.rm-receipt[data-late="true"] {
+  color: #ffa891;
+}
+.rm-map .rm-receipt:empty {
+  display: none;
+}
+.rm-map .rm-receipt {
+  bottom: 3%;
+  letter-spacing: 0;
+}
+.rm-map .rm-receipt[data-late="true"] {
+  color: #ffb998;
+}
+.rm button.rm-now {
+  background: linear-gradient(110deg, #4e4430, #2a3640);
+  border-color: #f9c354;
+}
+.rm-now .rm-pay b {
+  background: #ffdb74;
+  color: #162537;
+  padding: 3px 6px;
+  border-radius: 6px;
+}
+.rm-late .rm-arrive b {
+  color: #ffac91;
+}
+.rm button.rm-loop {
+  border: 1px solid #70dcff;
+  box-shadow: inset 4px 0 #70dcff;
+}
+.rm-moving .rm-map .rm-receipt {
+  color: #fffbe2;
+}
+.rm-moving .rm-stop strong {
+  display: none;
+}
+.rm-moving .rm-desk .rm-card:disabled {
+  opacity: 0.72;
+}
+.rm-moving .rm-desk .rm-card.rm-sent:disabled {
+  opacity: 1;
+  outline: 2px solid var(--mint);
+  outline-offset: -2px;
+}
+.rm .rm-guide[data-step="3"] {
+  border-color: var(--mint);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rm:not(.rm-reduced) .rm-guide,
+  .rm:not(.rm-reduced) .rm-receipt:not(:empty) {
+    animation: rail-appear 0.19s ease-out;
+  }
+  @keyframes rail-appear {
+    from {
+      opacity: 0.52;
+      transform: translateY(3px);
+    }
+  }
+  .rm-map .rm-receipt:not(:empty) {
+    animation-name: rail-result;
+  }
+  @keyframes rail-result {
+    from {
+      opacity: 0.45;
+      bottom: 1%;
+    }
+  }
+}
+@container (max-width: 320px) {
+  .rm-map .rm-stop {
+    font-size: 10px;
+    gap: 4px;
+    padding: 3px 4px;
+  }
+  .rm-map .rm-receipt {
+    font-size: 11px;
+    padding: 3px 6px;
+  }
+}
+@container (max-width: 235px) {
+  .rm-map .rm-stop {
+    flex-direction: column;
+    gap: 0;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .rm-header .rm-brand {
+    font-size: clamp(12px, 2.6vw, 16px);
+  }
+}
+.rm-line.rm-risk b {
+  color: #ffb898;
+}
+.rm .rm-late em {
+  font-size: inherit;
+}
+.rm-stop[data-state="now"] strong {
+  background: #ffda69;
+  color: #152433;
+  padding: 1px 4px;
+  border-radius: 4px;
+}
+@media (orientation: landscape) and (max-height: 520px) and (max-width: 600px) {
+  body.playing:has(.rm) #tools {
+    gap: 2px;
+  }
+  .rm-header button.rm-brand {
+    font-size: 0;
+    min-width: 44px;
+  }
+  .rm-header button.rm-brand:before {
+    content: "☰";
+    font: 700 22px system-ui;
+  }
+  .rm-header button.rm-brand[data-rail="return"]:before {
+    content: "←";
+  }
+  .rm-stats span {
+    padding-inline: 2px;
+    min-width: 0;
+  }
+  .rm-stats small {
+    font-size: 10px;
+  }
+  .rm-stats b {
+    font-size: 13px;
+  }
+  .rm-stats button {
+    grid-template-columns: 1.12fr 1fr 1fr;
+  }
+}
+
+/* Keep the dispatch desk in place while its prompt changes to a transit cue. */
+.rm-moving #rm-message {
+  display: grid;
+}
+.rm-moving #rm-message:before,
+.rm-moving #rm-message span {
+  grid-area: 1/1;
+}
+.rm-moving #rm-message:before {
+  content: attr(data-previous);
+  visibility: hidden;
+}
+.rm-moving .rm-guide #rm-message span {
+  grid-area: 1/1;
+}
+@media (orientation: landscape) and (max-width: 600px) {
+  .rm-stats button {
+    grid-template-columns: 1fr 1fr 1fr;
+  }
+  .rm-stats small {
+    letter-spacing: 0;
+  }
+}
