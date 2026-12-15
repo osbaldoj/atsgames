@@ -1,9 +1,9 @@
-import { bodies, buildCar } from "./body";
+import { bodies, buildCar, reflection } from "./body";
 import { tint, type Design } from "./custom";
 import { Skid } from "./trail";
 import { segment, district, districts, span } from "./districts";
 import * as T from "three";
-import { Race, random, clamp, tune, type Actor } from "./sim";
+import { Race, random, clamp, tune, pursuit, type Actor } from "./sim";
 import { road, vehicle } from "./models";
 import { light, dispose, resize, Model } from "../kit/scene";
 function sky() {
@@ -71,6 +71,30 @@ export class DriveView {
   );
   hero = new T.Group();
   dome = sky();
+  private patrolLights = [
+    reflection(0xff1335, 0, 0, 3.8, 7),
+    reflection(0x147cff, 0, 0, 3.8, 7),
+  ];
+  private reflectPatrol(r: Race) {
+    const cop = r.chaser;
+    const pos = cop?.body.translation();
+    const gap = pos ? r.distance - pos.y : Infinity;
+    // Spill light ahead of the unseen car, following its real lateral position.
+    const power =
+      clamp((pursuit.danger - gap) / 6, 0, 1) * clamp((gap + 3) / 5, 0, 1);
+    for (let i = 0; i < this.patrolLights.length; i++) {
+      const light = this.patrolLights[i];
+      light.visible = power > 0;
+      if (!light.visible || !pos) continue;
+      const side = i === 0 ? -1 : 1;
+      light.position.x = pos.x + side * 0.85;
+      light.position.z = gap - 3;
+      const pulse = this.reduced
+        ? 0
+        : Math.sin(this.elapsed * 11) * side * 0.16;
+      light.material.uniforms.power.value = power * (0.31 + pulse);
+    }
+  }
   night = 0;
   fogTint = districts.map((d) => new T.Color(d.sky));
   road = Array.from({ length: districts.length * span }, (_, i) => road(i));
@@ -155,7 +179,13 @@ export class DriveView {
     const { scene } = this;
     scene.fog = new T.Fog(0xffa384, 35, 193);
     light(scene, 0xfff3fc, 0xffe3b7);
-    scene.add(this.dome, this.hero, ...this.road, this.sparks);
+    scene.add(
+      this.dome,
+      this.hero,
+      ...this.road,
+      this.sparks,
+      ...this.patrolLights,
+    );
     for (const side of [-1, 1]) {
       const plume = new T.Mesh(
         new T.ConeGeometry(0.142, 1.75, 10, 6, true),
@@ -313,7 +343,12 @@ export class DriveView {
     const brake = group.getObjectByName("brake");
     if (brake)
       brake.visible = a.wreck || a.hit || a.body.linvel().y < a.speed - 1;
-    this.drawCar(group, -pos.y / 0.365, 0, !a.passed && !a.hit);
+    const steer =
+      a.kind === "cop" && !a.hit
+        ? clamp(a.body.linvel().x / 40, -0.22, 0.22)
+        : 0;
+    group.rotation.y -= steer;
+    this.drawCar(group, -pos.y / 0.365, steer, !a.passed && !a.hit);
     if (a.wreck && !this.reduced) {
       const elapsed = clamp((r.time - a.hitAt) * 3, 0, 1);
       group.rotation.x = Math.sin(elapsed * Math.PI) * 0.105;
@@ -335,6 +370,7 @@ export class DriveView {
     );
     this.turn += (target - this.turn) * (1 - Math.exp(-dt * 25));
     this.speedLines(r, dt);
+    this.reflectPatrol(r);
     this.hero.position.set(r.x, 0, 0);
     this.hero.rotation.y = r.player.rotation() - steer;
     const braking = r.braking || this.shake > 0.5;
@@ -345,11 +381,6 @@ export class DriveView {
       : braking
         ? -0.028
         : this.acceleration * 0.001;
-    const bumper = this.hero.getObjectByName("bumper")!;
-    bumper.rotation.z =
-      r.armor < 2
-        ? 0.088 + (this.reduced ? 0 : 0.016 * Math.sin(this.elapsed * 19))
-        : 0;
     for (const part of this.hero.children)
       if (part.name === "reflection")
         (

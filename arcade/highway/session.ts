@@ -58,6 +58,7 @@ function actorState(a: Actor) {
     passed: a.passed,
     color: a.color,
     pose: pose(a.body),
+    interceptor: a.interceptor,
   };
 }
 export function saveDrive(r: Race, upgraded: boolean) {
@@ -129,6 +130,7 @@ export function loadDrive(notify: (signal: Signal) => void) {
       return;
     r = new Race(seed, notify, false);
     restore(r.player, player);
+    r.lane = values.lane;
     for (const a of actors) {
       if (
         !Object.hasOwn(types, a.kind) ||
@@ -142,6 +144,7 @@ export function loadDrive(notify: (signal: Signal) => void) {
         throw Error("actor");
       const actor = r.spawn(a.kind, a.lane, a.pose[1], a.speed);
       restore(actor.body, a.pose);
+      actor.interceptor?.restore(a.interceptor, values.time);
       actor.hit = !!a.hit;
       actor.hitAt = Number.isFinite(a.hitAt) ? a.hitAt : -1;
       actor.passed = !!a.passed;

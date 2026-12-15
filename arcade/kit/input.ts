@@ -33,6 +33,14 @@ export const mappings: Record<string, string> = {
   ShiftRight: "drift",
   KeyE: "use",
 };
+// Some embedded keyboards only supply key. Keep physical bindings when
+// available and use the same identifier on release to avoid stuck controls.
+function keyCode(e: KeyboardEvent) {
+  if (e.code && e.code !== "Unidentified") return e.code;
+  if (e.key === " " || e.key === "Spacebar") return "Space";
+  if (/^[a-z]$/i.test(e.key)) return "Key" + e.key.toUpperCase();
+  return e.key;
+}
 const buttons: Record<number, string> = {
   0: "boost",
   1: "back",
@@ -78,6 +86,7 @@ export class Input {
     window.addEventListener(
       "keydown",
       (e) => {
+        const code = keyCode(e);
         if (!e.repeat) noteInput("keyboard");
         if (
           e.target instanceof HTMLElement &&
@@ -88,20 +97,20 @@ export class Input {
         if (
           e.target instanceof HTMLElement &&
           e.target.closest(".board-room button, #tools button") &&
-          ["Enter", "Space"].includes(e.code)
+          ["Enter", "Space"].includes(code)
         )
           return;
-        const name = mappings[e.code];
-        if (!name || e.repeat) return;
+        const name = Object.hasOwn(mappings, code) ? mappings[code] : undefined;
+        if (!name) return;
         if (!this.playing && name !== "pause") return;
         e.preventDefault();
-        this.change("keyboard:" + e.code, name, true);
+        if (!e.repeat) this.change("keyboard:" + code, name, true);
       },
       opts,
     );
     window.addEventListener(
       "keyup",
-      (e) => this.held.delete("keyboard:" + e.code),
+      (e) => this.held.delete("keyboard:" + keyCode(e)),
       opts,
     );
     window.addEventListener(

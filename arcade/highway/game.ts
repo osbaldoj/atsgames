@@ -1,3 +1,4 @@
+import { chase } from "./interceptor";
 import { steering } from "./steering";
 import {
   loadDrive,
@@ -67,8 +68,8 @@ export async function create(ctx: GameContext): Promise<Game> {
     ),
     pad: t("Stick · LT brake · A nitro", "Stick · LT freno · A nitro"),
     keyboard: t(
-      "← → steer · S brake · Space nitro",
-      "← → girar · S frenar · Espacio nitro",
+      "← → / A D steer · S brake · Space nitro",
+      "← → / A D girar · S frenar · Espacio nitro",
     ),
   };
   const show = (text: string, time = 1.1) => {
@@ -245,6 +246,7 @@ export async function create(ctx: GameContext): Promise<Game> {
   const steer = steering(ctx, () => shop.hidden && r.armor > 0);
   const drive = q("#goDrive");
   function toggleShop(visible: boolean) {
+    brakeTap = gasTap = 0;
     steer.reset();
     shop.hidden = !visible;
     resetConfirm();
@@ -343,6 +345,8 @@ export async function create(ctx: GameContext): Promise<Game> {
       ...(inChallenge ? {} : { car }),
     });
   }
+  let brakeTap = 0,
+    gasTap = 0;
   let ended = 0,
     lastLane = NaN,
     lastArmor = -1,
@@ -351,6 +355,22 @@ export async function create(ctx: GameContext): Promise<Game> {
     const section = p.querySelector("section")!;
     if (section.classList.contains("pitPause")) return;
     section.classList.add("pitPause");
+    section.addEventListener("keydown", (e) => {
+      const key = e.key || e.code;
+      const step =
+        key === "ArrowDown" || key === "ArrowRight"
+          ? 1
+          : key === "ArrowUp" || key === "ArrowLeft"
+            ? -1
+            : 0;
+      if (!step || e.target instanceof HTMLInputElement) return;
+      const items = Array.from(
+        section.querySelectorAll<HTMLButtonElement>("button:enabled"),
+      ).filter((el) => el.offsetWidth);
+      const index = items.indexOf(document.activeElement as HTMLButtonElement);
+      items[(index + step + items.length) % items.length]?.focus();
+      e.preventDefault();
+    });
     const restart = p.querySelector<HTMLButtonElement>("#restart")!;
     const menu = document.createElement("button");
     menu.id = "highwayMenu";
@@ -408,9 +428,19 @@ export async function create(ctx: GameContext): Promise<Game> {
   const label = mirror.querySelector(".rearLabel")!,
     reading = mirror.querySelector("b")!;
   let warned = false,
+    attackWarned = false,
     labelResult = "",
     bonusResult = 0;
   function updateMirror(cop: Race["chaser"]) {
+    const ai = cop?.interceptor;
+    const flank = ai?.phase === "signal" || ai?.phase === "cut";
+    mirror.classList.toggle("flank", flank);
+    const attack = flank || !!ai?.pressing;
+    if (attack && !attackWarned && shop.hidden && delay <= 0) {
+      audio.tone(580, 320, 0.18, 0.15, "triangle");
+      audio.tone(800, 410, 0.24, 0.14, "triangle", 0.15);
+    }
+    attackWarned = attack;
     if (r.time < highlightUntil) {
       if (!mirror.isConnected) alert.append(mirror);
       if (label.textContent !== labelResult) {
@@ -445,15 +475,24 @@ export async function create(ctx: GameContext): Promise<Game> {
           ? t("Ahead", "Delante")
           : t("Alongside", "Al lado")
         : t("Behind", "Detrás");
-    const text = state + " · " + rearLanes[lane + 1];
-    const value = cop
-      ? Math.ceil(Math.abs(gap)) + " m"
-      : Math.ceil(r.warning) + " s";
+    const text = flank
+      ? t("Side attack", "Cierre lateral")
+      : ai?.pressing
+        ? t("Nitro or turn!", "¡Nitro o gira!")
+        : state + " · " + rearLanes[lane + 1];
+    const value = flank
+      ? (ai.target * tune.width > cop!.body.translation().x ? "→" : "←") +
+        (ai.phase === "signal"
+          ? " " + (chase.warning - ai.clock).toFixed(1) + "s"
+          : "")
+      : cop
+        ? Math.round(Math.abs(gap)) + " m"
+        : Math.ceil(r.warning) + " s";
     if (label.textContent !== text) label.textContent = text;
     if (reading.textContent !== value) reading.textContent = value;
     if (mirror.dataset.lane !== String(lane))
       mirror.dataset.lane = String(lane);
-    mirror.classList.toggle("danger", atRisk);
+    mirror.classList.toggle("danger", atRisk || flank);
     if (atRisk && !warned && shop.hidden && delay <= 0) {
       warned = true;
       audio.tone(735, 980, 0.12, 0.085, "triangle");
@@ -515,11 +554,14 @@ export async function create(ctx: GameContext): Promise<Game> {
       if (car !== 0) usedUpgrade = true;
       recordClean();
       const before = district(r.distance);
+      // Short key taps can start and finish between two physics frames.
+      brakeTap = input.tap("brake") ? 0.12 : Math.max(0, brakeTap - dt);
+      gasTap = input.tap("gas") ? 0.12 : Math.max(0, gasTap - dt);
       r.step({
         move,
-        brake: input.brake || +input.down("brake"),
+        brake: input.brake || +(input.down("brake") || brakeTap > 0),
         boost: input.tap("boost"),
-        gas: input.trigger || +input.down("gas"),
+        gas: input.trigger || +(input.down("gas") || gasTap > 0),
       });
       if (
         before !== district(r.distance) &&
@@ -599,6 +641,7 @@ export async function create(ctx: GameContext): Promise<Game> {
     pause() {
       resetConfirm();
       checkpoint();
+      brakeTap = gasTap = 0;
       steer.reset();
       if (!ctx.openGameMenu) adaptLegacyPause(hud, panel);
     },
@@ -629,6 +672,7 @@ export async function create(ctx: GameContext): Promise<Game> {
       paint: design(ctx.saved, car).paint,
       lane: r.lane,
       copLane: r.copLane,
+      patrolPhase: r.chaser?.interceptor?.phase,
       alert: r.warning,
       actors: r.actors.map((a) => ({
         lane: a.lane,

@@ -48,6 +48,23 @@ export function steering(ctx: GameContext, driving: () => boolean) {
   );
   canvas.addEventListener("pointercancel", cancel, options);
   canvas.addEventListener("lostpointercapture", cancel, options);
+  // Pointer activation of audio/fullscreen must not redirect the next
+  // Space press. Keep native keyboard focus for Tab navigation.
+  window.addEventListener(
+    "click",
+    (e) => {
+      const tool = document.activeElement;
+      if (
+        e.detail &&
+        driving() &&
+        tool instanceof HTMLButtonElement &&
+        tool.matches("#tools button") &&
+        e.composedPath().includes(tool)
+      )
+        tool.blur();
+    },
+    options,
+  );
   window.addEventListener("resize", reset, options);
   return {
     reset,

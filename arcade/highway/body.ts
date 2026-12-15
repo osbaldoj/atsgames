@@ -161,7 +161,13 @@ function wheels(root: T.Group, car: number, d: Design) {
       root.add(w);
     }
 }
-function reflection(c: number, x: number, z: number, w: number, l: number) {
+export function reflection(
+  c: number,
+  x: number,
+  z: number,
+  w: number,
+  l: number,
+) {
   const mesh = new T.Mesh(
     new T.PlaneGeometry(w, l),
     new T.ShaderMaterial({
@@ -721,7 +727,6 @@ export function buildCar(car: number, d: Design) {
   const bumper = fascia.mesh();
   bumper.name = "bumper";
   bumper.position.set(0, base + 0.132, L + 0.018);
-  root.add(bumper);
 
   for (const s of sides) {
     m.box(
@@ -753,6 +758,7 @@ export function buildCar(car: number, d: Design) {
   const body = new T.Group();
   body.name = "body";
   root.add(body);
+  body.add(bumper);
   const paintwork = p.mesh();
   paintwork.material.dispose();
   body.add(

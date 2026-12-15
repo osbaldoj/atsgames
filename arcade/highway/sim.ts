@@ -1,3 +1,4 @@
+import { Interceptor } from "./interceptor";
 import { district, districts } from "./districts";
 import { cars } from "./garage";
 import R from "@dimforge/rapier2d-compat";
@@ -32,7 +33,7 @@ export const pursuit = {
   heatStep: 0.4,
   spawnGap: 17,
   clearSpawn: 6,
-  passGap: 6,
+  boostEscape: 10.5,
   breakaway: 20,
   danger: 12,
   dodgeLead: 0.62,
@@ -72,6 +73,7 @@ export type Actor = {
   hitAt: number;
   wreck: boolean;
   dodgeUntil: number;
+  interceptor?: Interceptor;
 };
 export type Action = {
   move: number;
@@ -208,6 +210,8 @@ export class Race {
       wreck: false,
       dodgeUntil: 0,
       color: Math.floor(this.rng() * 5),
+      interceptor:
+        kind === "cop" ? new Interceptor(lane, this.lane) : undefined,
     };
     this.actors.push(actor);
     return actor;
@@ -342,10 +346,10 @@ export class Race {
   private drivePatrol() {
     for (const a of this.actors) {
       if (a.kind !== "cop" || a.hit) continue;
-      const behind = a.body.translation().y < this.distance;
-      const target = a.passed && behind ? tune.brake : this.patrolSpeed;
-      a.speed = target;
-      a.body.setLinvel(v(0, target), true);
+      if (a.passed) {
+        a.speed = tune.brake;
+        a.body.setLinvel(v(0, a.speed), true);
+      } else a.interceptor!.step(this, a, tune.dt, tune.width);
     }
   }
   contact(a: Actor) {
@@ -493,6 +497,10 @@ export class Race {
       const a = this.actors[i],
         pos = a.body.translation(),
         gap = pos.y - this.distance;
+      if (a.kind === "cop" && !a.hit && !a.passed) {
+        a.lane = clamp(Math.round(pos.x / width), -1, 1) || 0;
+        this.copLane = a.lane;
+      }
       if (!a.passed && !a.hit && gap < -tune.clearGap && a.kind !== "cop") {
         a.passed = true;
         if (a.speed > 0 && a.kind !== "coin") {
@@ -519,7 +527,10 @@ export class Race {
         !a.hit &&
         !a.passed &&
         a.kind === "cop" &&
-        (gap > pursuit.passGap || gap < -pursuit.breakaway)
+        (gap < -pursuit.breakaway ||
+          (this.boost > 0 &&
+            gap < -pursuit.boostEscape &&
+            this.speed > this.patrolSpeed))
       ) {
         a.passed = true;
         this.bonus += pursuit.escapeBonus;

@@ -1003,3 +1003,12 @@ body:has(.drive #shop:not([hidden])) #tools {
     font-size: 11px;
   }
 }
+.drive #alert:has(.flank) {
+  background: #852734;
+  border-color: #ffe49b;
+  box-shadow: 0 0 14px #ff593950;
+}
+.drive .flank b {
+  color: #ffec9f;
+  font-variant-numeric: tabular-nums;
+}
