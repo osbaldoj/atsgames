@@ -189,6 +189,44 @@ for (const engine of [chromium, webkit]) {
     await p.tap(".bee-map");
     await shot("completado");
     assert.match(await p.locator(".bee-drawer strong").innerText(), /45\/45/);
+    // With sound muted, earn a real shield at the first fork and climb
+    // into consecutive upper stems. The comet expires before the shield. No edits to snapshots or saves.
+    await p.tap('[data-route="2"]');
+    await p.tap("#audio");
+    await step();
+    await replay(fly(routes[1]).keys.slice(0, 468));
+    const notice = p.locator(".bee-tip"),
+      lost = p.locator(".bee-lives .lost");
+    const climb = async (frames) => replay(Array(frames).fill(true), 1);
+    assert.equal(await notice.getAttribute("data-cue"), "shield");
+    await climb(105);
+    assert.equal(await notice.getAttribute("data-cue"), "phase");
+    assert.equal(await lost.count(), 0);
+    await shot("phase");
+    await climb(108);
+    assert.equal(await notice.getAttribute("data-cue"), "block");
+    assert.equal(await lost.count(), 0);
+    await shot("block");
+    await climb(84);
+    assert(await notice.evaluate((el) => el.classList.contains("bee-danger")));
+    await shot("danger");
+    await climb(24);
+    assert.equal(await notice.getAttribute("data-cue"), "hit");
+    assert.equal(await lost.count(), 1);
+    await shot("hit");
+    await climb(108);
+    assert.equal(await lost.count(), 2);
+    assert.equal(await p.locator(".bee-points[data-last]").count(), 1);
+    await shot("last");
+    await climb(114);
+    assert.match(await p.locator(".bee-cause").innerText(), /espinas|thorns/);
+    await shot("thorns");
+    console.log(
+      engine.name(),
+      "shield, warning, damage, last heart and defeat OK",
+    );
+    await start();
+    await p.tap(".bee-map");
     await p.tap(".bee-grid button:first-of-type");
     await p.tap(".bee-skin");
     assert.equal(await p.locator(".bee-grid button:disabled").count(), 0);
@@ -251,7 +289,7 @@ for (const engine of [chromium, webkit]) {
       stale++;
       return route.fulfill({
         contentType: "text/css",
-        body: "#honey{position:absolute;inset:0;pointer-events:none}.bee-actions,#honey button{pointer-events:auto}",
+        body: "#honey{position:absolute;inset:0;pointer-events:none}.bee-actions,.bee-start,#honey button{pointer-events:auto}",
       });
     });
     p.on("request", (req) => {

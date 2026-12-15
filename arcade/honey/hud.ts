@@ -1,3 +1,4 @@
+import { cues, warningEdge } from "./feedback";
 import { beeFrame, copySprite, icons } from "./sprites";
 import { worldFor } from "./worlds";
 import { svg, type GameContext } from "../kit/core";
@@ -52,7 +53,7 @@ export function briefing(
     <div class="bee-card">
       <div class="bee-chapter"></div>
       <strong></strong><div class="bee-goal"></div>
-      <div class="bee-start"><button id="bee-continue"></button></div>
+      <div class="bee-launch-action"><button id="bee-continue"></button></div>
       <div class="bee-buttons">
         <button class="bee-map">${t("Routes", "Rutas")}</button>
         <button class="bee-mode"></button><button class="bee-leave" hidden>${t("Back to routes", "Volver a rutas")}</button><button class="bee-skin"></button>
@@ -60,7 +61,7 @@ export function briefing(
     </div>
   </div>
   <div class="bee-flight" hidden>
-    <div class="bee-tip"></div>
+    <div class="bee-tip" role="status" aria-live="polite" aria-atomic="true"></div>
     <div class="bee-meter"><span></span><progress value="0" max="${rules.charge}"></progress><em></em></div>
     <div class="bee-track"><i><div></div></i><small></small></div>
   </div>
@@ -70,6 +71,7 @@ export function briefing(
   </div></div>`;
   const get = <T extends HTMLElement = HTMLElement>(q: string) =>
     hud.querySelector<T>("#honey " + q)!;
+  const points = get(".bee-points");
   const lives = get(".bee-lives"),
     hearts = get(".bee-lives i"),
     honey = get("output");
@@ -259,6 +261,9 @@ export function briefing(
     launch.hidden = false;
     drawer.hidden = flight.hidden = countdown.hidden = true;
     timer = 0;
+    delete tip.dataset.cue;
+    delete points.dataset.cue;
+    delete points.dataset.last;
     set(tip, "");
     const chapter = worldFor(r?.id);
     stats.hidden = false;
@@ -337,7 +342,17 @@ export function briefing(
   function cue(run: Flight) {
     const r = run.route;
     const next = run.gates.find((g) => !g.passed);
+    const edge = next && warningEdge(run, next);
+    tip.classList.toggle("bee-danger", !!edge && !run.shield);
     if (!next) return t("Home!", "¡A la colmena!");
+    if (edge !== undefined)
+      return run.shield
+        ? t("Shield ready", "Escudo listo")
+        : !edge.climb
+          ? t("Thorns! ↓ Release", "¡Espinas! ↓ Suelta")
+          : t("Thorns! ↑ Hold", "¡Espinas! ↑ Mantén");
+    if (!run.passed && r === routes[0] && run.time < 1.45)
+      return t("Avoid thorns · −1 heart", "Evita las espinas · −1 vida");
     if (r === routes[0] && Math.abs(run.y - next.base) > 92)
       return run.y < next.base
         ? t("↓ Release to descend", "↓ Suelta para bajar")
@@ -356,8 +371,10 @@ export function briefing(
     let message = "";
     if (s === "light")
       message = t("Firefly", "Luciérnaga") + " +" + lanterns.bonus;
-    if (s === "hit") message = t("Thistle! −1 ♥", "¡Cardo! −1 ♥");
-    if (s === "block") message = t("Shield absorbed the hit", "Escudo usado");
+    if (s === "phase") message = t("Comet · No damage", "Cometa · Sin daño");
+    if (s === "hit") message = t("Thorns! −1 heart", "¡Espinas! −1 vida");
+    if (s === "block")
+      message = t("Shield blocked the hit", "Escudo usado · Sin daño");
     if (s === "shield") message = t("Shield · 1 hit", "Escudo · 1 golpe");
     if (s === "secret")
       message = t("Pink bloom +", "Flor rosa +") + rules.bloomPoints;
@@ -367,7 +384,9 @@ export function briefing(
     if (s === "trio" && timer <= 0 && run.route?.goal === "perfect")
       message = t("Trio +", "Trío +") + rules.perfectBonus;
     if (message) {
-      timer = 1.35;
+      timer = cues.message;
+      tip.dataset.cue = s;
+      points.dataset.cue = s;
       set(tip, message);
     }
   }
@@ -412,7 +431,13 @@ export function briefing(
       );
     },
     advance(dt: number) {
-      timer -= dt;
+      if (timer > 0) {
+        timer -= dt;
+        if (timer <= 0) {
+          delete tip.dataset.cue;
+          delete points.dataset.cue;
+        }
+      }
     },
     draw(run: Flight) {
       if (!run.active) return;
@@ -422,6 +447,8 @@ export function briefing(
       set(title, String(run.score).padStart(5, "0"));
       if (hearts.dataset.life !== String(run.life)) {
         hearts.dataset.life = String(run.life);
+        if (run.life === 1) points.dataset.last = "";
+        else delete points.dataset.last;
         hearts.setAttribute(
           "aria-label",
           run.life + t(" hearts", " corazones"),
@@ -431,6 +458,7 @@ export function briefing(
         );
       }
       set(honey, String(run.honey));
+      tip.classList.toggle("bee-low", run.y > 535);
       if (timer <= 0) set(tip, cue(run));
       set(
         meter,

@@ -132,7 +132,7 @@ body:has(#honey) .reward,
   margin: 4px 0 10px;
   font-size: 19px;
 }
-.bee-start {
+.bee-launch-action {
   pointer-events: auto;
   margin-bottom: 10px;
 }
@@ -446,7 +446,7 @@ body:has(#honey) .reward,
     min-height: 44px;
     font-size: 22px;
   }
-  .bee-start {
+  .bee-launch-action {
     margin-bottom: 7px;
   }
   .bee-launch {
@@ -631,4 +631,80 @@ body:has(#honey) .reward {
 /* Multiple Arcade achievements can unlock on the same frame. */
 body:has(#honey) .reward:has(~ .reward) {
   display: none;
+}
+/* A low bee must stay visible beside the coach text. */
+@media (max-width: 850px) {
+  .bee-tip.bee-low {
+    justify-self: end;
+    max-width: 56%;
+    text-wrap: balance;
+  }
+}
+.bee-tip.bee-danger:not([data-cue]) {
+  background: #ffcc3e;
+  color: #552014;
+}
+.bee-points[data-cue="hit"],
+.bee-points[data-last] {
+  border-color: #fa4155;
+}
+.bee-points[data-cue="hit"] {
+  background: #ffe0d3;
+}
+.bee-tip[data-cue="hit"],
+.bee-cause {
+  background: #aa1837;
+  color: #fff6da;
+  border: 2px solid #531329;
+}
+.bee-cause {
+  font: inherit;
+  display: block;
+  border-radius: 8px;
+  padding: 4px;
+  margin-bottom: 6px;
+}
+.bee-tip[data-cue="block"],
+.bee-tip[data-cue="shield"] {
+  background: #a2faff;
+  color: #103261;
+}
+.bee-points[data-cue="block"],
+.bee-points[data-cue="shield"] {
+  border-color: #50dbf9;
+}
+.bee-tip[data-cue="phase"],
+.bee-tip[data-cue="secret"],
+.bee-tip[data-cue="power"] {
+  background: #ffdb54;
+}
+.bee-tip[data-cue="light"] {
+  background: #d9ff95;
+}
+.bee-tip[data-cue="petal"] {
+  background: #efd7ff;
+}
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.reduce) .bee-points[data-cue="hit"] .bee-lives i {
+    animation: bee-lost 0.4s ease-out;
+  }
+  body:not(.reduce) .bee-tip[data-cue] {
+    animation: bee-pop 0.2s ease-out;
+  }
+}
+@keyframes bee-lost {
+  0% {
+    transform: scale(1.32);
+  }
+  45% {
+    transform: scale(0.91);
+  }
+  78% {
+    transform: scale(1.09);
+  }
+}
+@keyframes bee-pop {
+  from {
+    transform: scale(0.86);
+  }
 }

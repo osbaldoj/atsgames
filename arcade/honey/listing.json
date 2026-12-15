@@ -17,7 +17,7 @@
   ],
   "orientations": ["portrait", "landscape"],
   "status": "live",
-  "version": "2.2",
+  "version": "2.3",
   "readySelector": "#honey",
   "cover": "cover.webp",
   "shots": ["shot1.webp", "shot2.webp", "shot3.webp"]

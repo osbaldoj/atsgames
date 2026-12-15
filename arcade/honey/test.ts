@@ -176,3 +176,44 @@ for (const [index, w] of worlds.entries()) {
   assert.equal(routes.filter((route) => worldFor(route.id) === w).length, 5);
 }
 assert.equal(worldFor(undefined, worlds.length * gatesPerWorld), worlds[0]);
+
+import { FlightFeedback, warningEdge, cues } from "./feedback";
+const risky = new Flight(123, undefined, undefined, routes[1]);
+const gate = risky.gates[0];
+risky.active = true;
+risky.y = 84;
+assert.equal(warningEdge(risky, gate), undefined);
+risky.x = gate.x - 1;
+for (const sign of [-1, 1]) {
+  risky.y = gate.base + sign * (gate.half - flightRules.beeRadius);
+  assert.equal(warningEdge(risky, gate), undefined);
+  risky.y += sign;
+  assert.equal(warningEdge(risky, gate)?.climb, sign > 0);
+}
+risky.power = 1;
+assert.equal(warningEdge(risky, gate), undefined);
+risky.power = 0;
+risky.cool = 0.12;
+assert.equal(warningEdge(risky, gate), undefined);
+risky.cool = 0;
+const fork = risky.gates.find((g) => g.secret)!;
+risky.x = fork.x - 10;
+risky.y = fork.secret;
+assert.equal(warningEdge(risky, fork), undefined);
+risky.y = fork.base;
+assert.equal(warningEdge(risky, fork), undefined);
+risky.y = 360;
+assert(warningEdge(risky, fork));
+const reactions = new FlightFeedback();
+assert(reactions.show("shield", risky));
+assert(reactions.show("block", risky));
+assert(!reactions.show("petal", risky));
+assert.equal(reactions.active(0)?.kind, "block");
+assert.equal(reactions.active(cues.impact), undefined);
+assert(reactions.show("hit", risky));
+assert(!reactions.show("power", risky));
+reactions.reset();
+assert.equal(reactions.active(0), undefined);
+console.log(
+  "Warning boundaries, alternate routes, immunity and cue priority OK",
+);

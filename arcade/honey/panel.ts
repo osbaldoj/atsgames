@@ -73,6 +73,12 @@ export function flightPanel(
         ? t("Hive reached!", "¡En la colmena!")
         : t("Out of hearts", "Sin corazones");
     }
+    if (!run.life) {
+      const cause = document.createElement("strong");
+      cause.className = "bee-cause";
+      cause.textContent = t("You hit the thorns", "Chocaste con las espinas");
+      root.querySelector("section > p")!.prepend(cause);
+    }
     menu.onclick = home;
     restart.after(menu);
     if (!r) return;

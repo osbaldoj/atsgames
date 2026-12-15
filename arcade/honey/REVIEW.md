@@ -1,5 +1,12 @@
 # Honey Dash
 
+## 2.3 · Thorn feedback
+
+- The flight model remains authoritative. A comet can pass through a stem without spending a shield. The next collision spends the shield before any hearts. The browser replay tests this exact sequence with sound muted.
+- The warning points to the nearer opening and uses the bee's radius and the alternate passage rules. It describes current alignment, not a prediction of player input. It disappears on a safe line, during invulnerability, or once the gate passes.
+- Feedback in `feedback.ts` prioritizes impacts over pickups on the flight clock. The canvas keeps the burst at the point of contact and the badge beside the bee. Reduced motion retains the static symbols and outcome. Returning to the menu discards transient effects.
+- Verify with `npx tsx arcade/honey/test.ts` and the browser command below. The additional captures cover warning, comet, shield, impact, last heart and defeat.
+
 ## 2.2 · Strawberry Skies
 
 - The campaign chapters in `worlds.ts` are independent of difficulty zones and save slots. Endless play changes scenery every eight gates without changing its seed. All chapters share the strawberry interface.

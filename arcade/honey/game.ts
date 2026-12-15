@@ -1,3 +1,4 @@
+import { isReaction } from "./feedback";
 import { loadArtwork } from "./media";
 import { type GameContext, type Game } from "../kit/core";
 import { type Signal } from "./sim";
@@ -20,7 +21,7 @@ import listing from "./listing.json";
 export async function create(ctx: GameContext): Promise<Game> {
   const { canvas, t, input, audio } = ctx,
     c = canvas.getContext("2d")!,
-    view = new Apiary(c);
+    view = new Apiary(c, ctx.reducedMotion);
   const { saved } = ctx;
   const options = looks(saved),
     flights = hangar(ctx, signal);
@@ -39,7 +40,7 @@ export async function create(ctx: GameContext): Promise<Game> {
     loadArtwork(),
     ensureInteractiveStyle(
       listing.id,
-      ctx.hud.querySelector<HTMLElement>(".bee-start")!,
+      ctx.hud.querySelector<HTMLElement>(".bee-launch-action")!,
     ),
   ]);
   function leave() {
@@ -59,6 +60,7 @@ export async function create(ctx: GameContext): Promise<Game> {
     }
     checkpoint();
     atMenu = true;
+    view.reset();
     delay = 0;
     ui.ready(run);
     input.reset();
@@ -97,10 +99,10 @@ export async function create(ctx: GameContext): Promise<Game> {
     },
   );
   function signal(s: Signal) {
-    ui.notice(s, run);
+    if (!isReaction(s) || view.feedback.show(s, run)) ui.notice(s, run);
     if (s === "shield" || s === "block") {
       audio.tone(830, s === "shield" ? 1370 : 380, 0.26, 0.13, "triangle");
-      if (!ctx.reducedMotion) view.burst(run.y, "#68eaff");
+      if (s === "block") audio.tone(1100, 660, 0.16, 0.085, "sine", 0.085);
     }
     if (s === "light") {
       audio.tone(880, 1175, 0.13, 0.095, "sine");
@@ -135,7 +137,7 @@ export async function create(ctx: GameContext): Promise<Game> {
       if (!ctx.reducedMotion) view.burst(run.y, "#ffffff");
     }
     if (s === "hit") {
-      if (!ctx.reducedMotion) view.burst(run.y, "#ed4149");
+      audio.tone(330, 125, 0.13, 0.15, "triangle", 0.09);
       audio.noise(0.29, 0.33, 740);
       audio.tone(180, 64, 0.31);
     }

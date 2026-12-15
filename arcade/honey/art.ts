@@ -1,4 +1,5 @@
 import { Flight, center, opening, dropY } from "./sim";
+import { FlightFeedback, cues, effects, impact, warningEdge } from "./feedback";
 import { lanterns } from "./routes";
 import { worlds, worldFor, type World } from "./worlds";
 import { landscape } from "./media";
@@ -9,6 +10,7 @@ const plants = new Map(
 );
 const tau = Math.PI * 2;
 export class Apiary {
+  readonly feedback = new FlightFeedback();
   motes = Array.from({ length: 44 }, () => ({
     x: 0,
     y: 0,
@@ -20,6 +22,7 @@ export class Apiary {
   trail = new Float32Array(20);
   index = 0;
   reset() {
+    this.feedback.reset();
     this.trail.fill(0);
     for (const m of this.motes) m.life = 0;
   }
@@ -46,7 +49,10 @@ export class Apiary {
         a.y += a.vy * dt;
       }
   }
-  constructor(public c: CanvasRenderingContext2D) {}
+  constructor(
+    public c: CanvasRenderingContext2D,
+    private reduced = false,
+  ) {}
 
   private world: World = worlds[0];
 
@@ -141,16 +147,28 @@ export class Apiary {
     this.halo(x, y, 32 * size, "#cdffca", time);
     this.stamp(icons.fly, x, y + Math.sin(time * 6) * 2 * size, 2 * size);
   }
-  bee(x: number, y: number, time: number, size: number, skin: number) {
+  bee(
+    x: number,
+    y: number,
+    time: number,
+    size: number,
+    skin: number,
+    hurt = false,
+  ) {
     const frame = Math.round(1 - Math.cos(time * 34));
-    this.stamp(beeFrame(this.world, skin, frame), x, y - 8 * size, 2.28 * size);
+    this.stamp(
+      beeFrame(this.world, skin, frame, hurt),
+      x,
+      y - 8 * size,
+      2.28 * size,
+    );
   }
   draw(run: Flight, w: number, h: number, time: number, skin: number) {
     if (w < 1 || h < 120) return;
     const c = this.c,
-      top = Math.max(0, 73 - h * 0.086),
-      bottom = Math.max(0, (h > 510 ? 114 : 60) - h * 0.06),
-      sy = (h - top - bottom) / 720,
+      top = Math.max(0, (w < 760 ? (h > 510 ? 128 : 106) : 73) - h * 0.086),
+      bottom = Math.max(0, (h > 510 ? (w < 760 ? 128 : 114) : 66) - h * 0.06),
+      sy = Math.max(1, h - top - bottom) / 720,
       sx = w / 800,
       px = w * 0.26;
     const size = Math.min(1.42, sy, Math.max(0.82, w / 710));
@@ -190,6 +208,11 @@ export class Apiary {
               this.stamp(icons.shield, gx, g.shield * sy, 2.55 * size);
           }
         } else this.thorn(gx, edge, sign, size, h);
+      }
+      const danger = warningEdge(run, g);
+      if (danger) {
+        const alert = Math.max(1.25, size * 1.95);
+        this.stamp(icons.hazard, gx, danger.edge * sy, alert);
       }
       if (g.pulse || g.sway) {
         for (const sign of [-1, 1]) {
@@ -258,7 +281,56 @@ export class Apiary {
         c.fillStyle = a.color;
         c.fillRect(px + a.x * size, a.y * sy, 12 * a.life, 12 * a.life);
       }
-    c.globalAlpha = run.cool && time % 0.18 > 0.12 ? 0.63 : 1;
+    const fx = this.feedback.active(run.time);
+    const age = fx ? run.time - fx.time : 0;
+    if (fx) {
+      const hit = impact(fx.kind);
+      const palette = effects[fx.kind];
+      const life = age / (hit ? cues.impact : cues.pickup);
+      const cx = px + (fx.x - run.x) * sx,
+        cy = fx.y * sy;
+      c.save();
+      if (hit && age < cues.flash) {
+        // The contact remains on the stem, even when the bee flies away.
+        const t = this.reduced ? 0.4 : age / cues.flash;
+        c.globalAlpha = this.reduced ? 0.75 : 1 - t * t;
+        const rays = fx.kind === "hit" ? 12 : 8;
+        for (let i = 0; i < rays; i++) {
+          const a = ((i + 0.5) * tau) / rays;
+          const radius = (27 + 28 * t + (i % 2) * 9) * size;
+          const len = (1 - t) * 22 * size;
+          c.save();
+          c.translate(cx, cy);
+          c.rotate(a);
+          c.fillStyle = palette.rim;
+          c.fillRect(radius, -6 * size, len + 10 * size, 12 * size);
+          c.fillStyle = palette.color;
+          c.fillRect(radius + 2 * size, -4 * size, len + 6 * size, 8 * size);
+          c.fillStyle = "#fff9d8";
+          c.fillRect(radius + 4 * size, -2 * size, len + 2 * size, 4 * size);
+          c.restore();
+        }
+        c.globalAlpha = this.reduced ? 0.5 : 0.85 * (1 - t);
+        c.lineWidth = 14 * size;
+        c.strokeStyle = palette.color;
+        c.strokeRect(0, -top, w, h);
+      }
+      if (!this.reduced) {
+        c.globalAlpha = 1 - life;
+        for (let i = 0; i < (hit ? 14 : 8); i++) {
+          const a = (i * tau) / (hit ? 14 : 8);
+          const r = (32 + ((i % 3) + 2) * 23 * life) * size;
+          const x = cx + r * Math.cos(a),
+            y = cy + r * Math.sin(a) + life * life * 45 * size;
+          const side = Math.ceil((i % 2 ? 8 : 11) * size);
+          c.fillStyle = palette.rim;
+          c.fillRect(x - 2, y - 2, side + 4, side + 4);
+          c.fillStyle = i % 3 ? palette.color : "#fffce0";
+          c.fillRect(x, y, side, side);
+        }
+      }
+      c.restore();
+    }
     if (run.shield || run.power) {
       this.halo(
         px,
@@ -281,7 +353,40 @@ export class Apiary {
         Math.sin(time * 5 + i * 3) * 12 * size;
       this.stamp(icons.fly, px - (60 + 25 * i) * size, y, 0.86 * size);
     }
-    this.bee(px, py, time, size, skin);
+    const hurt = fx?.kind === "hit" && age < cues.hurt;
+    this.bee(px, py, time, size, skin, hurt);
+    if (fx && impact(fx.kind)) {
+      // Keep the indicator on the safe side of the bee, away from controls.
+      const progress = age / cues.impact;
+      const scale = Math.max(1.55, 3 * size);
+      const side = fx.y < 300 ? 1 : -1;
+      const y =
+        py + side * (62 * size + 9 + (this.reduced ? 0 : progress * 21 * size));
+      c.globalAlpha = this.reduced ? 1 : Math.min(1, 4 * (1 - progress));
+      const badge =
+        fx.kind === "hit"
+          ? icons.lost
+          : fx.kind === "phase"
+            ? icons.spark
+            : icons.shield;
+      const bx = Math.max(20 * scale, px - 18 * size);
+
+      for (let i = 0; i < 2; i++) {
+        const pad = (3 - i) * scale;
+        const rx = badge.width * scale * 0.5 + pad,
+          ry = badge.height * scale * 0.5 + pad;
+        c.fillStyle = i
+          ? fx.kind === "hit"
+            ? "#8f112e"
+            : fx.kind === "phase"
+              ? "#fff8ba"
+              : "#a6edff"
+          : "#421f24";
+        c.fillRect(bx - rx + pad, y - ry, 2 * (rx - pad), 2 * ry);
+        c.fillRect(bx - rx, y - ry + pad, 2 * rx, 2 * (ry - pad));
+      }
+      this.stamp(badge, bx, y, scale);
+    }
     c.restore();
   }
 }

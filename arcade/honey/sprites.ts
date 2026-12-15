@@ -83,13 +83,13 @@ function flower(
 }
 
 const frames = new Map<World, Sprite[][]>();
-export function beeFrame(world: World, skin: number, phase = 0) {
+export function beeFrame(world: World, skin: number, phase = 0, hurt = false) {
   let suits = frames.get(world);
   if (!suits) {
     suits = outfits.map(() => []);
     frames.set(world, suits);
   }
-  return (suits[skin][phase] ??= tile(46, 38, (p) => {
+  return (suits[skin][phase + (hurt ? 3 : 0)] ??= tile(46, 38, (p) => {
     const { rect, oval, line } = p;
     const gold = outfits[skin].color,
       shine = skin ? "#ffffff68" : "#ffe575";
@@ -134,16 +134,28 @@ export function beeFrame(world: World, skin: number, phase = 0) {
     }
     oval(ink, 32, 23, 10, 10);
     oval("#ffaf45", 32, 23, 9, 8);
-    oval("#ffdc79", 33, 22, 8, 7);
+    oval(hurt ? "#ff9e79" : "#ffdc79", 33, 22, 8, 7);
     rect("#ffef9a", 30, 16, 5, 1);
-    for (const x of [29, 38]) {
-      oval("#29161b", x, 22, 1, 2);
-      rect("white", x, 21);
-      oval("#ff9491", x + (x === 29 ? -1 : 1), 25, 1, 1);
+    if (hurt) {
+      for (const [x, dx] of [
+        [27, 1],
+        [39, -1],
+      ]) {
+        line(ink, x, 19, x + dx * 2, 21, 2);
+        line(ink, x + dx * 2, 21, x, 23, 2);
+      }
+      oval(ink, 34, 26, 2, 2);
+      rect("#fe7086", 33, 27, 3, 1);
+    } else {
+      for (const x of [29, 38]) {
+        oval("#29161b", x, 22, 1, 2);
+        rect("white", x, 21);
+        oval("#ff9491", x + (x === 29 ? -1 : 1), 25, 1, 1);
+      }
+      rect(ink, 32, 25, 1, 2);
+      rect(ink, 36, 25, 1, 2);
+      rect(ink, 33, 27, 3);
     }
-    rect(ink, 32, 25, 1, 2);
-    rect(ink, 36, 25, 1, 2);
-    rect(ink, 33, 27, 3);
     if (skin === 5) {
       rect(ink, 20, 8, 13, 8);
       rect("#ffd945", 21, 10, 11, 5);
@@ -218,6 +230,71 @@ export function berry(w: World) {
   });
 }
 export const icons = {
+  hazard: tile(19, 18, ({ rect }) => {
+    for (let j = 0; j < 16; j++) {
+      const span = Math.floor(j * 0.55);
+      rect(ink, 8 - span, j, 3 + span * 2, 2);
+      if (j > 1 && j < 15) rect("#ffcc3e", 9 - span, j, 1 + span * 2);
+    }
+    rect(ink, 8, 5, 3, 6);
+    rect(ink, 8, 12, 3, 2);
+  }),
+  spark: tile(19, 19, ({ rect }) => {
+    for (const k of [1, 0])
+      for (let j = -8; j <= 8; j++) {
+        const span = Math.round(8 * Math.pow(1 - Math.abs(j) / 8, 3));
+        rect(
+          k ? ink : "#ffbd19",
+          9 - span - k,
+          9 + j - k,
+          1 + 2 * (span + k),
+          1 + 2 * k,
+        );
+      }
+    rect(cream, 8, 5, 2, 7);
+    rect(cream, 6, 8, 7, 2);
+  }),
+  lost: tile(31, 15, ({ rect, line }) => {
+    // A split heart and a large minus one stay readable without a font.
+    for (const [y, row] of [
+      ".###..###.....",
+      "#rrr##rrr##...",
+      "#rwwrr#rrr##..",
+      "#rwrr#..#rrr#.",
+      "#rrr#..#rrrr#.",
+      "#rr#..#rrrrr#.",
+      ".#rr#..#rrrd#.",
+      "..#rr#..#rd#..",
+      "...#r#.#rd#...",
+      "....#..#d#....",
+      ".......##.....",
+    ].entries()) {
+      for (let i = 0; i < row.length; i++) {
+        const color = (
+          { "#": "#ffdbba", r: "#ff4753", w: cream, d: "#c81f44" } as Record<
+            string,
+            string
+          >
+        )[row[i]];
+        if (color) rect(color, 17 + i, 2 + y);
+      }
+    }
+    for (const outline of [1, 0]) {
+      const col = outline ? ink : cream;
+      rect(col, 1 - outline, 7 - outline, 6 + 2 * outline, 2 + 2 * outline);
+      line(
+        col,
+        9 - outline,
+        5 - outline,
+        12 - outline,
+        2 - outline,
+        2 + 2 * outline,
+      );
+      rect(col, 12 - outline, 3 - outline, 2 + 2 * outline, 9 + 2 * outline);
+      rect(col, 10 - outline, 11 - outline, 6 + 2 * outline, 2 + 2 * outline);
+    }
+  }),
+
   coin: tile(13, 13, ({ rect, oval }) => {
     oval("#6c3019", 6, 6, 6, 6);
     oval("#e88018", 6, 6, 5, 5);

@@ -31,6 +31,7 @@ export type Signal =
   | "light"
   | "shield"
   | "block"
+  | "phase"
   | "trio"
   | "petal"
   | "take"
@@ -58,6 +59,9 @@ export function center(g: Gate, t: number) {
 }
 export function opening(g: Gate, t: number) {
   return g.half - ((g.pulse || 0) * (1 + Math.sin(t * 3 + g.index))) / 2;
+}
+export function secretReach(g: Gate, t: number, campaign: boolean) {
+  return campaign ? opening(g, t) - rules.beeRadius : 44;
 }
 export function dropY(g: Gate, d: Gate["trail"][number], t: number) {
   return d.y + (g.sway && g.track ? center(g, t) - g.base : 0);
@@ -267,7 +271,7 @@ export class Flight {
         }
         if (
           g.secret &&
-          Math.abs(this.y - g.secret) < (this.route ? safe : 44)
+          Math.abs(this.y - g.secret) < secretReach(g, this.time, !!this.route)
         ) {
           this.points += rules.bloomPoints;
           this.blooms++;
@@ -296,6 +300,8 @@ export class Flight {
           }
         } else {
           this.points += 20;
+          if (this.power && Math.abs(this.y - center(g, this.time)) > safe)
+            this.emit("phase");
           this.emit("gate");
         }
       }
