@@ -1,4 +1,12 @@
-import { Race, types, tune, pursuit, type Actor, type Signal } from "./sim";
+import {
+  Race,
+  types,
+  tune,
+  halfHeart,
+  pursuit,
+  type Actor,
+  type Signal,
+} from "./sim";
 const slot = "ats.highway.drive.v1",
   menu = "ats.highway.menu";
 const fields = [
@@ -110,7 +118,7 @@ export function loadDrive(notify: (signal: Signal) => void) {
     const { seed, values, player, actors, upgraded } = JSON.parse(raw);
     if (
       !Number.isSafeInteger(seed) ||
-      !Number.isInteger(values.armor) ||
+      !Number.isInteger(values.armor / halfHeart) ||
       values.time <= 0 ||
       values.speed < 0 ||
       values.speed > 200 ||

@@ -3,6 +3,7 @@ import { district, districts } from "./districts";
 import { cars } from "./garage";
 import R from "@dimforge/rapier2d-compat";
 export const ready = R.init();
+export const halfHeart = 0.5;
 export const tune = {
   dt: 1 / 60,
   width: 3.7,
@@ -13,6 +14,7 @@ export const tune = {
   brake: 19,
   duration: 2.6,
   armor: 3,
+  damage: { hit: 1, scrape: halfHeart },
   shield: 1.35,
   patrolStart: 9,
   waveStart: 64,
@@ -410,19 +412,14 @@ export class Race {
       this.notify("debris");
       return;
     }
-    if (graze) {
-      this.scrapes++;
-      this.combo = 0;
-      this.chain = 1;
-      this.notify("scrape");
-      return;
-    }
-    this.armor--;
+    const impact = graze ? "scrape" : "hit";
+    this.armor = Math.max(0, this.armor - tune.damage[impact]);
     this.shield = tune.shield;
     this.chain = 1;
     this.combo = 0;
-    this.boost = 0;
-    this.notify("hit");
+    if (graze) this.scrapes++;
+    else this.boost = 0;
+    this.notify(impact);
   }
   step(input: Action) {
     const { dt, width } = tune,

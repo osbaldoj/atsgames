@@ -388,10 +388,10 @@ export class DriveView {
         ).material.uniforms.power.value =
           (braking ? 0.62 : 0.055) + 0.26 * this.night;
     this.smoke.visible =
-      !this.reduced && (braking || Math.abs(steer) > 0.24 || r.armor === 1);
+      !this.reduced && (braking || Math.abs(steer) > 0.24 || r.armor <= 1);
     if (this.smoke.visible) {
       const pos = this.smoke.geometry.getAttribute("position"),
-        broken = r.armor === 1 && !braking;
+        broken = r.armor <= 1 && !braking;
       this.smoke.material.color.setHex(broken ? 0x303245 : this.smokeColor);
       for (let i = 0; i < pos.count; i++) {
         const t = (this.elapsed * 1.86 + i / pos.count) % 1;

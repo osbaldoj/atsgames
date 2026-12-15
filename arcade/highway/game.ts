@@ -15,7 +15,7 @@ import { workshop } from "./workshop";
 import { design, goals, goalKey } from "./custom";
 import { district, districts } from "./districts";
 import { WebGLRenderer } from "three";
-import { Race, ready, tune, pursuit, type Signal } from "./sim";
+import { Race, ready, tune, halfHeart, pursuit, type Signal } from "./sim";
 import { DriveView } from "./render";
 import { q, svg, type GameContext, type Game } from "../kit/core";
 export async function create(ctx: GameContext): Promise<Game> {
@@ -39,7 +39,7 @@ export async function create(ctx: GameContext): Promise<Game> {
     new URLSearchParams(location.search).has("collisions")
       ? footprints(view.scene)
       : null;
-  hud.innerHTML = `<div class="drive"><div class="score"><small>${t("SCORE", "PUNTOS")}</small><strong id="score">000000</strong><b id="chain"></b><div id="health"></div></div>
+  hud.innerHTML = `<div class="drive"><div class="score"><small>${t("SCORE", "PUNTOS")}</small><strong id="score">000000</strong><b id="chain"></b><div id="health" role="img"></div></div>
  <div class="speed"><strong id="speed"></strong> km/h <span id="dist"></span><div class="lanes" role="img"><i></i><i></i><i></i></div></div>
  <div class="notice" aria-live="polite"></div><div id="alert"></div>
  <div class="controls"><div class="turns"><button data-act="left" aria-label="${t("Left", "Izquierda")}">${svg("left")}</button><button data-act="right" aria-label="${t("Right", "Derecha")}">${svg("right")}</button></div>
@@ -77,7 +77,23 @@ export async function create(ctx: GameContext): Promise<Game> {
     notice.textContent = text;
     msg = time;
   };
+  type Impact = keyof typeof tune.damage;
+  let lastImpact: Impact | undefined;
+  function showDamage(kind: Impact) {
+    const loss = tune.damage[kind];
+    const amount = loss === halfHeart ? "½" : String(loss);
+    const label =
+      kind === "scrape"
+        ? t("Sideswipe", "Roce lateral")
+        : t("Impact", "Choque");
+    show(label + " · −" + amount + t(" heart", " corazón"));
+  }
   const emit = (s: Signal) => {
+    if (s === "hit" || s === "scrape") {
+      highlightUntil = 0;
+      lastImpact = s;
+      showDamage(s);
+    }
     switch (s) {
       case "coin":
         audio.tone(890 + (r.coins % 3) * 130, 1510, 0.14);
@@ -157,15 +173,12 @@ export async function create(ctx: GameContext): Promise<Game> {
         view.impact(r.lastSide, 0.53);
         audio.noise(0.32, 0.17, 3600, r.lastSide * 0.75);
         audio.tone(540, 180, 0.16, 0.055, "sawtooth");
-        show(t("Scrape · combo lost", "Roce · fin de racha"), 1.1);
         break;
       case "hit":
-        highlightUntil = 0;
         view.impact(r.lastSide, 1);
         audio.noise(0.48, 0.31, 680, r.lastSide * 0.45);
         audio.noise(0.19, 0.18, 2900, -r.lastSide * 0.35);
         audio.tone(116, 29, 0.38, 0.36, "sawtooth");
-        show(t("Impact · −1 armor", "Choque · −1 blindaje"));
         break;
     }
   };
@@ -499,13 +512,52 @@ export async function create(ctx: GameContext): Promise<Game> {
       audio.tone(735, 1110, 0.12, 0.085, "triangle", 0.14);
     }
   }
+  // Keep the same icons across frames. Only the affected heart pulses.
+  const hearts = Array.from({ length: tune.armor }, () => {
+    const heart = document.createElement("span");
+    heart.innerHTML = svg("heart") + svg("heart");
+    health.append(heart);
+    return heart;
+  });
+  function updateHearts(value: number) {
+    if (lastArmor === value) return;
+    const count = String(value);
+    health.setAttribute(
+      "aria-label",
+      t(
+        `${count} of ${tune.armor} hearts`,
+        `${count.replace(".", ",")} de ${tune.armor} corazones`,
+      ),
+    );
+    hearts.forEach((heart, index) => {
+      const fill = Math.min(1, Math.max(0, value - index));
+      heart.style.setProperty("--missing", (1 - fill) * 100 + "%");
+      if (
+        value < lastArmor &&
+        index < lastArmor &&
+        fill < 1 &&
+        !ctx.reducedMotion
+      ) {
+        heart.animate(
+          [
+            { transform: "scale(1.28)", filter: "brightness(2)" },
+            { transform: "scale(1)", filter: "none" },
+          ],
+          { duration: 320, easing: "ease-out" },
+        );
+      }
+    });
+    lastArmor = value;
+  }
   function finish() {
     ctx.finish(
       r.score,
-      t("Armor depleted", "Sin blindaje") +
-        " · " +
+      (lastImpact === "scrape"
+        ? t("Out of hearts · Sideswipe", "Sin corazones · Golpe lateral")
+        : t("Out of hearts · Impact", "Sin corazones · Choque directo")) +
+        "<br>" +
         Math.floor(r.distance) +
-        " m<br>" +
+        "\u00a0m · " +
         r.near +
         " " +
         t("close calls", "casi choques") +
@@ -600,12 +652,7 @@ export async function create(ctx: GameContext): Promise<Game> {
         );
         lastLane = r.lane;
       }
-      if (lastArmor !== r.armor) {
-        health.innerHTML = [1, 2, 3]
-          .map((i) => `<i class="${i <= r.armor ? "ok" : ""}"></i>`)
-          .join("");
-        lastArmor = r.armor;
-      }
+      updateHearts(r.armor);
       const pursuing = r.chaser;
       updateMirror(pursuing);
       bar.value = r.charge;

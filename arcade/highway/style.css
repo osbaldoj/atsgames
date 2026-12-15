@@ -38,14 +38,26 @@ body:has(.drive) {
   top: 6px;
   font-size: 14px;
 }
-.drive #health i {
-  flex: 1;
-  background: #fff3;
-  height: 6px;
-  width: auto;
+.drive #health {
+  transform: none;
+  gap: 5px;
+  margin-top: 2px;
 }
-.drive #health i.ok {
-  background: var(--hot);
+.drive #health span {
+  display: grid;
+}
+.drive #health svg {
+  grid-area: 1 / 1;
+  width: 20px;
+  height: 20px;
+  fill: #382339;
+  stroke: #d8adbe;
+  stroke-width: 1.5;
+}
+.drive #health svg + svg {
+  fill: #ff4056;
+  stroke: #ffb4a5;
+  clip-path: inset(0 var(--missing) 0 0);
 }
 .drive .speed {
   white-space: nowrap;

@@ -16,6 +16,7 @@ import { cars, available } from "./garage";
 async function run() {
   await ready;
   testPursuit();
+  testHearts();
   for (const model of [
     ...cars,
     { ...cars[0], name: "loose", grip: 0.58 },
@@ -54,7 +55,8 @@ async function run() {
       for (let i = 0; i < 90; i++) run.step(neutral);
       assert.deepEqual(events, [signal]);
       assert.equal(run.lastSide, side);
-      assert.equal(run.armor, tune.armor - Number(signal === "hit"));
+      const loss = signal === "hit" ? 1 : signal === "scrape" ? 0.5 : 0;
+      assert.equal(run.armor, tune.armor - loss);
       assert.equal(
         run.chain,
         signal === "near" ? 4 : signal === "debris" ? 3 : 1,
@@ -268,6 +270,7 @@ function testPursuit() {
         assert(warning > 0 && cut - warning >= chase.warning - tune.dt);
         assert(lead > 0 && lead < 3);
         assert.equal(cop.hit, !evade);
+        assert.equal(race.armor, tune.armor - (evade ? 0 : 0.5));
         assert.equal(
           events.filter((s) => s === "scrape").length,
           Number(!evade),
@@ -343,6 +346,37 @@ function testPursuit() {
   );
 }
 
+// Successive collisions outside the grace period, including overkill
+// when the last half-heart is lost to a full impact.
+function testHearts() {
+  for (const hits of ["ssssss", "hhh", "shsh", "shhs", "shhh"]) {
+    const events: Signal[] = [];
+    const race = new Race(101, (s) => events.push(s), false);
+    let expected = 3;
+    assert.equal(race.armor, expected);
+    for (const kind of hits) {
+      const side = kind === "s";
+      const car = race.spawn("car", 0, race.distance, 0);
+      car.body.setTranslation(
+        { x: race.x + (side ? 1.54 : 0), y: race.distance },
+        true,
+      );
+      race.contact(car);
+      expected = Math.max(0, expected - (side ? 0.5 : 1));
+      assert.equal(race.armor, expected);
+      assert.equal(events.pop(), side ? "scrape" : "hit");
+      assert(race.shield > 0);
+      race.contact(car);
+      race.contact(race.spawn("van", 0, race.distance, 0));
+      assert.equal(race.armor, expected);
+      assert.equal(events.length, 0);
+      if (expected > 0)
+        for (let i = 0; i <= tune.shield / tune.dt; i++) race.step(neutral);
+    }
+    assert.equal(race.armor, 0);
+    race.destroy();
+  }
+}
 run();
 
 // Old profiles, saved designs and purchases all share the same numeric profile.
