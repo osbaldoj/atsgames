@@ -1,145 +1,213 @@
-import { type Touch, clamp } from "../quick/model";
-import {
-  colors,
-  dot,
-  ring,
-  line,
-  label,
-  halo,
-  jewel,
-  type Pen,
-} from "../quick/art";
-import {
-  pos,
-  ball,
-  polar,
-  move,
-  bounce,
-  bumper,
-  action,
-  control,
-  arrow,
-  field,
-  Stage,
-  entry,
-} from "../quick/series";
-import listing from "./listing.json";
-export class Play extends Stage {
-  p = ball(331, 335);
-  balls = 3;
-  mult = 1;
-  lit = new Set<number>();
-  flips = [0, 0];
-  pushed = [0, 0];
-  status = "● ● ●  ×1";
-  controls = control(
-    ["left", "↖"],
-    ["boost", this.t("Serve", "Sacar")],
-    ["right", "↗"],
+import type { Game, GameContext } from "../kit/core";
+import { Play } from "./rules";
+import { table, colors, sides } from "./table";
+import { paint, playfield } from "./view";
+export { Play };
+
+// Previously installed copies may still point at the common Quick Play stylesheet.
+async function ensureStyle() {
+  const link = document.querySelector<HTMLLinkElement>("#game-css");
+  if (!link?.href.includes("/quick-")) return;
+  const entries = await (await fetch("/games/bin/entries.json")).json();
+  const url = entries["pinball.css"];
+  if (
+    !link.isConnected ||
+    typeof url !== "string" ||
+    !url.startsWith("/games/bin/")
+  )
+    return;
+  await new Promise<void>((resolve, reject) => {
+    link.onload = () => resolve();
+    link.onerror = () => reject(Error("Pinball CSS"));
+    link.href = url;
+  });
+}
+export async function create(ctx: GameContext): Promise<Game> {
+  await ensureStyle();
+  const { canvas, hud, input, t, audio } = ctx;
+  const run = new Play(ctx.seed, t, colors.mint);
+  const root = document.createElement("section");
+  root.className = "quick-play nova";
+  root.innerHTML = `<header>
+ <div class="nova-score"><strong></strong><small></small></div>
+ <div class="nova-line"><h2>PINBALL</h2><b></b></div>
+ <div class="nova-mission"><div role="status"></div><p></p></div>
+ </header><div class="well"></div>
+ <footer><button data-act="left" aria-label="${t("Left flipper", "Paleta izquierda")}">↖</button>
+ <button data-act="boost"></button><button data-act="right" aria-label="${t("Right flipper", "Paleta derecha")}">↗</button></footer>`;
+  root.style.setProperty("--ink", run.accent);
+  hud.append(root);
+  const find = (selector: string) => root.querySelector<HTMLElement>(selector)!;
+  const well = find(".well"),
+    score = find("strong"),
+    best = find("small"),
+    lives = find("b"),
+    goal = find("[role=status]"),
+    guide = find("p"),
+    center = find('[data-act="boost"]');
+  const buttons = sides.map((side) => find('[data-act="' + side + '"]'));
+  const scope = new AbortController(),
+    opts = { signal: scope.signal };
+  const ctx2 = canvas.getContext("2d")!,
+    base = document.createElement("canvas");
+  const set = (e: HTMLElement, s: string) => {
+    if (e.textContent !== s) e.textContent = s;
+  };
+  let x = 0,
+    y = 0,
+    scale = 1,
+    density = 1,
+    finishIn = 0.7;
+  function resize(dpr: number) {
+    density = dpr;
+    const rect = well.getBoundingClientRect();
+    const width = Math.round(canvas.clientWidth * dpr),
+      height = Math.round(canvas.clientHeight * dpr);
+    if (canvas.width !== width) canvas.width = width;
+    if (canvas.height !== height) canvas.height = height;
+    scale = Math.min(rect.width / table.width, rect.height / table.height);
+    x = rect.left + (rect.width - table.width * scale) / 2;
+    y = rect.top + (rect.height - table.height * scale) / 2;
+    const ratio = Math.min(3, Math.max(1, scale * dpr));
+    base.width = Math.round(table.width * ratio);
+    base.height = Math.round(table.height * ratio);
+    const c = base.getContext("2d")!;
+    c.scale(base.width / table.width, base.height / table.height);
+    playfield(c);
+    draw();
+  }
+  const observer = new ResizeObserver(() => resize(density));
+  observer.observe(well);
+  run.sound = (hz) => audio.tone(hz * 0.7, hz, 0.11, 0.096, "triangle");
+  function refresh() {
+    set(score, String(run.score).padStart(5, "0"));
+    set(best, t("Best ", "Récord ") + Math.max(run.score, ctx.saved.best || 0));
+    set(lives, "● ".repeat(run.balls) + "  ×" + run.mult);
+    set(goal, run.goal);
+    set(guide, run.guide);
+    set(
+      center,
+      run.active
+        ? run.cooldown > 0
+          ? Math.ceil(run.cooldown) + " s"
+          : t("Nudge", "Empujón")
+        : run.charging
+          ? t("Release", "Soltar")
+          : t("Launch", "Lanzar"),
+    );
+    center.classList.toggle("nova-dim", run.active && run.cooldown > 0);
+    center.classList.toggle("nova-gold", run.charging && run.precision);
+    buttons.forEach((el, i) =>
+      el.classList.toggle("nova-pressed", run.bats[i].height > 0.5),
+    );
+  }
+  function draw() {
+    ctx2.setTransform(1, 0, 0, 1, 0, 0);
+    ctx2.clearRect(0, 0, canvas.width, canvas.height);
+    ctx2.setTransform(
+      scale * density,
+      0,
+      0,
+      scale * density,
+      x * density,
+      y * density,
+    );
+    ctx2.save();
+    ctx2.beginPath();
+    ctx2.roundRect(0, 0, table.width, table.height, 13);
+    ctx2.clip();
+    paint(ctx2, run, base, ctx.reducedMotion);
+    ctx2.restore();
+    refresh();
+  }
+  // The shell already tracks each pointer independently for data-act buttons.
+  // Use the same mechanism for touches on either half of the glass.
+  canvas.addEventListener(
+    "pointerdown",
+    (e) => {
+      if (!input.playing || run.over) return;
+      canvas.setPointerCapture(e.pointerId);
+      const side = e.clientX < x + table.center * scale ? "left" : "right";
+      input.change("touch:" + e.pointerId, run.active ? side : "boost", true);
+    },
+    opts,
   );
-  key(a: string) {
-    if (!this.active) {
-      this.play();
-      this.p = ball(331, 331, 0, -725);
-      this.sound(410);
+  window.addEventListener(
+    "pointerdown",
+    (e) => {
+      if (e.target === canvas) input.pointers.delete(e.pointerId);
+    },
+    opts,
+  );
+  window.addEventListener(
+    "pointercancel",
+    () => {
+      if (run.charging) run.cancel();
+    },
+    opts,
+  );
+  root.querySelectorAll("button").forEach((el) => {
+    el.addEventListener(
+      "click",
+      (e) => {
+        if (!e.detail && input.playing && !run.over) run.key(el.dataset.act!);
+      },
+      opts,
+    );
+  });
+  function controls() {
+    const tap = input.tap("boost") || input.tap("ok"),
+      down = input.down("boost") || input.down("ok");
+    const left = input.tap("left"),
+      right = input.tap("right");
+    if (!run.active) {
+      if (tap) run.beginCharge();
+      if (run.charging && !down) run.release();
+      else if (!run.charging && (left || right)) run.key("boost");
       return;
     }
-    if (a === "left" || a === "right") this.pushed[a === "left" ? 0 : 1] = 0.12;
-    else if (action(a)) this.pushed = [0.12, 0.12];
+    if (left) run.key("left");
+    if (right) run.key("right");
+    run.bats[0].held = input.down("left") || input.brake > 0.5;
+    run.bats[1].held = input.down("right") || input.trigger > 0.5;
+    if (tap || input.tap("secondary")) run.nudge();
   }
-  pointer(k: Touch, x: number) {
-    if (k === "start") this.key(x < 180 ? "left" : "right");
-    if (k === "move" && this.active) this.pushed[x < 180 ? 0 : 1] = 0.12;
-  }
-  flipper(i: number) {
-    const a = pos(i ? 258 : 84, 332),
-      b = polar(
-        a.x,
-        a.y,
-        68,
-        i ? Math.PI - 0.35 + this.flips[i] * 0.98 : 0.35 - this.flips[i] * 0.98,
-      );
-    return { a, b };
-  }
-  step(dt: number) {
-    if (!this.active) return;
-    const p = this.p;
-    for (let n = 0; n < 5; n++) {
-      const d = dt / 5;
-      p.vy += 720 * d;
-      move(p, d);
-      for (const [a, b] of rails) bumper(p, a, b, 12, 0.83);
-      for (let i = 0; i < 2; i++) {
-        this.pushed[i] -= d;
-        const last = this.flips[i];
-        this.flips[i] = clamp(last + (this.pushed[i] > 0 ? 14 : -7) * d, 0, 1);
-        const { a, b } = this.flipper(i),
-          kick = this.flips[i] > last;
-        if (bumper(p, a, b, 16, 0.75, 0, kick ? -310 : 0) && kick) {
-          p.vy = Math.min(-460, p.vy);
-          this.sound(470);
-        }
+  return {
+    start() {
+      resize(density);
+      audio.tone(328, 660, 0.23, 0.07, "triangle");
+    },
+    draw,
+    resize,
+    update(dt) {
+      for (let i = run.bursts.length - 1; i >= 0; i--)
+        if ((run.bursts[i].age += dt) > 0.5) run.bursts.splice(i, 1);
+      if (run.over) {
+        finishIn -= dt;
+        if (finishIn <= 0) ctx.finish(run.score, run.status, false);
+        return;
       }
-      posts.forEach((o, i) => {
-        if (bounce(p, o.x, o.y, 31, 1.15)) {
-          this.hit(40 * this.mult, o.x, o.y);
-          this.lit.add(i);
-          if (this.lit.size === 3) {
-            this.lit.clear();
-            this.mult = Math.min(9, this.mult + 1);
-          }
-          const factor =
-            clamp(Math.hypot(p.vx, p.vy), 338, 710) /
-            (Math.hypot(p.vx, p.vy) || 1);
-          p.vx *= factor;
-          p.vy *= factor;
-        }
-      });
-      if (p.y > 421) {
-        this.p = ball(331, 335);
-        this.active = false;
-        if (!--this.balls) this.end();
-        break;
-      }
-    }
-    this.status = "● ".repeat(this.balls) + " ×" + this.mult;
-  }
-  paint(c: Pen) {
-    field(c, "#251747", "#091836");
-    ring(c, 170, 139, 111, "#744cbd", 2);
-    c.lineCap = "round";
-    for (const [a, b] of rails) {
-      line(c, a.x, a.y, b.x, b.y, "#4b4589", 9);
-      line(c, a.x, a.y, b.x, b.y, colors[2], 3);
-    }
-    posts.forEach(({ x, y }, i) => {
-      const hue = this.lit.has(i) ? colors[0] : colors[i + 3];
-      halo(c, x, y, 46, hue + "77");
-      ring(c, x, y, 21, hue, 6);
-      label(c, x, y, "◆", 19, hue);
-    });
-    for (let i = 0; i < 2; i++) {
-      const { a, b } = this.flipper(i);
-      line(c, a.x, a.y, b.x, b.y, this.accent, 15);
-      dot(c, a.x, a.y, 4, "#fff");
-    }
-    jewel(c, this.p.x, this.p.y, 10, "#ebf8ff");
-    for (let i = 0; i < 6; i++)
-      arrow(c, 331, 380 - i * 8, -Math.PI / 2, colors[3], 0.4);
-  }
+      controls();
+      if (run.active) run.time += dt;
+      run.step(dt);
+    },
+    pause() {
+      run.cancel();
+    },
+    resume() {},
+    destroy() {
+      observer.disconnect();
+      scope.abort();
+      base.width = 0;
+      root.remove();
+    },
+    snapshot: () => ({
+      score: run.score,
+      time: run.time,
+      active: run.active,
+      over: run.over,
+      area: [x, y, scale],
+      ...run.snapshot(),
+    }),
+  };
 }
-const posts = [pos(108, 111), pos(228, 105), pos(166, 198)];
-const rails = [
-  [8, 58, 8, 290],
-  [8, 58, 85, 10],
-  [85, 10, 270, 10],
-  [270, 10, 350, 69],
-  [350, 69, 350, 403],
-  [8, 290, 84, 325],
-  [307, 285, 258, 325],
-  [307, 92, 307, 285],
-  [308, 285, 309, 402],
-  [29, 212, 82, 267],
-  [279, 208, 237, 262],
-].map(([x, y, X, Y]) => [pos(x, y), pos(X, Y)]);
-export const create = entry(Play, 5, listing.controls);

@@ -1,10 +1,9 @@
 {
   "id": "pinball",
   "title": "Pinball",
-  "family": "quick",
   "description": [
-    "Light the three bumpers for a multiplier. Keep all three balls in play.",
-    "Enciende los tres rebotes para multiplicar tus puntos. Tienes tres bolas."
+    "Light A, B and C on the Supernova table. Hit a diamond for multiball. Flip a ball to light the jackpot.",
+    "Enciende A, B y C en la mesa Supernova. Acierta en un rombo para activar la multibola y devuelve una bola para encender el premio."
   ],
   "genre": [
     "Arcade Classics",
@@ -19,14 +18,14 @@
     "gamepad"
   ],
   "controls": [
-    "Tap to launch. Tap each side or press ← and → for the flippers.",
-    "Toca para lanzar. Toca cada lado o usa ← y → para las paletas."
+    "Hold Launch or Space and release in gold. Tap either side or use ← and → to flip. Hold to catch. Space nudges during play.",
+    "Mantén Lanzar o Espacio y suelta en la zona dorada. Toca cada lado o usa ← y → para golpear. Mantén para atrapar. Espacio da un empujón."
   ],
   "orientations": [
     "portrait",
     "landscape"
   ],
-  "version": "1.0",
+  "version": "2.0",
   "readySelector": ".quick-play",
   "cover": "cover.webp",
   "shots": [
