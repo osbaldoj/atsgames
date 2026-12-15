@@ -1,0 +1,182 @@
+{
+  "title": "Mis Finanzas - Control Diario",
+  "updated": "2026-12-15",
+  "locales": {
+    "es": {
+      "name": "Español",
+      "lang": "es",
+      "dir": "ltr",
+      "appTitle": "Mis Finanzas - Control Diario",
+      "privacy": {
+        "title": "Política de privacidad",
+        "sections": {
+          "local": [
+            "Tus registros",
+            "La app guarda cuentas, categorías, ingresos, gastos y presupuestos en tu dispositivo. No requiere crear una cuenta ni conecta con tu banco. No enviamos esos registros a servidores propios."
+          ],
+          "backup": [
+            "Respaldos y exportaciones",
+            "Los respaldos automáticos permanecen dentro de la app. Al exportar una copia JSON, tú eliges dónde guardarla y con quién compartirla. Ese archivo contiene tus registros financieros: guárdalo en un lugar de confianza. Los respaldos del dispositivo gestionados por Apple pueden incluir los datos de la app según tus ajustes. La app no ofrece sincronización propia entre dispositivos."
+          ],
+          "purchase": [
+            "Compras",
+            "Apple procesa el pago de Pro. La app utiliza StoreKit para verificar el derecho de acceso y restaurar compras. No recibe los datos de tu tarjeta ni transmite el historial financiero a Apple para realizar la compra. La compra se asocia a tu cuenta de Apple y no se incluye en las copias JSON."
+          ],
+          "reminders": [
+            "Notificaciones",
+            "Los recordatorios son notificaciones locales opcionales. Puedes desactivarlos en Ajustes de la app o del dispositivo. No usamos un servidor para enviarlos. Su contenido puede verse en la pantalla bloqueada según tu configuración del sistema."
+          ],
+          "tracking": [
+            "Publicidad y seguimiento",
+            "Esta versión no incluye anuncios, herramientas de analítica de terceros ni seguimiento entre apps o sitios. No vendemos tus registros financieros."
+          ],
+          "deletion": [
+            "Control y eliminación",
+            "Puedes editar o eliminar movimientos y exportar tus datos sin comprar Pro. Eliminar la app (no solo descargarla conservando sus datos) elimina su almacenamiento local y sus respaldos internos. Las copias que hayas exportado y los respaldos del dispositivo se gestionan por separado en los servicios o ubicaciones donde los guardaste."
+          ],
+          "support": [
+            "Soporte",
+            "Si nos contactas voluntariamente, usaremos la información que nos envíes para atender tu consulta. No adjuntes archivos financieros o información de pago salvo que sean necesarios y decidas compartirlos."
+          ],
+          "website": [
+            "Visitas a estas páginas",
+            "Cloudflare aloja y protege estas páginas de ATS. Al abrirlas, el proveedor procesa datos técnicos de la solicitud, como la dirección IP y el navegador. La web no recibe los movimientos que registras en la app."
+          ],
+          "contact": [
+            "Contacto y privacidad",
+            "Para solicitar acceso, corrección o eliminación de información que nos hayas enviado por correo, escribe a nuestro equipo de soporte. No necesitamos tus saldos, contraseñas ni datos bancarios."
+          ]
+        }
+      },
+      "support": {
+        "title": "Ayuda y soporte",
+        "sections": {
+          "start": [
+            "Empezar",
+            "Crea tu primera cuenta con el saldo anterior a los movimientos que vas a registrar. Después añade ingresos y gastos. El saldo se calcula automáticamente."
+          ],
+          "transfers": [
+            "Mover dinero entre cuentas",
+            "Usa Transferencia para mover dinero entre tus cuentas o pagar una tarjeta. Así no se contará dos veces como ingreso o gasto."
+          ],
+          "archive": [
+            "Archivar",
+            "Archivar una cuenta o categoría conserva su historial y libera espacio en el plan Gratis. Los pagos recurrentes asociados se pausan. Puedes restaurarla cuando haya espacio o con Pro."
+          ],
+          "pro": [
+            "Pro y restauración",
+            "Pro es una compra única, sin suscripción. En Ajustes → Tu plan puedes comprarlo o restaurarlo usando la misma cuenta de Apple. Restaurar la compra no recupera los registros: para eso necesitas importar una copia JSON o usar un respaldo del dispositivo."
+          ],
+          "backup": [
+            "Guardar una copia",
+            "Ve a Ajustes → Exportar copia JSON y guárdala fuera de la app. Para recuperarla, usa Importar copia JSON. La importación reemplaza tus datos después de mostrar una vista previa y guarda un respaldo del estado anterior."
+          ],
+          "recurring": [
+            "Pagos recurrentes",
+            "Un recordatorio no registra un gasto automáticamente. Confirma el pago cuando lo hayas realizado, posponlo u omítelo según corresponda."
+          ],
+          "sample": [
+            "Quitar los ejemplos y empezar con tus datos",
+            "En Ajustes toca «Quitar datos de muestra» y confirma con «Quitar ejemplos». Se conservan tus registros y los ejemplos que hayas editado. Antes del cambio se guarda una copia en Ajustes → Respaldos automáticos."
+          ],
+          "currencies": [
+            "Cuentas en distintas monedas",
+            "Con Pro, crea una cuenta por moneda en Cuentas. Para mover dinero entre pesos y yuanes, registra cuánto salió en MXN y cuánto llegó en CNY. La app muestra los saldos por separado. No aplica tipos de cambio automáticos ni realiza pagos."
+          ],
+          "report": [
+            "Escríbenos",
+            "Indica tu modelo de dispositivo, la versión de iOS o iPadOS, la versión de la app y los pasos para reproducir el problema. Omite saldos y datos bancarios. No adjuntes tu copia JSON."
+          ]
+        }
+      }
+    },
+    "en": {
+      "name": "English",
+      "lang": "en",
+      "dir": "ltr",
+      "appTitle": "Personal Finance - Budget",
+      "privacy": {
+        "title": "Privacy policy",
+        "sections": {
+          "local": [
+            "Your records",
+            "The app stores accounts, categories, income, expenses and budgets on your device. You do not need to register or connect a bank. We do not send your records to our servers."
+          ],
+          "backup": [
+            "Backups and exports",
+            "Automatic backups remain in the app. You decide where to save a JSON export and who to share it with. Keep it safe because it contains your financial records. Depending on your settings, Apple device backups may include app data. The app has no built-in sync across devices."
+          ],
+          "purchase": [
+            "Purchases",
+            "Apple processes your Pro payment. The app uses StoreKit to verify and restore access. It does not receive your card details or send your financial records to Apple to complete the purchase. Your purchase is linked to your Apple Account and is not part of a JSON backup."
+          ],
+          "reminders": [
+            "Notifications",
+            "Reminders are optional local notifications. You can turn them off in app or device settings. We do not send them from a server. Your device settings determine whether notification content can appear on the Lock Screen."
+          ],
+          "tracking": [
+            "Advertising and tracking",
+            "This version has no ads, third-party analytics or tracking across apps or websites. We do not sell your financial records."
+          ],
+          "deletion": [
+            "Managing and deleting data",
+            "You can edit or delete transactions and export your data without Pro. Deleting the app removes its local data and internal backups. Offloading the app keeps its data. Manage exported files and device backups separately wherever you saved them."
+          ],
+          "support": [
+            "Support",
+            "If you contact us, we use the information you provide to respond to your request. Avoid sharing financial files or payment information."
+          ],
+          "website": [
+            "Visiting these pages",
+            "Cloudflare hosts and protects these ATS pages. When you visit, the provider processes technical details such as your IP address and browser. The website does not receive transactions from the app."
+          ],
+          "contact": [
+            "Privacy requests",
+            "Contact support to request access to, correction of or deletion of information you sent by email. We do not need your balances, passwords or banking details."
+          ]
+        }
+      },
+      "support": {
+        "title": "Help and support",
+        "sections": {
+          "start": [
+            "Getting started",
+            "The interface is in Spanish. Create an account in Cuentas with your balance before the first transaction you plan to record. Add income and expenses and the app will calculate the balance."
+          ],
+          "transfers": [
+            "Moving money",
+            "Use Transferencia to move money between accounts or record a credit card payment without counting income or expenses twice."
+          ],
+          "archive": [
+            "Archiving",
+            "Archiving an account or category keeps its history and frees a slot on the free plan. Linked recurring payments pause. Restore it when you have room or with Pro."
+          ],
+          "pro": [
+            "Buying and restoring Pro",
+            "Pro is a one-time purchase. Open Ajustes → Tu plan to purchase it or restore it with the same Apple Account. Restoring Pro does not restore your records. Use a JSON export or a device backup for that."
+          ],
+          "backup": [
+            "Keeping a copy",
+            "Use Ajustes → Exportar copia JSON and save the file outside the app. To restore it, select Importar copia JSON. The app shows a preview and saves a backup before replacing your records."
+          ],
+          "recurring": [
+            "Recurring payments",
+            "Reminders do not record expenses automatically. Confirm each payment once made, postpone it or skip it."
+          ],
+          "sample": [
+            "Removing sample data",
+            "Open Ajustes, tap “Quitar datos de muestra” and confirm with “Quitar ejemplos”. The app keeps your records and edited examples. It first saves a backup in Ajustes → Respaldos automáticos."
+          ],
+          "currencies": [
+            "Using multiple currencies",
+            "With Pro, create one account per currency in Cuentas. For a transfer from pesos to yuan, enter the amount sent in MXN and received in CNY. Balances stay separate. The app does not automatically convert currencies or move money."
+          ],
+          "report": [
+            "Contact support",
+            "Include your device model, iOS or iPadOS version, app version and the steps to reproduce the issue. Leave out balances and bank details. Do not attach your JSON backup."
+          ]
+        }
+      }
+    }
+  }
+}

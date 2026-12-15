@@ -43,7 +43,7 @@ def build_documents(site, output):
                     sections.append(f'<section id="{escape(key)}"><h2>{escape(label)}</h2><p>{escape(text)}</p>{extra}</section>')
                 other = "support" if kind == "privacy" else "privacy"
                 page = template.substitute(
-                    title=escape(document["title"]), game=escape(app["title"]),
+                    title=escape(document["title"]), game=escape(copy.get("appTitle", app["title"])),
                     lang=escape(copy["lang"]), direction=copy["dir"], updated=escape(app["updated"]),
                     company=escape(site["company"]), canonical=f'{site["domain"]}/{path}/',
                     alternates="\n".join(alternates), languages="\n".join(links),
