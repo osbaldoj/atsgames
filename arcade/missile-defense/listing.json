@@ -1,10 +1,9 @@
 {
   "id": "missile-defense",
   "title": "Missile Defense",
-  "family": "quick",
   "description": [
-    "Protect three lunar cities through five waves. Chain shields, slow the plasma rain and choose upgrades.",
-    "Protege tres ciudades lunares durante cinco oleadas. Encadena escudos, frena la lluvia de plasma y elige mejoras."
+    "Protect three lunar cities. Pick upgrades over five waves or chase a record in Survival, where stars restore cities.",
+    "Protege tres ciudades lunares. Elige mejoras en cinco oleadas o busca tu récord en Supervivencia, donde las estrellas reparan ciudades."
   ],
   "genre": [
     "Arcade Classics",
@@ -19,14 +18,14 @@
     "gamepad"
   ],
   "controls": [
-    "Tap or click the plasma. Use arrows or the stick to aim and Space or A to activate a shield or choose an upgrade.",
-    "Toca el plasma o haz clic. Con las flechas o la palanca, apunta y pulsa Espacio o A para activar el escudo o elegir una mejora."
+    "Tap or click the plasma. Use arrows or the stick to aim and Space or gamepad A to activate a shield or choose an upgrade.",
+    "Toca el plasma o haz clic. Con las flechas o la palanca, apunta y pulsa Espacio o A del mando para activar el escudo o elegir una mejora."
   ],
   "orientations": [
     "portrait",
     "landscape"
   ],
-  "version": "2.0",
+  "version": "2.1",
   "readySelector": ".quick-play",
   "cover": "cover.webp",
   "shots": [

@@ -3,6 +3,8 @@ import { W, H, clamp, dirs, dx, dy, type Touch } from "../quick/model";
 import {
   rules as r,
   waves,
+  survival,
+  makeWave,
   cityX,
   choices,
   opening,
@@ -25,6 +27,35 @@ export function extent(f: Field) {
   return 9 + (f.radius - 9) * Math.min(1, t * 2.6, (1 - t) * 4);
 }
 export abstract class Defense extends Stage {
+  endless = false;
+  rngState = this.seed >>> 0;
+  starTime = 0;
+  transition = 0;
+  repaired = -1;
+  private generated?: { round: number; data: ReturnType<typeof makeWave> };
+  get started() {
+    return this.phase !== "ready";
+  }
+  get record() {
+    return this.endless ? "survivalBest" : "best";
+  }
+  get sector() {
+    return this.endless
+      ? 1 + (Math.floor((this.round - 1) / survival.chapter) % 3)
+      : Math.floor((this.round - 1) / 2);
+  }
+  get progress() {
+    return (
+      this.t("Wave ", "Oleada ") +
+      this.round +
+      (this.endless ? "  ∞" : "/" + waves.length)
+    );
+  }
+  pick(n: number) {
+    const roll = this.random();
+    this.rngState = roll * 2 ** 32;
+    return Math.floor(roll * n);
+  }
   cursor = { ...opening };
   keyboard = false;
   cities = Array<number>(r.cities).fill(r.health);
@@ -39,7 +70,13 @@ export abstract class Defense extends Stage {
     return r.recharge + r.rechargeBoost * this.upgrades.power;
   }
   get wave() {
-    return waves[this.round - 1];
+    if (!this.endless) return waves[this.round - 1];
+    if (this.generated?.round !== this.round)
+      this.generated = {
+        round: this.round,
+        data: makeWave(this.seed, this.round),
+      };
+    return this.generated.data;
   }
   get alive() {
     return this.cities.filter(Boolean).length;
@@ -47,7 +84,7 @@ export abstract class Defense extends Stage {
   get damaged() {
     return this.cities.indexOf(Math.min(...this.cities));
   }
-  private makeRewards() {
+  makeRewards() {
     const index = this.damaged,
       repair = this.cities[index] < r.health;
     return [
@@ -122,22 +159,27 @@ export abstract class Defense extends Stage {
     this.refresh();
   }
   refresh() {
-    this.status = this.t("Wave ", "Oleada ") + this.round + "/" + waves.length;
+    this.status = this.progress;
     this.hint =
-      this.phase === "ready"
+      this.phase === "ready" && this.endless
         ? this.t(
-            "Keep one city alive. Tap the plasma or use arrows and Space.",
-            "Salva al menos una ciudad. Toca el plasma o usa flechas y Espacio.",
+            "Catch stars to repair a city. Survive as long as you can.",
+            "Atrapa estrellas para reparar ciudades. Resiste todo lo que puedas.",
           )
-        : this.phase === "choice"
+        : this.phase === "ready"
           ? this.t(
-              "Pick one upgrade. Tap it or use arrows and Space.",
-              "Elige una mejora. Tócala o usa flechas y Espacio.",
+              "Keep one city alive. Tap the plasma or use arrows and Space.",
+              "Salva al menos una ciudad. Toca el plasma o usa flechas y Espacio.",
             )
-          : this.t(...this.wave.tip);
+          : this.phase === "choice"
+            ? this.t(
+                "Pick one upgrade. Tap it or use arrows and Space.",
+                "Elige una mejora. Tócala o usa flechas y Espacio.",
+              )
+            : this.t(...this.wave.tip);
   }
   key(a: string) {
-    if (this.over) return;
+    if (this.over || this.transition) return;
     const d = dirs.indexOf(a);
     if (this.phase === "choice") {
       if (d >= 0)
@@ -157,7 +199,8 @@ export abstract class Defense extends Stage {
     this.cursor.y = clamp(this.cursor.y + y, r.ceiling, r.floor);
   }
   pointer(k: Touch, x: number, y: number) {
-    if (this.over || x < 0 || x > W || y < 0 || y > H) return;
+    if (this.over || this.transition || x < 0 || x > W || y < 0 || y > H)
+      return;
     if (this.phase === "choice") {
       const i = Math.floor((y - choices.top) / choices.stride);
       if (
@@ -235,9 +278,10 @@ export abstract class Defense extends Stage {
     return available.length ? available[this.pick(available.length)] : except;
   }
   private drop(kind: Kind, x: number, y: number, city = this.target()) {
+    const friendly = kind === "ice" || kind === "star";
     const vy =
-      this.wave.speed * (kind === "ice" ? 0.75 : kind === "shard" ? 1.12 : 1);
-    const vx = kind === "ice" ? 0 : ((cityX(city) - x) * vy) / (r.floor - y);
+      this.wave.speed * (friendly ? 0.75 : kind === "shard" ? 1.12 : 1);
+    const vx = friendly ? 0 : ((cityX(city) - x) * vy) / (r.floor - y);
     this.drops.push({ kind, x, y, city, vx, vy });
   }
   private spawn() {
@@ -256,6 +300,15 @@ export abstract class Defense extends Stage {
   }
   private catchDrop(b: Drop, f: Field) {
     const { x, y, kind } = b;
+    if (kind === "star") {
+      this.repaired = this.cities[this.damaged] < r.health ? this.damaged : -1;
+      if (this.repaired >= 0) this.cities[this.repaired]++;
+      else this.energy = r.capacity;
+      this.starTime = survival.feedback;
+      this.hit(r.score.star, x, y, tint.star);
+      this.sound(980);
+      return;
+    }
     if (kind === "ice") {
       this.chill = r.chill;
       this.hit(r.score.ice, x, y, tint.ice);
@@ -294,7 +347,7 @@ export abstract class Defense extends Stage {
         this.drop("shard", b.x + 8, b.y, this.target(b.city));
         this.sound(245);
       } else if (b.y < r.floor) continue;
-      else if (b.kind !== "ice" && this.cities[b.city]) {
+      else if (b.kind !== "ice" && b.kind !== "star" && this.cities[b.city]) {
         this.cities[b.city]--;
         this.damage[b.city] = 0.55;
         this.hit(0, cityX(b.city), r.floor, tint.plasma);
@@ -307,13 +360,27 @@ export abstract class Defense extends Stage {
     this.score += this.bonus;
     this.fields.length = this.drops.length = 0;
     this.active = false;
+    if (this.alive && this.endless) {
+      this.round++;
+      this.elapsed =
+        this.beat =
+        this.comboTime =
+        this.empty =
+        this.chill =
+        this.starTime =
+          0;
+      this.damage.fill(0);
+      this.energy = r.capacity;
+      this.transition = survival.intermission;
+      this.active = true;
+      this.refresh();
+      this.sound(720);
+      return;
+    }
     if (!this.alive || this.round === waves.length) {
       this.phase = "done";
       this.status =
-        this.t("Wave ", "Oleada ") +
-        this.round +
-        "/" +
-        waves.length +
+        this.progress +
         " · " +
         this.t("Cities ", "Ciudades ") +
         this.alive +
@@ -334,6 +401,11 @@ export abstract class Defense extends Stage {
   }
   step(dt: number, h = 0, v = 0) {
     if (this.over) return;
+    if (this.transition) {
+      this.transition = Math.max(0, this.transition - dt);
+      return;
+    }
+    this.starTime = Math.max(0, this.starTime - dt);
     if (this.phase === "choice") {
       this.delay = Math.max(0, this.delay - dt);
       if (!this.delay && this.damage.some(Boolean)) this.damage.fill(0);
@@ -366,6 +438,9 @@ export abstract class Defense extends Stage {
   snapshot() {
     return {
       ...super.snapshot(),
+      endless: this.endless,
+      transition: this.transition,
+      starTime: this.starTime,
       phase: this.phase,
       energy: this.energy,
       cities: this.cities,

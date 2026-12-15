@@ -137,3 +137,78 @@ for (const [name, interval, noise, option] of [
     Math.round(score / trials),
   );
 }
+
+import { serialize, restore } from "./storage";
+import { makeWave, survival } from "./balance";
+const chain = start();
+chain.key("boost");
+advance(chain, 17);
+assert(chain.fields.length >= 2);
+const saved = serialize(chain),
+  copy = start(43);
+assert(restore(copy, saved));
+assert.equal(copy.fields[0].chain, copy.fields[1].chain);
+assert.equal(serialize(copy), saved);
+advance(copy, 200);
+advance(chain, 200);
+assert.equal(serialize(copy), serialize(chain));
+for (const bad of [
+  "{",
+  null,
+  ...[
+    { phase: "done" },
+    { round: -1 },
+    { cities: [0, 0, 0] },
+    { fields: [{}] },
+    { rngState: "bad" },
+    { energy: 99 },
+    { drops: [{ kind: "unknown" }] },
+  ].map((p) => JSON.stringify({ ...JSON.parse(saved), ...p })),
+])
+  assert(!restore(start(), bad));
+const pick = lastDrop("plasma");
+advance(pick, 160);
+assert.equal(pick.phase, "choice");
+pick.key("down");
+const resumed = start();
+assert(restore(resumed, serialize(pick)));
+assert.equal(resumed.choice, 1);
+assert.deepEqual(pick.rewards, resumed.rewards);
+resumed.key("ok");
+resumed.choose(1);
+assert.equal(resumed.upgrades.power, 1);
+assert.equal(resumed.round, 2);
+const run = start();
+run.endless = true;
+run.key("boost");
+run.cities[2] = 0;
+for (const hp of [1, 2, 3]) {
+  run.drops = [{ ...opening, vx: 0, vy: 0, kind: "star", city: 1 }];
+  advance(run, 1);
+  assert.equal(run.cities[2], hp);
+}
+run.drops = [{ ...opening, vx: 0, vy: 0, kind: "star", city: 1 }];
+advance(run, 1);
+assert.equal(run.energy, r.capacity);
+run.beat = run.wave.groups.length;
+advance(run, 1);
+assert.equal(run.round, 2);
+assert.equal(run.transition, survival.intermission);
+const again = start();
+assert(!restore(again, serialize(run)));
+again.endless = true;
+assert(restore(again, serialize(run)));
+advance(again, 240);
+advance(run, 240);
+assert.equal(serialize(run), serialize(again));
+for (let i = 1; i <= 1000; i++) {
+  const wave = makeWave(i * 17, i);
+  assert.deepEqual(makeWave(i * 17, i), wave);
+  assert(wave.beat >= survival.minBeat && wave.speed <= survival.maxSpeed);
+  assert(wave.groups.length <= survival.maxGroups);
+  for (const kind of ["ice", "star"])
+    assert.equal(wave.groups.filter((k) => k === kind).length, 1);
+}
+console.log(
+  "1000 survival waves, star, repair, chain identity, choice, transition and save checks OK",
+);

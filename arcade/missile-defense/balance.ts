@@ -1,4 +1,4 @@
-import { W } from "../quick/model";
+import { W, random } from "../quick/model";
 
 export const rules = {
   cities: 3,
@@ -13,7 +13,7 @@ export const rules = {
   splitY: 164,
   chill: 3,
   slowRate: 0.48,
-  score: { plasma: 50, twin: 110, shard: 35, ice: 60 },
+  score: { plasma: 50, twin: 110, shard: 35, ice: 60, star: 150 },
   chainCap: 5,
   chainBonus: 1,
   cityBonus: 100,
@@ -24,12 +24,13 @@ export const rules = {
 };
 export const cityX = (i: number) => (W * (i + 0.5)) / rules.cities;
 export type Kind = keyof typeof rules.score;
-export const size = { plasma: 9, twin: 13, shard: 7, ice: 12 };
+export const size = { plasma: 9, twin: 13, shard: 7, ice: 12, star: 13 };
 export const tint = {
   plasma: "#ff733e",
   twin: "#ef83ff",
   shard: "#e69aff",
   ice: "#58edff",
+  star: "#ffda63",
 };
 export const opening = { x: 138, y: 143 };
 export const prompt = {
@@ -40,7 +41,7 @@ export const prompt = {
 };
 export const choices = { x: 22, width: 316, top: 99, height: 69, stride: 77 };
 // One entry per beat. Groups share a spawn region but fan out across the sky.
-type Pattern = "solo" | "pair" | "twin" | "scatter" | "ice" | "trio";
+type Pattern = "solo" | "pair" | "twin" | "scatter" | "ice" | "trio" | "star";
 type Wave = {
   speed: number;
   beat: number;
@@ -150,3 +151,49 @@ export const waves: Wave[] = [
     ],
   },
 ];
+
+export const checkpoints = { interval: 3, grace: 0.8, confirmMs: 3500 };
+export const survival = {
+  chapter: 3,
+  intermission: 1.5,
+  feedback: 1.25,
+  maxGroups: 21,
+  firstGroups: 9,
+  startSpeed: 85,
+  speedStep: 6,
+  maxSpeed: 164,
+  firstBeat: 1.15,
+  beatStep: 0.055,
+  minBeat: 0.57,
+  pool: ["pair", "twin", "solo", "scatter", "pair", "trio"] as Pattern[],
+};
+// Generate once per wave. A separate stream keeps the layout independent of player inputs.
+export function makeWave(seed: number, round: number): Wave {
+  const s = survival,
+    rnd = random(seed ^ Math.imul(round, 0x9e3779b1));
+  const count = Math.min(s.maxGroups, s.firstGroups + round - 1);
+  const groups: Pattern[] = ["pair"];
+  for (let i = 1; i < count; i++) {
+    let group = s.pool[Math.floor(rnd() * s.pool.length)];
+    if (i === Math.floor(count / 3)) group = "star";
+    else if (i === Math.floor((count * 2) / 3)) group = "ice";
+    else if (
+      group === groups[i - 1] &&
+      (group === "scatter" || group === "trio")
+    )
+      group = "twin";
+    groups.push(group);
+  }
+  return {
+    groups,
+    speed: Math.min(s.maxSpeed, s.startSpeed + s.speedStep * (round - 1)),
+    beat: Math.max(s.minBeat, s.firstBeat - s.beatStep * (round - 1)),
+    tip:
+      round % 3 === 1
+        ? [
+            "Stars repair a city or refill your shields.",
+            "Las estrellas reparan una ciudad o recargan los escudos.",
+          ]
+        : waves[round % 3 === 2 ? 1 : 2].tip,
+  };
+}

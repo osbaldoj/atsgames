@@ -32,7 +32,19 @@ export function plasma(c: Pen, b: Defense["drops"][number], reduced: boolean) {
   c.save();
   c.translate(x, y);
   halo(c, 0, 0, s * 2.6, color + "69");
-  if (kind === "ice") {
+  if (kind === "star") {
+    ring(c, 0, 0, 16, color, 1.6);
+    c.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const a = (i * tau) / 10 - Math.PI / 2,
+        r = i % 2 ? 6 : 13;
+      c.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+    }
+    c.closePath();
+    c.fillStyle = color;
+    c.fill();
+    dot(c, 0, 0, 3, "#fffadc");
+  } else if (kind === "ice") {
     box(c, -13, -13, 26, 26, 7, "#126994");
     ring(c, 0, 0, 16, color, 1);
     for (let i = 0; i < 6; i++) {
@@ -87,7 +99,18 @@ function meters(c: Pen, p: Defense) {
       14,
       p.empty ? "#ff956a" : gold,
     );
-  } else if (p.chill)
+  } else if (p.starTime)
+    label(
+      c,
+      262,
+      17,
+      p.repaired >= 0
+        ? p.t("City +1", "Ciudad +1")
+        : p.t("Full charge", "Carga completa"),
+      14,
+      gold,
+    );
+  else if (p.chill)
     label(
       c,
       262,
@@ -178,7 +201,29 @@ export function draw(
   reduced: boolean,
 ) {
   c.drawImage(sky, 0, 0, W, H);
+  if (!reduced && p.active) {
+    for (let i = 0; i < 14; i++) {
+      const x = (53 * i + p.time * ((i % 3) + 1) * 2) % W;
+      dot(c, x, 61 + i * 17, 1, "#abf8ff8a");
+    }
+  }
   p.cities.forEach((hp, i) => colony(c, cityX(i), i, hp, p.damage[i]));
+  if (p.starTime > 0 && p.repaired >= 0)
+    label(c, cityX(p.repaired), 306, "+1", 18, gold);
+  if (p.transition) {
+    box(c, 40, 136, 280, 113, 16, "#07142eef");
+    label(c, 180, 169, p.progress, 24, mint);
+    label(
+      c,
+      180,
+      202,
+      p.t("Cities ", "Ciudades ") + p.alive + " · +" + p.bonus,
+      16,
+      gold,
+    );
+    label(c, 180, 226, p.t("Shields ready", "Escudos listos"), 14);
+    return;
+  }
   if (p.phase === "choice" && p.delay <= 0) {
     upgrades(c, p);
     return;

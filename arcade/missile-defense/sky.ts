@@ -4,16 +4,23 @@ import { field } from "../quick/series";
 import { rules as r } from "./balance";
 
 // Independent of the run seed. Render the landscape once per session.
-export function lunarSky() {
+const skies = [
+  ["#080d27", "#383575", "#724dab52", "#191f52", "#29569b", "#85f9ff"],
+  ["#05162e", "#156065", "#19e7b34a", "#0e354a", "#198891", "#b6ffe1"],
+  ["#170f34", "#733d6e", "#f05e8849", "#4b234e", "#a85371", "#ffcda3"],
+  ["#0d1233", "#52338e", "#796aff58", "#28134c", "#6f51ad", "#f8ceff"],
+];
+export function lunarSky(sector = 0) {
   const layer = document.createElement("canvas");
   layer.width = W * 3;
   layer.height = H * 3;
   const c = layer.getContext("2d")!;
   c.scale(3, 3);
-  field(c, "#080d27", "#383575");
-  halo(c, 94, 268, 230, "#724dab52");
+  const colors = skies[sector];
+  field(c, colors[0], colors[1]);
+  halo(c, 94, 268, 230, colors[2]);
   halo(c, 267, 106, 150, "#397fff49");
-  const rand = random(184);
+  const rand = random(184 + sector);
   for (let i = 0; i < 155; i++) {
     const x = rand() * W,
       y = rand() * r.floor;
@@ -24,7 +31,17 @@ export function lunarSky() {
     }
   }
   c.save();
-  c.translate(273, 121);
+  if (sector === 1 || sector === 3) {
+    for (let x = 0; x < W; x += 2) {
+      const y = 98 + 32 * Math.sin(x / 56) + 16 * Math.cos(x / 29);
+      const band = c.createLinearGradient(x, y - 85, x, y + 59);
+      band.addColorStop(0, "#9cffe000");
+      band.addColorStop(0.58, sector === 1 ? "#66ffbc38" : "#ba96ff3a");
+      band.addColorStop(1, "#7affeb00");
+      box(c, x, y - 85, 2, 144, 0, band);
+    }
+  }
+  c.translate(sector % 2 ? 87 : 273, sector === 2 ? 158 : 121);
   c.rotate(-0.36);
   const orbit = (front: boolean) => {
     for (const [a, w, hue] of [
@@ -47,18 +64,24 @@ export function lunarSky() {
       c.stroke();
     }
   };
-  orbit(false);
+  if (sector !== 1) orbit(false);
   const globe = c.createRadialGradient(16, 23, 18, 3, 6, 52);
-  globe.addColorStop(0, "#191f52");
-  globe.addColorStop(0.76, "#29569b");
-  globe.addColorStop(1, "#85f9ff");
+  globe.addColorStop(0, colors[3]);
+  globe.addColorStop(0.76, colors[4]);
+  globe.addColorStop(1, colors[5]);
   dot(c, 0, 0, 46, globe);
   c.save();
   c.clip();
   for (let i = 0; i < 16; i++)
     box(c, -50, rand() * 76 - 38, 100, rand() * 5, 0, "#4bb7e51a");
   c.restore();
-  orbit(true);
+  if (sector !== 1) orbit(true);
+  if (sector > 0) {
+    dot(c, 66, -37, 13, colors[4]);
+    dot(c, 69, -40, 11, colors[3]);
+    dot(c, -47, 48, 7, colors[5]);
+    dot(c, -44, 46, 6, colors[3]);
+  }
   c.restore();
   halo(c, 153, 348, 126, "#ff887b91");
   for (let j = 0; j < 3; j++) {

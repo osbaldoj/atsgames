@@ -1,0 +1,432 @@
+.lunaMenu {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+  display: grid;
+  place-items: safe center;
+  background: #060921bb;
+  backdrop-filter: blur(6px);
+  padding: var(--top) var(--x) var(--bottom);
+  overflow: auto;
+  touch-action: pan-y;
+}
+.lunaMenu > div,
+#panel section.lunaPause {
+  color: #fff;
+  text-align: center;
+  width: min(390px, 100%);
+  border-radius: 24px;
+  padding: clamp(14px, 4vw, 24px);
+  background:
+    radial-gradient(ellipse at top, #193967, transparent 65%), #0e132b;
+  border: 1px solid #8983ca73;
+  box-shadow: 0 22px 55px #0006;
+}
+.lunaMenu > div {
+  display: grid;
+  gap: 9px;
+}
+.lunaMenu.survival > div {
+  background:
+    radial-gradient(ellipse at top, #185063, transparent 68%), #09142d;
+}
+.lunaMenu h2 {
+  margin: 0;
+  color: #ff96bf;
+  letter-spacing: 0.06em;
+  font:
+    italic 600 clamp(30px, 9vw, 42px)/1 Race,
+    sans-serif;
+  background: linear-gradient(#fff 20%, #bde2ff 50%, #43cabf 53%, #75eaff 90%);
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.lunaMenu.survival h2 {
+  background-image: linear-gradient(
+    #fff 25%,
+    #fff3a4 52%,
+    #ffb64b 54%,
+    #ff8a69 90%
+  );
+}
+.lunaMenu small {
+  letter-spacing: 0.125em;
+  color: #bcdaff;
+  font-size: 13px;
+}
+.lunaMenu p {
+  font-size: 15px;
+  color: #f1f4ff;
+  margin: 0 0 6px;
+  line-height: 1.35;
+}
+.lunaMenu article {
+  text-align: left;
+}
+.lunaMenu article b {
+  color: #ffde79;
+}
+.lunaMenu button,
+#panel .lunaPause button {
+  border-radius: 14px;
+  min-height: 46px;
+  padding: 8px;
+  font-size: 16px;
+}
+.lunaMenu button,
+#panel .lunaPause #lunaHome {
+  background: #2a2e51;
+  color: #fff;
+  border: 1px solid #636696;
+}
+.lunaMenu #lunaContinue,
+#panel .lunaPause #resume {
+  background: #52f8d7;
+  color: #0a1930;
+  border: 0;
+  box-shadow: inset 0 -4px #19858c;
+}
+.lunaMenu #lunaExit,
+#panel .lunaPause #exit {
+  background: transparent;
+  color: #c6d4f5;
+  border: none;
+}
+.lunaMenu [data-sure],
+#panel .lunaPause [data-sure] {
+  color: white !important;
+  background: #a01e43 !important;
+}
+.lunaMenu button:focus-visible,
+#lunaOpen:focus-visible,
+#panel .lunaPause button:focus-visible {
+  outline: 3px solid #ffda75;
+  outline-offset: 2px;
+}
+.lunaMenu button:active {
+  transform: translateY(2px);
+}
+.lunaMenu[hidden],
+.lunaMenu [hidden],
+body:has(.lunaHome) #tools {
+  display: none !important;
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .lunaMenu > div {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: min(550px, 100%);
+    gap: 6px;
+    padding: 10px;
+  }
+  .lunaMenu h2,
+  .lunaMenu small,
+  .lunaMenu p,
+  .lunaMenu article,
+  .lunaMenu:has(article:not([hidden])) #lunaHelp {
+    grid-column: 1/-1;
+  }
+  .lunaMenu h2 {
+    font-size: 30px;
+  }
+  .lunaMenu p {
+    font-size: 13px;
+    margin-bottom: 3px;
+  }
+  .lunaMenu button {
+    font-size: 14px;
+  }
+  #panel section.lunaPause:has(.panel-actions) {
+    display: block;
+    width: min(100%, 490px);
+    padding: 10px;
+  }
+  #panel .lunaPause h2 {
+    font-size: 22px;
+  }
+  #panel .lunaPause p {
+    margin: 2px;
+  }
+  #panel .lunaPause .panel-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  #panel .lunaPause button {
+    font-size: 14px;
+  }
+}
+@media (max-height: 360px) and (orientation: landscape) {
+  .luna header {
+    gap: 1px;
+  }
+  .luna-score {
+    min-height: 38px;
+  }
+  .luna-score strong {
+    font-size: 25px;
+  }
+  .luna #lunaOpen {
+    font-size: 16px;
+  }
+  .luna b {
+    font-size: 13px;
+  }
+}
+.lunaMenu canvas {
+  position: static !important;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4;
+  border-radius: 13px;
+  pointer-events: none;
+}
+.lunaMenu:has(article:not([hidden])) canvas {
+  display: none;
+}
+.lunaMenu h2 {
+  text-shadow: none;
+  filter: drop-shadow(0 3px #13152c);
+}
+@media (max-height: 610px) {
+  .lunaMenu canvas {
+    display: none;
+  }
+}
+.luna,
+.lunaMenu {
+  font-variant-numeric: tabular-nums;
+  color: #f3fcff;
+  text-shadow: none;
+}
+.luna {
+  position: absolute;
+  inset: var(--top) var(--x) var(--bottom);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 12px;
+}
+.luna header {
+  position: static;
+  display: grid;
+  align-items: center;
+  grid-template-columns: auto 1fr;
+  grid-template-areas: "score score" "mode wave" "tip tip";
+  gap: 5px 8px;
+  padding: 0;
+  background: none;
+  border: 0;
+  margin: 0;
+}
+.luna header div {
+  grid-area: score;
+  display: grid;
+  justify-items: start;
+}
+.luna strong,
+.luna h2 {
+  font:
+    italic 600 clamp(30px, 8vw, 46px)/1 Race,
+    sans-serif;
+  letter-spacing: 0.03em;
+}
+.luna strong {
+  color: var(--ink);
+}
+.luna small {
+  color: #c1d4ee;
+  font-size: 13px;
+}
+.luna h2,
+.luna footer {
+  display: none;
+}
+.luna #lunaOpen {
+  grid-area: mode;
+  pointer-events: auto;
+  min-height: 44px;
+  touch-action: manipulation;
+  font-size: 15px;
+  border-radius: 13px;
+  padding: 5px 14px;
+  background: linear-gradient(#193754, #122341);
+  border: 1px solid #77c8fa66;
+  color: #b4eeff;
+  width: fit-content;
+}
+.luna #lunaOpen:active {
+  transform: translateY(2px);
+}
+.luna b {
+  grid-area: wave;
+  color: #7effec;
+  text-align: right;
+  font-size: 16px;
+}
+.luna.endless b,
+.luna.endless strong {
+  color: #ffdb7e;
+}
+.luna p {
+  grid-area: tip;
+  line-height: 1.3;
+  font-size: 14px;
+  color: #d3e1fa;
+  margin: 0;
+  min-height: 2.6em;
+  border-left: 3px solid var(--ink);
+  padding-left: 10px;
+}
+.luna .well {
+  min-width: 0;
+  min-height: 0;
+}
+body.playing:has(.luna) canvas {
+  touch-action: none;
+  outline: none;
+}
+@media (min-aspect-ratio: 6/5) and (min-width: 460px) {
+  .luna {
+    grid-template-columns: minmax(200px, 34%) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    width: min(calc(100% - var(--x) * 2), 1140px);
+    margin: auto;
+    gap: clamp(12px, 3vw, 50px);
+  }
+  .luna header {
+    display: flex;
+    flex-direction: column;
+    align-items: start;
+    justify-content: center;
+    padding-top: 50px;
+    gap: clamp(9px, 2.2vh, 22px);
+  }
+  .luna h2 {
+    display: block;
+    margin: 0;
+    order: -1;
+    font-size: clamp(28px, 4.8vw, 64px);
+    text-transform: uppercase;
+    background: linear-gradient(150deg, #f1fcff, #8fbbfb);
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .luna strong {
+    font-size: clamp(32px, 8vh, 76px);
+  }
+  .luna small {
+    font-size: clamp(13px, 2.3vh, 18px);
+  }
+  .luna b {
+    font-size: clamp(17px, 3.5vh, 29px);
+  }
+  .luna p {
+    font-size: clamp(14px, 2.5vh, 20px);
+  }
+  body.playing:has(.luna) #tools {
+    right: auto;
+    left: max(var(--x), 50vw - 570px);
+  }
+}
+@media (max-height: 535px) and (orientation: landscape) {
+  .luna {
+    gap: 5px;
+  }
+  .luna header {
+    padding-top: 48px;
+    gap: 5px;
+  }
+  .luna h2 {
+    display: none;
+  }
+  .luna p {
+    font-size: 13px;
+  }
+  .luna b {
+    font-size: 16px;
+  }
+  .luna strong {
+    font-size: 28px;
+  }
+}
+@media (max-height: 650px) and (orientation: portrait) {
+  .luna {
+    gap: 4px;
+  }
+  .luna p {
+    font-size: 13px;
+  }
+  .luna header {
+    gap: 3px;
+  }
+}
+.luna .well {
+  position: relative;
+}
+.lunaReady {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  background: #0a1635ef;
+  border: 1px solid #63eadf;
+  color: #dcfcfc;
+  padding: 12px 17px;
+  border-radius: 20px;
+  white-space: nowrap;
+}
+.luna aside {
+  display: none;
+}
+@media (min-height: 680px) and (orientation: portrait),
+  (min-height: 630px) and (min-aspect-ratio: 6/5) {
+  .luna aside {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    text-align: center;
+    background: #10223be6;
+    border: 1px solid #71bbef44;
+    border-radius: 18px;
+    padding: 12px 0;
+    align-self: start;
+    color: #bdd4ee;
+    font-size: clamp(12px, 3.1vw, 15px);
+  }
+  .luna aside div + div {
+    border-left: 1px solid #76cbff40;
+  }
+  .luna aside strong {
+    display: block;
+    margin-top: 5px;
+    font:
+      italic 600 23px/1 Race,
+      sans-serif;
+    color: #effaff;
+  }
+  .luna aside div:last-child strong {
+    color: #ffde7c;
+  }
+}
+@media (min-height: 680px) and (orientation: portrait) {
+  .luna {
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+  .luna aside {
+    width: min(100%, 480px);
+    justify-self: center;
+  }
+}
+@media (min-height: 630px) and (min-aspect-ratio: 6/5) {
+  .luna {
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .luna aside {
+    grid-column: 1;
+    grid-row: 2;
+    margin-bottom: 4vh;
+    font-size: 13px;
+  }
+  .luna .well {
+    grid-column: 2;
+    grid-row: 1/3;
+  }
+}

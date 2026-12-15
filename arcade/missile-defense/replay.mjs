@@ -96,8 +96,11 @@ try {
   const start = await state();
   assert.equal(start.phase, "ready");
   await shot(1);
+  const saved = () =>
+    p.evaluate(() => JSON.parse(localStorage["ats.luna.run.v2"]));
   await tap(start, 138, 225);
   await advance(9);
+  assert.equal((await saved()).phase, "playing");
   assert.equal((await state()).score, 150);
   let last = 0,
     choice = 0,
@@ -133,6 +136,8 @@ try {
       choice++;
       await advance(2);
       assert.equal((await state()).round, choice + 1);
+      assert.equal((await saved()).round, choice + 1);
+      if (choice === 1) assert.equal((await state()).upgrades.power, 1);
       continue;
     }
     if (
@@ -177,6 +182,8 @@ try {
   assert.equal((await state()).time, frozen.time);
   await p.evaluate(() => document.querySelector("#resume").click());
   await p.clock.runFor(120);
+  assert.equal((await state()).time, frozen.time);
+  await p.clock.runFor(850);
   assert((await state()).time > frozen.time);
   await p.evaluate(() => document.querySelector("#pause").click());
   await p.clock.runFor(50);
