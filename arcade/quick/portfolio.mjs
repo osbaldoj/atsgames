@@ -41,6 +41,7 @@ try {
       const actions = recipes[id];
       for (const [i, a] of actions.entries()) {
         if (typeof a === "number") await p.waitForTimeout(a);
+        else if (a.tap) await p.click(a.tap);
         else if (typeof a === "string") await p.keyboard.press(a);
         else {
           await p.mouse.move(x + s * a[0], y + s * a[1]);
@@ -53,6 +54,13 @@ try {
         if (i === Math.ceil(actions.length / 2) - 1) await shot(2);
       }
       await shot(3);
+      // Dedicated posters use their own aspect ratio, outside the Quick Play canvas.
+      if ((await snapshot()).customPoster) {
+        assert((await snapshot()).moves > 0);
+        assert.deepEqual(errors, []);
+        console.log(id, "screenshots updated, keeping dedicated cover");
+        continue;
+      }
       const cover = await p.evaluate(
         ({ x, y, s }) => {
           const view = document.querySelector("canvas");

@@ -91,7 +91,8 @@ for (const engine of offline ? [chromium] : [chromium, webkit]) {
         await p.tap('[data-go="mode:1"]');
         await p.tap("[data-go=play]");
         await p.tap("[data-act=right]");
-      } else if (await keys.count()) await keys.last().tap();
+      } else if (id === "tiny-airport") await p.tap('[data-air="flight:0"]');
+      else if (await keys.count()) await keys.last().tap();
       if (id === "snake") {
         await p.waitForFunction(
           () =>
@@ -103,7 +104,10 @@ for (const engine of offline ? [chromium] : [chromium, webkit]) {
         assert.equal(await p.innerText(".snScore strong"), "00010");
         await p.tap("[data-go=play]");
       } else if (id === "fusion-2048") await p.keyboard.press("ArrowDown");
-      else await p.touchscreen.tap(160, 280);
+      else if (id === "tiny-airport") {
+        await p.tap('[data-air="next"]');
+        assert.match(await p.innerText(".at-goal b"), /^30 \/ 120/);
+      } else await p.touchscreen.tap(160, 280);
       await p.waitForTimeout(120);
       await p.tap("#pause");
       await p.tap("#resume");
@@ -112,10 +116,13 @@ for (const engine of offline ? [chromium] : [chromium, webkit]) {
       if (id === "snake") await p.tap("#restart[data-sure]");
       await p.waitForSelector(".quick-play");
       assert.equal(await p.locator("canvas").count(), 1);
-      assert.equal(
-        await p.locator(".quick-play strong").textContent(),
-        "00000",
-      );
+      if (id === "tiny-airport")
+        assert.match(await p.innerText(".at-goal b"), /^0 \/ 120/);
+      else
+        assert.equal(
+          await p.locator(".quick-play strong").textContent(),
+          "00000",
+        );
       if (id === "snake") {
         // Restart keeps the chosen rules. Return from Wrap to Classic to hit a wall.
         assert.match(await p.innerText(".quick-play b"), /Infinito|Wrap/);

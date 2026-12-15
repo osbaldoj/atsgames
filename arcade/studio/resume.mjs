@@ -29,7 +29,8 @@ for (const engine of [chromium, webkit]) {
       await p.waitForSelector(".quick-play");
       const [x, y, s] = (await state()).area;
       for (const a of actions) {
-        if (Array.isArray(a))
+        if (a?.tap) await p.tap(a.tap);
+        else if (Array.isArray(a))
           await p.touchscreen.tap(x + a[0] * s, y + a[1] * s);
         await p.waitForTimeout(80);
         if ((await state()).turn >= 2) break;

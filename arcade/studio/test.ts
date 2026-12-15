@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { Play as Airport } from "../tiny-airport/game";
+import { airportTests } from "../tiny-airport/test";
 import { Play as Railway } from "../railway-manager/game";
 import { Play as City } from "../pocket-city-builder/game";
 import { Play as Market } from "../mini-supermarket/game";
@@ -19,21 +19,8 @@ function win(g: Campaign) {
   assert.ok(g.won, JSON.stringify(g.s));
   assert.ok(g.score > 0);
 }
+airportTests();
 for (let seed = 1; seed <= 60; seed++) {
-  const airport = start(new Airport(seed, ...setup));
-  for (let h = 0; h < 18 && !airport.over; h++) {
-    const s = airport.s;
-    if (s.open < 3 && s.cash >= 105) airport.act(s.open + 3);
-    if (!s.crew && s.cash >= 125) airport.act(6);
-    for (let i = 0; i < s.open; i++)
-      if (!s["busy" + i]) {
-        const options = [s.q0, s.q1, s.q2];
-        airport.act(options.indexOf(Math.max(...options)));
-        airport.act(3 + i);
-      }
-    airport.act(7);
-  }
-  win(airport);
   const market = start(new Market(seed, ...setup));
   for (let day = 0; day < 12 && !market.over; day++) {
     if (market.s.staff === 1 && market.s.cash >= 65) market.act(6);
@@ -101,7 +88,6 @@ for (const i of cycle(9)) {
 }
 win(fish);
 for (const [Model, command] of [
-  [Airport, 3],
   [Railway, 1],
   [City, 1],
   [Market, 0],

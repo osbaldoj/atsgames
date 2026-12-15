@@ -1,191 +1,356 @@
-import { Campaign, launch, slots, cycle } from "../studio/campaign";
-import { house, poly, pine } from "../studio/paint";
-import { box, dot, line, label, type Pen } from "../quick/art";
-import { field } from "../quick/series";
-const fleet = [
-  { seats: 30, delay: 1, hue: "#ff966c" },
-  { seats: 55, delay: 2, hue: "#89dafa" },
-  { seats: 85, delay: 3, hue: "#fcdb68" },
-];
-const lanes = cycle(3),
-  goal = 850,
-  close = 18;
-function plane(c: Pen, x: number, y: number, k: number, hue: string) {
-  c.save();
-  c.translate(x, y);
-  c.scale(k, k);
-  poly(c, "#cddfe8", -13, 0, -22, -23, -16, -23, 7, 0, -16, 23, -22, 23);
-  box(c, -30, -5, 62, 10, 5, "#fbfaf1");
-  poly(c, hue, -21, 0, -32, -12, -28, -13, -14, 0, -28, 13, -32, 12);
-  box(c, 19, -4, 5, 8, 2, "#28507b");
-  for (let i = 0; i < 6; i++) dot(c, -10 + i * 4, 0, 1, hue);
-  c.restore();
-}
-export class Play extends Campaign {
-  selected = 0;
-  initial() {
-    return {
-      cash: 55,
-      open: 1,
-      crew: 0,
-      passengers: 0,
-      hour: 0,
-      ...slots("q", lanes),
-      ...slots("busy", [0, 0, 0]),
-      ...slots("dock", lanes),
-    };
+import type { Game, GameContext } from "../kit/core";
+import { ensureInteractiveStyle } from "../kit/game-style";
+import { Scene, width, height } from "./art";
+import { Airport, type Action } from "./sim";
+import { dashboard, modal, type Panel } from "./ui";
+import { gates, pricing, works } from "./data";
+import listing from "./listing.json";
+export async function create(ctx: GameContext): Promise<Game> {
+  const { hud, t, input, audio, canvas, save, saved, seed, reducedMotion } =
+    ctx;
+  let a = Airport.restore(saved, seed),
+    scene = new Scene(),
+    panel: Panel | undefined,
+    index = -1,
+    notice = "",
+    hold = 0,
+    report = 0,
+    finished = false;
+  const root = document.createElement("section"),
+    overlay = document.createElement("div");
+  root.className = "quick-play at";
+  root.style.setProperty("--ink", "#62eed8");
+  overlay.className = "at-modal";
+  overlay.hidden = true;
+  hud.append(root, overlay);
+  await ensureInteractiveStyle(listing.id, root);
+  const c = canvas.getContext("2d")!;
+  let dpr = 1,
+    map: HTMLElement,
+    rect: DOMRect;
+  const measure = () => {
+    rect = map.getBoundingClientRect();
+  };
+  const observer = new ResizeObserver(measure);
+  const scope = new AbortController();
+  function persist() {
+    save(a.save());
   }
-  refresh() {
-    const s = this.s;
-    this.status = s.passengers + "/" + goal + " · $" + s.cash;
-    this.hint = this.t(
-      "Pick a flight, then a free runway. Move the clock to board passengers before closing.",
-      "Elige vuelo y pista libre. Avanza el reloj para embarcar antes del cierre.",
+  function buttons() {
+    return Array.from(
+      (panel ? overlay : root).querySelectorAll<HTMLButtonElement>(
+        "button:not(:disabled)",
+      ),
     );
-    if (s.passengers >= goal || s.hour >= close) {
-      this.end(s.passengers >= goal);
-      this.status = s.passengers + this.t(" passengers", " pasajeros");
+  }
+  function refresh(focus?: string) {
+    root.inert = !!panel;
+    if (map) observer.unobserve(map);
+    root.innerHTML = dashboard(a, t, notice);
+    map = root.querySelector<HTMLElement>(".at-map")!;
+    observer.observe(map);
+    measure();
+    overlay.hidden = !panel;
+    overlay.innerHTML = panel ? modal(a, t, panel, index) : "";
+    if (panel === "shop" && index >= 0)
+      overlay.querySelector(".at-focus")?.scrollIntoView({ block: "nearest" });
+    if (focus) {
+      const list = buttons(),
+        picked = list.find((b) => b.dataset.air === focus) ?? list[0];
+      picked?.focus({ preventScroll: true });
     }
   }
-  act(id: number) {
-    const s = this.s;
-    if (id < 3) {
-      this.selected = id;
-      return;
+  function open(next?: Panel, selection = -1) {
+    panel = next ?? (a.planning ? "deal" : undefined);
+    index = selection;
+    input.reset();
+    refresh();
+  }
+  function close() {
+    if (!panel) return false;
+    if (panel === "summary" || panel === "deal") {
+      open("menu");
+      return true;
     }
-    if (id < 6) {
-      const i = id - 3;
-      if (i >= s.open) {
-        if (!this.pay(105)) return;
-        s.open++;
+    open(a.done ? "summary" : undefined);
+    return true;
+  }
+  function replace(g: Airport) {
+    a = g;
+    scene = new Scene();
+    hold = report = 0;
+    notice = "";
+    persist();
+    open(a.done ? "summary" : undefined);
+  }
+  function updateAct(action: Action) {
+    const gate = a.free;
+    const r = a.act(action);
+    if (!r) return;
+    persist();
+    panel = undefined;
+    report = 0;
+    notice = "";
+    hold = 0;
+    if (action.kind === "accept") {
+      if (!reducedMotion) scene.arrive(gate);
+      audio.tone(410, 620, 0.13);
+      audio.tone(780, 780, 0.13, 0.085, "sine", 0.1);
+    } else if (action.kind === "next" && r !== true) {
+      if (!reducedMotion) scene.depart(r.out);
+      if (r.out.length) {
+        notice =
+          "+" +
+          r.seats +
+          t(" passengers", " pasajeros") +
+          "   ·   +$" +
+          r.pay +
+          (r.bonus ? t(" · Contract ✓", " · Contrato ✓") : "");
+        audio.noise(0.65, 0.06, 1250);
+        audio.tone(225, 690, 0.45, 0.07, "triangle");
+        audio.tone(760, 860, 0.12, 0.12, "sine", 0.44);
       } else {
-        if (s["busy" + i]) {
-          this.say(this.t("Runway occupied", "Pista ocupada"));
-          return;
-        }
-        const q = "q" + this.selected,
-          f = fleet[s[q]];
-        s["dock" + i] = s[q];
-        s["busy" + i] = Math.max(1, f.delay - s.crew);
-        s[q] = Math.floor(this.roll(9) * fleet.length);
+        notice = t(
+          "Service in progress · 1 h less",
+          "En preparación · 1 h menos",
+        );
+        audio.tone(440, 530, 0.12);
       }
-    } else if (id === 6) {
-      if (s.crew || !this.pay(125)) return;
-      s.crew = 1;
+      if (a.done) report = Math.max(scene.motion, 0.75);
     } else {
-      s.hour++;
-      let count = 0;
-      for (const i of lanes)
-        if (s["busy" + i] && !--s["busy" + i])
-          count += fleet[s["dock" + i]].seats;
-      s.cash += count + 5;
-      s.passengers += count;
-      this.commit(count, 210, 135);
+      audio.tone(520, 840, 0.21, 0.1, "triangle");
+      if (action.kind === "build")
+        notice =
+          t("Upgrade complete", "Mejora instalada") +
+          " · −$" +
+          works[action.index].price;
+      if (action.kind === "rush")
+        notice = t("Express · −1 h", "Exprés · −1 h") + " · −$" + pricing.rush;
+      if (action.kind === "retry" || action.kind === "continue") {
+        scene = new Scene();
+        panel = a.planning ? "deal" : undefined;
+        notice = t(...a.day.name);
+      }
+      if (action.kind === "cancel") scene.motion = 0;
+    }
+    if (notice) hold = 2.2;
+    refresh();
+  }
+  function click(cmd: string) {
+    if (!input.playing || finished || (!panel && a.done)) return;
+    const [id, raw] = cmd.split(":"),
+      i = Number(raw);
+    if (id === "close") {
+      close();
       return;
     }
-    this.commit();
-  }
-  paint(c: Pen) {
-    this.begin();
-    field(c, "#336b68", "#163346");
-    const s = this.s;
-    for (let i = 0; i < 10; i++) pine(c, 18 + i * 37, 90, 0.8);
-    for (let i = 0; i < 4; i++) house(c, 55 + i * 61, 97, "#6292ae", 2, 56);
-    house(c, 309, 98, "#fdb85a", 6, 18);
-    box(c, 287, 39, 44, 14, 4, "#183957");
-    box(c, 290, 42, 38, 6, 2, "#9df3ff");
-    box(c, 0, 99, 360, 210, 0, "#536477");
-    for (const i of lanes) {
-      const y = 107 + i * 67,
-        b = s["busy" + i],
-        open = i < s.open;
-      box(c, 10, y, 340, 58, 6, open ? "#253544" : "#39485b");
-      if (open) {
-        for (let j = 0; j < 18; j++) {
-          box(c, 18 + j * 18, y + 28, 10, 2, 1, "#d6e7ee");
-          for (const v of [5, 53])
-            dot(c, 20 + j * 18, y + v, 1.6, b ? "#ff9165" : "#72fccc");
-        }
-        box(c, 20, y + 14, 42, 30, 4, "#173049");
-        label(c, 41, y + 30, "0" + (i + 1), 16);
-        if (b)
-          plane(
-            c,
-            130 + Math.sin(this.clock * 2) * 7,
-            y + 29,
-            1,
-            fleet[s["dock" + i]].hue,
-          );
-        box(c, 208, y + 14, 131, 30, 6, "#112233");
-        label(
-          c,
-          273,
-          y + 29,
-          b
-            ? fleet[s["dock" + i]].seats + " · " + b + " h"
-            : this.t("Assign", "Asignar"),
-          14,
-          b ? "#ffc25b" : this.accent,
-        );
-        this.target(c, i + 3, 10, y, 340, 58);
-      } else if (i === s.open)
-        this.button(
-          c,
-          i + 3,
-          10,
-          y,
-          340,
-          58,
-          this.t("+ Runway  $105", "+ Pista  $105"),
-        );
+    if (id === "mode") {
+      const challenge = !!i;
+      if (challenge === a.challenge) {
+        close();
+        return;
+      }
+      persist();
+      replace(Airport.restore(saved, seed, challenge));
+      return;
     }
-    for (const i of lanes) {
-      const x = 9 + i * 115,
-        f = fleet[s["q" + i]];
-      this.button(c, i, x, 314, 111, 48, "", "", this.selected === i, f.hue);
-      plane(c, x + 27, 337, 0.56, f.hue);
-      label(
-        c,
-        x + 77,
-        338,
-        f.seats + " · " + Math.max(1, f.delay - s.crew) + "h",
-        13,
-        this.selected === i ? "#0c2032" : "white",
+    if (id === "exit") {
+      ctx.quit?.();
+      return;
+    }
+    if (id === "end") {
+      // Consume a finished run once. Preserve the other mode and its progress.
+      save({ ...new Airport(seed, a.challenge).save(), decisions: 0 });
+      overlay.hidden = true;
+      finished = true;
+      ctx.finish(
+        a.score,
+        (a.challenge
+          ? t("850 challenge", "Reto 850")
+          : t("7 days", "7 jornadas")) +
+          " · " +
+          (a.s.stars + a.grade) +
+          " ★ · " +
+          a.score +
+          t(" passengers", " pasajeros"),
+        true,
       );
+      return;
     }
-    this.button(
-      c,
-      6,
-      9,
-      368,
-      165,
-      35,
-      s.crew
-        ? this.t("Crew ✓", "Equipo ✓")
-        : this.t("Crew −1h  $125", "Equipo −1h  $125"),
-    );
-    this.button(
-      c,
-      7,
-      181,
-      368,
-      166,
-      35,
-      this.t("Next hour →", "Avanzar 1 h →"),
-      "",
-      true,
-    );
-    this.ribbon(
-      c,
-      this.t("Hour ", "Hora ") +
-        s.hour +
-        " / " +
-        close +
-        "    •    " +
-        this.t("Goal", "Meta") +
-        "  " +
-        goal,
-    );
+    if (id === "fresh") {
+      replace(new Airport(ctx.seed, a.challenge));
+      return;
+    }
+    if (id === "reset") {
+      open(a.complete ? "new" : "reset");
+      return;
+    }
+    if (id === "menu" || id === "help" || id === "day" || id === "shop") {
+      open(id);
+      return;
+    }
+    if (id === "gate") {
+      if (i >= a.capacity) open("shop", i - 1);
+      else if (a.jobs[i]) open("gate", i);
+      else {
+        const first = buttons().find((b) =>
+          b.dataset.air?.startsWith("flight:"),
+        );
+
+        notice = t("Choose a flight below", "Elige un vuelo en el panel");
+        hold = 1.8;
+        refresh(first?.dataset.air);
+      }
+      return;
+    }
+    if (id === "flight") {
+      updateAct({ kind: "accept", index: i });
+      return;
+    }
+    if (id === "sign" || id === "rush" || id === "cancel" || id === "build") {
+      updateAct({ kind: id, index: i });
+      return;
+    }
+    if (id === "next" || id === "continue" || id === "retry")
+      updateAct({ kind: id });
   }
+  const route = (e: Event) => {
+    const command = (e.target as HTMLElement).closest<HTMLElement>("[data-air]")
+      ?.dataset.air;
+    if (command) click(command);
+    else if (e.target === overlay) close();
+  };
+  for (const elm of [root, overlay])
+    elm.addEventListener("click", route, { signal: scope.signal });
+  root.addEventListener(
+    "click",
+    (e) => {
+      if (e.target !== map || panel || a.done || !input.playing) return;
+      const i = Math.floor(((e.clientX - rect.x) / rect.width) * gates.length);
+      if (
+        i >= 0 &&
+        i < gates.length &&
+        e.clientY > rect.top + rect.height * 0.4
+      )
+        click("gate:" + i);
+    },
+    { signal: scope.signal },
+  );
+  function keys() {
+    if (input.tap("secondary")) {
+      if (!close()) open("menu");
+      return;
+    }
+    const dir =
+      Number(input.tap("down") || input.tap("brake") || input.tap("right")) -
+      Number(input.tap("up") || input.tap("gas") || input.tap("left"));
+    const confirm = input.tap("boost") || input.tap("ok");
+    if (!dir && !confirm) return;
+    const list = buttons(),
+      active = list.indexOf(document.activeElement as HTMLButtonElement);
+    if (dir && list.length) {
+      list[active < 0 ? 0 : (active + dir + list.length) % list.length].focus();
+      return;
+    }
+    if (confirm) {
+      let target: HTMLButtonElement | undefined = list[active];
+      if (!target && !panel)
+        target =
+          list.find((el) => el.dataset.air?.startsWith("flight:")) ??
+          list.find((el) => el.dataset.air === "next");
+
+      (target ?? list[0])?.click();
+    }
+  }
+  function draw() {
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.clearRect(0, 0, canvas.width, canvas.height);
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    c.save();
+    c.beginPath();
+    c.roundRect(rect.x, rect.y, rect.width, rect.height, 14);
+    c.clip();
+    const sx = rect.width / width,
+      sy = rect.height / height;
+    c.translate(rect.left, rect.top);
+    // Size the coastal panorama to the actual gate strip in both orientations.
+    c.scale(sx, sy);
+    scene.paint(c, a, reducedMotion);
+    c.restore();
+  }
+  const migrated = !saved.taVersion && saved.campaign === 1 && a.challenge;
+  if (ctx.restart) {
+    if (a.complete) a = new Airport(seed, a.challenge);
+    else a.act({ kind: "retry" });
+    persist();
+  } else if (migrated) persist();
+  open(migrated && !ctx.restart ? "welcome" : a.done ? "summary" : undefined);
+  return {
+    start() {
+      draw();
+    },
+    resize(d) {
+      dpr = d;
+      canvas.width = canvas.clientWidth * d;
+      canvas.height = canvas.clientHeight * d;
+      measure();
+    },
+    update(dt) {
+      if (finished) return;
+      keys();
+      if (panel) return;
+      scene.step(dt);
+      if (hold > 0 && (hold -= dt) <= 0) {
+        notice = "";
+        map.querySelector(".at-receipt")?.remove();
+      }
+      if (report > 0 && (report -= dt) <= 0) open("summary");
+    },
+    pause() {},
+    resume() {
+      measure();
+    },
+    back: close,
+    recordKey: () => (a.challenge ? "best" : "careerBest"),
+    panel(host, kind, resume) {
+      const restart = host.querySelector<HTMLButtonElement>("#restart")!;
+      restart.textContent =
+        kind === "paused"
+          ? t("Restart shift", "Reiniciar jornada")
+          : t("Play again", "Volver a jugar");
+      if (kind === "paused") {
+        const menu = document.createElement("button");
+        menu.textContent = t("Game menu", "Menú del juego");
+        menu.onclick = () => {
+          resume();
+          open("menu");
+        };
+        restart.before(menu);
+      }
+    },
+    draw,
+    destroy() {
+      observer.disconnect();
+      scope.abort();
+      root.remove();
+      overlay.remove();
+      scene.bg = undefined;
+    },
+    snapshot() {
+      return {
+        ...a.s,
+        score: a.score,
+        active: true,
+        moves: a.s.moves,
+        turn: a.s.moves,
+        customPoster: true,
+        over: finished,
+        area: [rect.x, rect.y, rect.width / width],
+        jobs: a.jobs,
+        mode: a.challenge,
+        panel,
+        goal: a.day.goal,
+      };
+    },
+  };
 }
-export const create = launch(Play, "#6af4cd");

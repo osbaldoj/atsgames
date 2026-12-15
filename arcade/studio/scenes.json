@@ -1,16 +1,14 @@
 {
   "tiny-airport": [
-    [275, 336],
-    [150, 134],
-    [222, 381],
-    [222, 381],
-    [222, 381],
-    [147, 204],
-    [270, 334],
-    [120, 130],
-    [61, 334],
-    [108, 207],
-    600
+    {"tap":"[data-air='flight:0']"},
+    1200,
+    {"tap":"[data-air='next']"},
+    600,
+    {"tap":"[data-air='gate:1']"},
+    {"tap":"[data-air='build:0']"},
+    {"tap":"[data-air='flight:2']"},
+    {"tap":"[data-air='flight:1']"},
+    1300
   ],
   "railway-manager": [
     [96, 68],
