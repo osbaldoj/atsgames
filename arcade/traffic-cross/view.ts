@@ -9,6 +9,7 @@ import {
   tuning as cfg,
   type Lane,
 } from "./city";
+import { W, H } from "../quick/model";
 import type { Courier } from "./rules";
 const ink = "#172940",
   cream = "#fff3cc",
@@ -31,32 +32,61 @@ function arrow(c: Pen, x: number, y: number, d: number, col: string) {
   line(c, x - d * 4, y - 5, x + d * 2, y, col, 2.5);
   line(c, x + d * 2, y, x - d * 4, y + 5, col, 2.5);
 }
+// Logical game coordinates never change. Keep the city transform active
+// through the shared score effects, inside the renderer's saved canvas state.
+const rim = 7,
+  headroom = cfg.cell * 0.75;
+const zoom = (H - 2 * rim) / (H + headroom);
+export const cityFrame = {
+  left: (W - W * zoom) / 2,
+  top: rim + headroom * zoom,
+  zoom,
+  headroom,
+};
+function frame(c: Pen) {
+  const { left, top, zoom } = cityFrame;
+  box(c, 0, 0, W, H, 11, "#162a40");
+  box(c, 1, 1, W - 2, H - 2, 10, "#38566a");
+  box(c, 2, 3, W - 4, H - 5, 9, "#192f46");
+  for (const x of [left / 2, W - left / 2]) {
+    for (const y of [rim + 3, H - rim - 3]) {
+      dot(c, x, y, 3.4, "#0b1a30");
+      dot(c, x, y - 0.6, 2.2, "#92b3c3");
+    }
+    box(c, x - 1.5, 24, 3, H - 48, 1.5, "#0e2034");
+  }
+  box(c, left - 2, rim - 2, W * zoom + 4, H - 2 * rim + 4, 9, "#09192b");
+  c.translate(left, top);
+  c.scale(zoom, zoom);
+}
 export function post(c: Pen, x: number, y: number, t: number) {
   c.save();
   c.translate(x, y);
-  oval(c, 0, 14, 16, 5, shadow);
-  box(c, -4, 0, 8, 16, 1, "#704338");
+  oval(c, 0, 17, 18, 5, shadow);
+  box(c, -4, 0, 8, 18, 2, "#704338");
   box(c, -2, 0, 3, 16, 0, "#f1b474");
-  box(c, -17, -14, 34, 23, 7, "#982e43");
-  box(c, -17, -17, 34, 22, 7, "#ff4648");
-  box(c, -14, -15, 28, 4, 2, "#ff9480");
-  box(c, -11, -9, 22, 5, 2, ink);
-  box(c, -6, -1, 12, 4, 1, cream);
-  line(c, 13, -7, 13, -24, "#723548", 2);
-  box(c, 12, -24, 9, 6, 1, "#ffda48");
-  c.translate(0, -20 + Math.sin(t * 4) * 1.3);
+  line(c, 15, -7, 15, -24, ink, 3);
+  box(c, 14, -25, 11, 8, 2, ink);
+  box(c, 15, -24, 9, 6, 1, "#ffda48");
+  box(c, -21, -17, 42, 30, 9, ink);
+  box(c, -19, -15, 38, 26, 7, "#a52e40");
+  box(c, -19, -15, 38, 23, 7, "#ff4748");
+  box(c, -14, -14, 28, 3, 1.5, "#ff9480");
+  box(c, -13, -10, 26, 4, 2, ink);
+  box(c, -10, -5, 20, 12, 2, "#ac3140");
+  box(c, -9, -5, 18, 11, 1, "#fffbe1");
+  for (const d of [-1, 1]) line(c, d * 8, -4, 0, 1, "#d75644", 1.8);
+  c.translate(0, -25 + Math.sin(t * 4) * 1.5);
   c.beginPath();
-  c.moveTo(-7, -5);
-  c.lineTo(7, -5);
-  c.lineTo(0, 3);
+  c.moveTo(-9, -5);
+  c.lineTo(9, -5);
+  c.lineTo(0, 4);
   c.closePath();
-  c.fillStyle = ink;
-  c.fill();
-  c.beginPath();
-  c.moveTo(-5, -6);
-  c.lineTo(5, -6);
-  c.lineTo(0, 0);
-  c.fillStyle = "#ffe969";
+  c.lineJoin = "round";
+  c.lineWidth = 4;
+  c.strokeStyle = ink;
+  c.stroke();
+  c.fillStyle = "#ffdf52";
   c.fill();
   c.restore();
 }
@@ -255,9 +285,11 @@ function strip(c: Pen, g: Courier, l: Lane, i: number, t: number) {
     }
     if (i === g.goal) {
       if (g.delivery) {
-        for (let x = 0; x < 360; x += 12) box(c, x, 0, 6, 4, 0, "#ffffffb3");
+        const goalX = xAt(g.route.goal);
+        oval(c, goalX, y + 5, 19, 10, "#fff2a8");
+        oval(c, goalX, y + 5, 14, 6, "#f3ba4a");
         for (const j of [0, 8]) tree(c, xAt(j), y, zone.leaves);
-        post(c, xAt(g.route.goal), y + 4, t);
+        post(c, goalX, y - cfg.cell * 0.4, t);
       } else
         for (let j = 0; j < 30; j++)
           box(c, j * 12, y - 7, 12, 14, 0, j % 2 ? ink : cream);
@@ -344,9 +376,24 @@ function strip(c: Pen, g: Courier, l: Lane, i: number, t: number) {
 }
 export function paintCity(c: Pen, g: Courier, reduced: boolean) {
   const t = reduced ? 0 : g.clock;
-  box(c, 0, 0, 360, 408, 0, districts[g.route.zone].edge);
-  g.lanes.forEach((l, i) => strip(c, g, l, i, t));
   const district = districts[g.route.zone];
+  frame(c);
+  // Clip traffic at the curb but let the robot and feedback extend into the rim.
+  c.save();
+  c.beginPath();
+  c.roundRect(0, -headroom, W, H + headroom, 8);
+  c.clip();
+  box(c, 0, -headroom, W, H + headroom, 0, district.edge);
+  box(c, 0, -headroom, W, headroom, 0, district.leaves);
+  for (let x = 0; x < W; x += cfg.cell / 2) {
+    dot(c, x, -headroom + 6, 12, district.edge);
+    dot(c, x, -headroom + 2, 10, district.leaves);
+    oval(c, x + 3, -headroom + 5, 4, 2, "#ffffff33");
+  }
+  box(c, 0, -7, W, 6, 0, district.mark);
+  for (let x = 0; x < W; x += cfg.cell) box(c, x, -7, 2, 6, 0, district.edge);
+
+  g.lanes.forEach((l, i) => strip(c, g, l, i, t));
   if ("weather" in district) {
     for (let n = 0; n < 27; n++) {
       const snow = district.weather === "snow",
@@ -363,6 +410,7 @@ export function paintCity(c: Pen, g: Courier, reduced: boolean) {
         c.globalAlpha = 1;
       }
     });
+  c.restore();
   const hop = g.hop,
     f = hop ? hop.ticks / cfg.hop : 0;
   const x = g.x + ((hop?.x ?? g.x) - g.x) * f,
@@ -371,22 +419,26 @@ export function paintCity(c: Pen, g: Courier, reduced: boolean) {
     ring(c, x, y, 18, "#ff706b", 3);
     halo(c, x, y, 40, "#ff4d5688");
   }
-  if (!hop && !g.delay && !g.over && g.row < g.goal) {
+  // The mailbox is already a safe-landing marker. Don't cover its envelope.
+  const atTarget =
+    g.delivery && g.row + 1 === g.goal && g.column === g.route.goal;
+  if (!hop && !g.delay && !g.over && g.row < g.goal && !atTarget) {
     const next = g.row + 1;
     const bad = g.unsafeAhead();
-    const yy = yAt(next);
+    const landingX = g.lanes[next].kind === "park" ? xAt(g.column) : x;
+    c.save();
+    c.translate(landingX, yAt(next));
     const color = bad ? "#ff685d" : "#9bffb3";
-    ring(c, x, yy, 13, ink, 4);
-    ring(c, x, yy, 13, color, 2.4);
+    ring(c, 0, 0, 13, ink, 4);
+    ring(c, 0, 0, 13, color, 2.4);
     if (bad) {
-      line(c, x - 4, yy - 4, x + 4, yy + 4, color, 3);
-      line(c, x - 4, yy + 4, x + 4, yy - 4, color, 3);
+      line(c, -4, -4, 4, 4, color, 3);
+      line(c, -4, 4, 4, -4, color, 3);
     } else {
-      line(c, x - 5, yy + 3, x, yy - 3, "#185643", 4);
-      line(c, x, yy - 3, x + 5, yy + 3, "#185643", 4);
-      line(c, x - 5, yy + 3, x, yy - 3, cream, 2);
-      line(c, x, yy - 3, x + 5, yy + 3, cream, 2);
+      for (const d of [-1, 1]) line(c, d * 5, 3, 0, -3, "#185643", 4);
+      for (const d of [-1, 1]) line(c, d * 5, 3, 0, -3, cream, 2);
     }
+    c.restore();
   }
   bot(
     c,

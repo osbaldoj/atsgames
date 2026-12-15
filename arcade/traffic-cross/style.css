@@ -363,7 +363,19 @@
     font-size: 13px;
   }
 }
+/* The first-run installation tip must stay clear of the delivery lane. */
+main:has(.tx) > .home-hint {
+  padding: 7px 10px;
+  font-size: 13px;
+  line-height: 1.25;
+}
 @media (orientation: landscape) {
+  main:has(.tx) > .home-hint {
+    top: calc(var(--top) + 40px);
+    left: var(--x);
+    translate: none;
+    width: clamp(204px, 32vw, 360px);
+  }
   .playing:has(.tx) > .reward {
     top: var(--top);
     padding: 5px 10px;
@@ -390,6 +402,10 @@ body:has(.tx-dialog-open) #tools {
 }
 .tx-bar span {
   margin-right: auto;
+}
+.tx-bar .tx-open {
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 .tx .tx-main {
   padding: 4px;

@@ -59,6 +59,18 @@ for (const engine of [chromium, webkit]) {
     await stopFrames();
     await reset();
     for (const r of routes) {
+      // Let the native resize observer finish sizing the canvas before the
+      // synthetic clock advances an entire delivery within one browser task.
+      await p.locator(".tx .well").evaluate(
+        (el) =>
+          new Promise((resolve) => {
+            const observer = new ResizeObserver(() => {
+              observer.disconnect();
+              resolve();
+            });
+            observer.observe(el);
+          }),
+      );
       const { inputs, g } = pilot(r);
       assert.equal(g.rating, 3);
       const at = [4, 8, 12, 15, 18].includes(r.id)
@@ -68,7 +80,12 @@ for (const engine of [chromium, webkit]) {
         await play(inputs.slice(0, at));
         await shot("ruta" + r.id);
       }
-      await play(inputs.slice(at));
+      // Capture the approach while the next-landing marker is still visible.
+      const approach = inputs.lastIndexOf("up");
+      assert(approach >= at);
+      await play(inputs.slice(at, approach));
+      await shot("approach" + r.id);
+      await play(inputs.slice(approach));
       await play(Array(42).fill(""));
       await p.waitForSelector("#tx-next", { timeout: 2500 });
       assert.match(await p.innerText("#panel p"), /★★★/);
