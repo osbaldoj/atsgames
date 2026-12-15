@@ -1,3 +1,4 @@
+import { adaptLegacyPause, clearChallengeRoute } from "../../kit/pause";
 import { tabletop } from "../table";
 import type { Game, GameContext } from "../../kit/core";
 import { towerRules, type Tower } from "../hanoi/board";
@@ -11,13 +12,22 @@ import {
   standard,
   type Stage,
 } from "../hanoi/puzzle";
-import { challengeMenu, bestMoves, recordKey } from "../hanoi/menu";
+import {
+  challengeMenu,
+  bestMoves,
+  recordKey,
+  confirmReset,
+  stageTitle,
+  slotFor,
+  moveCount,
+} from "../hanoi/menu";
 import { dragDiscs } from "../hanoi/interaction";
 
 export const rules = towerRules(standard);
 // Legacy invitations use level 1. Level 2 stores the board id in the seed,
 // which is otherwise unused by a deterministic Hanoi board.
 const challengeLevel = 2;
+let showMenuOnLaunch = false;
 export async function create(ctx: GameContext): Promise<Game> {
   const { hud, t, variant } = ctx,
     lang = Number(t("0", "1"));
@@ -28,19 +38,74 @@ export async function create(ctx: GameContext): Promise<Game> {
       : standard
     : stageById(next || ctx.saved.classicSlot);
   let table: Game,
-    menu: HTMLDialogElement | undefined,
+    menu: ReturnType<typeof challengeMenu> | undefined,
     cancelDrag: (() => void) | undefined;
   let stopped = false;
+  const openMenu = () => {
+    cancelDrag?.();
+    ctx.input.reset();
+    menu?.open((table.snapshot!() as Tower).steps);
+  };
+  const leave = () => {
+    showMenuOnLaunch = true;
+    if (ctx.openGameMenu) ctx.openGameMenu();
+    else {
+      clearChallengeRoute();
+      location.reload();
+    }
+  };
+  function navigation(
+    root: HTMLElement,
+    kind: "paused" | "end",
+    resume: () => void,
+  ) {
+    if (root.querySelector("#hn-home")) return;
+    const restart = root.querySelector<HTMLButtonElement>("#restart")!;
+    const home = document.createElement("button");
+    home.id = "hn-home";
+    home.textContent = t("Main menu", "Menú principal");
+    root.querySelector("section")!.classList.add("hn-panel");
+    if (kind === "end") {
+      home.onclick = leave;
+      restart.after(home);
+      return;
+    }
+    const moves = (table.snapshot!() as Tower).steps;
+    root.querySelector("section > p")!.textContent =
+      stageTitle(ctx, stage) + " · " + moveCount(ctx, moves);
+    restart.before(home);
+    home.onclick = () => {
+      resume();
+      openMenu();
+    };
+    if (moves || variant) {
+      const reset = restart.onclick!;
+      confirmReset(ctx, restart, (event) => reset.call(restart, event));
+      if (variant && ctx.quit)
+        confirmReset(ctx, root.querySelector("#exit")!, ctx.quit);
+    }
+  }
   const scope = new AbortController();
   // While the chooser is open, keep shortcuts from reaching the hidden board.
   window.addEventListener(
     "keydown",
     (e) => {
-      if (!menu?.open) return;
+      // A held key must never confirm the destructive action it just armed.
+      if (
+        e.repeat &&
+        e.key === "Enter" &&
+        e.target instanceof HTMLElement &&
+        e.target.matches("[data-sure]")
+      ) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        return;
+      }
+      if (!menu?.sheet.open) return;
       e.stopImmediatePropagation();
       if (e.key === "Escape") {
         e.preventDefault();
-        menu.close();
+        menu.sheet.close();
       }
     },
     { capture: true, signal: scope.signal },
@@ -48,14 +113,15 @@ export async function create(ctx: GameContext): Promise<Game> {
   const q = <T extends HTMLElement = HTMLElement>(selector: string) =>
     hud.querySelector<T>(selector)!;
   async function mount(selected: Stage, restart = false) {
-    menu?.close();
+    menu?.sheet.close();
     cancelDrag?.();
     table?.destroy();
     stage = selected;
-    const slot = stage === standard ? 0 : stage.id;
+    const slot = slotFor(stage);
     if (!variant) ctx.save({ classicSlot: slot, hanoiNext: 0 });
     const min = minimum(stage),
       best = bestMoves(ctx, stage);
+    let lastSteps = -1;
     let state: Tower,
       showHelp = false;
     let hint: ReturnType<typeof advice>;
@@ -66,6 +132,32 @@ export async function create(ctx: GameContext): Promise<Game> {
       slot,
       painted(s, help) {
         state = s;
+        if (lastSteps >= 0 && s.steps > lastSteps && !help) {
+          const landed = s.pegs.findIndex((stack) => stack.at(-1) === held);
+          if (landed >= 0) {
+            ctx.audio.tone(
+              740 - held * 46,
+              600 - held * 36,
+              0.135,
+              0.07,
+              "sine",
+              0.07,
+            );
+            if (!ctx.reducedMotion)
+              q(`[data-move="${landed}"] .hn-base`).animate(
+                [
+                  { filter: "brightness(1)" },
+                  { filter: "brightness(1.52)" },
+                  { filter: "brightness(1)" },
+                ],
+                {
+                  duration: 320,
+                  delay: hud.querySelector(".hn-dropping") ? 0 : 195,
+                },
+              );
+          }
+        }
+        lastSteps = s.steps;
         showHelp = help;
         const board = q(".tabletop");
         board.classList.toggle("hn-help", help);
@@ -118,13 +210,13 @@ export async function create(ctx: GameContext): Promise<Game> {
     }
     table = controller;
     const wrap = q(".table-wrap");
-    const title =
-      stage.mode.name[lang] + " · " + stage.count + t(" discs", " discos");
+    const title = stageTitle(ctx, stage);
+    q(".tabletop").dataset.path = String(stage.mode.id);
     wrap.insertAdjacentHTML(
       "afterbegin",
       `<div class="hn-overview">
     <div class="hn-heading"><div><strong>${title}</strong><span>${stage.mode.path[lang]}</span></div>
-    ${variant ? "" : `<button id="hn-stages" aria-haspopup="dialog">${t("Challenges", "Retos")} ▾</button>`}</div>
+    ${variant ? "" : `<button id="hn-stages" aria-haspopup="dialog">${t("Menu", "Menú")} ▾</button>`}</div>
     <div class="hn-stats"><span>${t("Minimum", "Mínimo")} <b>${min}</b></span><span>${t("Left", "Faltan")} <b id="hn-left"></b></span><span>${t("Best", "Récord")} <b>${best ?? "—"}</b></span></div></div>`,
     );
     q("#rules").insertAdjacentHTML(
@@ -135,15 +227,15 @@ export async function create(ctx: GameContext): Promise<Game> {
       "beforebegin",
       `<div class="hn-goal">${t("Build the tower on C", "Monta la torre en C")}<span>${t("Small discs on top of larger ones", "Los discos pequeños van encima de los grandes")}</span></div>`,
     );
-    if (!variant) {
-      menu = challengeMenu(ctx, stage, (s) => {
+    menu = challengeMenu(
+      ctx,
+      stage,
+      (s) => {
         void mount(s);
-      });
-      q("#hn-stages").onclick = () => {
-        cancelDrag?.();
-        menu?.showModal();
-      };
-    }
+      },
+      leave,
+    );
+    if (!variant) q("#hn-stages").onclick = openMenu;
     q("#hn-hint").onclick = () => {
       if (variant || showHelp || state.end) return;
       const step = advice(stage, state.pegs);
@@ -153,6 +245,7 @@ export async function create(ctx: GameContext): Promise<Game> {
       if (state.pick >= 0 && state.pick !== step.from) select(state.pick);
       if (state.pick < 0) select(step.from);
       hint = step;
+      ctx.audio.tone(640, 920, 0.12, 0.065, "sine");
       q(".tabletop").classList.remove("hn-error");
       q(`[data-move="${step.to}"]`).classList.add("hn-tip");
       q(".readout strong").textContent =
@@ -169,7 +262,12 @@ export async function create(ctx: GameContext): Promise<Game> {
   }
   await mount(stage, !!ctx.restart && (!next || !!variant));
   return {
-    start() {},
+    start() {
+      if (showMenuOnLaunch) {
+        showMenuOnLaunch = false;
+        openMenu();
+      }
+    },
     draw(dt) {
       table.draw(dt);
     },
@@ -181,8 +279,9 @@ export async function create(ctx: GameContext): Promise<Game> {
     },
     pause() {
       cancelDrag?.();
-      menu?.close();
+      menu?.sheet.close();
       table.pause();
+      if (!ctx.openGameMenu) adaptLegacyPause(hud, navigation);
     },
     resume() {
       table.resume();
@@ -190,13 +289,13 @@ export async function create(ctx: GameContext): Promise<Game> {
     destroy() {
       stopped = true;
       scope.abort();
-      menu?.close();
+      menu?.sheet.close();
       cancelDrag?.();
       table.destroy();
     },
     back() {
-      if (menu?.open) {
-        menu.close();
+      if (menu?.sheet.open) {
+        menu.sheet.close();
         return true;
       }
       return false;
@@ -207,14 +306,15 @@ export async function create(ctx: GameContext): Promise<Game> {
         ? table.replay!()
         : { seed: stage.id, level: challengeLevel },
     recordKey: () => recordKey(stage),
-    panel(root, kind) {
+    panel(root, kind, resume) {
+      navigation(root, kind, resume);
       if (kind !== "end" || variant) return;
       const moves = (table.snapshot() as Tower).steps;
       const best = bestMoves(ctx, stage) ?? moves;
       const details = root.querySelector<HTMLParagraphElement>("section > p");
       if (details)
         details.textContent = [
-          stage.mode.name[lang] + " · " + stage.count + t(" discs", " discos"),
+          stageTitle(ctx, stage),
           moves === minimum(stage)
             ? t("Perfect!", "¡Perfecto!")
             : t("Tower complete", "Torre completa"),
@@ -237,12 +337,7 @@ export async function create(ctx: GameContext): Promise<Game> {
       const advance = document.createElement("button");
       advance.className = "primary";
       advance.textContent =
-        t("Next", "Siguiente") +
-        " · " +
-        target.mode.name[lang] +
-        " · " +
-        target.count +
-        t(" discs", " discos");
+        t("Next", "Siguiente") + " · " + stageTitle(ctx, target);
       advance.onclick = () => {
         ctx.save({ hanoiNext: target.id });
         restart.click();

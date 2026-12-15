@@ -11,11 +11,15 @@ for (const engine of [chromium, webkit]) {
   const browser = await engine.launch(es ? { channel: "chromium" } : {});
   const page = await browser.newPage({
     hasTouch: true,
+    serviceWorkers: "block",
     locale: es ? "es" : "en",
     viewport: { width: 390, height: 844 },
     reducedMotion: es ? "no-preference" : "reduce",
   });
-  page.setDefaultTimeout(5000);
+  page.setDefaultTimeout(15000);
+  for (const name of ["measure", "discovery"])
+    await page.route("**/games/" + name, (r) => r.fulfill({ status: 204 }));
+  await page.route("**/games/ratings", (r) => r.fulfill({ json: {} }));
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => {
@@ -43,7 +47,11 @@ for (const engine of [chromium, webkit]) {
     );
   const count = () => page.locator(".ring").count();
   const choose = async (id) => {
-    await tap("#hn-stages", '[data-stage="' + id + '"]');
+    await tap("#hn-stages");
+    const option = '[data-stage="' + id + '"]';
+    if (!(await page.locator(option).count()))
+      await tap('[data-tab="' + Number(id > 100) + '"]');
+    await tap(option);
     await page.waitForSelector(".posts");
   };
   const layout = async (width, height) => {
@@ -144,7 +152,15 @@ for (const engine of [chromium, webkit]) {
     await page.keyboard.press("1");
     await page.keyboard.press("3");
     assert.equal(await moves(), 2);
-    await tap("#pause", "#restart");
+    await tap("#pause", "#hn-home", "#hn-continue");
+    assert.equal(await moves(), 2);
+    await tap("#pause");
+    await page.focus("#restart");
+    await page.keyboard.down("Enter");
+    await page.keyboard.down("Enter");
+    await page.keyboard.up("Enter");
+    assert.equal(await moves(), 2);
+    await tap("#restart[data-sure]");
     await page.waitForSelector(".posts");
     assert.equal(await moves(), 0);
     await page
@@ -179,7 +195,9 @@ for (const engine of [chromium, webkit]) {
     assert.equal(await count(), 3);
     for (const stage of stages) {
       await choose(stage.id);
+      const resumed = (await moves()) > 0;
       await tap("#pause", "#restart");
+      if (resumed) await tap("#restart[data-sure]");
       await page.waitForSelector(".posts");
       assert.equal(await count(), stage.count);
       await solve(stage);
@@ -187,7 +205,7 @@ for (const engine of [chromium, webkit]) {
       await page.waitForSelector(".posts");
     }
     await tap("#hn-stages");
-    assert.match(await page.locator("#hn-title").innerText(), /13\/13/);
+    assert.match(await page.locator("#hn-title").innerText(), /31\/31/);
     await shot("completados");
     await tap("[data-close]");
     await start("#duel=1.33.979.2");
@@ -206,10 +224,14 @@ for (const engine of [chromium, webkit]) {
     await start("?daily=" + day);
     assert.equal(await count(), 4);
     assert.equal(await page.locator("#hn-stages").count(), 0);
+    await tap(0, 1, "#pause", "#hn-home", "#hn-leave", "#hn-leave[data-sure]");
+    await page.waitForSelector(".hn-menu [data-tab]");
+    await tap("#hn-continue");
+    assert.equal(await page.locator("#hn-stages").count(), 1);
     assert.deepEqual(errors, []);
     console.log(
       engine.name(),
-      "OK · all 13 boards, shortest hints, errors, touch, drag, keyboard, undo, redo, independent saves, layouts, daily and friend invitations",
+      "OK · all 31 boards, shortest hints, errors, touch, drag, keyboard, undo, redo, independent saves, layouts, daily and friend invitations",
     );
   } catch (error) {
     console.error(

@@ -943,6 +943,290 @@ html[data-input="mouse"] .hanoi .posts button:hover:not(.hn-tip, .hn-drop) {
     align-items: start;
   }
 }
+
+/* Different terrain marks the route even when hints are hidden. */
+.hanoi .hn-bridge,
+.hanoi .hn-lights,
+.hanoi .hn-temple {
+  display: none;
+}
+.hanoi[data-path="1"] .hn-temple,
+.hanoi[data-path="2"] .hn-bridge,
+.hanoi[data-path="3"] .hn-lights {
+  display: block;
+}
+.hanoi[data-path="2"] .posts {
+  background:
+    radial-gradient(
+      circle at 30% 28%,
+      #ffffdd 0 4%,
+      #fffbb940 4.2%,
+      transparent 18%
+    ),
+    linear-gradient(#12355b, #369694 53%, #f9d39a 76%, #12406b);
+}
+.hanoi[data-path="2"] .posts:before {
+  background: linear-gradient(#0d8273, #113751);
+}
+.hanoi[data-path="2"] .posts:after {
+  background: linear-gradient(#085461, #11243c);
+}
+.hanoi[data-path="3"] .posts {
+  background:
+    radial-gradient(ellipse at 65% 0, #ce99ff6b, transparent 55%),
+    linear-gradient(#271751, #753c97 46%, #ff8d7f 80%, #291c43);
+}
+.hanoi[data-path="3"] .posts:before {
+  background: linear-gradient(#99548e, #57325f);
+}
+.hanoi[data-path="3"] .posts:after {
+  background: linear-gradient(#5e3162, #201536);
+}
+.hanoi .ring {
+  border-radius: 22% / 47%;
+  background:
+    linear-gradient(180deg, #fff5, #fff0 32%, #0001 70%, #19173433 88%),
+    linear-gradient(90deg, #0002, transparent 28%, #fff2 65%, #0002),
+    var(--disc-color);
+  box-shadow:
+    inset 0 -0.55cqi #150c323b,
+    inset 0 0.38cqi #fff8,
+    0 2px 5px #02112e77;
+}
+.hanoi .ring:before {
+  content: "";
+  position: absolute;
+  left: 10%;
+  top: 16%;
+  height: 12%;
+  width: 16%;
+  border-radius: 100%;
+  background: #ffffff88;
+}
+.hanoi .hn-lights {
+  filter: drop-shadow(0 0 6px #ff997c);
+}
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.reduce) .hn-lights {
+    animation: hn-floating 6s ease-in-out infinite alternate;
+  }
+  body:not(.reduce) .hn-mist {
+    animation: hn-breeze 22s ease-in-out infinite alternate;
+  }
+  body:not(.reduce) .hn-stars {
+    animation: hn-pulse 4s ease-in-out infinite alternate;
+  }
+  body:not(.reduce) .hanoi .hn-tip .hn-base {
+    animation: hn-tip 0.75s ease-in-out infinite alternate;
+  }
+}
+@keyframes hn-floating {
+  to {
+    transform: translate(4px, -13px);
+  }
+}
+@keyframes hn-breeze {
+  to {
+    transform: translateX(54px);
+  }
+}
+@keyframes hn-pulse {
+  to {
+    opacity: 0.36;
+  }
+}
+@keyframes hn-tip {
+  to {
+    box-shadow:
+      inset 0 3px #fff,
+      0 3px #247579,
+      0 0 18px #73ffde;
+  }
+}
+.hanoi #hn-stages,
+.hanoi .table-bar button {
+  min-height: 44px;
+}
+.hanoi .table-bar button:active,
+.hanoi #hn-stages:active,
+.hn-menu button:active {
+  transform: none;
+}
+.hn-menu {
+  max-width: calc(100vw - 8px);
+  background: linear-gradient(165deg, #20375c, #101e38 75%);
+  width: min(490px, 95vw);
+  max-height: calc(100dvh - var(--top) - var(--bottom));
+  margin: auto;
+  box-shadow: 0 24px 80px #0009;
+}
+.hn-menu header {
+  position: static;
+  display: flex;
+  justify-content: space-between;
+  background: none;
+  padding: 0;
+  align-items: center;
+  margin-bottom: 10px;
+}
+.hn-menu button {
+  min-height: 44px;
+  padding: 0 8px;
+  border-radius: 12px;
+  touch-action: manipulation;
+}
+.hn-menu .hn-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin: 12px 0;
+}
+.hn-menu .hn-tabs button,
+.hn-menu #hn-leave {
+  background: #0b1630;
+  color: #d0e5fc;
+  border: 1px solid #445878;
+}
+.hn-menu .hn-tabs [aria-pressed="true"] {
+  background: #3b5177;
+  border-color: #bce3ff;
+  color: #fff;
+}
+.hn-menu #hn-continue {
+  width: 100%;
+  background: linear-gradient(120deg, #b4fae8, #78e0d8);
+  color: #052436;
+  min-height: 56px;
+  gap: 3px;
+  flex-direction: column;
+  font-weight: 700;
+  box-shadow: inset 0 -3px #16808266;
+}
+.hn-menu #hn-continue small {
+  font-size: 12px;
+}
+.hn-menu .hn-page > p {
+  margin: 4px 0;
+  color: #b8cfee;
+}
+.hn-menu section {
+  margin: 11px 0;
+}
+.hn-menu h3 {
+  margin-bottom: 6px;
+}
+.hn-menu section .hn-endings {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+.hn-menu footer {
+  text-align: center;
+  color: #f2d69f;
+  margin-bottom: 0;
+}
+.hn-menu #hn-leave {
+  width: 100%;
+}
+.hn-menu [data-sure],
+#panel .hn-panel [data-sure] {
+  background: #91354a !important;
+  color: #fff !important;
+}
+.hn-menu button:focus-visible,
+#panel .hn-panel button:focus-visible {
+  outline: 2px solid #ffda84;
+  outline-offset: -3px;
+}
+#panel .hn-panel {
+  background: linear-gradient(155deg, #203d62, #101b33);
+  border: 1px solid #6081a2;
+  border-radius: 23px;
+}
+#panel .hn-panel .primary {
+  background: #95f7db;
+  color: #092537;
+}
+#panel .hn-panel #hn-home {
+  border: 1px solid #79e4dc88;
+  background: #284363;
+}
+@media (max-width: 365px) {
+  .hn-menu {
+    padding: 10px;
+  }
+  .hn-menu section .hn-endings {
+    gap: 2px;
+  }
+  .hn-menu section button small {
+    font-size: 10px;
+  }
+}
+@media (max-height: 640px) {
+  .hn-menu section {
+    margin: 6px 0;
+  }
+  .hn-menu section button {
+    min-height: 46px;
+  }
+  .hn-menu .hn-tabs {
+    margin: 6px 0;
+  }
+  .hn-menu footer {
+    font-size: 11px;
+  }
+}
+@media (max-height: 530px) and (orientation: landscape) {
+  .hn-menu[open]:has(.hn-page) {
+    width: min(810px, 97vw);
+    max-width: 97vw;
+    display: grid;
+    grid-template-columns: 33% 1fr;
+    column-gap: 14px;
+    align-content: center;
+    align-items: center;
+    padding: 10px 14px;
+  }
+  .hn-menu header,
+  .hn-menu .hn-tabs,
+  .hn-menu #hn-continue,
+  .hn-menu footer {
+    grid-column: 1;
+    margin: 0;
+  }
+  .hn-menu h2 {
+    font-size: 16px;
+  }
+  .hn-menu .hn-page {
+    grid-column: 2;
+    grid-row: 1/5;
+  }
+  .hn-menu .hn-page > p {
+    display: none;
+  }
+  .hn-menu section button {
+    min-height: 44px;
+  }
+  .hn-menu button {
+    font-size: 13px;
+  }
+  .hn-menu h3 {
+    font-size: 14px;
+    margin-bottom: 3px;
+  }
+  .hn-menu #hn-continue small {
+    font-size: 10px;
+    white-space: normal;
+  }
+  .hn-menu header {
+    margin: 0;
+  }
+  #panel .hn-panel:has(.panel-actions) {
+    width: min(650px, 100%);
+    padding: 12px;
+  }
+  #panel .hn-panel button {
+    min-height: 44px;
+  }
+}
 .tabletop .man {
   width: 94%;
   height: 94%;

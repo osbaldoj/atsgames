@@ -67,10 +67,30 @@ try {
       }
     }
     await shot(1);
-    await play(seq.splice(0, Math.ceil(seq.length / 2)));
-    await shot(2);
-    await play(seq);
-    await shot(3);
+    if (id === "hanoi") {
+      // Feature each movement rule in the gallery, with a split opening
+      // and a legal destination visible in the second screenshot.
+      const select = async (stage) => {
+        await p.click("#hn-stages");
+        const option = '[data-stage="' + stage + '"]';
+        if (!(await p.locator(option).count()))
+          await p.click('[data-tab="' + Number(stage > 100) + '"]');
+        await p.click(option);
+        await p.waitForSelector(".posts");
+      };
+      await select(125);
+      await p.click("#hn-hint");
+      await shot(2);
+      await select(136);
+      await shot(3);
+      await select(14);
+      await play(seq);
+    } else {
+      await play(seq.splice(0, Math.ceil(seq.length / 2)));
+      await shot(2);
+      await play(seq);
+      await shot(3);
+    }
     console.log(id, await p.locator(".readout").innerText());
     if (process.env.GALLERY_ONLY === "1") continue;
     await p.setViewportSize({ width: 390, height: 844 });

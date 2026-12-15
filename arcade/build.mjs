@@ -43,7 +43,7 @@ for (const [
   summary,
   players,
   engine = id,
-  { aliases, subtitle, mode } = {},
+  { aliases, subtitle, mode, version, controls } = {},
 ] of classics) {
   const genre = {
     board: ["Board", "Tablero"],
@@ -60,6 +60,7 @@ for (const [
     aliases,
     subtitle,
     mode,
+    version,
     classic: true,
     opponent: boardModes[id] ? true : undefined,
     title: en,
@@ -72,7 +73,7 @@ for (const [
     offline: true,
     readySelector: ".tabletop",
     description: [desc, summary],
-    controls:
+    controls: controls ?? (
       group === "cards"
         ? id === "card-run"
           ? [
@@ -86,7 +87,7 @@ for (const [
         : [
             "Tap or use arrows and Enter. Open Rules for this variant.",
             "Toca o usa flechas e Intro. Consulta Reglas para esta variante.",
-          ],
+          ]),
     cover: id + "-cover.webp",
     shots: [1, 2, 3].map((n) => id + "-" + n + ".webp"),
   });

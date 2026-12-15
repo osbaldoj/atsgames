@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import {
   stages,
+  endings,
+  towers,
+  stageById,
   standard,
   minimum,
   advice,
@@ -14,12 +17,25 @@ import { towerRules } from "./board";
 const en = (text: string) => text;
 let states = 0,
   moves = 0;
+assert.equal(new Set(stages.map((s) => s.id)).size, stages.length);
+assert.equal(towers.length, 13);
+assert.equal(endings.length, 18);
+assert.equal(stageById(0), standard);
+const costs = [5, 7, 10, 13, 18, 25, 3, 7, 10, 15, 21, 29, 3, 6, 9, 13, 19, 26];
+assert.deepEqual(endings.map(minimum), costs);
+for (const stage of endings) {
+  assert(opening(stage).every((p) => p.length));
+  assert.equal(stageById(stage.id), stage);
+}
 for (const stage of stages) {
   const { count, mode } = stage;
   const rules = towerRules(stage);
-  if (mode.id === 1) assert.equal(minimum(stage), 2 ** count - 1);
-  if (mode.id === 2) assert.equal(minimum(stage), 3 ** count - 1);
-  if (mode.id === 3) assert.equal(minimum(stage), [7, 21, 59, 163][count - 2]);
+  if (!stage.ending && mode.id === 1)
+    assert.equal(minimum(stage), 2 ** count - 1);
+  if (!stage.ending && mode.id === 2)
+    assert.equal(minimum(stage), 3 ** count - 1);
+  if (!stage.ending && mode.id === 3)
+    assert.equal(minimum(stage), [7, 21, 59, 163][count - 2]);
   const s = rules.init(0);
   assert.deepEqual(s.pegs, opening(stage));
   for (let n = 0; n < minimum(stage); n++) {
@@ -31,6 +47,7 @@ for (const stage of stages) {
   assert.match(s.end!, /Perfect/);
   assert.equal(s.pegs[goal].length, count);
   assert.equal(rules.play(s, goal, en), -1);
+  if (stage.ending) continue; // Same state graph as the corresponding tower.
   for (let code = 0; code < 3 ** count; code++) {
     states++;
     const pegs = decode(count, code);

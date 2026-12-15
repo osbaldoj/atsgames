@@ -39,20 +39,29 @@ export const modes = [
   },
 ];
 export type Mode = (typeof modes)[number];
-export const stages = modes.flatMap((mode) =>
+export type Stage = {
+  mode: Mode;
+  count: number;
+  id: number;
+  position?: number;
+  ending?: number;
+};
+export const towers: Stage[] = modes.flatMap((mode) =>
   mode.counts.map((count) => ({ mode, count, id: mode.id * 10 + count })),
 );
-export type Stage = (typeof stages)[number];
-export const standard = stages.find((s) => s.mode.id === 1 && s.count === 4)!;
+
+export const standard = towers.find((s) => s.mode.id === 1 && s.count === 4)!;
 export const stageById = (id?: number) =>
   stages.find((s) => s.id === id) ?? standard;
 export const posts = ["A", "B", "C"];
 export const goal = posts.length - 1;
 export type Position = number[][];
 export const opening = (stage: Stage): Position =>
-  posts.map((_, i) =>
-    i ? [] : Array.from({ length: stage.count }, (_, j) => stage.count - j),
-  );
+  stage.position !== undefined
+    ? decode(stage.count, stage.position)
+    : posts.map((_, i) =>
+        i ? [] : Array.from({ length: stage.count }, (_, j) => stage.count - j),
+      );
 export function allowed(mode: Mode, pegs: Position, from: number, to: number) {
   const disc = pegs[from]?.at(-1);
   return (
@@ -79,7 +88,8 @@ export function decode(count: number, code: number) {
 }
 const distances = new Map<number, Int16Array>();
 function search(stage: Stage) {
-  const known = distances.get(stage.id);
+  const key = stage.mode.id * 10 + stage.count;
+  const known = distances.get(key);
   if (known) return known;
   const size = 3 ** stage.count;
   const queue = new Uint16Array(size),
@@ -109,11 +119,11 @@ function search(stage: Stage) {
         queue[tail++] = prev;
       }
   }
-  distances.set(stage.id, cost);
+  distances.set(key, cost);
   return cost;
 }
 export function minimum(stage: Stage) {
-  return search(stage)[0];
+  return search(stage)[stage.position ?? 0];
 }
 export function distance(stage: Stage, pegs: Position) {
   return search(stage)[encode(pegs)];
@@ -129,3 +139,44 @@ export function advice(stage: Stage, pegs: Position) {
         return { disc, from, to };
     }
 }
+
+// Frozen outputs of the endgame designer. Each pair references a movement
+// graph and a base-three opening. Never renumber a saved or shared board.
+const endgames = [
+  [
+    [13, 11],
+    [13, 7],
+    [14, 34],
+    [14, 42],
+    [15, 42],
+    [15, 25],
+  ],
+  [
+    [23, 21],
+    [23, 19],
+    [24, 64],
+    [24, 69],
+    [25, 219],
+    [25, 191],
+  ],
+  [
+    [33, 21],
+    [33, 19],
+    [34, 65],
+    [34, 66],
+    [35, 220],
+    [35, 195],
+  ],
+];
+export const endings: Stage[] = endgames.flatMap((path) =>
+  path.map(([tower, position], index) => {
+    const base = towers.find((s) => s.id === tower)!;
+    return {
+      ...base,
+      id: 100 + 10 * base.mode.id + index + 1,
+      position,
+      ending: index + 1,
+    };
+  }),
+);
+export const stages = [...towers, ...endings];
