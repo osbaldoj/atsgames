@@ -1,6 +1,7 @@
+import { railwayTests } from "../railway-manager/test";
 import assert from "node:assert/strict";
 import { airportTests } from "../tiny-airport/test";
-import { Play as Railway } from "../railway-manager/game";
+import { Play as Railway } from "../railway-manager/classic";
 import { Play as City } from "../pocket-city-builder/game";
 import { Play as Market } from "../mini-supermarket/game";
 import { Play as Colony } from "../space-colony/game";
@@ -20,6 +21,7 @@ function win(g: Campaign) {
   assert.ok(g.score > 0);
 }
 airportTests();
+railwayTests();
 for (let seed = 1; seed <= 60; seed++) {
   const market = start(new Market(seed, ...setup));
   for (let day = 0; day < 12 && !market.over; day++) {

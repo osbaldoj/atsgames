@@ -92,6 +92,7 @@ for (const engine of offline ? [chromium] : [chromium, webkit]) {
         await p.tap("[data-go=play]");
         await p.tap("[data-act=right]");
       } else if (id === "tiny-airport") await p.tap('[data-air="flight:0"]');
+      else if (id === "railway-manager") await p.tap('[data-rail="west"]');
       else if (await keys.count()) await keys.last().tap();
       if (id === "snake") {
         await p.waitForFunction(
@@ -107,6 +108,9 @@ for (const engine of offline ? [chromium] : [chromium, webkit]) {
       else if (id === "tiny-airport") {
         await p.tap('[data-air="next"]');
         assert.match(await p.innerText(".at-goal b"), /^30 \/ 120/);
+      } else if (id === "railway-manager") {
+        await p.tap('[data-rail="east"]');
+        assert.match(await p.innerText(".rm-stats"), /1 \/ 6/);
       } else await p.touchscreen.tap(160, 280);
       await p.waitForTimeout(120);
       await p.tap("#pause");
@@ -118,6 +122,8 @@ for (const engine of offline ? [chromium] : [chromium, webkit]) {
       assert.equal(await p.locator("canvas").count(), 1);
       if (id === "tiny-airport")
         assert.match(await p.innerText(".at-goal b"), /^0 \/ 120/);
+      else if (id === "railway-manager")
+        assert.match(await p.innerText(".rm-stats"), /0 \/ 6/);
       else
         assert.equal(
           await p.locator(".quick-play strong").textContent(),
