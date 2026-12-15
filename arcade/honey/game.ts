@@ -11,6 +11,8 @@ import {
   type Route,
 } from "./routes";
 import { Apiary } from "./art";
+import { ensureInteractiveStyle } from "../kit/game-style";
+import listing from "./listing.json";
 export async function create(ctx: GameContext): Promise<Game> {
   const { canvas, t, input, audio } = ctx,
     c = canvas.getContext("2d")!,
@@ -29,6 +31,10 @@ export async function create(ctx: GameContext): Promise<Game> {
   );
   ui.skin(skin, options);
   ui.ready(run.route);
+  await ensureInteractiveStyle(
+    listing.id,
+    ctx.hud.querySelector<HTMLButtonElement>(".bee-skin")!,
+  );
   function choose(r?: Route) {
     if (ctx.variant || run.active) return;
     run = new Flight(ctx.seed, signal, undefined, r);

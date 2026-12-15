@@ -185,3 +185,58 @@ for (const engine of [chromium, webkit]) {
     await b.close();
   }
 }
+
+// Reproduce a visit with a prior shell's cached CSS and a fresh module.
+// A stale CSS response is valid and fires onload, but buttons inherit
+// pointer-events:none from the HUD and touches reach the canvas instead.
+for (const engine of [chromium, webkit]) {
+  const b = await engine.launch(
+    engine === chromium ? { channel: "chromium" } : {},
+  );
+  try {
+    const p = await b.newPage({
+      hasTouch: true,
+      viewport: { width: 390, height: 844 },
+      serviceWorkers: "block",
+    });
+    p.setDefaultTimeout(12000);
+    const legacy = "/games/bin/honey-dash-0000000000.css";
+    await p.route(url, async (route) => {
+      const response = await route.fetch();
+      const html = (await response.text()).replaceAll(
+        /\/games\/bin\/honey-dash-[0-9a-f]{10}\.css/g,
+        legacy,
+      );
+      await route.fulfill({ response, body: html });
+    });
+    let stale = 0,
+      index = 0;
+    await p.route("**" + legacy, (route) => {
+      stale++;
+      return route.fulfill({
+        contentType: "text/css",
+        body: "#honey{position:absolute;inset:0;pointer-events:none}.bee-meter button{pointer-events:auto}",
+      });
+    });
+    p.on("request", (req) => {
+      if (req.url().endsWith("/games/bin/entries.json")) index++;
+    });
+    await p.goto(url);
+    await p.tap("#play");
+    await p.tap(".bee-mode");
+    assert.equal(stale, 1);
+    assert.equal(index, 1);
+    await p.tap(".bee-skin");
+    await p.tap(".bee-close");
+    await p.tap(".bee-map");
+    await p.tap(".bee-grid button:first-child");
+    await p.tap("canvas");
+    await p.waitForSelector(".bee-flight:visible");
+    console.log(
+      engine.name(),
+      "legacy stylesheet recovered before first touch",
+    );
+  } finally {
+    await b.close();
+  }
+}
