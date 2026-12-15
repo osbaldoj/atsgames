@@ -14,6 +14,7 @@ for (const engine of [chromium, webkit]) {
   const p = await b.newPage({
     viewport: { width: 390, height: 844 },
     hasTouch: true,
+    serviceWorkers: "block",
     locale: es ? "es" : "en",
     reducedMotion: es ? "no-preference" : "reduce",
   });
@@ -47,6 +48,8 @@ for (const engine of [chromium, webkit]) {
     await click('[data-route="1"]');
   };
   try {
+    for (const k of ["measure", "discovery", "ratings"])
+      await p.route("**/games/" + k, (r) => r.fulfill({ json: {} }));
     await start();
     await shot("salida");
     await p.tap(".tx-open");
@@ -58,7 +61,7 @@ for (const engine of [chromium, webkit]) {
     for (const r of routes) {
       const { inputs, g } = pilot(r);
       assert.equal(g.rating, 3);
-      const at = [4, 8, 12].includes(r.id)
+      const at = [4, 8, 12, 15, 18].includes(r.id)
         ? Math.floor(inputs.length / 6) * 3
         : 0;
       if (at) {
@@ -80,7 +83,11 @@ for (const engine of [chromium, webkit]) {
     await start();
     await p.tap(".tx-open");
     await shot("estrellas");
-    assert.match(await p.innerText(".tx-card h3"), /36\/36/);
+    assert(
+      (await p.innerText(".tx-card h3")).includes(
+        [routes.length * 3, routes.length * 3].join("/"),
+      ),
+    );
     await p.tap('[data-route="1"]');
     await stopFrames();
     await reset();
@@ -93,10 +100,13 @@ for (const engine of [chromium, webkit]) {
     assert.equal((await save()).cross1_row, 3);
     const score = await p.innerText(".tx strong");
     await start();
+    await p.tap("#txContinue");
     assert.equal(await p.innerText(".tx strong"), score);
     assert.match(await p.innerText(".tx b"), /1\/2/);
     await p.tap("#pause");
     await p.tap("#restart");
+    await p.tap("#restart[data-sure]");
+    await p.waitForSelector("#restart", { state: "detached" });
     await p.waitForSelector(".tx");
     assert.equal(await p.innerText(".tx strong"), "00000");
     assert.equal((await save()).deliveryStars1, 3);
@@ -115,7 +125,7 @@ for (const engine of [chromium, webkit]) {
     assert.deepEqual(errors, []);
     console.log(
       engine.name(),
-      "12 deliveries, 36 stars, scores, route map, reload at safe stop, reset and legacy invitation OK",
+      "All deliveries, full stars, scores, route map, resume, reset and legacy invitation OK",
     );
   } catch (e) {
     console.log(await p.innerText("body"), errors);

@@ -1,7 +1,7 @@
 // QA only. Plan each crossing from a safe curb, then use ordinary key presses.
 // A route must be solvable at a human rhythm, with margins around the moves.
 import { Play } from "./game";
-import { tuning as cfg, type Route } from "./city";
+import { carries, tuning as cfg, type Route } from "./city";
 export function pilot(route: Route, start = 0, spacing = 18, collect = true) {
   const g = new Play(42, (s) => s, "#ffcf54");
   g.select(route);
@@ -50,13 +50,13 @@ export function pilot(route: Route, start = 0, spacing = 18, collect = true) {
           if (
             g.hazard(
               row,
-              x + (l.kind === "raft" ? (l.speed * Math.max(0, j)) / 60 : 0),
+              x + (carries(l) ? (l.speed * Math.max(0, j)) / 60 : 0),
               when + j / 60,
             )
           )
             return false;
         }
-        if (l.kind === "raft") x += (l.speed * (interval - cfg.hop)) / 60;
+        if (carries(l)) x += (l.speed * (interval - cfg.hop)) / 60;
       }
       return true;
     }

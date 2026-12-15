@@ -74,6 +74,7 @@ async function scene(viewport, locale) {
       data.games ??= {};
       data.games["traffic-cross"] = {
         crossRoute: 0,
+        crossSuit: 2,
         ...Object.fromEntries(ids.map((id) => ["deliveryStars" + id, 1])),
       };
       localStorage[key] = JSON.stringify(data);
@@ -146,8 +147,8 @@ try {
   const { p, play, select } = await scene({ width: 1120, height: 630 }, "en");
   for (const [i, [id, frame]] of [
     [1, 231],
-    [12, 294],
-    [8, 282],
+    [13, 246],
+    [18, 258],
   ].entries()) {
     const inputs = await select(id);
     await play(inputs.slice(0, frame));

@@ -10,7 +10,7 @@ import {
   warning,
   offset,
 } from "./city";
-import { record, restore, selected } from "./storage";
+import { record, restore, selected, serialize, resumeExact } from "./storage";
 const run = () => new Play(1701, (s) => s, "#ffce54");
 const advance = (g: Play, n = cfg.hop) => {
   for (let i = 0; i < n; i++) g.step(1 / 60);
@@ -135,6 +135,46 @@ for (let seed = 0; seed < 32; seed++) {
   advance(a, 600);
   assert(a.over);
   assert(a.score === 0 || a.score === 20);
+}
+// A paused hop must preserve the queued action and the moving lane positions.
+const paused = run();
+paused.key("left");
+advance(paused, 3);
+paused.key("right");
+const resumed = run();
+const midHop = serialize(paused);
+assert(resumeExact(resumed, midHop));
+advance(paused, 18);
+advance(resumed, 18);
+assert.equal(serialize(paused), serialize(resumed));
+for (const invalid of [
+  "{",
+  JSON.stringify({ ...JSON.parse(midHop), score: 456 }),
+  JSON.stringify({ ...JSON.parse(midHop), hop: { ticks: -1 } }),
+]) {
+  const before = serialize(resumed);
+  assert(!resumeExact(resumed, invalid));
+  assert.equal(serialize(resumed), before);
+}
+// Shared challenges must replay the same pool even in late sections.
+const challenge = run(),
+  guest = run();
+for (const legacy of [true, false]) {
+  challenge.legacy = guest.legacy = legacy;
+  challenge.select();
+  guest.select();
+  let expanded = false;
+  for (let section = 0; section < 100; section++) {
+    challenge.section = section;
+    challenge.startBlock();
+    challenge.score = challenge.meters * cfg.rowPoints;
+    expanded ||= challenge.route.id > cfg.originalPool;
+    assert(resumeExact(guest, serialize(challenge), true));
+    assert.deepEqual(guest.lanes, challenge.lanes);
+  }
+  assert.equal(expanded, !legacy);
+  guest.legacy = !legacy;
+  assert(!resumeExact(guest, serialize(challenge), true));
 }
 console.log({
   wins,

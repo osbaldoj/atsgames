@@ -2,8 +2,8 @@
   "id": "traffic-cross",
   "title": "Traffic Cross",
   "description": [
-    "Guide a tiny mail robot through 12 deliveries. Dodge trucks, ride rafts and beat the train, or chase an endless record.",
-    "Guía a un robot cartero en 12 entregas. Esquiva camiones, viaja en balsa y cruza las vías o busca tu récord en Infinito."
+    "Complete 18 deliveries in six districts. Ride rafts and conveyor belts, unlock robot designs with stars or chase an endless record.",
+    "Haz 18 entregas en seis barrios. Viaja en balsa y en cintas transportadoras, desbloquea robots con estrellas o busca tu récord en Infinito."
   ],
   "genre": ["Arcade crossing", "Cruces arcade"],
   "category": "casual",
@@ -14,7 +14,7 @@
     "Toca o pulsa Espacio para avanzar. Desliza o usa las flechas para ir de lado o retroceder. Llega al buzón rojo. X abre las rutas."
   ],
   "orientations": ["portrait", "landscape"],
-  "version": "2.0",
+  "version": "2.1",
   "readySelector": ".quick-play",
   "cover": "cover.webp",
   "shots": ["shot1.webp", "shot2.webp", "shot3.webp"]

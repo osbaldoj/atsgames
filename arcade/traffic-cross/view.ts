@@ -1,6 +1,7 @@
 import { box, dot, line, ring, halo, type Pen } from "../quick/art";
 import {
   districts,
+  suits,
   offset,
   warning,
   xAt,
@@ -91,23 +92,50 @@ export function bot(
   lift: number,
   t: number,
   hurt = false,
+  suit = 0,
 ) {
   c.save();
   c.translate(x, y);
   oval(c, 0, 11, 14 - lift * 0.24, 5, shadow);
   c.translate(0, -lift);
   c.rotate(hurt ? 0.4 : 0);
+  const skin = suits[suit] ?? suits[0];
+  if (skin.ears === 1) {
+    for (const k of [-1, 1]) {
+      line(c, k * 6, -9, k * 10, -20, ink, 6);
+      line(c, k * 6, -9, k * 10, -20, skin.body, 3);
+    }
+  } else if (skin.ears === 2) {
+    for (const k of [-1, 1]) {
+      c.fillStyle = skin.edge;
+      c.beginPath();
+      c.moveTo(k * 4, -10);
+      c.lineTo(k * 12, -20);
+      c.lineTo(k * 13, -9);
+      c.fill();
+    }
+  } else if (skin.ears === 3) {
+    oval(c, 0, -17, 12, 3, skin.body);
+    oval(c, 0, -17, 9, 1.5, ink);
+  } else if (skin.ears === 4) {
+    for (const k of [-1, 1]) {
+      dot(c, k * 10, -12, 5, ink);
+      dot(c, k * 10, -12, 3.5, skin.body);
+    }
+  }
   for (const d of [-1, 1]) {
     box(c, d * 9 - 4, 7 + (lift ? d * 2 : 0), 8, 7, 2, ink);
     box(c, d * 13 - 3, -2, 6, 10, 3, ink);
-    box(c, d * 13 - 2, -2, 4, 6, 2, "#ffa338");
+    box(c, d * 13 - 2, -2, 4, 6, 2, skin.edge);
   }
-  line(c, 0, -12, 0, -18, ink, 2);
-  dot(c, 0, -18, 3, ink);
-  dot(c, 0, -18, 2, "#7df7f5");
+  if (!skin.ears) {
+    line(c, 0, -12, 0, -18, ink, 2);
+    dot(c, 0, -18, 3, ink);
+    dot(c, 0, -18, 2, "#7df7f5");
+  }
   box(c, -13, -14, 26, 26, 7, ink);
-  box(c, -12, -13, 24, 23, 6, hurt ? "#ff745b" : "#ffb522");
-  box(c, -12, -13, 24, 19, 6, hurt ? "#ff9876" : "#ffe261");
+  box(c, -12, -13, 24, 23, 6, hurt ? "#ff745b" : skin.edge);
+  box(c, -12, -13, 24, 19, 6, hurt ? "#ff9876" : skin.body);
   box(c, -8, -12, 13, 2, 1, "#fff5ad");
   box(c, -10, -8, 20, 11, 4, ink);
   for (const d of [-1, 1]) {
@@ -253,6 +281,18 @@ function strip(c: Pen, g: Courier, l: Lane, i: number, t: number) {
     }
     return;
   }
+  if (l.kind === "belt") {
+    box(c, 0, y - 20, 360, 40, 0, "#234255");
+    for (let x = offset(l, g.clock) - 40; x < 400; x += 40) {
+      box(c, x, y - 14, 38, 28, 4, "#306077");
+      box(c, x + 2, y - 13, 34, 2, 1, "#71aeae");
+      for (const d of [-4, 4]) arrow(c, x + 19 + d, y, dir, "#8dffe0");
+    }
+    for (let x = 0; x < 360; x += 16)
+      for (const d of [-1, 1])
+        line(c, x, y + d * 16, x + 7, y + d * 18, "#f7cf65", 3);
+    return;
+  }
   if (l.kind === "raft") {
     box(c, 0, y - 20, 360, 40, 0, zone.water);
     for (let j = 0; j < 21; j++) {
@@ -289,7 +329,7 @@ function strip(c: Pen, g: Courier, l: Lane, i: number, t: number) {
         y,
         l,
         paints[(i + g.route.id) % paints.length],
-        g.route.zone === 3,
+        "headlights" in zone && zone.headlights,
       );
   if (l.kind === "train") {
     const stop = warning(l, g.clock);
@@ -306,6 +346,15 @@ export function paintCity(c: Pen, g: Courier, reduced: boolean) {
   const t = reduced ? 0 : g.clock;
   box(c, 0, 0, 360, 408, 0, districts[g.route.zone].edge);
   g.lanes.forEach((l, i) => strip(c, g, l, i, t));
+  const district = districts[g.route.zone];
+  if ("weather" in district) {
+    for (let n = 0; n < 27; n++) {
+      const snow = district.weather === "snow",
+        x = (n * 97 + 22 * Math.sin(n + t * 0.8) + 360) % 360,
+        y = (n * 61 + t * (snow ? 19 : 12)) % 408;
+      oval(c, x, y, snow ? 1.35 : 2.6, 1.25, snow ? "#ecffffae" : "#ffb0d9db");
+    }
+  }
   if (g.delivery)
     g.route.stamps.forEach(([row, col], i) => {
       if (!(g.collected & (1 << i))) {
@@ -346,5 +395,6 @@ export function paintCity(c: Pen, g: Courier, reduced: boolean) {
     reduced ? 0 : Math.sin(f * Math.PI) * 9,
     t,
     !!g.delay || (g.over && !g.won),
+    g.suit,
   );
 }

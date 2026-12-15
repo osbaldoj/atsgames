@@ -2,6 +2,7 @@ import { Round, type Touch, clamp } from "../quick/model";
 import type { Copy } from "../kit/core";
 import {
   build,
+  carries,
   endless,
   routes,
   tuning as cfg,
@@ -22,6 +23,8 @@ const causes: Record<Failure, [string, string]> = {
   drift: ["Swept off the map", "Te llevó la corriente"],
 };
 export abstract class Courier extends Round {
+  suit = 0;
+  legacy = false;
   route!: Route;
   lanes: Lane[] = [];
   delivery = 1;
@@ -95,14 +98,15 @@ export abstract class Courier extends Round {
         0;
     this.lives = r ? cfg.lives : 1;
     this.lastFailure = undefined;
+    this.note = "";
     this.bursts.length = 0;
     this.active = this.over = this.won = false;
     this.startBlock();
   }
-  private startBlock() {
+  startBlock() {
     this.route =
       routes.find((r) => r.id === this.delivery) ??
-      endless(this.seed, this.section);
+      endless(this.seed, this.section, this.legacy);
     this.lanes = build(
       this.route,
       this.delivery ? this.delivery * 1729 : this.seed ^ this.section,
@@ -178,6 +182,7 @@ export abstract class Courier extends Round {
     const l = this.lanes[row];
     if (l.kind === "park") return;
     if (x < cfg.body || x > 360 - cfg.body) return "drift";
+    if (l.kind === "belt") return;
     const d = distance(l, time, x);
     if (l.kind === "raft") return d > l.length / 2 - 4 ? "raft" : undefined;
     if (d < l.length / 2 + cfg.body) return l.kind;
@@ -190,7 +195,7 @@ export abstract class Courier extends Round {
       return this.route.blocks.some(([r, k]) => r === row && k === this.column);
     if (warning(l, this.clock)) return true;
     const when = this.clock + cfg.hop / 60;
-    const drift = l.kind === "raft" ? l.speed * cfg.landingMargin : 0;
+    const drift = carries(l) ? l.speed * cfg.landingMargin : 0;
     return !!(
       this.hazard(row, this.x, when) ||
       this.hazard(row, this.x + drift, when + cfg.landingMargin)
@@ -200,6 +205,10 @@ export abstract class Courier extends Round {
     this.note = text;
     this.flash = seconds;
     this.hint = text;
+  }
+  recallFailure() {
+    if (this.lastFailure)
+      this.message(this.t(...causes[this.lastFailure]), 1.55);
   }
   private crash(reason: Failure) {
     this.cancel();
@@ -315,7 +324,7 @@ export abstract class Courier extends Round {
         if (next) this.key(next);
       }
     } else if (this.row) {
-      if (this.lane.kind === "raft") this.x += this.lane.speed * dt;
+      if (carries(this.lane)) this.x += this.lane.speed * dt;
       const reason = this.hazard(this.row, this.x, this.clock);
       if (reason) this.crash(reason);
     }
@@ -346,6 +355,11 @@ export abstract class Courier extends Round {
         "Red light · wait for the train",
         "Luz roja · espera al tren",
       );
+    if (this.lane.kind === "belt")
+      return this.t(
+        "Moving belt · hop before the edge",
+        "Cinta en marcha · salta antes del borde",
+      );
     if (this.lane.kind === "raft")
       return this.t(
         "Hop off before the edge",
@@ -366,6 +380,11 @@ export abstract class Courier extends Round {
       return this.t(
         "Line up with the stamp before crossing",
         "Alinéate con el sello antes de cruzar",
+      );
+    if (next.kind === "belt")
+      return this.t(
+        "The belt carries you sideways",
+        "La cinta te lleva de lado",
       );
     if (next.kind === "raft")
       return this.t("Land on a wooden raft", "Salta sobre una balsa");
@@ -391,6 +410,11 @@ export abstract class Courier extends Round {
         "Move sideways for the stamp",
         "Ve de lado para recoger el sello",
       );
+    if (this.lane.kind === "park" && !this.delivery)
+      return this.t(
+        "One life. Each new row scores points.",
+        "Una vida. Cada fila nueva suma puntos.",
+      );
     if (this.lane.kind === "park")
       return this.t(
         "Wait for a gap. Quick hops score more.",
@@ -403,6 +427,8 @@ export abstract class Courier extends Round {
   }
   snapshot() {
     return {
+      suit: this.suit,
+      hop: this.hop,
       route: this.delivery,
       section: this.section,
       row: this.row,

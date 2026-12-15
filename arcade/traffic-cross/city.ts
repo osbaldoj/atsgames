@@ -1,6 +1,11 @@
 import { random } from "../quick/model";
 
 export const tuning = {
+  saveInterval: 2,
+  challengeEdition: 2,
+  originalPool: 12,
+  resumeGrace: 0.85,
+  confirmMs: 3500,
   columns: 9,
   cell: 40,
   start: 4,
@@ -49,6 +54,7 @@ export const districts = [
     leaves: "#c55844",
   },
   {
+    headlights: true,
     name: ["Midnight", "Distrito Luna"],
     grass: "#427980",
     edge: "#25435e",
@@ -57,8 +63,66 @@ export const districts = [
     mark: "#b6f6ff",
     leaves: "#237278",
   },
+  {
+    weather: "petals",
+    name: ["Blossom", "Los Cerezos"],
+    grass: "#81cc9f",
+    edge: "#397a71",
+    street: "#514461",
+    water: "#457fd1",
+    mark: "#ffedc5",
+    leaves: "#ef81ad",
+  },
+  {
+    weather: "snow",
+    headlights: true,
+    name: ["Frost Port", "Puerto Polar"],
+    grass: "#a5dcf0",
+    edge: "#507aaf",
+    street: "#3d4b6a",
+    water: "#1e77ac",
+    mark: "#e2fbff",
+    leaves: "#267b8b",
+  },
 ] as const;
-export type Kind = "park" | "car" | "truck" | "raft" | "train";
+export const suits = [
+  {
+    name: ["Sunny", "Sol"],
+    stars: 0,
+    body: "#ffe261",
+    edge: "#ffb522",
+    ears: 0,
+  },
+  {
+    name: ["Mint", "Menta"],
+    stars: 6,
+    body: "#63ffe3",
+    edge: "#08bfaf",
+    ears: 1,
+  },
+  {
+    name: ["Cherry", "Cereza"],
+    stars: 15,
+    body: "#ff97c7",
+    edge: "#ed527f",
+    ears: 2,
+  },
+  {
+    name: ["Orbit", "Órbita"],
+    stars: 27,
+    body: "#c4a3ff",
+    edge: "#9169ec",
+    ears: 3,
+  },
+  {
+    name: ["Polar", "Polar"],
+    stars: 42,
+    body: "#eeffff",
+    edge: "#59b7fc",
+    ears: 4,
+  },
+] as const;
+export type Kind = "park" | "car" | "truck" | "raft" | "train" | "belt";
 type Pattern = { kind: Kind; speed: number; length: number; spacing: number };
 const park: Pattern = { kind: "park", speed: 0, length: 0, spacing: 0 };
 const car = (speed: number, spacing = 230): Pattern => ({
@@ -79,6 +143,14 @@ const raft = (speed: number, length = 136): Pattern => ({
   length,
   spacing: length + 85,
 });
+const belt = (speed: number): Pattern => ({
+  kind: "belt",
+  speed,
+  length: 0,
+  spacing: 40,
+});
+export const carries = (lane: Pattern) =>
+  lane.kind === "raft" || lane.kind === "belt";
 const train = (speed: number): Pattern => ({
   kind: "train",
   speed,
@@ -334,6 +406,144 @@ export const routes = [
       [6, 1],
     ],
   ),
+  route(
+    13,
+    4,
+    3,
+    [
+      [3, 2],
+      [7, 6],
+    ],
+    [
+      car(111, 208),
+      belt(-74),
+      park,
+      belt(76),
+      truck(-98),
+      car(117, 215),
+      park,
+      train(-490),
+    ],
+    [
+      [3, 7],
+      [7, 1],
+    ],
+  ),
+  route(
+    14,
+    4,
+    6,
+    [
+      [1, 6],
+      [6, 3],
+    ],
+    [
+      truck(-101),
+      car(119),
+      park,
+      belt(85),
+      raft(-68, 133),
+      park,
+      train(524),
+      car(-124, 213),
+    ],
+    [
+      [3, 1],
+      [6, 7],
+    ],
+  ),
+  route(
+    15,
+    4,
+    2,
+    [
+      [3, 6],
+      [7, 2],
+    ],
+    [
+      belt(-93),
+      train(513),
+      park,
+      truck(-108),
+      belt(94),
+      car(-132, 209),
+      park,
+      raft(69, 116),
+    ],
+    [
+      [3, 1],
+      [7, 6],
+    ],
+  ),
+  route(
+    16,
+    5,
+    6,
+    [
+      [2, 3],
+      [7, 6],
+    ],
+    [
+      train(-524),
+      truck(93),
+      park,
+      raft(75, 131),
+      belt(-95),
+      car(127),
+      park,
+      truck(-108),
+    ],
+    [
+      [3, 7],
+      [7, 1],
+    ],
+  ),
+  route(
+    17,
+    5,
+    1,
+    [
+      [3, 2],
+      [8, 6],
+    ],
+    [
+      raft(-82, 125),
+      belt(90),
+      park,
+      train(555),
+      car(-127, 208),
+      park,
+      truck(105),
+      car(-137, 203),
+    ],
+    [
+      [3, 6],
+      [6, 2],
+    ],
+  ),
+  route(
+    18,
+    5,
+    5,
+    [
+      [3, 6],
+      [6, 2],
+    ],
+    [
+      car(-137),
+      train(550),
+      park,
+      belt(105),
+      raft(-91, 128),
+      park,
+      train(-548),
+      truck(114, 294),
+    ],
+    [
+      [3, 2],
+      [6, 7],
+    ],
+  ),
 ];
 export type Lane = Pattern & { phase: number };
 export function build(route: Route, seed: number, section: number) {
@@ -349,8 +559,12 @@ export function build(route: Route, seed: number, section: number) {
     };
   });
 }
-export function endless(seed: number, section: number) {
-  const available = Math.min(routes.length, 4 + section * 2);
+// Keep the original pool for invitations and runs that predate the expansion.
+export function endless(seed: number, section: number, legacy = false) {
+  const available = Math.min(
+    legacy ? tuning.originalPool : routes.length,
+    4 + section * 2,
+  );
   const rng = random((seed + section * 104729) >>> 0);
   rng();
   return routes[Math.floor(rng() * available)];
@@ -384,3 +598,6 @@ export function available(saved: Record<string, number>, i: number) {
     (i > 0 && i < routes.length && stars(saved, routes[i - 1].id) > 0)
   );
 }
+
+export const starTotal = (saved: Record<string, number>) =>
+  routes.reduce((n, r) => n + stars(saved, r.id), 0);

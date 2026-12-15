@@ -1,4 +1,6 @@
 import type { GameContext, Game } from "../kit/core";
+import { challenge } from "../kit/daily";
+import type { Listing } from "../kit/library";
 import { ensureInteractiveStyle } from "../kit/game-style";
 import { mount } from "../quick/runtime";
 import type { Pen } from "../quick/art";
@@ -8,12 +10,15 @@ import {
   routes,
   scoreKey,
   stars,
-  available,
+  starTotal,
+  suits,
+  tuning,
   districts,
   warning,
-  type Route,
 } from "./city";
-import { selected, restore, record } from "./storage";
+import { selected, loadPosition, record, storePosition } from "./storage";
+import { menu } from "./menu";
+import { adaptLegacyPause } from "../kit/pause";
 import listing from "./listing.json";
 
 export class Play extends Courier {
@@ -25,15 +30,19 @@ export class Play extends Courier {
 export async function create(ctx: GameContext): Promise<Game> {
   const { hud, t, saved, input, variant } = ctx;
   const map = document.createElement("section");
-  map.className = "tx-map";
+  map.className = "tx-dialog";
   map.hidden = true;
   hud.append(map);
   await ensureInteractiveStyle(listing.id, map);
+  map.classList.add("tx-map");
   const g = new Play(ctx.seed, t, "#ffda61");
   g.reduced = ctx.reducedMotion;
+  g.legacy = !!variant && ctx.fixedLevel !== tuning.challengeEdition;
+  const skin = saved.crossSuit;
+  if (suits[skin]?.stars <= starTotal(saved)) g.suit = skin;
   g.select(variant ? undefined : selected(saved));
-  if (!ctx.restart) restore(g, saved);
-  else if (!variant && g.delivery) ctx.save(record(g, saved));
+  loadPosition(g, saved, !!ctx.restart, !!variant);
+  if (ctx.restart && !variant && g.delivery) ctx.save(record(g, saved));
   const base = mount(ctx, g, () => saved[scoreKey(g.delivery)] || 0);
   const root = hud.querySelector<HTMLElement>(".quick-play")!;
   root.classList.add("tx");
@@ -45,7 +54,11 @@ export async function create(ctx: GameContext): Promise<Game> {
   open.textContent = t("Routes", "Rutas") + "  ›";
   open.hidden = !!variant;
   const place = document.createElement("span");
-  bar.append(place, open);
+  const home = document.createElement("button");
+  home.className = "tx-main";
+  home.textContent = "☰";
+  home.setAttribute("aria-label", t("Main menu", "Menú principal"));
+  bar.append(place, open, home);
   root.append(bar);
   const tip = document.createElement("div");
   tip.className = "tx-help";
@@ -55,10 +68,21 @@ export async function create(ctx: GameContext): Promise<Game> {
     "<i>×</i> " +
     t("Danger", "Peligro");
   root.append(tip);
+  // The shell passes only the seed for friend matches. Use its invitation
+  // parser so the displayed target agrees with the results screen.
+  function duelTarget() {
+    if (variant !== "friend") return;
+    const catalog: Listing[] = JSON.parse(document.body.dataset.games || "[]");
+    const entry = catalog.find((item) => item.id === listing.id);
+    const match = entry && challenge(entry, new URL(location.href));
+    if (match?.kind === "friend" && match.seed === ctx.seed) return match.score;
+  }
+  const target = duelTarget();
   function heading() {
     title.textContent = g.delivery
       ? t("Delivery ", "Entrega ") + g.delivery + " / " + routes.length
-      : t("Endless", "Infinito");
+      : t("Endless", "Infinito") +
+        (target ? t(" · Beat ", " · Supera ") + target : "");
     place.textContent =
       t(districts[g.route.zone].name[0], districts[g.route.zone].name[1]) +
       (g.delivery
@@ -68,114 +92,127 @@ export async function create(ctx: GameContext): Promise<Game> {
         : "  ·  " + g.meters + " m");
   }
   let tracked = g.changed,
-    lastSection = g.section;
+    lastSection = g.section,
+    elapsed = 0,
+    grace = 0;
+  const events = new AbortController(),
+    opts = { signal: events.signal };
+  ctx.canvas.tabIndex = -1;
+  const ready = document.createElement("span");
+  ready.className = "tx-ready";
+  ready.hidden = true;
+  ready.textContent = t("Get ready", "¡Prepárate!");
+  place.after(ready);
   function save() {
-    if (!variant && g.delivery && tracked !== g.changed) {
-      tracked = g.changed;
+    if (!variant && g.delivery && tracked !== g.changed)
       ctx.save(record(g, saved));
-    }
-  }
-  function close() {
-    if (map.hidden) return false;
-    input.reset();
-    map.hidden = true;
-    root.inert = false;
-    open.focus({ preventScroll: true });
-    return true;
-  }
-  function select(route?: Route) {
-    close();
-    if (g.delivery === (route?.id ?? 0)) return;
-    save();
-    g.select(route);
-    restore(g, saved);
-    ctx.save({ crossRoute: g.delivery });
     tracked = g.changed;
-    lastSection = 0;
+    elapsed = 0;
+    return storePosition(g, !!variant);
+  }
+  function select(id: number) {
+    if (g.delivery === id) return;
+    save();
+    g.seed = ctx.seed;
+    g.select(routes.find((r) => r.id === id));
+    loadPosition(g, saved, false, false);
+    ctx.save({ crossRoute: id });
+    tracked = g.changed;
+    lastSection = g.section;
+    alarm = false;
     heading();
   }
-  function show() {
-    if (variant || g.over || !map.hidden || !input.playing) return;
-    base.pause();
-    input.reset();
-    map.hidden = false;
-    root.inert = true;
-    const total = routes.reduce((n, r) => n + stars(saved, r.id), 0);
-    map.innerHTML = `<div class="tx-card"><h3>${t("Delivery map", "Mapa de entregas")} <small>${total}/${routes.length * 3} ★</small></h3>
-   <p>${t("Earn a star for delivery, both stamps and a flawless trip.", "Gana una estrella por entregar, otra por los dos sellos y otra por llegar sin golpes.")}</p>
-   <div class="tx-routes"></div><div class="tx-actions"><button class="tx-endless">∞ ${t("Endless", "Infinito")}</button><button class="tx-close">${t("Back", "Volver")}</button></div></div>`;
-    const grid = map.querySelector(".tx-routes")!;
-    districts.forEach((zone, j) => {
-      const label = document.createElement("span");
-      label.textContent = t(zone.name[0], zone.name[1]);
-      grid.append(label);
-      routes.forEach((r, i) => {
-        if (r.zone !== j) return;
-        const btn = document.createElement("button");
-        btn.dataset.route = String(r.id);
-        btn.disabled = !available(saved, i);
-        btn.setAttribute("aria-pressed", String(g.delivery === r.id));
-        const n = stars(saved, r.id);
-        btn.innerHTML =
-          r.id +
-          "<small>" +
-          (btn.disabled ? "—" : "★".repeat(n) + "☆".repeat(3 - n)) +
-          "</small>";
-        btn.onclick = () => select(r);
-        grid.append(btn);
-      });
-    });
-    const endless = map.querySelector<HTMLButtonElement>(".tx-endless")!;
-    endless.setAttribute("aria-pressed", String(!g.delivery));
-    endless.onclick = () => select();
-    map.querySelector<HTMLButtonElement>(".tx-close")!.onclick = close;
-    map
-      .querySelector<HTMLButtonElement>('[aria-pressed="true"]')
-      ?.focus({ preventScroll: true });
-  }
-  function navigate() {
-    if (input.tap("secondary")) {
-      close();
-      return;
-    }
-    const d =
-      input.tap("left") || input.tap("up") || input.tap("gas")
-        ? -1
-        : input.tap("right") || input.tap("down") || input.tap("brake")
-          ? 1
-          : 0;
-    const confirm = input.tap("ok") || input.tap("boost");
-    if (!d && !confirm) return;
-    const buttons = Array.from(
-      map.querySelectorAll<HTMLButtonElement>("button:enabled"),
+  const nav = menu(
+    ctx,
+    g,
+    map,
+    root,
+    () => {
+      base.pause();
+      return save();
+    },
+    () => {
+      grace = g.active ? tuning.resumeGrace : 0;
+      ctx.canvas.focus({ preventScroll: true });
+    },
+    select,
+  );
+  window.addEventListener("pagehide", save, opts);
+  ctx.canvas.addEventListener(
+    "pointerdown",
+    () => {
+      grace = 0;
+    },
+    opts,
+  );
+  for (const b of document.querySelectorAll<HTMLElement>(
+    "#tools #audio,#tools #full",
+  )) {
+    b.addEventListener(
+      "click",
+      (e) => {
+        if (e.detail && input.playing && !root.inert)
+          ctx.canvas.focus({ preventScroll: true });
+      },
+      opts,
     );
-    const i = buttons.indexOf(document.activeElement as HTMLButtonElement);
-    if (confirm) {
-      buttons[i]?.click();
-      return;
-    }
-    if (d) buttons[(i + d + buttons.length) % buttons.length]?.focus();
   }
   const bonus = document.createElement("small");
   bonus.className = "tx-bonus";
   root.querySelector("header div")!.append(bonus);
   let prev = -1;
   let alarm = false;
-  open.onclick = show;
+  open.onclick = () => nav.show("routes");
+  home.onclick = () => nav.show("home");
   heading();
   return {
     ...base,
-    back: close,
+    back: nav.back,
+    start() {
+      base.start();
+      nav.start();
+    },
+    resume: nav.resume,
+    replay: () => ({
+      seed: g.seed,
+      level: g.legacy ? 1 : tuning.challengeEdition,
+    }),
+    suspend() {
+      if (!g.over) return false;
+      save();
+      ctx.finish(g.score, g.status, g.won);
+      return true;
+    },
+    draw(dt) {
+      const preparing = grace > 0 && !root.inert;
+      if (preparing !== place.hidden) {
+        place.hidden = preparing;
+        ready.hidden = !preparing;
+      }
+      base.draw(dt);
+    },
     recordKey: () => scoreKey(g.delivery),
     canChallenge: () => !g.delivery,
     update(dt) {
-      if (!map.hidden) {
-        navigate();
-        return;
-      }
-      if (!variant && input.tap("secondary")) {
-        show();
-        return;
+      if (nav.navigate()) return;
+      if (!g.over) {
+        const focused = document.activeElement;
+        if (
+          (focused === open || focused === home) &&
+          (input.tap("ok") || input.tap("boost"))
+        ) {
+          (focused as HTMLButtonElement).click();
+          return;
+        }
+        if (input.tap("secondary")) {
+          nav.show(variant ? "home" : "routes");
+          return;
+        }
+        if (grace > 0) {
+          grace -= dt;
+          if (!input.edges.size && !input.held.size) return;
+          grace = 0;
+        }
       }
       base.update(dt);
       if (prev !== g.express) {
@@ -189,8 +226,11 @@ export async function create(ctx: GameContext): Promise<Game> {
         ctx.audio.tone(550, 550, 0.16, 0.08, "triangle", 0.14);
       }
       alarm = alert;
-      save();
-      if (g.section !== lastSection || (!g.delivery && g.changed !== tracked)) {
+      const changed = g.changed !== tracked || g.section !== lastSection;
+      elapsed += dt;
+      if (changed || (!g.over && g.active && elapsed >= tuning.saveInterval))
+        save();
+      if (g.section !== lastSection || (!g.delivery && changed)) {
         lastSection = g.section;
         tracked = g.changed;
         heading();
@@ -199,13 +239,16 @@ export async function create(ctx: GameContext): Promise<Game> {
     pause() {
       base.pause();
       save();
+      if (!ctx.openGameMenu) adaptLegacyPause(hud, nav.panel);
     },
     destroy() {
       save();
-      map.remove();
+      events.abort();
+      nav.destroy();
       base.destroy();
     },
-    panel(panel, kind) {
+    panel(panel, kind, resume) {
+      nav.panel(panel, kind, resume);
       if (!g.delivery || kind !== "end") return;
       const restart = panel.querySelector<HTMLButtonElement>("#restart")!;
       restart.textContent = t("Retry delivery", "Repetir entrega");
@@ -220,7 +263,8 @@ export async function create(ctx: GameContext): Promise<Game> {
         : t("Play endless", "Jugar sin fin");
       button.onclick = () => {
         ctx.save({ crossRoute: next?.id ?? 0 });
-        restart.click();
+        if (ctx.openGameMenu) ctx.openGameMenu();
+        else restart.click();
       };
       restart.before(button);
     },
