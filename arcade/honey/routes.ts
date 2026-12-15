@@ -1,13 +1,20 @@
 // Heights are relative to the centre of the meadow. Each segment defines one
 // obstacle, its honey line and, optionally, an alternate objective.
 type Text = [string, string];
-export type Goal = "honey" | "petals" | "blooms" | "guards" | "perfect";
+export type Goal =
+  | "honey"
+  | "petals"
+  | "blooms"
+  | "guards"
+  | "perfect"
+  | "lights";
 export type Segment = {
   height: number;
   sway?: number;
   pulse?: number;
   fork?: boolean;
   petal?: number;
+  light?: number;
 };
 export type Route = {
   id: number;
@@ -17,6 +24,7 @@ export type Route = {
   half: number;
   goal: Goal;
   target: number;
+  entry?: boolean;
   path: Segment[];
 };
 const fork: Segment = { height: 0, fork: true };
@@ -53,7 +61,15 @@ function route(
     path: path.map((p) => (typeof p === "number" ? { height: p } : p)),
   };
 }
-export const routes = [
+// Night routes have a separate entry. Light heights are relative to the
+// moving opening so pickups cannot slip into the thorns.
+export const lanterns = { zone: 5, reach: 38, offset: 56, bonus: 80, chain: 3 };
+const glow = (height: number, side: -1 | 1, sway = 0): Segment => ({
+  height,
+  light: side * lanterns.offset,
+  sway,
+});
+export const routes: Route[] = [
   route(
     1,
     ["First flight", "Primer vuelo"],
@@ -268,8 +284,129 @@ export const routes = [
     fork,
     0,
   ),
+  {
+    ...route(
+      11,
+      ["First light", "Primera luz"],
+      lanterns.zone,
+      146,
+      158,
+      "lights",
+      3,
+      glow(35, -1),
+      -25,
+      -75,
+      glow(-15, 1),
+      80,
+      glow(20, -1),
+      -60,
+      glow(0, 1),
+      35,
+      0,
+    ),
+    entry: true,
+  },
+  route(
+    12,
+    ["Glow lagoon", "Laguna de luz"],
+    lanterns.zone,
+    157,
+    146,
+    "lights",
+    4,
+    0,
+    glow(-15, 1, 24),
+    65,
+    sway(0),
+    glow(-35, -1, 28),
+    -55,
+    glow(15, 1, 32),
+    80,
+    glow(0, -1, 25),
+    -70,
+    glow(0, 1),
+    0,
+  ),
+  route(
+    13,
+    ["Starlit fork", "Cruce estelar"],
+    lanterns.zone,
+    169,
+    139,
+    "lights",
+    5,
+    0,
+    glow(15, 1),
+    glow(-15, -1),
+    0,
+    fork,
+    0,
+    glow(35, 1),
+    glow(20, -1, 25),
+    -55,
+    fork,
+    0,
+    glow(0, -1),
+    glow(20, 1),
+    0,
+  ),
+  route(
+    14,
+    ["Silver bells", "Campanas de plata"],
+    lanterns.zone,
+    178,
+    134,
+    "lights",
+    6,
+    0,
+    glow(0, -1, 33),
+    pulse(-55),
+    glow(0, 1, 27),
+    pulse(80),
+    glow(35, -1),
+    glow(-30, -1),
+    pulse(0),
+    fork,
+    0,
+    glow(0, 1, 28),
+    pulse(65),
+    glow(0, -1, 36),
+    glow(0, 1),
+    sway(0),
+    0,
+  ),
+  route(
+    15,
+    ["Aurora parade", "Desfile de auroras"],
+    lanterns.zone,
+    188,
+    128,
+    "lights",
+    8,
+    0,
+    glow(10, 1, 24),
+    glow(0, -1),
+    pulse(-80),
+    fork,
+    0,
+    glow(0, -1, 32),
+    glow(20, 1, 26),
+    pulse(70),
+    glow(5, -1),
+    sway(-65),
+    glow(-20, 1),
+    fork,
+    0,
+    glow(5, 1, 30),
+    glow(0, -1, 30),
+    pulse(-50),
+    glow(0, 1),
+    glow(0, -1),
+    0,
+  ),
 ];
 export const flightRules = {
+  recoveryTime: 1.15,
   charge: 12,
   comet: 4,
   bloom: 3,
@@ -285,6 +422,7 @@ export const flightRules = {
   perfectBonus: 45,
 };
 export const objectives: Record<Goal, Text> = {
+  lights: ["Fireflies", "Luciérnagas"],
   honey: ["Honey", "Miel"],
   petals: ["Violet flowers", "Flores violetas"],
   blooms: ["Pink flowers", "Flores rosas"],
@@ -292,6 +430,7 @@ export const objectives: Record<Goal, Text> = {
   perfect: ["Full trios", "Tríos completos"],
 };
 export const advice: Record<Goal, Text> = {
+  lights: ["Catch 3 fireflies for a shield", "3 luciérnagas dan un escudo"],
   honey: [
     `${flightRules.charge} drops grant comet power`,
     `${flightRules.charge} gotas activan el cometa`,
@@ -315,7 +454,9 @@ export const starKey = (r: Route) => "flightStars" + r.id;
 export const stars = (s: Save, r: Route) =>
   Math.min(3, Math.max(0, Math.floor(s[starKey(r)] || 0)));
 export const unlocked = (s: Save, i: number) =>
-  i === 0 || (i > 0 && i < routes.length && stars(s, routes[i - 1]) > 0);
+  i === 0 ||
+  routes[i]?.entry === true ||
+  (i > 0 && i < routes.length && stars(s, routes[i - 1]) > 0);
 export const totalStars = (s: Save) =>
   routes.reduce((n, r) => n + stars(s, r), 0);
 export function selection(s: Save) {
@@ -335,6 +476,7 @@ export const outfits: {
   { name: ["Violet", "Violeta"], color: "#ad85ff", key: "petals", cost: 3 },
   { name: ["Frost", "Escarcha"], color: "#83dfff", key: "stars", cost: 9 },
   { name: ["Queen", "Reina"], color: "#ff9228", key: "stars", cost: 24 },
+  { name: ["Aurora", "Aurora"], color: "#70f4ee", key: "stars", cost: 33 },
 ];
 export const looks = (s: Save) =>
   outfits

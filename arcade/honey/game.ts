@@ -1,8 +1,8 @@
 import { type GameContext, type Game } from "../kit/core";
-import { Flight, type Signal } from "./sim";
+import { type Signal } from "./sim";
 import { briefing, result } from "./hud";
 import {
-  routes,
+  flightRules,
   looks,
   outfits,
   selection,
@@ -12,51 +12,99 @@ import {
 } from "./routes";
 import { Apiary } from "./art";
 import { ensureInteractiveStyle } from "../kit/game-style";
+import { hangar } from "./storage";
+import { flightPanel } from "./panel";
+import { adaptLegacyPause, clearChallengeRoute } from "../kit/pause";
 import listing from "./listing.json";
 export async function create(ctx: GameContext): Promise<Game> {
   const { canvas, t, input, audio } = ctx,
     c = canvas.getContext("2d")!,
     view = new Apiary(c);
   const { saved } = ctx;
-  const bank = saved.honey || 0,
-    found = saved.petals || 0,
-    options = looks(saved);
+  const options = looks(saved),
+    flights = hangar(ctx, signal);
   let skin = options.includes(saved.skin) ? saved.skin : options[0];
-  const ui = briefing(ctx, choose, equip);
-  let run = new Flight(
-    ctx.seed,
-    signal,
-    undefined,
-    ctx.variant ? undefined : selection(saved),
-  );
+  let run = flights.restore(ctx.variant ? undefined : selection(saved));
+  let atMenu = true,
+    delay = 0,
+    done = false,
+    discarded = false;
+  const ui = briefing(ctx, choose, equip, flights.saved, takeoff, leave);
   ui.skin(skin, options);
-  ui.ready(run.route);
+  ui.ready(run);
+  // This container is interactive only in the current stylesheet. A prior
+  // catalog already has button styles, so testing a button is insufficient.
   await ensureInteractiveStyle(
     listing.id,
-    ctx.hud.querySelector<HTMLButtonElement>(".bee-skin")!,
+    ctx.hud.querySelector<HTMLElement>(".bee-actions")!,
   );
+  function leave() {
+    if (ctx.openGameMenu) ctx.openGameMenu();
+    else {
+      clearChallengeRoute();
+      location.reload();
+    }
+  }
+  function checkpoint() {
+    if (!done && !discarded) flights.save(run);
+  }
+  function home() {
+    if (done) {
+      leave();
+      return;
+    }
+    checkpoint();
+    atMenu = true;
+    delay = 0;
+    ui.ready(run);
+    input.reset();
+  }
+  function takeoff() {
+    if (!atMenu || !input.playing || ui.open) return;
+    atMenu = false;
+    ui.fly();
+    if (run.active) delay = flightRules.recoveryTime;
+    else press = true;
+    audio.tone(440, 660, 0.11, 0.05);
+  }
   function choose(r?: Route) {
-    if (ctx.variant || run.active) return;
-    run = new Flight(ctx.seed, signal, undefined, r);
+    if (ctx.variant || !atMenu) return;
+    checkpoint();
+    run = flights.restore(r);
+    view.reset();
     ctx.save(r ? { flightRoute: r.id, lastFlight: r.id } : { flightRoute: 0 });
-    ui.ready(r);
+    ui.ready(run);
     audio.tone(390, 570);
   }
   function equip(id: number) {
-    if (run.active || !options.includes(id)) return;
+    if (!atMenu || !options.includes(id)) return;
     skin = id;
     ctx.save({ skin });
     ui.skin(skin, options);
     audio.tone(410, 695);
   }
+  const panel = flightPanel(
+    ctx,
+    () => run,
+    home,
+    () => {
+      discarded = true;
+      flights.clear(run.route);
+    },
+  );
   function signal(s: Signal) {
     ui.notice(s, run);
     if (s === "shield" || s === "block") {
       audio.tone(830, s === "shield" ? 1370 : 380, 0.26, 0.13, "triangle");
       if (!ctx.reducedMotion) view.burst(run.y, "#68eaff");
     }
+    if (s === "light") {
+      audio.tone(880, 1175, 0.13, 0.095, "sine");
+      audio.tone(1175, 1760, 0.25, 0.07, "triangle", 0.075);
+      if (!ctx.reducedMotion) view.burst(run.y, "#84ffed");
+    }
     if (s === "petal") {
-      ctx.save({ petals: found + run.petals });
+      ctx.save({ petals: (saved.petals || 0) + 1 });
       audio.tone(660, 880, 0.21, 0.1, "triangle");
       audio.tone(990, 1320, 0.27, 0.1, "sine", 0.11);
       if (!ctx.reducedMotion) view.burst(run.y, "#d7a9ff");
@@ -88,11 +136,14 @@ export async function create(ctx: GameContext): Promise<Game> {
       audio.tone(180, 64, 0.31);
     }
   }
-  let done = false;
+
   function end() {
     done = true;
+    flights.clear(run.route);
     const r = run.route;
-    const values: Record<string, number> = { honey: bank + run.honey };
+    const values: Record<string, number> = {
+      honey: (saved.honey || 0) + run.honey,
+    };
     if (r) {
       values.flightRoute = r.id;
       values.lastFlight = r.id;
@@ -101,6 +152,17 @@ export async function create(ctx: GameContext): Promise<Game> {
     ctx.save(values);
     const newly = looks(saved).filter((i) => !options.includes(i));
     let details = result(run, saved, t);
+    if (run.won) {
+      for (let i = 0; i < run.stars; i++)
+        audio.tone(
+          523 * 1.26 ** i,
+          659 * 1.26 ** i,
+          0.29,
+          0.095,
+          "sine",
+          i * 0.14,
+        );
+    }
     if (newly.length)
       details +=
         "<br>" +
@@ -116,16 +178,30 @@ export async function create(ctx: GameContext): Promise<Game> {
     pointer: number | null = null,
     clock = 0;
   const scope = new AbortController();
-  canvas.addEventListener(
-    "pointerdown",
+  window.addEventListener("pagehide", checkpoint, { signal: scope.signal });
+  ctx.hud.addEventListener(
+    "keydown",
     (e) => {
-      if (ui.open || !input.playing || pointer !== null) return;
-      pointer = e.pointerId;
-      canvas.setPointerCapture(e.pointerId);
-      held = press = true;
+      if (e.target instanceof HTMLButtonElement && e.key === "Enter") {
+        e.stopPropagation();
+        if (e.repeat) e.preventDefault();
+      }
     },
     { signal: scope.signal },
   );
+  // A press on Fly has the same duration as a press on the meadow.
+  // Continue retains its grace period until the player actively steers.
+  const climb = (e: PointerEvent) => {
+    if (e.currentTarget !== canvas && run.active) return;
+    if (ui.open || !input.playing || pointer !== null) return;
+    pointer = e.pointerId;
+    canvas.setPointerCapture(e.pointerId);
+    held = press = true;
+  };
+  canvas.addEventListener("pointerdown", climb, { signal: scope.signal });
+  ctx.hud
+    .querySelector<HTMLButtonElement>("#bee-continue")!
+    .addEventListener("pointerdown", climb, { signal: scope.signal });
   for (const name of [
     "pointerup",
     "pointercancel",
@@ -145,36 +221,20 @@ export async function create(ctx: GameContext): Promise<Game> {
     canChallenge: () => !run.route,
     recordKey: () => (run.route ? "flightBest" + run.route.id : "best"),
     back: () => ui.close(),
-    panel(root, kind) {
-      const r = run.route;
-      if (kind !== "end" || !r) return;
-      const next = routes[routes.indexOf(r) + 1];
-      const restart = root.querySelector<HTMLButtonElement>("#restart")!;
-      restart.textContent = t("Retry route", "Repetir ruta");
-      if (!run.won) return;
-      const button = document.createElement("button");
-      button.className = restart.className;
-      restart.classList.remove("primary");
-      button.id = "bee-next";
-      button.textContent = next
-        ? t("Next route", "Siguiente ruta") + " · " + next.id
-        : t("Fly endless", "Vuelo infinito");
-      button.onclick = () => {
-        ctx.save(
-          next
-            ? { flightRoute: next.id, lastFlight: next.id }
-            : { flightRoute: 0 },
-        );
-        restart.click();
-      };
-      restart.before(button);
-    },
+    replay: () => ({ seed: run.startSeed, level: 1 }),
+    panel,
     pause() {
+      checkpoint();
+      if (!ctx.openGameMenu) adaptLegacyPause(ctx.hud, panel);
       pointer = null;
       held = press = false;
     },
-    resume() {},
+    resume() {
+      input.reset();
+      if (run.active && !atMenu) delay = flightRules.recoveryTime;
+    },
     destroy() {
+      checkpoint();
       scope.abort();
     },
     resize(dpr) {
@@ -189,7 +249,11 @@ export async function create(ctx: GameContext): Promise<Game> {
         score: run.score,
         route: run.route?.id ?? 0,
         stars: run.stars,
-        active: run.active,
+        active: run.active && !atMenu,
+        atMenu,
+        delay,
+        lights: run.lights,
+        skin,
         shield: run.shield,
         power: run.power,
         x: run.x,
@@ -204,22 +268,40 @@ export async function create(ctx: GameContext): Promise<Game> {
       clock += dt;
       if (done) return;
       if (ui.open) {
+        if (input.tap("left") || input.tap("up")) ui.navigate(-1);
+        if (input.tap("right") || input.tap("down")) ui.navigate(1);
         if (input.tap("boost") || input.tap("ok")) {
-          ui.close();
+          ui.confirm();
           input.reset();
         }
         return;
       }
-      if (!run.active) {
+      if (atMenu) {
         if (input.tap("secondary"))
           equip(options[(options.indexOf(skin) + 1) % options.length]);
         if (!ctx.variant) {
+          if (input.tap("use")) {
+            ctx.hud.querySelector<HTMLButtonElement>(".bee-map")?.click();
+            return;
+          }
           if (input.tap("right")) ui.shift(1);
           if (input.tap("left")) ui.shift(-1);
         }
       }
       const rise = input.tap("boost") || press;
+      if (atMenu) {
+        if (!rise) return;
+        atMenu = false;
+        ui.fly();
+      }
+      if (delay) {
+        delay = rise ? 0 : Math.max(0, delay - dt);
+        ui.countdown(delay);
+        if (delay) return;
+      }
+      const gates = run.passed;
       run.step(held || input.down("boost"), rise);
+      if (run.passed !== gates) checkpoint();
       press = false;
       if (rise) {
         audio.noise(0.095, 0.11, 1180);
@@ -229,6 +311,8 @@ export async function create(ctx: GameContext): Promise<Game> {
 
       ui.advance(dt);
       if (!run.life || run.won) {
+        // The host stops drawing as soon as finish opens the result panel.
+        view.draw(run, w, h, ctx.reducedMotion ? 0 : clock, skin);
         ui.draw(run);
         end();
       }

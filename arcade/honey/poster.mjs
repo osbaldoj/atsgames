@@ -20,14 +20,13 @@ try {
  import {Apiary} from "./art";
  const c=document.querySelector("canvas").getContext("2d");
  window.cover=()=>{
-   const art=new Apiary(c), f=new Flight(1729);
+   const art=new Apiary(c), f=new Flight(1729,undefined,undefined,routes.find(r=>r.id===11));
    art.backdrop(f,1584,720,1.6);
    for(let i=0;i<8;i++)art.flower(60+i*220,677+Math.sin(i)*61,98+i*2,i%2?"#fff5a0":"#ff8370",i);
    for(let i=0;i<17;i++)art.comb(i*51,320+80*Math.sin(i*.4),12+i,"#ffeb62");
-   art.bee(1020,337,1.5,6.5,f,5);
-   art.flower(1400,161,118,"#a43254",.4);
-   art.flower(1400,161,96,"#ff9cba",.4);
-   art.badge(1400,467,4.35);
+   art.bee(1010,352,1.5,6.45,f,6);
+   art.firefly(1370,215,4.9,1.8);
+   art.firefly(1450,466,2.9,1.1);
  };
  window.scene=(id,skin)=>{
    const art=new Apiary(c),r=routes.find(r=>r.id===id),{keys}=fly(r);
@@ -55,7 +54,7 @@ try {
   await image("cover");
   for (const [i, [route, skin, frame]] of [
     [2, 0, 359],
-    [6, 3, 130],
+    [11, 6, 318],
     [10, 5, 1611],
   ].entries()) {
     await p.evaluate(
@@ -68,7 +67,7 @@ try {
     await image("shot" + (i + 1));
   }
   if (process.env.FFMPEG) {
-    await p.evaluate(() => scene(4, 0));
+    await p.evaluate(() => scene(11, 6));
     const encoder = spawn(
       process.env.FFMPEG,
       [

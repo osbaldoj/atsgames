@@ -2,7 +2,7 @@ import { chromium, webkit } from "playwright";
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { fly } from "./pilot.ts";
-import { routes } from "./routes.ts";
+import { routes, outfits } from "./routes.ts";
 import { schedule } from "../kit/daily.ts";
 const url =
   (process.env.BASE || "http://127.0.0.1:8944") + "/games/honey-dash/";
@@ -12,12 +12,15 @@ for (const engine of [chromium, webkit]) {
   const es = engine === chromium;
   const b = await engine.launch(es ? { channel: "chromium" } : {});
   const p = await b.newPage({
+    serviceWorkers: "block",
     locale: es ? "es" : "en",
     hasTouch: true,
     viewport: { width: 390, height: 844 },
     reducedMotion: es ? "no-preference" : "reduce",
   });
   p.setDefaultTimeout(6000);
+  for (const path of ["measure", "discovery", "ratings"])
+    await p.route("**/games/" + path, (r) => r.fulfill({ json: {} }));
   const errors = [];
   p.on("pageerror", (e) => errors.push(e.message));
   p.on("console", (m) => {
@@ -87,12 +90,15 @@ for (const engine of [chromium, webkit]) {
     await shot("mapa");
     assert.equal(
       await p.locator(".bee-grid button:disabled").count(),
-      routes.length - 1,
+      routes.filter((r, i) => i !== 0 && !r.entry).length,
     );
     await p.tap(".bee-close");
     await p.tap(".bee-skin");
     await shot("trajes");
-    assert.equal(await p.locator(".bee-grid button:disabled").count(), 5);
+    assert.equal(
+      await p.locator(".bee-grid button:disabled").count(),
+      outfits.length - 1,
+    );
     await p.tap(".bee-close");
     await p.tap(".bee-mode");
     assert.match(
@@ -105,6 +111,7 @@ for (const engine of [chromium, webkit]) {
     await p.tap("#resume");
     await p.tap("#pause");
     await p.tap("#restart");
+    await p.tap("#restart[data-sure]");
     await p.waitForSelector(".bee-launch:visible");
     await p.tap(".bee-mode");
     await p.waitForTimeout(90);
@@ -121,11 +128,13 @@ for (const engine of [chromium, webkit]) {
               [357, "bifurcacion"],
               [492, "escudo"],
             ]
-          : r.id === 4
-            ? [[396, "cometa"]]
-            : r.id === 10
-              ? [[keys.length - 48, "colmena"]]
-              : [];
+          : r.id === 11
+            ? [[304, "night"]]
+            : r.id === 4
+              ? [[396, "cometa"]]
+              : r.id === 10
+                ? [[keys.length - 48, "colmena"]]
+                : [];
       let index = 0;
       for (const [at, name] of splits) {
         const n = at - (at % 3);
@@ -140,7 +149,8 @@ for (const engine of [chromium, webkit]) {
         tick(100);
       });
       assert.match(await p.locator("#panel p").innerText(), /★★★/);
-      if (r.id === 1 || r.id === 10) await shot("victoria" + r.id);
+      if (r.id === 1 || r.id === 10 || r.id === routes.length)
+        await shot("victoria" + r.id);
       assert.equal((await save())["flightStars" + r.id], 3);
       if (r.id < routes.length) {
         await click("#bee-next");
@@ -152,12 +162,12 @@ for (const engine of [chromium, webkit]) {
     await start();
     await p.tap(".bee-map");
     await shot("completado");
-    assert.match(await p.locator(".bee-drawer strong").innerText(), /30\/30/);
+    assert.match(await p.locator(".bee-drawer strong").innerText(), /45\/45/);
     await p.tap(".bee-grid button:first-child");
     await p.tap(".bee-skin");
     assert.equal(await p.locator(".bee-grid button:disabled").count(), 0);
     await p.tap(".bee-grid button:last-child");
-    assert.equal((await save()).skin, 5);
+    assert.equal((await save()).skin, outfits.length - 1);
     await p.tap(".bee-mode");
     await step();
     await replay(Array(520).fill(true));
@@ -175,7 +185,7 @@ for (const engine of [chromium, webkit]) {
     assert.deepEqual(errors, []);
     console.log(
       engine.name(),
-      "10 wins, 30 stars, keyboard, touch, pause, reload, outfits, endless loss, separate records, friend and daily OK",
+      "15 wins, 45 stars, keyboard, touch, pause, reload, outfits, endless loss, separate records, friend and daily OK",
     );
   } catch (e) {
     console.log(errors, await p.locator("body").innerText());

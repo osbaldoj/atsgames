@@ -61,6 +61,7 @@ try {
   await shot("shot3");
   await p.tap("#pause");
   await p.tap("#restart");
+  await p.tap("#restart[data-sure]");
   await p.waitForSelector("#honey");
   assert.equal((await snap()).x, 0);
   if (process.env.END) {

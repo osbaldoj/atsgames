@@ -13,7 +13,7 @@ export function fly(route: Route, lag = 6) {
       const target = g
         ? g.secret && route.goal === "blooms"
           ? g.secret
-          : center(g, f.time + 0.1) + g.petal
+          : center(g, f.time + 0.1) + g.petal + (g.light || 0)
         : 360;
       hold = f.y + f.speed * 0.09 > target + 17;
     }

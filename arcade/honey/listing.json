@@ -3,8 +3,8 @@
   "source": "honey",
   "title": "Honey Dash",
   "description": [
-    "Fly 10 routes to the hive or go endless. Choose a shield or a comet and dodge the thistles.",
-    "Vuela por 10 rutas hasta la colmena o juega sin fin. Elige escudo o cometa y esquiva los cardos."
+    "Fly 15 routes or go endless. Collect fireflies for a shield, chase comets and earn 45 stars.",
+    "Vuela por 15 rutas o juega sin fin. Atrapa luciérnagas para ganar escudos, busca cometas y consigue 45 estrellas."
   ],
   "genre": ["Flying runner", "Vuelo arcade"],
   "category": "action",
@@ -17,7 +17,7 @@
   ],
   "orientations": ["portrait", "landscape"],
   "status": "live",
-  "version": "2.0.1",
+  "version": "2.1",
   "readySelector": "#honey",
   "cover": "cover.webp",
   "shots": ["shot1.webp", "shot2.webp", "shot3.webp"]

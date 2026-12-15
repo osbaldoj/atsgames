@@ -1,11 +1,12 @@
 import { Flight, center, opening, dropY } from "./sim";
-import { outfits } from "./routes";
+import { outfits, lanterns } from "./routes";
 const scenes = [
   ["#9f3828", "#ffae32", "#ffe990", "#8c2f31", "#572235"],
   ["#277fbf", "#6edae0", "#ffe9a1", "#287a63", "#164852"],
   ["#265379", "#98c8ad", "#ffeab4", "#744150", "#472d50"],
   ["#ac3926", "#ff7b21", "#ffe578", "#93332a", "#4a2247"],
   ["#121447", "#604aaf", "#f3d6fd", "#20265c", "#171e40"],
+  ["#101743", "#293d88", "#9bffd6", "#203667", "#131a46"],
 ];
 const tau = Math.PI * 2;
 export class Apiary {
@@ -19,6 +20,81 @@ export class Apiary {
   }));
   trail = new Float32Array(20);
   index = 0;
+  reset() {
+    this.trail.fill(0);
+    for (const m of this.motes) m.life = 0;
+  }
+  firefly(x: number, y: number, size: number, time: number) {
+    const c = this.c;
+    c.save();
+    c.translate(x, y);
+    c.scale(size, size);
+    const wave = Math.sin(time * 7);
+    const halo = c.createRadialGradient(0, 0, 2, 0, 0, 42);
+    halo.addColorStop(0, "#daffba");
+    halo.addColorStop(0.32, "#72ffeeb8");
+    halo.addColorStop(1, "#53ffd500");
+    this.oval(0, 0, 42, 42, halo);
+    c.strokeStyle = "#a1ffec";
+    c.lineWidth = 2.4;
+    c.setLineDash([5, 6]);
+    c.lineDashOffset = -time * 14;
+    c.beginPath();
+    c.arc(0, 0, 26 + wave * 1.5, 0, tau);
+    c.stroke();
+    for (const sign of [-1, 1]) {
+      this.oval(sign * 11, -7, 6, 12, "#e4ffff", sign * (0.64 + 0.21 * wave));
+      this.oval(sign * 11, -6, 3, 9, "#88d8ec", sign * (0.64 + 0.21 * wave));
+    }
+    this.oval(0, 4, 9, 12, "#072740");
+    this.oval(0, 7, 7, 8, "#b5ff6c");
+    this.oval(0, 8, 4, 5, "#ffffdb");
+    this.oval(0, -5, 9, 7, "#092748");
+    for (const sign of [-1, 1]) this.oval(sign * 3, -5, 1.3, 2, "#fff");
+    c.restore();
+  }
+  aurora(w: number, h: number, time: number, x: number) {
+    const c = this.c;
+    const radius = Math.min(w, h) * 0.105;
+    this.oval(w * 0.47, h * 0.28, radius * 1.18, radius * 1.18, "#85fff51f");
+    this.oval(w * 0.47, h * 0.28, radius, radius, "#e1fff2");
+    this.oval(
+      w * 0.47 + radius * 0.28,
+      h * 0.28 - radius * 0.21,
+      radius * 0.84,
+      radius * 0.84,
+      "#234679",
+    );
+    const veil = c.createLinearGradient(0, 0, 0, h * 0.48);
+    veil.addColorStop(0, "#a587fe00");
+    veil.addColorStop(0.58, "#6effce52");
+    veil.addColorStop(1, "#91ffe000");
+    for (let layer = 0; layer < 2; layer++) {
+      c.beginPath();
+      c.moveTo(0, 0);
+      for (let i = 0; i <= 48; i++) {
+        const a = (i / 48) * 6 + time * 0.42 + layer * 2 + x * 0.0006;
+        c.lineTo(
+          (w * i) / 48,
+          h *
+            (0.28 +
+              layer * 0.09 +
+              Math.sin(a) * 0.09 +
+              Math.sin(2.2 * a) * 0.03),
+        );
+      }
+      c.lineTo(w, 0);
+      c.fillStyle = veil;
+      c.fill();
+    }
+    for (let i = 0; i < 28; i++) {
+      const k = 1.4 + 0.8 * Math.sin(time * 2 + i * 7);
+      const dx = (((i * 137 - x * 0.04) % w) + w) % w,
+        dy = h * (0.09 + (0.38 * ((i * 17) % 29)) / 29);
+      this.oval(dx, dy, k, k * 2.6, "#ceffffb8");
+      this.oval(dx, dy, k * 2.6, k, "#ceffffb8");
+    }
+  }
   burst(y: number, color: string) {
     for (let k = 0; k < 12; k++) {
       const a = this.motes[this.index++ % this.motes.length],
@@ -120,7 +196,7 @@ export class Apiary {
       h * 0.39,
       h * 0.42,
     );
-    sky.addColorStop(0, p[2]);
+    sky.addColorStop(0, m === lanterns.zone ? "#5beec061" : p[2]);
     sky.addColorStop(1, p[2] + "00");
     c.fillStyle = sky;
     c.fillRect(0, 0, w, h);
@@ -147,6 +223,7 @@ export class Apiary {
         this.oval(x - 4, len * 0.78, 3, 7, "#ffe69e");
       }
     }
+    if (m === lanterns.zone) this.aurora(w, h, time, run.x);
     if (m === 4) this.oval(w * 0.66, h * 0.32, h * 0.092, h * 0.092, "#ffffd6");
     if (m === 3)
       for (let i = 0; i < 7; i++) {
@@ -298,6 +375,17 @@ export class Apiary {
       this.oval(ex - 1, 7, 4, 2, "#ff9872");
     }
     this.curve(13, 5, 16, 10, 20, 5, dark, 2);
+    if (skin === 6) {
+      this.oval(-5, 15, 16, 5, "#2f448e", 0.18);
+      this.oval(-24, 14, 13, 4, "#72ffee", -0.15 + Math.sin(anim * 6) * 0.22);
+      for (const side of [-1, 1]) {
+        this.curve(6, -16, 6 + side * 5, -34, 6 + side * 16, -30, "#172050", 2);
+        this.oval(6 + side * 16, -30, 7, 7, "#baffe977");
+        this.oval(6 + side * 16, -30, 4, 4, "#ecff89");
+      }
+      this.comb(6, -18, 7, "#3964b0");
+      this.comb(6, -18, 4, "#fdffc3");
+    }
     if (skin === 4) {
       this.oval(-7, 13, 14, 6, "#2965a3", 0.2);
       this.oval(-21, 16, 11, 4, "#b6fbff", -0.3);
@@ -475,6 +563,17 @@ export class Apiary {
           this.oval(x - 2, y - 3, 3, 2, "#fffdd0", -0.57);
         }
     }
+    for (const g of run.gates) {
+      if (!g.light || g.passed) continue;
+      const gx = px + (g.x - run.x) * sx;
+      if (gx < w + 60)
+        this.firefly(
+          gx,
+          (center(g, run.time) + g.light) * sy,
+          size,
+          time + g.index,
+        );
+    }
     const py = run.y * sy + (!run.active ? Math.sin(time * 3) * 7 : 0);
     for (let j = this.trail.length - 1; j > 0; j--) {
       if (this.trail[j])
@@ -518,6 +617,15 @@ export class Apiary {
           color,
         );
       }
+    }
+    for (let i = 0; i < run.lights % lanterns.chain; i++) {
+      const x = px - (52 + 24 * i) * size,
+        y =
+          (this.trail[10 + i * 8] || run.y) * sy +
+          Math.sin(time * 5 + i * 3) * 12 * size;
+      this.oval(x, y, 11 * size, 11 * size, "#70ffcf59");
+      this.oval(x, y, 5 * size, 5 * size, "#adffe2");
+      this.oval(x, y, 3 * size, 3 * size, "#fffeda");
     }
     this.bee(px, py, time, size, run, skin);
     c.restore();

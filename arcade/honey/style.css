@@ -357,3 +357,200 @@
     padding: 7px 9px;
   }
 }
+/* Launch, return and course selection */
+.bee-actions {
+  pointer-events: auto;
+  margin-bottom: 8px;
+}
+#honey #bee-continue,
+.bee-panel .primary {
+  width: 100%;
+  min-height: 48px;
+  color: #35112c;
+  background: linear-gradient(#ffed9d, #ffbb32);
+  border: 1px solid #fff1b7;
+  box-shadow:
+    0 3px #b45a30,
+    inset 0 2px #fff5cc;
+  font-size: 17px;
+}
+#honey button.bee-map {
+  color: #ffe997;
+  background: #75394e;
+  border: 1px solid #f7ce8066;
+}
+.bee-chapter {
+  text-transform: uppercase;
+  font-size: 11px;
+  letter-spacing: 1.3px;
+  color: #ffdda2;
+  margin-bottom: 5px;
+}
+#honey .bee-card,
+#panel .bee-panel {
+  border: 1px solid #ffe49985;
+  background: radial-gradient(ellipse at top, #703349fc, #32122afb 88%);
+  box-shadow:
+    inset 0 2px #ffffff17,
+    0 8px 22px #300d2560;
+  border-radius: 22px;
+}
+#honey.bee-moon .bee-card {
+  border-color: #acfff4aa;
+  background: radial-gradient(ellipse at top, #283c72fa, #161539fc 94%);
+}
+#honey.bee-moon #bee-continue {
+  background: linear-gradient(#c3fff4, #59e7cf);
+  border-color: #c6f9ff;
+  box-shadow:
+    0 3px #249893,
+    inset 0 2px #ecfffe;
+}
+.bee-moon .bee-chapter,
+.bee-moon .bee-card strong {
+  color: #a9ffee;
+}
+#honey button.bee-night:not([aria-pressed="true"]) {
+  background: linear-gradient(#31577a, #2c3566);
+  border-color: #7ae7ed;
+  color: #bcffed;
+}
+#honey .bee-grid button {
+  position: relative;
+}
+#honey .bee-saved:after {
+  content: "";
+  position: absolute;
+  right: 5px;
+  top: 5px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #5bffe4;
+  box-shadow: 0 0 0 1px #232143;
+}
+#honey button:focus-visible,
+#panel .bee-panel button:focus-visible {
+  outline: 3px solid #94ffea;
+  outline-offset: -3px;
+}
+#honey .bee-grid button[aria-pressed="true"]:focus-visible {
+  outline-color: #5d2b47;
+}
+#honey .bee-outfits button {
+  font-size: 13px;
+}
+#honey .bee-grid.bee-outfits {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+#panel .bee-panel button {
+  min-height: 44px;
+}
+#panel .bee-panel #bee-home {
+  color: #ffebad;
+  background: #7e4153;
+  border: 1px solid #ffdc8d88;
+}
+#panel .bee-panel [data-sure] {
+  background: #a5394e;
+  color: #fff;
+}
+.bee-count {
+  position: absolute;
+  top: 30%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 10px 18px;
+  background: #30152eef;
+  color: #ffe699;
+  border: 1px solid #ffedbb87;
+  border-radius: 22px;
+  font-size: 16px;
+}
+@media (max-height: 600px) and (orientation: landscape) {
+  .bee-chapter {
+    display: none;
+  }
+  #honey #bee-continue {
+    min-height: 44px;
+    font-size: 15px;
+  }
+  .bee-actions {
+    margin-bottom: 6px;
+  }
+  #honey .bee-grid {
+    margin-top: 5px;
+    gap: 4px;
+  }
+  #honey .bee-grid button {
+    line-height: 1.03;
+  }
+  #honey .bee-drawer .bee-card {
+    max-height: calc(100dvh - 12px);
+    padding: 8px;
+  }
+  #honey .bee-drawer p {
+    font-size: 12px;
+    line-height: 1.12;
+  }
+  #panel .bee-panel:has(.panel-actions) {
+    width: min(670px, 100%);
+    padding: 12px;
+  }
+}
+@media (max-height: 400px) and (orientation: landscape) {
+  #honey .bee-launch {
+    display: block;
+    width: min(60%, 410px);
+    left: auto;
+    right: var(--x);
+    transform: none;
+  }
+  #honey .bee-launch .bee-card {
+    width: 100%;
+  }
+  #honey .bee-guide {
+    position: absolute;
+    right: calc(100% + 14px);
+    bottom: 0;
+    width: 52%;
+  }
+  #honey .bee-buttons button {
+    font-size: 12px;
+  }
+}
+@media (max-width: 365px) {
+  #honey .bee-outfits button {
+    font-size: 11px;
+  }
+  #honey .bee-grid small {
+    font-size: 10px;
+  }
+}
+@media (max-height: 510px) and (orientation: landscape) {
+  #hud:has(.bee-drawer:not([hidden])) + #tools {
+    visibility: hidden;
+  }
+  body:has(.bee-result) .reward {
+    top: 0;
+    padding: 3px 8px;
+    font-size: 11px;
+    max-width: 65%;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.reduce) #panel:has(.bee-result) {
+    animation: bee-arrival 0.48s ease both;
+  }
+  body:not(.reduce) .bee-count {
+    animation: bee-arrival 0.2s ease both;
+  }
+}
+@keyframes bee-arrival {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}

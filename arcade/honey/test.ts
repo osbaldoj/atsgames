@@ -82,7 +82,7 @@ assert.equal(selection({ flightRoute: 0 }), undefined);
 assert.equal(new Set(routes.map((r) => r.id)).size, routes.length);
 for (const [index, r] of routes.entries()) {
   assert(unlocked(saved, index));
-  assert(!unlocked(saved, index + 1));
+  assert.equal(unlocked(saved, index + 1), !!routes[index + 1]?.entry);
   for (const lag of [4, 6, 8]) {
     const { f } = fly(r, lag);
     assert.equal(f.stars, 3, "route " + r.id + " lag " + lag);
@@ -99,8 +99,8 @@ for (const [index, r] of routes.entries()) {
   saved[starKey(r)] = 3;
   assert.equal(stars(saved, r), 3);
 }
-assert.equal(totalStars(saved), 30);
-assert.equal(looks(saved).length, 6);
+assert.equal(totalStars(saved), routes.length * 3);
+assert.equal(looks(saved).length, 7);
 const guarded = new Flight(1, undefined, undefined, routes[1]);
 guarded.shield = true;
 while (guarded.passed < 1) guarded.step(true);
@@ -110,4 +110,60 @@ while (guarded.passed < 2) guarded.step(true);
 assert.equal(guarded.life, flightRules.lives - 1);
 console.log(
   "All routes at three input rates, arrival, failed flights, shield absorption, unlocks and legacy wallet passed.",
+);
+
+// Recreate the exact motion and earned drops after unloading every route.
+// A restart only clears the current slot. A different daily seed starts fresh.
+import { hangar } from "./storage";
+const slots = new Map<string, string>();
+Object.defineProperty(globalThis, "localStorage", {
+  configurable: true,
+  value: {
+    getItem: (key: string) => slots.get(key) ?? null,
+    setItem: (key: string, value: string) => slots.set(key, value),
+    removeItem: (key: string) => slots.delete(key),
+  },
+});
+const context = { seed: 1234 };
+const dock = () => hangar(context, () => {});
+let frames = 0;
+for (const r of routes) {
+  const { keys, f } = fly(r);
+  frames += keys.length;
+  let live = dock().restore(r);
+  for (let i = 0; i < keys.length; i++) {
+    live.step(keys[i], !i || (keys[i] && !keys[i - 1]));
+    if (i % 179 === 115 && !live.won) {
+      dock().save(live);
+      live = dock().restore(r);
+    }
+  }
+  assert.equal(live.score, f.score);
+  assert.equal(live.stars, 3);
+  assert.equal(live.honey, f.honey);
+  assert.equal(live.lights, f.lights);
+}
+dock().clear(routes[0]);
+assert(!dock().saved(routes[0]));
+assert(dock().saved(routes[1]));
+const endless = dock().restore();
+for (let i = 0; i < 160; i++) endless.step(false, i % 20 === 0);
+dock().save(endless);
+const copy = hangar({ seed: 321 }, () => {}).restore();
+assert.equal(copy.startSeed, context.seed);
+for (let i = 0; i < 360; i++) {
+  for (const f of [endless, copy]) f.step(false, i % 32 === 0);
+  assert.equal(endless.score, copy.score);
+  assert.deepEqual(endless.gates, copy.gates);
+}
+const special = (seed: number) => hangar({ seed, variant: "daily" }, () => {});
+special(1234).save(copy);
+assert(special(1234).saved());
+assert(!special(1235).saved());
+slots.set("ats.honey.1.endless", '{"gates":null}');
+assert.equal(dock().restore().active, false);
+console.log(
+  "Campaign seconds",
+  frames / 60,
+  "Restoration, saved seed, invalid data and daily rollover OK",
 );

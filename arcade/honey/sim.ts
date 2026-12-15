@@ -1,4 +1,4 @@
-import { flightRules as rules, type Route, outfits } from "./routes";
+import { flightRules as rules, type Route, outfits, lanterns } from "./routes";
 export const clamp = (v: number, min: number, max: number) =>
   Math.max(min, Math.min(max, v));
 export const tuning = { speed: 330, drag: 7, pulse: 210 };
@@ -28,6 +28,7 @@ export function petalOffset(index: number, half: number) {
     : 0;
 }
 export type Signal =
+  | "light"
   | "shield"
   | "block"
   | "trio"
@@ -39,6 +40,7 @@ export type Signal =
   | "secret";
 export type Gate = {
   track?: boolean;
+  light?: number;
   pulse?: number;
   shield?: number;
   petal: number;
@@ -69,6 +71,7 @@ export class Flight {
   speed = 0;
   life: number = rules.lives;
   shield = false;
+  lights = 0;
   guards = 0;
   blooms = 0;
   perfect = 0;
@@ -101,12 +104,14 @@ export class Flight {
   index = 0;
   next = 400;
   pattern = 0;
+  readonly startSeed: number;
   constructor(
     public seed: number,
     public emit: (s: Signal) => void = () => {},
     public setup = tuning,
     public route?: Route,
   ) {
+    this.startSeed = seed;
     if (route) this.next = rules.first;
     this.populate();
   }
@@ -145,6 +150,7 @@ export class Flight {
           shield: seg.fork ? base : 0,
           petal: (seg.petal || 0) * (half - rules.petalInset),
           track: true,
+          light: seg.light,
           passed: false,
           sway: seg.sway || 0,
           pulse: seg.pulse || 0,
@@ -239,6 +245,18 @@ export class Flight {
         ) {
           this.petals++;
           this.emit("petal");
+        }
+        if (
+          g.light &&
+          Math.abs(this.y - center(g, this.time) - g.light) <= lanterns.reach
+        ) {
+          this.lights++;
+          this.points += lanterns.bonus;
+          this.emit("light");
+          if (this.lights % lanterns.chain === 0 && !this.shield) {
+            this.shield = true;
+            this.emit("shield");
+          }
         }
         this.passed++;
         const safe = opening(g, this.time) - rules.beeRadius;

@@ -1,5 +1,12 @@
 # Honey Dash
 
+## 2.1 · Firefly nights
+
+- Routes with an independent starting point use `entry`. Night flights start at 11. Fireflies track the centre of moving gates. A chain awards a single shield. The shared Aurora outfit uses the total star count.
+- `storage.ts` keeps one bounded simulation snapshot per route and one each for endless, daily and friend play. Challenges require matching seeds. The original seed is kept separately from the current generator state. Save on gate crossing, pause and page hide. A completed flight banks its honey once. A restart clears only the selected slot.
+- `panel.ts` links the Arcade pause and result screens to the flight menu. Choose a route or an outfit before resuming. Fly with Space, touch, mouse or gamepad A. Y opens the route grid and X cycles outfits.
+- Test restoration across all routes with `npx tsx arcade/honey/test.ts`. The browser suite also checks the full campaign in Chromium and WebKit and the first touch after a cached stylesheet.
+
 ## 2.0 · Hive routes
 
 One-button flight in portrait and landscape. The launch screen opens on the selected route. Hold to climb, release to fall and tap for a short lift. Change routes with the arrows and cycle available outfits with X before takeoff. The wardrobe and route map also support pointer selection. Daily runs and friend invitations use the seeded endless course.

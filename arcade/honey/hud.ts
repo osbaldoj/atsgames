@@ -3,6 +3,7 @@ import {
   advice,
   flightRules as rules,
   objectives,
+  lanterns,
   routes,
   stars,
   totalStars,
@@ -35,18 +36,24 @@ export function briefing(
   ctx: GameContext,
   choose: (r?: Route) => void,
   equip: (id: number) => void,
+  hasSave: (route?: Route) => boolean,
+  takeoff: () => void,
+  leave: () => void,
 ) {
   const { hud, t, saved } = ctx;
   hud.innerHTML = `<div id="honey">
   <div class="bee-points"><b></b><span></span></div>
   <div class="bee-takeoff">${svg("touch")}<span></span></div>
+  <div class="bee-count" hidden></div>
   <div class="bee-launch">
     <div class="bee-guide">${t("Hold to rise · Release to descend", "Mantén para subir · Suelta para bajar")}</div>
     <div class="bee-card">
+      <div class="bee-chapter"></div>
       <strong></strong><div class="bee-goal"></div>
+      <div class="bee-actions"><button id="bee-continue"></button></div>
       <div class="bee-buttons">
         <button class="bee-map">${t("Routes", "Rutas")}</button>
-        <button class="bee-mode"></button><button class="bee-skin"></button>
+        <button class="bee-mode"></button><button class="bee-leave" hidden>${t("Back to routes", "Volver a rutas")}</button><button class="bee-skin"></button>
       </div>
     </div>
   </div>
@@ -55,19 +62,13 @@ export function briefing(
     <div class="bee-meter"><span></span><progress value="0" max="${rules.charge}"></progress><em></em></div>
     <div class="bee-track"><div></div><small></small></div>
   </div>
-  <div class="bee-drawer" hidden>
-    <div class="bee-card"><strong></strong><div class="bee-grid"></div>
+  <div class="bee-drawer" role="dialog" aria-labelledby="bee-heading" hidden>
+    <div class="bee-card"><strong id="bee-heading"></strong><div class="bee-grid"></div>
     <p></p><button class="bee-close">${t("Back", "Volver")}</button></div>
   </div></div>`;
   const get = <T extends HTMLElement = HTMLElement>(q: string) =>
     hud.querySelector<T>("#honey " + q)!;
   const launchText = get(".bee-takeoff span");
-  set(
-    launchText,
-    ctx.input.method === "touch"
-      ? t("Tap to fly", "Toca para volar")
-      : t("Click or press Space", "Clic o Espacio para volar"),
-  );
   const title = get("b"),
     stats = get(".bee-points span"),
     launch = get(".bee-launch"),
@@ -87,12 +88,20 @@ export function briefing(
     fill = get(".bee-track div"),
     count = get(".bee-track small");
   bar.setAttribute("aria-label", t("Nectar charge", "Carga de néctar"));
+  const action = get<HTMLButtonElement>("#bee-continue"),
+    countdown = get(".bee-count");
+  action.onclick = takeoff;
+  const back = get<HTMLButtonElement>(".bee-leave");
+  back.hidden = !ctx.variant;
+  back.onclick = leave;
   let current: Route | undefined,
     timer = 0,
     lastStep = -1;
   const close = () => {
+    const trigger = grid.classList.contains("bee-outfits") ? look : map;
     drawer.hidden = true;
     launch.hidden = false;
+    trigger.focus({ preventScroll: true });
   };
   get(".bee-close").onclick = close;
   function change(r?: Route) {
@@ -125,8 +134,8 @@ export function briefing(
     set(
       get(".bee-drawer p"),
       t(
-        "Earn one star each for finishing, meeting the goal and keeping all hearts.",
-        "Gana una estrella por llegar, otra por cumplir la meta y otra por conservar las tres vidas.",
+        "★ Finish · Goal · All hearts. Night flights start at 11. A dot marks a saved flight.",
+        "★ Llegar · Meta · Tres vidas. Vuelos nocturnos desde el 11. El punto indica un vuelo guardado.",
       ),
     );
     grid.classList.remove("bee-outfits");
@@ -139,6 +148,10 @@ export function briefing(
         "aria-label",
         t(...r.name) + " · " + stars(saved, r) + "/3",
       );
+      btn.dataset.route = String(r.id);
+      if (r.zone === lanterns.zone) btn.classList.add("bee-night");
+      if (hasSave(r)) btn.classList.add("bee-saved");
+      btn.title = t(...r.name);
       btn.innerHTML =
         r.id +
         "<small>" +
@@ -147,6 +160,7 @@ export function briefing(
       btn.onclick = () => select(i);
       grid.append(btn);
     });
+    focusCurrent();
   };
   function skin(id: number, options: number[]) {
     set(
@@ -180,7 +194,13 @@ export function briefing(
           t(...outfit.name) +
           "<small>" +
           (btn.disabled
-            ? outfit.cost + " " + unit
+            ? (outfit.key === "stars"
+                ? totalStars(saved)
+                : saved[outfit.key] || 0) +
+              "/" +
+              outfit.cost +
+              " " +
+              unit
             : id === i
               ? "✓"
               : t("Wear", "Usar")) +
@@ -192,9 +212,65 @@ export function briefing(
         };
         grid.append(btn);
       });
+      focusCurrent();
     };
   }
-  function ready(r?: Route) {
+  function focusCurrent() {
+    const first =
+      grid.querySelector<HTMLButtonElement>('[aria-pressed="true"]') ??
+      grid.querySelector<HTMLButtonElement>("button:enabled");
+    first?.focus({ preventScroll: true });
+    drawer.querySelector(".bee-card")!.scrollTop = 0;
+  }
+  function navigate(dir: number) {
+    const buttons = Array.from(
+      drawer.querySelectorAll<HTMLButtonElement>("button:enabled"),
+    );
+    const index = buttons.indexOf(document.activeElement as HTMLButtonElement);
+    buttons[(index + dir + buttons.length) % buttons.length].focus();
+  }
+  function ready(run: Flight) {
+    const r = run.route;
+    launch.hidden = false;
+    drawer.hidden = flight.hidden = countdown.hidden = true;
+    timer = 0;
+    set(tip, "");
+    hud
+      .querySelector("#honey")!
+      .classList.toggle("bee-moon", r?.zone === lanterns.zone);
+    set(
+      get(".bee-chapter"),
+      ctx.variant === "daily"
+        ? t("Daily challenge", "Reto diario")
+        : ctx.variant
+          ? t("Friend challenge", "Duelo")
+          : r?.zone === lanterns.zone
+            ? t("Firefly nights", "Noches de luciérnagas")
+            : r
+              ? t("Hive routes", "Rutas a la colmena")
+              : t("Survival", "Supervivencia"),
+    );
+    set(
+      action,
+      run.active
+        ? t("Continue", "Continuar") +
+            " · " +
+            run.score +
+            " · " +
+            "♥".repeat(run.life)
+        : t("Fly", "Volar"),
+    );
+    if (run.active) set(launchText, t("Flight saved", "Vuelo guardado"));
+    else
+      set(
+        launchText,
+        ctx.input.method === "touch"
+          ? t("Tap to fly", "Toca para volar")
+          : ctx.input.method === "pad"
+            ? t("A to fly", "A para volar")
+            : t("Click or Space", "Clic o Espacio"),
+      );
+
     current = r;
     lastStep = -1;
     set(
@@ -211,13 +287,24 @@ export function briefing(
     );
     set(
       goal,
-      r
-        ? t("Reach the hive", "Llega a la colmena") +
+      run.active
+        ? t("Gates ", "Pasos ") +
+            run.passed +
+            (r ? "/" + r.path.length : "") +
+            " · " +
+            run.honey +
+            " ◆" +
+            (run.shield ? t(" · Shield", " · Escudo") : "")
+        : r
+          ? t("Reach the hive", "Llega a la colmena") +
             " · " +
             t(...objectives[r.goal]) +
             " ×" +
             r.target
-        : t("Dodge thistles and collect honey", "Esquiva cardos y recoge miel"),
+          : t(
+              "Dodge thistles and collect honey",
+              "Esquiva cardos y recoge miel",
+            ),
     );
     set(mode, r ? t("∞ Endless", "∞ Infinito") : t("Campaign", "Campaña"));
     track.hidden = !r;
@@ -232,6 +319,7 @@ export function briefing(
       return run.y < next.base
         ? t("↓ Release to descend", "↓ Suelta para bajar")
         : t("↑ Hold to rise", "↑ Mantén para subir");
+    if (next.light) return t(...advice.lights);
     if (next.shield)
       return t("Blue · shield / Pink · comet", "Azul · escudo / Rosa · cometa");
     if (r && run.passed < 2) return t(...advice[r.goal]);
@@ -243,6 +331,8 @@ export function briefing(
   function notice(s: Signal, run: Flight) {
     if (s === "gate" || s === "take") return;
     let message = "";
+    if (s === "light")
+      message = t("Firefly", "Luciérnaga") + " +" + lanterns.bonus;
     if (s === "hit") message = t("Thistle! −1 ♥", "¡Cardo! −1 ♥");
     if (s === "block") message = t("Shield absorbed the hit", "Escudo usado");
     if (s === "shield") message = t("Shield · 1 hit", "Escudo · 1 golpe");
@@ -260,6 +350,21 @@ export function briefing(
   }
   return {
     skin,
+    navigate,
+    confirm() {
+      if (drawer.contains(document.activeElement))
+        (document.activeElement as HTMLElement).click();
+    },
+    countdown(remaining: number) {
+      countdown.hidden = remaining <= 0;
+      if (remaining > 0) set(countdown, t("Ready…", "Prepárate…"));
+    },
+    fly() {
+      drawer.hidden = launch.hidden = true;
+      flight.hidden = false;
+      if (hud.contains(document.activeElement))
+        (document.activeElement as HTMLElement).blur();
+    },
     ready,
     notice,
     close() {
@@ -286,10 +391,7 @@ export function briefing(
     },
     draw(run: Flight) {
       if (!run.active) return;
-      if (!launch.hidden) {
-        launch.hidden = true;
-        flight.hidden = false;
-      }
+      if (flight.hidden) return;
       const r = run.route;
 
       set(title, String(run.score).padStart(5, "0"));
