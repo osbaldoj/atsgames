@@ -15,7 +15,9 @@ export async function autopilot(page) {
           a.gap >= -4 &&
           a.gap < (speed - a.speed) * 1.07,
       );
-      const police = actors.some((a) => a.kind === "cop" && !a.hit);
+      const police = actors.some(
+        (a) => a.kind === "cop" && !a.hit && !a.passed,
+      );
       const safe = [0, -1, 1].filter(
         (l) =>
           !((alert || police) && l === copLane) &&

@@ -11,7 +11,7 @@ import { footprints } from "./collision";
 declare const __QA__: boolean;
 import { cars, available, paints, paintCount, closeCalls } from "./garage";
 import { WebGLRenderer } from "three";
-import { Race, ready, tune, type Signal } from "./sim";
+import { Race, ready, tune, pursuit, type Signal } from "./sim";
 import { DriveView } from "./render";
 import { q, svg, type GameContext, type Game } from "../kit/core";
 export async function create(ctx: GameContext): Promise<Game> {
@@ -52,6 +52,7 @@ export async function create(ctx: GameContext): Promise<Game> {
  <path class="wing" fill="#98adc9" d="M5 29h90v4H5z"/>
  <path class="rack" fill="var(--paint)" d="M22 13V5h56v8z"/></svg>
  <small>${challenge || "HIGHWAY OUTLAWS"}</small><h2 id="garageTitle">${t("Garage", "Taller")}</h2><b id="currentRun"></b></div><div class="custom"><strong id="nextCar"></strong><progress id="garageGoal" aria-labelledby="nextCar"></progress><p></p><button id="swap"></button><button id="respray"></button></div><div class="garageActions"><button id="goDrive">${t("Drive", "Conducir")}</button>${challenge ? `<button id="leaveRace">${t("Leave challenge", "Salir del reto")}</button>` : ""}<button id="backArcade">${t("Back to Arcade", "Volver al catálogo")}</button></div></div></div>`;
+  let highlightUntil = 0;
   let msg = 0,
     delay = 0;
   const notice = q(".notice"),
@@ -77,6 +78,7 @@ export async function create(ctx: GameContext): Promise<Game> {
     ),
   };
   const show = (text: string, time = 1.1) => {
+    if (r.time < highlightUntil) return;
     notice.textContent = text;
     msg = time;
   };
@@ -117,8 +119,32 @@ export async function create(ctx: GameContext): Promise<Game> {
         for (let i = 0; i < 3; i++)
           audio.tone(560, 1010, 0.62, 0.18, "sine", i * 0.52);
         break;
+      case "pileup":
+        audio.noise(0.25, 0.12, 1050);
+        break;
+      case "outfoxed":
+      case "patrolCrash": {
+        const clutch = s === "outfoxed";
+        audio.noise(0.32, 0.23, 870, r.copLane * 0.68);
+        audio.tone(155, 46, 0.22, 0.17, "triangle");
+        audio.tone(570, 790, 0.19, 0.1, "triangle", 0.12);
+        if (clutch) audio.tone(800, 1320, 0.28, 0.12, "triangle", 0.26);
+        const label = clutch
+          ? t("Last-second dodge!", "¡Esquiva al límite!")
+          : t("Patrol crashed", "¡Patrulla chocó!");
+        show(
+          label + " +" + (clutch ? pursuit.dodgeBonus : pursuit.escapeBonus),
+          1.4,
+        );
+        highlightUntil = r.time + 1.4;
+        mirror.dataset.lane = String(r.copLane);
+        mirror.classList.add("collision");
+        labelResult = label;
+        bonusResult = clutch ? pursuit.dodgeBonus : pursuit.escapeBonus;
+        break;
+      }
       case "escape":
-        show(t("Escaped", "Escapaste") + " +150");
+        show(t("Escaped", "Escapaste") + " +" + pursuit.escapeBonus);
         audio.tone(420, 940);
         break;
       case "debris":
@@ -134,6 +160,7 @@ export async function create(ctx: GameContext): Promise<Game> {
         show(t("Scrape · combo lost", "Roce · fin de racha"), 1.1);
         break;
       case "hit":
+        highlightUntil = 0;
         view.impact(r.lastSide, 1);
         audio.noise(0.48, 0.31, 680, r.lastSide * 0.45);
         audio.noise(0.19, 0.18, 2900, -r.lastSide * 0.35);
@@ -389,6 +416,69 @@ export async function create(ctx: GameContext): Promise<Game> {
     else if (input.tap("left")) q("#swap").click();
     else if (input.tap("right")) q("#respray").click();
   }
+  const rearLanes = [
+    t("Left", "Izq."),
+    t("Center", "Centro"),
+    t("Right", "Der."),
+  ];
+  const mirror = document.createElement("div");
+  mirror.className = "mirror";
+  mirror.innerHTML = `<span class="rearRoad" aria-hidden="true"><i></i></span><span class="rearLabel"></span><b></b>`;
+  const label = mirror.querySelector(".rearLabel")!,
+    reading = mirror.querySelector("b")!;
+  let warned = false,
+    labelResult = "",
+    bonusResult = 0;
+  function updateMirror(cop: Race["chaser"]) {
+    if (r.time < highlightUntil) {
+      if (!mirror.isConnected) alert.append(mirror);
+      if (label.textContent !== labelResult) {
+        label.textContent = labelResult;
+        reading.textContent = "+" + bonusResult;
+      }
+      mirror.classList.remove("danger");
+      hud.classList.remove("chase");
+      return;
+    }
+    if (!r.warning && !cop && !mirror.isConnected) return;
+    mirror.classList.remove("collision");
+    if (!r.warning && !cop) {
+      if (mirror.isConnected) mirror.remove();
+      hud.classList.remove("chase");
+      warned = false;
+      return;
+    }
+    if (!mirror.isConnected) alert.append(mirror);
+    hud.classList.add("chase");
+    const lane = cop?.lane ?? r.copLane;
+    const gap = cop ? r.distance - cop.body.translation().y : 0;
+    const atRisk =
+      !!cop &&
+      gap > 0 &&
+      gap <= pursuit.danger &&
+      Math.abs(r.x - lane * tune.width) < tune.width * 0.5;
+    const state = !cop
+      ? t("Patrol", "Patrulla")
+      : gap <= 0
+        ? gap < -2
+          ? t("Ahead", "Delante")
+          : t("Alongside", "Al lado")
+        : t("Behind", "Detrás");
+    const text = state + " · " + rearLanes[lane + 1];
+    const value = cop
+      ? Math.ceil(Math.abs(gap)) + " m"
+      : Math.ceil(r.warning) + " s";
+    if (label.textContent !== text) label.textContent = text;
+    if (reading.textContent !== value) reading.textContent = value;
+    if (mirror.dataset.lane !== String(lane))
+      mirror.dataset.lane = String(lane);
+    mirror.classList.toggle("danger", atRisk);
+    if (atRisk && !warned && shop.hidden && delay <= 0) {
+      warned = true;
+      audio.tone(735, 980, 0.12, 0.085, "triangle");
+      audio.tone(735, 1110, 0.12, 0.085, "triangle", 0.14);
+    }
+  }
   function finish() {
     ctx.finish(
       r.score,
@@ -485,20 +575,8 @@ export async function create(ctx: GameContext): Promise<Game> {
           .join("");
         lastArmor = r.armor;
       }
-      const pursuing = r.actors.find(
-        (a) =>
-          a.kind === "cop" && !a.hit && a.body.translation().y < r.distance,
-      );
-      hud.classList.toggle("chase", Boolean(r.warning || pursuing));
-      alert.textContent =
-        r.warning || pursuing
-          ? t("Patrol", "Patrulla") +
-            " · " +
-            [t("left", "izq."), t("center", "centro"), t("right", "der.")][
-              (pursuing?.lane ?? r.copLane) + 1
-            ] +
-            " !"
-          : "";
+      const pursuing = r.chaser;
+      updateMirror(pursuing);
       bar.value = r.charge;
       boost.classList.toggle("charged", r.charge >= 50);
       if (r.charge >= 50 && !charged) {
@@ -563,7 +641,9 @@ export async function create(ctx: GameContext): Promise<Game> {
       alert: r.warning,
       actors: r.actors.map((a) => ({
         lane: a.lane,
-        speed: a.speed,
+        speed: a.body.linvel().y,
+        passed: a.passed,
+        wreck: a.wreck,
         kind: a.kind,
         hit: a.hit,
         gap: a.body.translation().y - r.distance,

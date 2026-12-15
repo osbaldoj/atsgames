@@ -1,4 +1,4 @@
-import { Race, types, tune, type Actor, type Signal } from "./sim";
+import { Race, types, tune, pursuit, type Actor, type Signal } from "./sim";
 const slot = "ats.highway.drive.v1",
   menu = "ats.highway.menu";
 const fields = [
@@ -53,6 +53,8 @@ function actorState(a: Actor) {
     speed: a.speed,
     hit: a.hit,
     hitAt: a.hitAt,
+    wreck: a.wreck,
+    dodgeUntil: a.dodgeUntil,
     passed: a.passed,
     color: a.color,
     pose: pose(a.body),
@@ -143,6 +145,26 @@ export function loadDrive(notify: (signal: Signal) => void) {
       actor.hit = !!a.hit;
       actor.hitAt = Number.isFinite(a.hitAt) ? a.hitAt : -1;
       actor.passed = !!a.passed;
+      actor.wreck = actor.hit && !!a.wreck;
+      if (actor.wreck) {
+        actor.body.setLinearDamping(pursuit.wreckDrag);
+        actor.body.setAngularDamping(pursuit.wreckDrag);
+      }
+      actor.dodgeUntil =
+        Number.isFinite(a.dodgeUntil) &&
+        a.dodgeUntil <= values.time + pursuit.dodgeWindow
+          ? a.dodgeUntil
+          : 0;
+      // Remove inherited convoy velocity from 3.0 saves without resetting
+      // the player's pose, score, timing or traffic positions.
+      if (
+        !actor.hit &&
+        (a.kind === "car" || a.kind === "van") &&
+        actor.body.linvel().y > a.speed + 0.01
+      )
+        actor.body.setLinvel({ x: 0, y: a.speed }, true);
+      if (actor.hit && actor.passed && a.kind === "cop" && actor.hitAt < 0)
+        actor.body.setLinvel({ x: 0, y: tune.brake }, true);
       actor.color = a.color;
       if (actor.hit) actor.body.collider(0).setSensor(true);
     }

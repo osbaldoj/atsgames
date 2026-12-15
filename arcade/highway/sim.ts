@@ -25,6 +25,27 @@ export const tune = {
   damping: 19,
   maxSteer: 162,
 };
+// Speeds are in metres per second. Even the fastest patrol is below
+// cruising speed plus the smallest nitro boost in the garage.
+export const pursuit = {
+  lead: 6,
+  heatStep: 0.4,
+  spawnGap: 17,
+  clearSpawn: 6,
+  passGap: 6,
+  breakaway: 20,
+  danger: 12,
+  dodgeLead: 0.62,
+  dodgeWindow: 1.3,
+  wreckSpeed: 7,
+  wreckDrag: 1.9,
+  escapeBonus: 150,
+  dodgeBonus: 300,
+};
+const playerGroup = 1,
+  trafficGroup = 2;
+const solverMask = (membership: number, filter: number) =>
+  (membership << 16) | filter;
 export const clamp = (n: number, a: number, b: number) =>
   Math.max(a, Math.min(n, b));
 export function random(seed: number) {
@@ -49,6 +70,8 @@ export type Actor = {
   passed: boolean;
   color: number;
   hitAt: number;
+  wreck: boolean;
+  dodgeUntil: number;
 };
 export type Action = {
   move: number;
@@ -65,9 +88,13 @@ export type Signal =
   | "coin"
   | "near"
   | "siren"
-  | "escape";
+  | "escape"
+  | "pileup"
+  | "outfoxed"
+  | "patrolCrash";
 const v = (x: number, y: number) => ({ x, y });
 export class Race {
+  private trafficContacts: Actor[] = [];
   world = new R.World(v(0, 0));
   events = new R.EventQueue(true);
   player = this.world.createRigidBody(
@@ -115,6 +142,15 @@ export class Race {
   get heat() {
     return Math.min(5, 1 + Math.floor(this.distance / 800));
   }
+  get cruise() {
+    return Math.min(tune.max, tune.base + this.distance * 0.005);
+  }
+  get patrolSpeed() {
+    return this.cruise + pursuit.lead + this.heat * pursuit.heatStep;
+  }
+  get chaser() {
+    return this.actors.find((a) => a.kind === "cop" && !a.hit && !a.passed);
+  }
   get x() {
     return this.player.translation().x;
   }
@@ -127,6 +163,7 @@ export class Race {
     this.world.timestep = tune.dt;
     this.world.createCollider(
       R.ColliderDesc.cuboid(0.92, 2)
+        .setSolverGroups(solverMask(playerGroup, trafficGroup))
         .setMass(1100)
         .setFriction(0.1)
         .setRestitution(0.12)
@@ -150,6 +187,10 @@ export class Race {
     );
     this.world.createCollider(
       R.ColliderDesc.cuboid(w, h)
+        // Report traffic contacts but let only player collisions exchange
+        // momentum. A pileup must never become a motor for the car ahead.
+        .setSolverGroups(solverMask(trafficGroup, playerGroup))
+        .setActiveEvents(R.ActiveEvents.COLLISION_EVENTS)
         .setMass(mass || 1)
         .setSensor(!mass)
         .setRestitution(0.25)
@@ -164,6 +205,8 @@ export class Race {
       hit: false,
       passed: false,
       hitAt: -1,
+      wreck: false,
+      dodgeUntil: 0,
       color: Math.floor(this.rng() * 5),
     };
     this.actors.push(actor);
@@ -219,6 +262,90 @@ export class Race {
         for (let j = 0; j < 3; j++)
           this.spawn("coin", this.safe, this.next - 17 + j * 5, speed);
       this.next += stagger + Math.max(48, 62 - this.heat * 3) + this.rng() * 14;
+    }
+  }
+  private markDodge(move: number) {
+    const cop = this.chaser;
+    if (!cop || cop.lane !== this.lane || Math.abs(this.lane + move) > 1)
+      return;
+    const behind = this.distance - cop.body.translation().y;
+    if (
+      behind <= 0 ||
+      behind > pursuit.danger ||
+      Math.abs(this.x - this.lane * tune.width) > 1
+    )
+      return;
+    for (const a of this.actors) {
+      if (
+        a.hit ||
+        a.lane !== cop.lane ||
+        (a.kind !== "car" && a.kind !== "van")
+      )
+        continue;
+      const gap = a.body.translation().y - this.distance;
+      const closing = this.speed - a.speed;
+      if (
+        closing > 0 &&
+        gap > 0 &&
+        gap <= types[a.kind][1] + 2 + closing * pursuit.dodgeLead
+      )
+        a.dodgeUntil = this.time + pursuit.dodgeWindow;
+    }
+  }
+  private wreck(a: Actor, side: number, limit: number) {
+    a.hit = a.wreck = true;
+    a.hitAt = this.time;
+    const b = a.body;
+    b.collider(0).setSensor(true);
+    b.setLinvel(v(side * 0.85, clamp(b.linvel().y * 0.4, 0, limit)), true);
+    b.setAngvel(side * 1.55, true);
+    b.setLinearDamping(pursuit.wreckDrag);
+    b.setAngularDamping(pursuit.wreckDrag);
+  }
+  private trafficCrash(a: Actor, b: Actor) {
+    // A third vehicle can run into a wreck. Brake only the newcomer.
+    // Objects deflected by the player are already leaving the road.
+    if (
+      (a.hit && b.hit) ||
+      (a.hit && !a.wreck) ||
+      (b.hit && !b.wreck) ||
+      a.kind === "coin" ||
+      b.kind === "coin"
+    )
+      return;
+    const cop =
+      a.kind === "cop" && !a.hit
+        ? a
+        : b.kind === "cop" && !b.hit
+          ? b
+          : undefined;
+    const other = cop === a ? b : a;
+    const front = a.body.translation().y > b.body.translation().y ? a : b;
+    const rear = front === a ? b : a;
+    if (!front.wreck) this.wreck(front, 1, pursuit.wreckSpeed);
+    if (!rear.wreck) this.wreck(rear, -1, front.body.linvel().y * 0.6);
+    if (cop && !cop.passed) {
+      const dodged =
+        rear === cop &&
+        other.dodgeUntil > 0 &&
+        other.dodgeUntil >= this.time &&
+        Math.abs(this.x - other.body.translation().x) >
+          types[other.kind][0] + 0.92;
+      cop.passed = true;
+      this.bonus += dodged ? pursuit.dodgeBonus : pursuit.escapeBonus;
+      this.notify(dodged ? "outfoxed" : "patrolCrash");
+    } else if (Math.abs(a.body.translation().y - this.distance) < 40)
+      this.notify("pileup");
+  }
+  private actorFor = (id: number) =>
+    this.actors.find((a) => a.body.collider(0).handle === id);
+  private drivePatrol() {
+    for (const a of this.actors) {
+      if (a.kind !== "cop" || a.hit) continue;
+      const behind = a.body.translation().y < this.distance;
+      const target = a.passed && behind ? tune.brake : this.patrolSpeed;
+      a.speed = target;
+      a.body.setLinvel(v(0, target), true);
     }
   }
   contact(a: Actor) {
@@ -301,6 +428,7 @@ export class Race {
     this.combo -= dt;
     if (this.combo <= 0) this.chain = 1;
     this.boost = Math.max(0, this.boost - dt);
+    if (input.move) this.markDodge(input.move);
     this.lane = clamp(this.lane + input.move, -1, 1);
     if (input.boost && this.charge >= 48) this.boostBuffer = 0.2;
     this.boostBuffer = Math.max(0, this.boostBuffer - dt);
@@ -315,9 +443,7 @@ export class Race {
     const target =
       input.brake > 0
         ? tune.brake + (1 - input.brake) * (tune.base - tune.brake)
-        : Math.min(tune.max, tune.base + this.distance * 0.005) +
-          input.gas * 5 +
-          (this.boost ? this.model.boost : 0);
+        : this.cruise + input.gas * 5 + (this.boost ? this.model.boost : 0);
     const vel = p.linvel();
     // Critical damping scales with sqrt(stiffness), including vehicle-specific grip.
     const ax = clamp(
@@ -342,16 +468,25 @@ export class Race {
       this.stuck = 0;
       this.recoveries++;
     }
+    if (this.auto) this.drivePatrol();
     this.world.step(this.events);
+    const playerId = p.collider(0).handle;
+    const actorFor = this.actorFor;
     this.events.drainCollisionEvents((a, b, start) => {
       if (!start) return;
-      const id = p.collider(0).handle;
-      if (a !== id && b !== id) return;
-      const obj = this.actors.find(
-        (o) => o.body.collider(0).handle === (a === id ? b : a),
-      );
-      if (obj) this.contact(obj);
+      if (a === playerId || b === playerId) {
+        const actor = actorFor(a === playerId ? b : a);
+        if (actor) this.contact(actor);
+      } else {
+        const first = actorFor(a),
+          second = actorFor(b);
+        if (first && second) this.trafficContacts.push(first, second);
+      }
     });
+    // Player impacts take priority when all three bodies touch in one step.
+    for (let i = 0; i < this.trafficContacts.length; i += 2)
+      this.trafficCrash(this.trafficContacts[i], this.trafficContacts[i + 1]);
+    this.trafficContacts.length = 0;
     this.distance = p.translation().y;
     this.speed = Math.max(0, p.linvel().y);
     for (let i = this.actors.length - 1; i >= 0; i--) {
@@ -380,12 +515,15 @@ export class Race {
           this.notify("near");
         }
       }
-      if (!a.hit && a.kind === "cop" && gap > 6) {
+      if (
+        !a.hit &&
+        !a.passed &&
+        a.kind === "cop" &&
+        (gap > pursuit.passGap || gap < -pursuit.breakaway)
+      ) {
         a.passed = true;
-        this.bonus += 150;
+        this.bonus += pursuit.escapeBonus;
         this.notify("escape");
-        a.hit = true;
-        a.body.collider(0).setSensor(true);
       }
       if (
         gap < -55 ||
@@ -399,22 +537,24 @@ export class Race {
     }
     if (!this.auto) return;
     this.populate();
-    for (const a of this.actors)
-      if (
-        a.kind === "cop" &&
-        !a.hit &&
-        a.body.translation().y < this.distance - 4
-      ) {
-        const dv = this.speed + 13 + this.heat - a.body.linvel().y;
-        a.body.applyImpulse(v(0, clamp(dv, -1, 1) * a.body.mass()), true);
-      }
     this.patrol -= dt;
-    if (
-      this.patrol <= 0 &&
-      !this.warning &&
-      !this.actors.some((a) => a.kind === "cop" && !a.hit)
-    ) {
-      this.warning = 2.45;
+    if (this.patrol <= 0 && !this.warning && !this.chaser) {
+      // When possible, time the approach so a late dodge can put the
+      // vehicle ahead between the player and the patrol.
+      let catchTime = Infinity;
+      for (const a of this.actors) {
+        if (
+          a.lane !== this.lane ||
+          a.hit ||
+          (a.kind !== "car" && a.kind !== "van") ||
+          this.speed <= a.speed
+        )
+          continue;
+        const eta =
+          (a.body.translation().y - this.distance) / (this.speed - a.speed);
+        if (eta > 0) catchTime = Math.min(catchTime, eta);
+      }
+      this.warning = clamp(catchTime - 1.65, 1.4, 2.45);
       this.copLane = this.lane;
       this.notify("siren");
     }
@@ -437,16 +577,19 @@ export class Race {
                 ) < 19,
             ),
         );
-        if (!canEscape) {
+        const spawnAt = this.distance - pursuit.spawnGap;
+        const occupied = this.actors.some(
+          (a) =>
+            !a.hit &&
+            a.kind !== "coin" &&
+            a.lane === this.copLane &&
+            Math.abs(a.body.translation().y - spawnAt) < pursuit.clearSpawn,
+        );
+        if (!canEscape || occupied) {
           this.warning = 0.32;
           return;
         }
-        this.spawn(
-          "cop",
-          this.copLane,
-          this.distance - 17,
-          this.speed + 14 + this.heat,
-        );
+        this.spawn("cop", this.copLane, spawnAt, this.patrolSpeed);
         this.patrol = 13 - this.heat * 1.4;
       }
     }

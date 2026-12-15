@@ -195,7 +195,7 @@ export class DriveView {
   resize(dpr: number) {
     resize(this.renderer, this.camera, dpr);
   }
-  drawCar(model: T.Group, spin: number, steer: number) {
+  drawCar(model: T.Group, spin: number, steer: number, lights = true) {
     model.children.forEach((o) => {
       if (o.name === "wheel") {
         o.rotation.order = "YXZ";
@@ -207,7 +207,9 @@ export class DriveView {
         o.position.y = Math.sin(this.elapsed * 16) * 0.011;
       }
       if (o.name === "blue" || o.name === "red")
-        o.visible = this.elapsed % 0.3 < 0.15 === (o.name === "red");
+        o.visible =
+          lights &&
+          (this.reduced || this.elapsed % 0.3 < 0.15 === (o.name === "red"));
     });
   }
   actor(a: Actor, r: Race) {
@@ -265,7 +267,11 @@ export class DriveView {
         });
       }
     }
-    this.drawCar(group, -pos.y / 0.365, 0);
+    this.drawCar(group, -pos.y / 0.365, 0, !a.passed && !a.hit);
+    if (a.wreck && !this.reduced) {
+      const elapsed = clamp((r.time - a.hitAt) * 3, 0, 1);
+      group.rotation.x = Math.sin(elapsed * Math.PI) * 0.105;
+    } else group.rotation.x = 0;
   }
   draw(r: Race, dt: number) {
     this.elapsed += dt;

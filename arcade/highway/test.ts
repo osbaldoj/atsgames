@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
-import { Race, ready, neutral, tune, type Signal } from "./sim";
+import { Race, ready, neutral, tune, pursuit, type Signal } from "./sim";
 import { cars, available } from "./garage";
 async function run() {
   await ready;
+  testPursuit();
   for (const model of [
     ...cars,
     { ...cars[0], name: "loose", grip: 0.58 },
@@ -88,4 +89,123 @@ async function run() {
   assert(r.boost > 2);
   r.destroy();
 }
+// A clear stretch keeps the normal patrol controller and Rapier timestep,
+// but excludes generated traffic from the collision fixtures below.
+function highway(distance = 900) {
+  const events: Signal[] = [];
+  const race = new Race(1701, (signal) => events.push(signal), false);
+  race.auto = true;
+  race.distance = distance;
+  race.speed = race.cruise;
+  race.player.setTranslation({ x: 0, y: distance }, true);
+  race.player.setLinvel({ x: 0, y: race.speed }, true);
+  race.next = distance + 480;
+  return { race, events };
+}
+function testPursuit() {
+  for (const model of cars)
+    for (const distance of [350, 4600]) {
+      const { race, events } = highway(distance);
+      race.model = model;
+      const cop = race.spawn(
+        "cop",
+        0,
+        distance - pursuit.spawnGap,
+        race.patrolSpeed,
+      );
+      for (let i = 0; i < 150; i++) {
+        race.step({ ...neutral, boost: i === 0 });
+        if (i >= 40 && cop.body.isValid())
+          assert(cop.body.linvel().y < race.speed);
+      }
+      assert.equal(race.armor, tune.armor);
+      assert.equal(events.filter((x) => x === "escape").length, 1, model.name);
+      race.destroy();
+    }
+  {
+    const { race, events } = highway();
+    const car = race.spawn("car", 1, race.distance + 20, 10);
+    const van = race.spawn("van", 1, race.distance + 14, 19);
+    const cop = race.spawn("cop", 1, race.distance - 8, race.patrolSpeed);
+    for (let i = 0; i < 50; i++) race.step(neutral);
+    assert(car.wreck && van.wreck && cop.wreck);
+    assert(car.hitAt === van.hitAt && van.hitAt < cop.hitAt);
+    assert(cop.body.linvel().y < van.body.linvel().y);
+    assert.deepEqual(events, ["pileup", "patrolCrash"]);
+    race.destroy();
+  }
+  // Regression for a patrol accelerating a queue of five faster than nitro.
+  {
+    const { race, events } = highway();
+    const cop = race.spawn("cop", 1, race.distance - pursuit.spawnGap, 57);
+    const cars = [-10, -4, 2, 8, 14].map((y) =>
+      race.spawn("car", 1, race.distance + y, 14),
+    );
+    for (let i = 0; i < 210; i++) {
+      race.step({ ...neutral, boost: i === 38 });
+      for (const c of cars)
+        if (c.body.isValid()) assert(c.body.linvel().y <= 14.01);
+      if (cop.wreck && cop.body.isValid())
+        assert(cop.body.linvel().y <= pursuit.wreckSpeed);
+    }
+    assert(cop.wreck && cars[0].wreck);
+    assert(cars.slice(1).every((c) => !c.wreck));
+    assert.equal(events.filter((x) => x === "patrolCrash").length, 1);
+    assert.equal(race.armor, tune.armor);
+    race.destroy();
+  }
+  for (const kind of ["car", "van"] as const)
+    for (const move of [-1, 1]) {
+      for (const late of [true, false]) {
+        const { race, events } = highway();
+        const cop = race.spawn("cop", 0, race.distance - 11, race.patrolSpeed);
+        const vehicle = race.spawn(
+          kind,
+          0,
+          race.distance + (late ? 16 : 34),
+          14,
+        );
+        for (let i = 0; i < 190; i++)
+          race.step({ ...neutral, move: i === 0 ? move : 0 });
+        assert(cop.wreck && vehicle.wreck);
+        assert.equal(race.armor, tune.armor);
+        assert(!events.includes("escape"));
+        assert.equal(
+          events.filter((x) => x === "outfoxed").length,
+          Number(late),
+        );
+        assert.equal(
+          events.filter((x) => x === "patrolCrash").length,
+          Number(!late),
+        );
+        assert(!cop.body.isValid() && !vehicle.body.isValid());
+        race.destroy();
+      }
+    }
+  {
+    const { race, events } = highway();
+    const van = race.spawn("van", 1, race.distance + 12, 9);
+    const car = race.spawn("car", 1, race.distance + 4, 16);
+    for (let i = 0; i < 55; i++) race.step(neutral);
+    assert(van.wreck && car.wreck && events.includes("pileup"));
+    assert(
+      van.body.translation().y < race.distance &&
+        car.body.translation().y < race.distance,
+    );
+    assert.equal(race.armor, tune.armor);
+    race.destroy();
+  }
+  {
+    const { race, events } = highway();
+    race.spawn("cop", 0, race.distance - pursuit.spawnGap, race.patrolSpeed);
+    for (let i = 0; i < 145; i++) race.step(neutral);
+    assert.equal(race.armor, tune.armor - 1);
+    assert.deepEqual(events, ["hit"]);
+    race.destroy();
+  }
+  console.log(
+    "Patrol: nitro, convoy, civilian braking, late vs early swerves and direct contact OK",
+  );
+}
+
 run();
