@@ -1,3 +1,4 @@
+import { anonymousRound, automaticAllowed } from "./audience";
 import { delivery } from "./delivery";
 import { referralChannel } from "./referral";
 import { domain } from "../../content/site.json";
@@ -15,14 +16,18 @@ export function token() {
 function choice(): { actor: string; until: number } | undefined {
   try {
     const value = JSON.parse(localStorage.getItem(preference) || "null");
+    if (value?.actor === "") return value;
     if (
       value?.until > Date.now() &&
       value.until <= Date.now() + identityDays * day &&
-      /^(?:[0-9a-f]{32})?$/.test(value.actor)
+      /^[0-9a-f]{32}$/.test(value.actor)
     )
       return value;
-    if (value) localStorage.removeItem(preference);
+    if (!value) return;
+    // Erase an expired identifier without switching the browser to another mode.
+    localStorage.setItem(preference, JSON.stringify({ actor: "", until: 0 }));
   } catch {}
+  return { actor: "", until: 0 };
 }
 export function device() {
   if (!matchMedia("(pointer:coarse)").matches) return "desktop";
@@ -55,10 +60,29 @@ export function measurement(
     !(navigator as Navigator & { globalPrivacyControl?: boolean })
       .globalPrivacyControl &&
     navigator.doNotTrack !== "1";
+  let disabledHere = false;
   const queue = enabled
-    ? delivery(preference, () => choice()?.actor)
+    ? delivery(preference, () => (disabledHere ? undefined : choice()?.actor))
     : undefined;
-  let prompted = false;
+  let anonymous: ReturnType<typeof anonymousRound> | undefined;
+  let automatic = false;
+  let policy: Promise<void> | undefined;
+  function checkPolicy() {
+    return (policy ??= automaticAllowed().then((allowed) => {
+      automatic = allowed;
+      if (automatic && !disabledHere && !choice())
+        anonymous?.("game_resume", true);
+    }));
+  }
+  if (enabled) {
+    if (!choice()) void checkPolicy();
+    window.addEventListener("storage", (e) => {
+      if (e.key === preference || e.key === null) {
+        anonymous = undefined;
+        play = undefined;
+      }
+    });
+  }
   let play: ReturnType<typeof newPlay> | undefined,
     count = 0,
     total = 0,
@@ -69,7 +93,13 @@ export function measurement(
     : undefined;
   const steps = new Set<string>();
   function referral(step: "landing" | "surprise" | "start", game = "") {
-    if (!channel || steps.has(step) || !navigator.onLine || !choice()?.actor)
+    if (
+      disabledHere ||
+      !channel ||
+      steps.has(step) ||
+      !navigator.onLine ||
+      !choice()?.actor
+    )
       return;
     steps.add(step);
     postDiscovery("referral_" + step, game, 0, channel, false, false);
@@ -92,13 +122,20 @@ export function measurement(
   function begin(game: string, restart: boolean) {
     if (!enabled) return;
     count = total = lastTime = 0;
-    const actor = choice()?.actor;
+    const selection = choice();
+    anonymous =
+      !disabledHere && !selection ? anonymousRound(game, elapsed) : undefined;
+    const actor = disabledHere ? undefined : selection?.actor;
     play = actor ? newPlay(game, actor, restart) : undefined;
   }
   function handle(
     name: EventName,
     fields: Record<string, string | number | boolean>,
   ) {
+    if (anonymous) {
+      if (choice() || disabledHere) anonymous = undefined;
+      else anonymous(name, automatic);
+    }
     if (!play) return;
     if (name === "game_exit") {
       play = undefined;
@@ -138,55 +175,86 @@ export function measurement(
     }
     send();
   }
-  function preferences(
-    root: HTMLElement,
-    force = false,
-    done?: (event: MouseEvent) => void,
-  ) {
+  function preferences(root: HTMLElement, force = false, resolved = false) {
     if (!enabled && !force) return;
-    const current = choice();
+    const current = disabledHere ? { actor: "", until: 0 } : choice();
     if (current && !force) return;
-    if (done)
-      document.querySelectorAll(".measure-choice").forEach((x) => x.remove());
+    if (enabled && !resolved) {
+      const slot = document.createElement("div");
+      root.append(slot);
+      void checkPolicy().then(() => {
+        if (!slot.isConnected) return;
+        slot.remove();
+        preferences(root, force, true);
+      });
+      return;
+    }
+    const basic = !current && automatic;
     const note = document.createElement("aside");
     note.className = "measure-choice";
-    note.innerHTML = `<div><strong>${t("Help improve ATS Games?", "¿Nos ayudas a mejorar ATS Games?")}</strong>
- <p>${t("Share game starts and active time? Adults only. Either choice lets you play. You can change it in Settings.", "¿Compartes tus partidas y tiempo activo? Solo para adultos. Puedes jugar con ambas opciones y cambiar tu decisión en Ajustes.")}</p>
+    const explanation = t(
+      "Optional detailed reports for adults include a 32-day browser code to measure return visits.",
+      "Los informes detallados opcionales para adultos usan un código de navegador durante 32 días para medir visitas recurrentes.",
+    );
+    note.innerHTML = `<div><strong>${t("Game statistics", "Estadísticas de juego")}</strong>
+ <p>${automatic ? t("To improve the games we add up starts, outcomes and active time by game and device type each day for 35 days, without a player ID. You can turn this off in Settings.", "Para mejorar los juegos sumamos inicios, resultados y tiempo activo por día, juego y tipo de dispositivo durante 35 días, sin identificar al jugador. Puedes desactivarlo en Ajustes.") : ""} ${force || !automatic ? explanation : ""}</p>
  <details><summary>${t("Privacy and data", "Privacidad y datos")}</summary>
- <p>${t("After The Singularity Games Limited uses Cloudflare to measure games, versions, country, device category, play time, restarts, outcomes, performance, errors and catalog interactions. We count visits, dice rolls and first starts from X, Google and Bing without saving referral URLs. Search reports include result counts and the first matching game, never your text. Public star votes are separate and remain attached to a random per-game key, version, date and device category until replaced. A random browser code lasts 32 days to measure returns. Reports may wait up to 24 hours on this device for a connection. Play records expire after 35 days. No ads, names or scores. Cloudflare processes requests for delivery and security. We keep aggregate traffic statistics for 90 days. Declining stops future play reports and removes the code.", "After The Singularity Games Limited usa Cloudflare para medir juegos, versiones, país, tipo de dispositivo, duración, reinicios, resultados, rendimiento, errores e interacciones del catálogo. Contamos visitas, tiradas del dado e inicios de partida desde X, Google y Bing sin guardar las URL de origen. De las búsquedas enviamos la cantidad de resultados y el primer juego encontrado, sin el texto. Los votos públicos son independientes y se conservan con una clave aleatoria por juego, versión, fecha y tipo de dispositivo hasta que los cambies. Un código aleatorio del navegador dura 32 días para medir retornos. Los informes pueden esperar conexión hasta 24 horas en este dispositivo. Las partidas se eliminan a los 35 días. Sin anuncios, nombres ni puntuaciones. Cloudflare procesa solicitudes para prestar el servicio y protegerlo. Conservamos tráfico agregado 90 días. Rechazar detiene los informes futuros y quita el código.")} <a href="mailto:support@atsgames.com">support@atsgames.com</a></p></details></div>`;
+ <p>${t("After The Singularity Games Limited uses Cloudflare for optional detailed reports on games, versions, country, device category, play time, restarts, outcomes, performance, errors and catalog interactions. We count visits, dice rolls and first starts from X, Google and Bing without saving referral URLs. Search reports include result counts and the first matching game, never your text. Public star votes are separate and remain attached to a random per-game key, version, date and device category until replaced. A random browser code lasts 32 days to measure returns. Reports may wait up to 24 hours on this device for a connection. Play records expire after 35 days. No ads, names or scores. Cloudflare processes requests for delivery and security. We keep aggregate traffic statistics for 90 days. Declining stops future play reports and removes the code.", "After The Singularity Games Limited usa Cloudflare para los informes detallados opcionales sobre juegos, versiones, país, tipo de dispositivo, duración, reinicios, resultados, rendimiento, errores e interacciones del catálogo. Contamos visitas, tiradas del dado e inicios de partida desde X, Google y Bing sin guardar las URL de origen. De las búsquedas enviamos la cantidad de resultados y el primer juego encontrado, sin el texto. Los votos públicos son independientes y se conservan con una clave aleatoria por juego, versión, fecha y tipo de dispositivo hasta que los cambies. Un código aleatorio del navegador dura 32 días para medir retornos. Los informes pueden esperar conexión hasta 24 horas en este dispositivo. Las partidas se eliminan a los 35 días. Sin anuncios, nombres ni puntuaciones. Cloudflare procesa solicitudes para prestar el servicio y protegerlo. Conservamos tráfico agregado 90 días. Rechazar detiene los informes futuros y quita el código.")} <a href="mailto:support@atsgames.com">support@atsgames.com</a></p></details></div>`;
     if (enabled) {
       const actions = document.createElement("div");
-      for (const yes of [false, true]) {
+      const choices = [
+        ["deny", t("Turn off", "Desactivar"), current?.actor === ""],
+        ...(force && automatic
+          ? [["basic", t("Daily totals", "Totales diarios"), basic] as const]
+          : []),
+        ...(force || !automatic
+          ? [
+              [
+                "allow",
+                t(
+                  "I’m 18+ · Share details",
+                  "Soy mayor de 18 · Compartir detalles",
+                ),
+                !!current?.actor,
+              ] as const,
+            ]
+          : []),
+      ] as const;
+      for (const [mode, label, selected] of choices) {
         const button = document.createElement("button");
         button.type = "button";
-        button.dataset.measure = yes ? "allow" : "deny";
-        button.textContent = yes
-          ? t("I’m 18+ · Accept", "Soy mayor de 18 · Aceptar")
-          : t("Decline", "Rechazar");
-        if (current)
-          button.setAttribute("aria-pressed", String(!!current.actor === yes));
-        button.onclick = (event) => {
+        button.dataset.measure = mode;
+        button.textContent = label;
+        if (force) button.setAttribute("aria-pressed", String(selected));
+        button.onclick = () => {
           play = undefined;
+          anonymous = undefined;
+          disabledHere = mode === "deny";
           try {
-            localStorage.removeItem(preference);
-            localStorage.setItem(
-              preference,
-              JSON.stringify({
-                actor: yes ? current?.actor || token() : "",
-                until:
-                  yes && current?.actor
-                    ? current.until
-                    : Date.now() + identityDays * day,
-              }),
-            );
-          } catch {}
+            if (mode === "basic") localStorage.removeItem(preference);
+            else
+              localStorage.setItem(
+                preference,
+                JSON.stringify(
+                  mode === "allow"
+                    ? {
+                        actor: current?.actor || token(),
+                        until: current?.actor
+                          ? current.until
+                          : Date.now() + identityDays * day,
+                      }
+                    : { actor: "", until: 0 },
+                ),
+              );
+          } catch {
+            disabledHere = true;
+          }
           queue?.flush();
-          if (yes) referral("landing");
+          if (mode === "allow" && !disabledHere) referral("landing");
           document
             .querySelectorAll(".measure-choice")
             .forEach((x) => x.remove());
-          if (done) done(event);
-          else if (force) preferences(root, true);
+          if (force) preferences(root, true, true);
         };
         actions.append(button);
       }
@@ -202,7 +270,8 @@ export function measurement(
     filtered = false,
     returning = false,
   ) {
-    if (!enabled || !navigator.onLine || !choice()?.actor) return;
+    if (disabledHere || !enabled || !navigator.onLine || !choice()?.actor)
+      return;
     if (name === "start" || name === "surprise") referral(name, game);
     postDiscovery(name, game, n, source, filtered, returning);
   }
@@ -233,11 +302,6 @@ export function measurement(
       body,
     }).catch(() => {});
   }
-  function askBeforePlay() {
-    if (!enabled || prompted || choice()) return false;
-    prompted = true;
-    return true;
-  }
   function status() {
     if (!enabled)
       return t(
@@ -245,6 +309,9 @@ export function measurement(
         "Analítica desactivada en este navegador",
       );
     const value = choice();
+    if (disabledHere) return t("Sharing disabled", "Estadísticas desactivadas");
+    if (!value && automatic)
+      return t("Daily totals only", "Solo totales diarios");
     if (!value)
       return t(
         "Sharing not selected",
@@ -257,5 +324,5 @@ export function measurement(
         )
       : t("Sharing disabled", "Estadísticas desactivadas");
   }
-  return { begin, handle, preferences, track, status, askBeforePlay };
+  return { begin, handle, preferences, track, status };
 }

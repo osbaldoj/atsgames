@@ -751,14 +751,6 @@ function list(item: Listing, quick?: MouseEvent) {
     drawLibrary(catalog, item, state, t);
   };
   const launch = (eventSource: MouseEvent) => {
-    if (reports.askBeforePlay()) {
-      modal(`<h2>${t("Before you play", "Antes de jugar")}</h2>`);
-      reports.preferences(dialog, false, (click) => {
-        dialog.close();
-        launch(click);
-      });
-      return;
-    }
     if (location.pathname !== url(item)) {
       history.pushState(null, "", modeUrl(item, g.id));
       event("game_open", { id: g.id });

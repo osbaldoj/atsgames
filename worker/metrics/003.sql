@@ -1,0 +1,6 @@
+CREATE TABLE IF NOT EXISTS audience_daily (
+  day TEXT NOT NULL, game TEXT NOT NULL, device TEXT NOT NULL,
+  starts INTEGER NOT NULL, ends INTEGER NOT NULL, exits INTEGER NOT NULL,
+  seconds INTEGER NOT NULL,
+  PRIMARY KEY (day, game, device)
+) WITHOUT ROWID;

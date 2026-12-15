@@ -2,7 +2,7 @@
 
 Consulta [Tableros, IA, práctica, salas y validación](BOARD_ARCADE.md) para los doce juegos competitivos.
 
-Fast guest play, original games and local progress. No ads, accounts or payments. Optional first-party measurement for adults is off until affirmative opt-in. See the bilingual notice in Settings. The existing corporate generator, video handler and Cloudflare deployment remain authoritative.
+Fast guest play, original games and local progress. No ads, accounts or payments. Daily first-party totals depend on the regional policy. Detailed measurement requires affirmative adult opt-in. See the bilingual notice in Settings. The existing corporate generator, video handler and Cloudflare deployment remain authoritative.
 
 ## Development and release
 
@@ -69,15 +69,21 @@ Run `npm run validate` for seeded simulations, maze and puzzle solutions, score 
 
 Use the local capture preview described above with `BASE=http://127.0.0.1:8927 node arcade/quick/portfolio.mjs` and optional game slugs. Inputs are recorded in `arcade/quick/scenes.json` as keys, waits in milliseconds or field coordinates. The three gameplay frames and cover come from the running game. Check the frames visually before committing. Keep preview capture output separate from the public build.
 
-## Optional Arcade measurement
+## Arcade measurement
+
+Settings and the inline notice work without interrupting play. The first-party daily counters are for improving the service only. Never use them to target ads or link them to other records. The Worker checks AUDIENCE_MARKETS at both policy lookup and intake. An empty list turns off automatic collection. Unknown locations, blocked storage, GPC, DNT and previous refusals cannot enable automatic collection. Review each market and provider terms before extending coverage.
+
+Without a saved choice in an eligible market, the client sends only the catalog title, event type and active second deltas. The Worker infers a coarse device class and adds to a single row per UTC day, title and device. It stores no event log, country, browser code or run identifier for these totals. Time is reported about every 20 active seconds and on pause or close. The round stays in memory. Lost responses are never replayed. These counts can miss offline play or sudden closes. They cannot count unique people. Automatic and detailed reports are mutually exclusive per round.
+
+### Detailed reports
 
 The catalog generates the supported title IDs and versions. Only the production hosts accept play reports. Consent lasts 32 days, is optional and reversible under Settings. Automated browsers and QA builds do not report. A fresh random browser ID is unrelated to the save and transformed before storage. No player text, full URL, IP, score or user-agent is stored in the application tables. Cloudflare processes traffic independently to deliver the site. Keep the separate Web Analytics script off.
 
-Each run has one row. Higher revisions replace earlier snapshots. A missing close stays unconfirmed. Only explicit exit or restart before the end counts as abandonment. Browser metrics cover consenting adults only. Before first play, an undecided browser can accept or decline. A maximum of 100 unsent snapshots, one per run, can retry for up to 24 hours while the same consent is valid. Withdrawal discards pending reports. The first server receipt determines the UTC reporting date. Browser reports are self-reported and may be incomplete.
+Each opted-in run has one row. Higher revisions replace earlier snapshots. A missing close stays unconfirmed. Only explicit exit or restart before the end counts as abandonment. Browser metrics cover consenting adults only. A refusal lasts until the preference is changed or cleared. A maximum of 100 unsent snapshots, one per run, can retry for up to 24 hours while the same consent is valid. Withdrawal discards pending reports. The first server receipt determines the UTC reporting date. Browser reports are self-reported and may be incomplete.
 
 Settings → My play time or a game URL ending in `#activity` shows the local cumulative active time. It never uploads pre-consent history. Games with internal rounds can use GameContext.round to announce play, pause, end and reset without remounting the page. The public ranking releases game IDs only after ten distinct qualifying browsers over seven UTC dates. The private dashboard is maintained separately.
 
-Apply worker/metrics/001.sql before binding a new database. To pause intake, set settings.value to 0 for the enabled key. The daily scheduled handler expires play rows after 35 UTC dates and aggregate traffic after 90. Provider recovery windows are separate. Verify with node tests/metrics.mjs and node arcade/qa/measurement.mjs after building. The latter intercepts the test origin and never writes to production.
+Apply worker/metrics/001.sql, 002.sql and 003.sql in order before binding a new database. To pause intake, set settings.value to 0 for the enabled key. The daily scheduled handler expires play rows and daily game totals after 35 UTC dates and aggregate traffic after 90. Provider recovery windows are separate. Verify with node tests/metrics.mjs and node arcade/qa/measurement.mjs after building. The latter intercepts the test origin and never writes to production.
 
 ### Search and referrals
 

@@ -50,7 +50,9 @@ for (const engine of [chromium, webkit]) {
       locale: "es-MX",
       viewport: { width: 390, height: 844 },
     });
-    let unavailable = false;
+    let unavailable = false,
+      automatic = true;
+    const anonymous = [];
     const votes = [],
       discoveries = [];
     const payloads = [],
@@ -62,6 +64,12 @@ for (const engine of [chromium, webkit]) {
         u = new URL(request.url());
       if (u.origin !== base) return route.abort();
       const file = u.pathname + (u.pathname.endsWith("/") ? "index.html" : "");
+      if (file === "/games/audience") {
+        if (request.method() === "GET")
+          return route.fulfill({ json: { automatic } });
+        anonymous.push(request.postDataJSON());
+        return route.fulfill({ status: 204 });
+      }
       if (file === "/games/measure") {
         if (unavailable) return route.fulfill({ status: 503 });
         payloads.push(request.postDataJSON());
@@ -102,14 +110,56 @@ for (const engine of [chromium, webkit]) {
           k.startsWith("ats.arcade.pending."),
         ),
       );
-    await page.goto(base + "/games/fruit-merge/");
-    await page.click("#play");
-    await page.waitForSelector('dialog [data-measure="allow"]');
-    assert.equal(payloads.length, 0);
-    await page.screenshot({
-      path: "arcade-results/" + engine.name() + "-prompt.png",
+    const openFruit = async () => {
+      await page.goto(base + "/games/fruit-merge/");
+      await page.click("#play");
+      await page.locator("#fruit-merge #skip").click();
+      await page.touchscreen.tap(184, 420);
+      await page.waitForTimeout(1750);
+      await page.click("#fruit-merge #pause");
+      await page.waitForTimeout(300);
+    };
+    await openFruit();
+    assert.deepEqual(anonymous[0], {
+      game: "fruit-merge",
+      kind: "start",
+      seconds: 0,
     });
-    await page.click('dialog [data-measure="allow"]');
+    assert.equal(anonymous[1].kind, "time");
+    assert(anonymous[1].seconds >= 1);
+    assert.equal(anonymous.length, 2);
+    assert.deepEqual(await pending(), []);
+    assert.equal(
+      await page.evaluate(() => localStorage.getItem("ats.arcade.measure.v1")),
+      null,
+    );
+    assert.equal(payloads.length + discoveries.length, 0);
+    await page.goto(base + "/games/fruit-merge/");
+    await page.click("#settings");
+    await page.waitForSelector(
+      'dialog [data-measure="basic"][aria-pressed="true"]',
+    );
+    await page.click('dialog [data-measure="deny"]');
+    await page.evaluate(() => {
+      for (const k of Object.keys(localStorage))
+        if (k !== "ats.arcade.measure.v1") localStorage.removeItem(k);
+    });
+    const last = anonymous.length;
+    await openFruit();
+    assert.equal(anonymous.length, last);
+    assert.equal(payloads.length, 0);
+    await page.goto(base + "/games/bin/titles.json");
+    await page.evaluate(() => localStorage.clear());
+    automatic = false;
+    await openFruit();
+    assert.equal(anonymous.length, last);
+    assert.equal(payloads.length, 0);
+    await page.goto(base + "/games/bin/titles.json");
+    await page.evaluate(() => localStorage.clear());
+    await page.goto(base + "/games/fruit-merge/");
+    await page.click('[data-measure="allow"]');
+    automatic = true;
+    await page.click("#play");
     const fruit = page.locator("#fruit-merge");
     await fruit.locator("#skip").click();
     await page.touchscreen.tap(184, 420);
@@ -222,6 +272,7 @@ for (const engine of [chromium, webkit]) {
     await page.evaluate(() => window.dispatchEvent(new Event("online")));
     await play();
     assert.equal(payloads.length, count);
+    assert.equal(anonymous.length, last);
     assert.deepEqual(errors, []);
     console.log(
       engine.name(),

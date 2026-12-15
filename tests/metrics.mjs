@@ -1,9 +1,11 @@
+import { audience } from "../worker/metrics/audience.mjs";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { collect, popular } from "../worker/metrics/collector.mjs";
 const db = new DatabaseSync(":memory:");
 db.exec(readFileSync("worker/metrics/001.sql", "utf8"));
+db.exec(readFileSync("worker/metrics/003.sql", "utf8"));
 const limit = { limit: async () => ({ success: true }) };
 const env = {
   METRICS: {
@@ -24,6 +26,8 @@ const env = {
   },
   ARCADE_LIMIT: limit,
   SITE_LIMIT: limit,
+  AUDIENCE_LIMIT: limit,
+  AUDIENCE_MARKETS: ["SG"],
   ASSETS: { fetch: () => Response.json({ snake: { version: "1" } }) },
 };
 const sample = {
@@ -92,4 +96,73 @@ await send({ run: "f".repeat(32) });
 assert.equal(db.prepare("SELECT count(*) n FROM plays").get().n, 10);
 console.log(
   "Verified validation, privacy signals, deduplication, trend threshold and stop switch",
+);
+
+const url = "https://atsgames.com/games/audience";
+async function basic(data, country = "SG", extra = {}) {
+  const body = JSON.stringify(data);
+  const req = new Request(
+    url,
+    data
+      ? {
+          method: "POST",
+          body,
+          headers: {
+            "Content-Length": String(body.length),
+            "Content-Type": "application/json",
+            Origin: new URL(url).origin,
+            "User-Agent": "iPhone Mobile",
+            ...extra,
+          },
+        }
+      : {},
+  );
+  req.cf = { country };
+  return audience(req, env);
+}
+const start = { game: "snake", kind: "start", seconds: 0 };
+assert.deepEqual(await (await basic()).json(), { automatic: true });
+assert.deepEqual(await (await basic(null, "XX")).json(), { automatic: false });
+assert.equal((await basic(start, "XX")).status, 403);
+for (const headers of [
+  { DNT: "1" },
+  { "Sec-GPC": "1" },
+  { Origin: "https://example.org" },
+  { "User-Agent": "bot" },
+])
+  assert.equal((await basic(start, "SG", headers)).status, 403);
+for (const changes of [
+  { actor: "x" },
+  { run: "y" },
+  { kind: "score" },
+  { game: "unknown" },
+  { seconds: 1 },
+  { kind: "exit", seconds: -1 },
+  { kind: "time", seconds: 0 },
+])
+  assert.equal((await basic({ ...start, ...changes })).status, 400);
+const read = () => db.prepare("SELECT * FROM audience_daily").all();
+await basic(start);
+assert.deepEqual(read(), []);
+db.exec("UPDATE settings SET value='1'");
+for (const [kind, seconds] of [
+  ["start", 0],
+  ["time", 21],
+  ["end", 3],
+  ["start", 0],
+  ["exit", 5],
+])
+  assert.equal((await basic({ ...start, kind, seconds })).status, 204);
+assert.equal(read().length, 1);
+const [{ day, ...total }] = read();
+assert.deepEqual(total, {
+  game: "snake",
+  device: "mobile",
+  starts: 2,
+  ends: 1,
+  exits: 1,
+  seconds: 29,
+});
+console.log(
+  "Daily aggregate schema, regional policy, privacy preferences, stop switch and totals passed",
 );

@@ -39,20 +39,36 @@ export const insert = `INSERT INTO plays (run,actor,day,game,version,device,coun
  fps=excluded.fps,stars=excluded.stars,revision=excluded.revision
  WHERE plays.actor=excluded.actor AND plays.game=excluded.game AND plays.revision<excluded.revision`;
 let manifest;
+export async function catalog(env, url) {
+  if (!manifest) {
+    const res = await env.ASSETS.fetch(
+      new Request(new URL("/games/bin/titles.json", url)),
+    );
+    if (!res.ok) throw new Error("Catalog unavailable");
+    manifest = await res.json();
+  }
+  return manifest;
+}
+export function trusted(req, url) {
+  return (
+    hosts.has(url.hostname) &&
+    url.protocol === "https:" &&
+    !url.search &&
+    req.headers.get("Sec-GPC") !== "1" &&
+    req.headers.get("DNT") !== "1" &&
+    !/bot|crawler|spider|headless|playwright|curl|wget/i.test(
+      req.headers.get("User-Agent") || "",
+    )
+  );
+}
 export async function collect(req, env) {
   const url = new URL(req.url);
   if (
     req.method !== "POST" ||
     !env.METRICS ||
-    !hosts.has(url.hostname) ||
-    url.protocol !== "https:" ||
-    url.search ||
+    !trusted(req, url) ||
     req.headers.get("Origin") !== url.origin ||
-    req.headers.get("Content-Type") !== "application/json" ||
-    req.headers.get("Sec-GPC") === "1" ||
-    /bot|crawler|spider|headless|playwright|curl|wget/i.test(
-      req.headers.get("User-Agent") || "",
-    )
+    req.headers.get("Content-Type") !== "application/json"
   )
     return reply(403);
   const size = Number(req.headers.get("Content-Length"));
@@ -65,14 +81,8 @@ export async function collect(req, env) {
       !(await env.SITE_LIMIT.limit({ key: "global" })).success
     )
       return reply(429);
-    if (!manifest) {
-      const res = await env.ASSETS.fetch(
-        new Request(new URL("/games/bin/titles.json", url)),
-      );
-      if (!res.ok) return reply(503);
-      manifest = await res.json();
-    }
-    if (!Object.hasOwn(manifest, data.game)) return reply(400);
+    const titles = await catalog(env, url);
+    if (!Object.hasOwn(titles, data.game)) return reply(400);
     const bytes = await crypto.subtle.digest(
       "SHA-256",
       new TextEncoder().encode(data.actor),
@@ -98,7 +108,7 @@ export async function collect(req, env) {
         run,
         actor,
         game,
-        manifest[game].version,
+        titles[game].version,
         device,
         country,
         +(state !== "failed"),
@@ -135,6 +145,7 @@ export async function popular(env) {
 
 export async function expire(db) {
   await db.batch([
+    db.prepare("DELETE FROM audience_daily WHERE day<date('now','-34 days')"),
     db.prepare("DELETE FROM plays WHERE day<date('now','-34 days')"),
     db.prepare("DELETE FROM traffic WHERE day<date('now','-89 days')"),
   ]);

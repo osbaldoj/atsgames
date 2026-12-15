@@ -1,3 +1,4 @@
+import { audience } from "./metrics/audience.mjs";
 import { snakeRankings, snakeRoute } from "./snake-rankings.mjs";
 import { collectionTitle, gameTitle } from "../arcade/metadata.mjs";
 import { rankings, route as fruitRoute } from "./fruit-rankings.mjs";
@@ -68,6 +69,7 @@ export default {
     if (pathname === snakeRoute) return snakeRankings(request,env);
     if (pathname === fruitRoute) return rankings(request,env);
     if (["/games/ratings","/games/discovery"].includes(pathname)) return community(request,env,ctx);
+    if (pathname === "/games/audience") return audience(request, env);
     if (pathname === "/games/measure") return collect(request, env);
     if (pathname === "/games/popular" && request.method === "GET") {
       if (!env.METRICS || new URL(request.url).search) return Response.json([]);

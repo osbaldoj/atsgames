@@ -21,7 +21,9 @@
   "d1_databases": [
     { "binding": "METRICS", "database_name": "ats-arcade-live", "database_id": "3a475796-0414-458b-90be-3aca7e897f83" }
   ],
+  "vars": { "AUDIENCE_MARKETS": ["ES", "FR", "GB", "SG", "US"] },
   "ratelimits": [
+    { "name": "AUDIENCE_LIMIT", "namespace_id": "84735", "simple": { "limit": 600, "period": 60 } },
     { "name": "VOTE_LIMIT", "namespace_id": "84733", "simple": { "limit": 12, "period": 60 } },
     { "name": "DISCOVERY_LIMIT", "namespace_id": "84734", "simple": { "limit": 120, "period": 60 } },
     { "name": "ARCADE_LIMIT", "namespace_id": "84731", "simple": { "limit": 60, "period": 60 } },
