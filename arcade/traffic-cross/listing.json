@@ -1,37 +1,21 @@
 {
   "id": "traffic-cross",
   "title": "Traffic Cross",
-  "family": "quick",
   "description": [
-    "Cross alternating traffic lanes and catch a ride across the river.",
-    "Cruza los carriles y aprovecha las balsas para pasar el río."
+    "Guide a tiny mail robot through 12 deliveries. Dodge trucks, ride rafts and beat the train, or chase an endless record.",
+    "Guía a un robot cartero en 12 entregas. Esquiva camiones, viaja en balsa y cruza las vías o busca tu récord en Infinito."
   ],
-  "genre": [
-    "One Tap",
-    "Un toque"
-  ],
+  "genre": ["Arcade crossing", "Cruces arcade"],
   "category": "casual",
   "players": 1,
-  "inputs": [
-    "touch",
-    "mouse",
-    "keyboard",
-    "gamepad"
-  ],
+  "inputs": ["touch", "mouse", "keyboard", "gamepad"],
   "controls": [
-    "Tap or Space to hop. Time each step. Land on a raft in blue lanes.",
-    "Toca o usa Espacio para saltar. Pisa balsas en las filas azules."
+    "Tap or press Space to hop. Swipe or use arrows to move sideways or back. Deliver to the red mailbox. X opens routes.",
+    "Toca o pulsa Espacio para avanzar. Desliza o usa las flechas para ir de lado o retroceder. Llega al buzón rojo. X abre las rutas."
   ],
-  "orientations": [
-    "portrait",
-    "landscape"
-  ],
-  "version": "1.0",
+  "orientations": ["portrait", "landscape"],
+  "version": "2.0",
   "readySelector": ".quick-play",
   "cover": "cover.webp",
-  "shots": [
-    "shot1.webp",
-    "shot2.webp",
-    "shot3.webp"
-  ]
+  "shots": ["shot1.webp", "shot2.webp", "shot3.webp"]
 }

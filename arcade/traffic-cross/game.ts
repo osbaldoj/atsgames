@@ -1,96 +1,228 @@
-import { colors, box, line, tile, type Pen } from "../quick/art";
-import { action, Stage, entry } from "../quick/series";
+import type { GameContext, Game } from "../kit/core";
+import { ensureInteractiveStyle } from "../kit/game-style";
+import { mount } from "../quick/runtime";
+import type { Pen } from "../quick/art";
+import { Courier } from "./rules";
+import { paintCity } from "./view";
+import {
+  routes,
+  scoreKey,
+  stars,
+  available,
+  districts,
+  warning,
+  type Route,
+} from "./city";
+import { selected, restore, record } from "./storage";
 import listing from "./listing.json";
-export class Play extends Stage {
-  n = 0;
-  x = 180;
-  row = 0;
-  clock = 0;
-  status = "0 m";
-  controls = this.main("Hop", "Saltar");
-  water(i: number) {
-    return i % 7 === 4 || i % 7 === 5;
-  }
-  speed(i: number) {
-    return (i % 2 ? 1 : -1) * (62 + (i % 5) * 14 + Math.min(90, this.n));
-  }
-  objects(i: number) {
-    const lane = i % 7;
-    const phase = lane <= 2 ? 28 : i * 83;
-    const x = (((phase + this.clock * this.speed(i)) % 308) + 308) % 308;
-    return [x - 308, x, x + 308];
-  }
-  key(a: string) {
-    if (!action(a)) return;
-    this.play();
-    this.row++;
-    this.sound(470);
-    if (!this.safe()) return;
-    this.hit(20, this.x, 338 - this.row * 48);
-    this.n++;
-    this.status = this.n + " m";
-    if (this.row === 7) {
-      this.row = 0;
-      this.x = 180;
-    }
-  }
-  safe() {
-    const i = this.n - (this.n % 7) + this.row;
-    if (i % 7 === 0) return true;
-    const raft = this.water(i),
-      on = this.objects(i).some((x) => Math.abs(x - this.x) < (raft ? 76 : 41));
-    if (raft !== on || this.x < 10 || this.x > 350) {
-      this.end();
-      return false;
-    }
-    return true;
-  }
-  step(dt: number) {
-    this.clock += dt;
-    if (this.row) {
-      if (this.water(this.n)) this.x += this.speed(this.n) * dt;
-      this.safe();
-    }
-  }
+
+export class Play extends Courier {
+  reduced = false;
   paint(c: Pen) {
-    for (let j = 0; j <= 7; j++) {
-      const i = this.n - (this.n % 7) + j,
-        y = 372 - j * 48,
-        water = this.water(i);
-      box(
-        c,
-        0,
-        y - 24,
-        360,
-        47,
-        0,
-        j % 7 === 0 ? "#25694c" : water ? "#185486" : "#283348",
-      );
-      if (j % 7 === 0) continue;
-      for (const x of this.objects(i)) {
-        if (water) {
-          tile(c, x - 80, y - 17, 160, 34, "#be7842");
-          for (let k = -3; k <= 3; k++)
-            line(c, x + 20 * k, y - 15, x + 20 * k, y + 15, "#753c28");
-        } else {
-          tile(c, x - 32, y - 15, 64, 30, colors[i % 6]);
-          box(c, x - 15, y - 12, 30, 24, 6, "#172338");
-          box(
-            c,
-            x + Math.sign(this.speed(i)) * 26 - 2,
-            y - 10,
-            5,
-            20,
-            2,
-            "#fff",
-          );
-        }
-      }
-    }
-    const y = 372 - this.row * 48;
-    box(c, this.x - 13, y - 14, 26, 28, 7, "#ffe060");
-    box(c, this.x - 9, y - 9, 18, 8, 4, "#17314a");
+    paintCity(c, this, this.reduced);
   }
 }
-
-export const create = entry(Play, 3, listing.controls);
+export async function create(ctx: GameContext): Promise<Game> {
+  const { hud, t, saved, input, variant } = ctx;
+  const map = document.createElement("section");
+  map.className = "tx-map";
+  map.hidden = true;
+  hud.append(map);
+  await ensureInteractiveStyle(listing.id, map);
+  const g = new Play(ctx.seed, t, "#ffda61");
+  g.reduced = ctx.reducedMotion;
+  g.select(variant ? undefined : selected(saved));
+  if (!ctx.restart) restore(g, saved);
+  else if (!variant && g.delivery) ctx.save(record(g, saved));
+  const base = mount(ctx, g, () => saved[scoreKey(g.delivery)] || 0);
+  const root = hud.querySelector<HTMLElement>(".quick-play")!;
+  root.classList.add("tx");
+  const title = root.querySelector("h2")!;
+  const bar = document.createElement("div");
+  bar.className = "tx-bar";
+  const open = document.createElement("button");
+  open.className = "tx-open";
+  open.textContent = t("Routes", "Rutas") + "  ›";
+  open.hidden = !!variant;
+  const place = document.createElement("span");
+  bar.append(place, open);
+  root.append(bar);
+  const tip = document.createElement("div");
+  tip.className = "tx-help";
+  tip.innerHTML =
+    "<i>↑</i> " +
+    t("Clear landing", "Paso libre") +
+    "<i>×</i> " +
+    t("Danger", "Peligro");
+  root.append(tip);
+  function heading() {
+    title.textContent = g.delivery
+      ? t("Delivery ", "Entrega ") + g.delivery + " / " + routes.length
+      : t("Endless", "Infinito");
+    place.textContent =
+      t(districts[g.route.zone].name[0], districts[g.route.zone].name[1]) +
+      (g.delivery
+        ? "  " +
+          "★".repeat(stars(saved, g.delivery)) +
+          "☆".repeat(3 - stars(saved, g.delivery))
+        : "  ·  " + g.meters + " m");
+  }
+  let tracked = g.changed,
+    lastSection = g.section;
+  function save() {
+    if (!variant && g.delivery && tracked !== g.changed) {
+      tracked = g.changed;
+      ctx.save(record(g, saved));
+    }
+  }
+  function close() {
+    if (map.hidden) return false;
+    input.reset();
+    map.hidden = true;
+    root.inert = false;
+    open.focus({ preventScroll: true });
+    return true;
+  }
+  function select(route?: Route) {
+    close();
+    if (g.delivery === (route?.id ?? 0)) return;
+    save();
+    g.select(route);
+    restore(g, saved);
+    ctx.save({ crossRoute: g.delivery });
+    tracked = g.changed;
+    lastSection = 0;
+    heading();
+  }
+  function show() {
+    if (variant || g.over || !map.hidden || !input.playing) return;
+    base.pause();
+    input.reset();
+    map.hidden = false;
+    root.inert = true;
+    const total = routes.reduce((n, r) => n + stars(saved, r.id), 0);
+    map.innerHTML = `<div class="tx-card"><h3>${t("Delivery map", "Mapa de entregas")} <small>${total}/${routes.length * 3} ★</small></h3>
+   <p>${t("Earn a star for delivery, both stamps and a flawless trip.", "Gana una estrella por entregar, otra por los dos sellos y otra por llegar sin golpes.")}</p>
+   <div class="tx-routes"></div><div class="tx-actions"><button class="tx-endless">∞ ${t("Endless", "Infinito")}</button><button class="tx-close">${t("Back", "Volver")}</button></div></div>`;
+    const grid = map.querySelector(".tx-routes")!;
+    districts.forEach((zone, j) => {
+      const label = document.createElement("span");
+      label.textContent = t(zone.name[0], zone.name[1]);
+      grid.append(label);
+      routes.forEach((r, i) => {
+        if (r.zone !== j) return;
+        const btn = document.createElement("button");
+        btn.dataset.route = String(r.id);
+        btn.disabled = !available(saved, i);
+        btn.setAttribute("aria-pressed", String(g.delivery === r.id));
+        const n = stars(saved, r.id);
+        btn.innerHTML =
+          r.id +
+          "<small>" +
+          (btn.disabled ? "—" : "★".repeat(n) + "☆".repeat(3 - n)) +
+          "</small>";
+        btn.onclick = () => select(r);
+        grid.append(btn);
+      });
+    });
+    const endless = map.querySelector<HTMLButtonElement>(".tx-endless")!;
+    endless.setAttribute("aria-pressed", String(!g.delivery));
+    endless.onclick = () => select();
+    map.querySelector<HTMLButtonElement>(".tx-close")!.onclick = close;
+    map
+      .querySelector<HTMLButtonElement>('[aria-pressed="true"]')
+      ?.focus({ preventScroll: true });
+  }
+  function navigate() {
+    if (input.tap("secondary")) {
+      close();
+      return;
+    }
+    const d =
+      input.tap("left") || input.tap("up") || input.tap("gas")
+        ? -1
+        : input.tap("right") || input.tap("down") || input.tap("brake")
+          ? 1
+          : 0;
+    const confirm = input.tap("ok") || input.tap("boost");
+    if (!d && !confirm) return;
+    const buttons = Array.from(
+      map.querySelectorAll<HTMLButtonElement>("button:enabled"),
+    );
+    const i = buttons.indexOf(document.activeElement as HTMLButtonElement);
+    if (confirm) {
+      buttons[i]?.click();
+      return;
+    }
+    if (d) buttons[(i + d + buttons.length) % buttons.length]?.focus();
+  }
+  const bonus = document.createElement("small");
+  bonus.className = "tx-bonus";
+  root.querySelector("header div")!.append(bonus);
+  let prev = -1;
+  let alarm = false;
+  open.onclick = show;
+  heading();
+  return {
+    ...base,
+    back: close,
+    recordKey: () => scoreKey(g.delivery),
+    canChallenge: () => !g.delivery,
+    update(dt) {
+      if (!map.hidden) {
+        navigate();
+        return;
+      }
+      if (!variant && input.tap("secondary")) {
+        show();
+        return;
+      }
+      base.update(dt);
+      if (prev !== g.express) {
+        prev = g.express;
+        bonus.textContent = prev ? t("Express +", "Exprés +") + prev : "";
+      }
+      const approaching = g.lanes[g.row + 1];
+      const alert = !!approaching && warning(approaching, g.clock);
+      if (alert && !alarm && g.active && !g.over) {
+        ctx.audio.tone(700, 700, 0.11, 0.085, "triangle");
+        ctx.audio.tone(550, 550, 0.16, 0.08, "triangle", 0.14);
+      }
+      alarm = alert;
+      save();
+      if (g.section !== lastSection || (!g.delivery && g.changed !== tracked)) {
+        lastSection = g.section;
+        tracked = g.changed;
+        heading();
+      }
+    },
+    pause() {
+      base.pause();
+      save();
+    },
+    destroy() {
+      save();
+      map.remove();
+      base.destroy();
+    },
+    panel(panel, kind) {
+      if (!g.delivery || kind !== "end") return;
+      const restart = panel.querySelector<HTMLButtonElement>("#restart")!;
+      restart.textContent = t("Retry delivery", "Repetir entrega");
+      if (!g.won) return;
+      const next = routes[routes.indexOf(g.route) + 1];
+      const button = document.createElement("button");
+      button.className = "primary";
+      button.id = "tx-next";
+      restart.classList.remove("primary");
+      button.textContent = next
+        ? t("Next delivery", "Siguiente entrega") + " · " + next.id
+        : t("Play endless", "Jugar sin fin");
+      button.onclick = () => {
+        ctx.save({ crossRoute: next?.id ?? 0 });
+        restart.click();
+      };
+      restart.before(button);
+    },
+  };
+}
