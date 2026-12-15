@@ -17,6 +17,7 @@ import {
   tau,
   type Pen,
 } from "./art";
+import { bubble } from "../bubble-shooter/view";
 import { piece, shapes } from "./shapes";
 import { random } from "./model";
 type Poster = [number, (c: Pen) => void];
@@ -200,21 +201,47 @@ const posters: Record<string, Poster> = {
     },
   ],
   "bubble-shooter": [
-    4,
+    0,
     (c) => {
-      for (let j = 0; j < 3; j++)
-        for (let i = 0; i < 6; i++) {
-          if (j === 2 && i === 3) continue;
-          jewel(
-            c,
-            -179 + 58 * i + (j % 2) * 29,
-            -82 + 51 * j,
-            29,
-            colors[(i + j) % 4],
-          );
-        }
-      for (let i = 0; i < 5; i++) dot(c, -5 - i * 10, 18 + i * 10, 3, "white");
-      jewel(c, -68, 81, 28, colors[3]);
+      c.shadowBlur = 0;
+      c.shadowOffsetY = 0;
+      halo(c, -20, -48, 219, "#1d96ce99");
+      for (const [row, types] of [
+        [0, [3, 2, 2, 4, 1, 3]],
+        [1, [4, 2, 1, 1, 3]],
+        [2, [0, 6, 0, 1, 3]],
+      ] as const) {
+        types.forEach((v, i) => {
+          if (v)
+            bubble(c, -209 + i * 65 + (row % 2) * 32, -106 + row * 56, v, 32);
+        });
+      }
+      halo(c, -77, 20, 64, "#46ffe6aa");
+      for (let i = 0; i < 14; i++) {
+        const a = (i * tau) / 14,
+          r = 20 + (i % 4) * 4;
+        line(
+          c,
+          -77 + Math.cos(a) * r,
+          18 + Math.sin(a) * r,
+          -77 + Math.cos(a) * (r + 11),
+          18 + Math.sin(a) * (r + 11),
+          i % 2 ? "#fff" : "#7dffee",
+          3,
+        );
+      }
+      for (let i = 0; i < 5; i++)
+        dot(c, -68 + 8 * i, 32 + 8 * i, 3.2, "#adfffc");
+      bubble(c, 2, 99, 1, 36);
+      for (let i = 0; i < 11; i++)
+        ring(
+          c,
+          108 + 36 * Math.cos(i * 7),
+          -48 + i * 15,
+          (i % 3) * 4 + 2,
+          "#afffff99",
+          1.6,
+        );
     },
   ],
   "falling-blocks": [

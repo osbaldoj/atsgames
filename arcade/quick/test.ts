@@ -12,6 +12,7 @@ import { Play as Invaders } from "../space-invasion/game";
 import { Play as Hole } from "../singularity/game";
 import { Play as Blocks } from "../block-puzzle/game";
 import { Play as Falling } from "../falling-blocks/game";
+import "../bubble-shooter/test";
 import { Play as Bubbles } from "../bubble-shooter/game";
 import { Grid, rotate, shapes } from "./shapes";
 import { type Round, dirs, random } from "./model";

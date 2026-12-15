@@ -1,0 +1,563 @@
+.playing:has(.bb) canvas {
+  touch-action: none;
+  outline: none;
+}
+.bs,
+.bsMenu {
+  color: #f6f4ff;
+  text-shadow: none;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.bs {
+  position: absolute;
+  inset: var(--top) var(--x) var(--bottom);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas: "hud" "well" "keys";
+  gap: 10px;
+}
+.bs .well {
+  grid-area: well;
+  min-height: 0;
+  min-width: 0;
+}
+.bs header {
+  grid-area: hud;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  grid-template-areas: "score score score" "title wave lives" "tip tip tip";
+  align-items: center;
+  gap: 5px 9px;
+  margin: 0;
+  padding: 0;
+  position: static;
+  border: 0;
+  background: none;
+}
+.bs header div {
+  grid-area: score;
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  line-height: 1.1;
+  min-height: 46px;
+}
+.bs strong {
+  font:
+    italic 900 30px/0.98 Race,
+    sans-serif;
+  letter-spacing: 0.025em;
+  color: var(--ink);
+}
+.bs small {
+  font-size: 12px;
+  color: #c8c7ed;
+}
+.bs h2 {
+  grid-area: title;
+  text-transform: uppercase;
+  font-size: 11px;
+  color: var(--ink);
+  letter-spacing: 0.085em;
+  margin: 0;
+}
+.bs b {
+  grid-area: lives;
+  color: #ffbd86;
+  font-size: 15px;
+  letter-spacing: 0.04em;
+}
+.bsStage {
+  grid-area: wave;
+  font:
+    italic 900 clamp(18px, 5vw, 25px)/1 Race,
+    sans-serif;
+  text-transform: uppercase;
+}
+.bs p {
+  grid-area: tip;
+  color: #c6c7e3;
+  font-size: clamp(12px, 3vw, 15px);
+  margin: 0;
+  line-height: 1.25;
+  min-height: 2.5em;
+}
+.bs button,
+.bsMenu button {
+  min-height: 44px;
+  min-width: 44px;
+  border-radius: 13px;
+  border: 1px solid #878ac85e;
+  pointer-events: auto;
+  background: linear-gradient(140deg, #19425a, #102740);
+  color: inherit;
+  font-weight: 700;
+  box-shadow: 0 3px 0 #070b1a91;
+  touch-action: none;
+}
+.bs button:active,
+.bsMenu button:active {
+  filter: brightness(1.35);
+  transform: translateY(2px);
+}
+.bs button:focus-visible,
+.bsMenu button:focus-visible,
+#panel .bsPause button:focus-visible {
+  outline: 2px solid #ffe49a;
+  outline-offset: -2px;
+}
+.bs #bsMenu {
+  grid-area: score;
+  justify-self: end;
+  margin-right: 156px;
+  font-size: 13px;
+  padding: 0 10px;
+}
+.bs footer {
+  grid-area: keys;
+  display: grid;
+  grid-template-columns: 1fr 1.6fr 1fr 1.55fr;
+  gap: 9px;
+  width: min(100%, 470px);
+  margin: 0 auto;
+  padding: 0;
+  border: 0;
+}
+.bs footer button {
+  font-size: 26px;
+  height: clamp(52px, 8dvh, 76px);
+  color: var(--ink);
+  line-height: 1;
+}
+.bs footer [data-act="boost"],
+.bsMenu #bubbleContinue,
+#panel .bsPause .primary {
+  background: linear-gradient(115deg, #a3fff0, #59e4ff);
+  border: 0;
+  color: #0b1930;
+  font-size: 17px;
+  box-shadow: inset 0 -4px #2595b555;
+}
+.bsMenu {
+  position: absolute;
+  inset: 0;
+  background: #05061bb3;
+  backdrop-filter: blur(9px);
+  pointer-events: auto;
+  display: grid;
+  place-items: safe center;
+  padding: var(--top) var(--x) var(--bottom);
+  overflow: auto;
+}
+.bsMenu > div,
+#panel section.bsPause {
+  width: min(390px, 100%);
+  border-radius: 22px;
+  background: linear-gradient(150deg, #104459, #071d37 72%);
+  border: 1px solid #a3ccff4a;
+  box-shadow: 0 18px 70px #0203128f;
+  padding: 22px;
+  text-align: center;
+}
+.bsMenu > div {
+  display: grid;
+  gap: 10px;
+}
+.bsMenu h2 {
+  font:
+    italic 900 43px/0.95 Race,
+    sans-serif;
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+.bsMenu em {
+  color: #76f7f3;
+}
+.bsMenu small {
+  text-transform: uppercase;
+  color: #ffb178;
+  font-size: 12px;
+  letter-spacing: 0.16em;
+}
+.bsMenu p {
+  font-size: 14px;
+  line-height: 1.4;
+  color: #d8d9f5;
+  margin: 3px 0 9px;
+}
+.bsMenu #bubbleExit,
+#panel .bsPause #exit {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  color: #c8cce7;
+  font-size: 14px;
+}
+.bsMenu [data-sure],
+#panel .bsPause [data-sure] {
+  background: #892448 !important;
+  color: white !important;
+}
+#panel .bsPause #bubbleHome {
+  border: 1px solid #79ebff9c;
+  background: #1a3050;
+}
+.bsGuide div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin: 10px 0;
+}
+.bsGuide span {
+  background: #ffffff0c;
+  border-radius: 9px;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 8px;
+  font-size: 13px;
+}
+.bsGuide i {
+  font-size: 18px;
+  width: 26px;
+}
+.bsMenu[hidden],
+.bsMenu [hidden],
+.bsHome + #tools {
+  display: none !important;
+}
+@media (min-aspect-ratio: 6/5) and (min-width: 540px) {
+  .bs {
+    inset: var(--top) max(var(--x), 4vw) var(--bottom);
+    grid-template-areas: "hud well" "keys well";
+    grid-template-columns: clamp(222px, 30vw, 370px) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: clamp(12px, 3vw, 44px);
+    max-width: 1220px;
+    margin: auto;
+  }
+  .bs .well {
+    margin: 54px 0 0;
+  }
+  .bs header {
+    display: flex;
+    flex-direction: column;
+    align-items: start;
+    justify-content: center;
+    gap: clamp(8px, 1.9dvh, 20px);
+  }
+  .bs h2 {
+    order: -1;
+    display: flex;
+    flex-direction: column;
+    align-items: start;
+    color: #ffb078;
+    gap: 13px;
+    font-size: 13px;
+  }
+  .bs h2:before {
+    content: "BUBBLE\A SHOOTER";
+    white-space: pre;
+    color: white;
+    font:
+      italic 900 clamp(45px, 6.7vw, 90px)/0.86 Race,
+      sans-serif;
+    letter-spacing: -0.025em;
+    text-shadow: 0 3px #126580;
+  }
+  .bs strong {
+    font-size: clamp(40px, 7dvh, 66px);
+  }
+  .bs small {
+    font-size: 16px;
+  }
+  .bsStage {
+    font-size: clamp(22px, 4.6dvh, 36px);
+    order: 1;
+  }
+  .bs b {
+    order: 2;
+    font-size: 20px;
+  }
+  .bs p {
+    order: 3;
+    font-size: clamp(13px, 2.2dvh, 18px);
+  }
+  .bs #bsMenu {
+    order: 4;
+    margin: 0;
+    padding: 0 20px;
+    font-size: 15px;
+  }
+  .bs footer {
+    padding-bottom: 1vh;
+  }
+  .bs footer button {
+    height: clamp(48px, 8dvh, 72px);
+  }
+}
+@media (max-height: 600px) and (orientation: landscape) {
+  .bs {
+    inset: var(--top) var(--x) max(8px, env(safe-area-inset-bottom));
+    grid-template-areas: "hud well" "keys well";
+    grid-template-columns: clamp(210px, 36vw, 330px) minmax(0, 1fr);
+    grid-template-rows: 1fr auto;
+    gap: 6px 10px;
+  }
+  .bs header {
+    display: flex;
+    flex-direction: column;
+    align-items: start;
+    justify-content: center;
+    gap: 6px;
+  }
+  .bs h2 {
+    font-size: 11px;
+    order: -1;
+  }
+  .bs h2:before {
+    display: none;
+  }
+  .bs strong {
+    font-size: 32px;
+  }
+  .bs p {
+    font-size: 13px;
+    min-height: 2.5em;
+  }
+  .bs b,
+  .bs small {
+    font-size: 14px;
+  }
+  .bsStage {
+    font-size: 22px;
+  }
+  .bs #bsMenu {
+    padding: 0 17px;
+    margin: 0;
+    order: 4;
+  }
+  .bs footer {
+    gap: 5px;
+    padding: 0;
+  }
+  .bs footer button,
+  .bs footer [data-act="boost"] {
+    font-size: 15px;
+    height: 46px;
+  }
+  .bs .well {
+    margin-top: 53px;
+  }
+  .bsMenu > div,
+  #panel section.bsPause {
+    padding: 10px 14px;
+  }
+  .bsMenu > div {
+    width: min(580px, 100%);
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    gap: 6px 15px;
+  }
+  .bsMenu button {
+    grid-column: 2;
+  }
+  .bsMenu small,
+  .bsMenu h2,
+  .bsMenu #bubbleRun {
+    grid-column: 1;
+  }
+  .bsMenu small {
+    grid-row: 1;
+  }
+  .bsMenu h2 {
+    grid-row: 2/4;
+  }
+  .bsMenu #bubbleRun {
+    grid-row: 4;
+  }
+  .bsMenu #bubbleContinue {
+    grid-row: 1;
+  }
+  .bsMenu #bubbleMode {
+    grid-row: 2;
+  }
+  .bsMenu:has(.bsGuide:not([hidden])) > div {
+    display: block;
+  }
+  .bsMenu:has(.bsGuide:not([hidden])) :is(small, h2) {
+    display: none;
+  }
+  .bsMenu .bsGuide p {
+    font-size: 12px;
+  }
+  .bsMenu #bubbleHelp {
+    width: 100%;
+  }
+  #panel section.bsPause button {
+    min-height: 44px;
+  }
+}
+@media (max-width: 365px) {
+  .bs #bsMenu {
+    position: absolute;
+    right: 0;
+    top: 53px;
+    margin: 0;
+    min-height: 44px;
+  }
+  .bs header {
+    grid-template-areas: "score score score" "title wave lives" "tip tip tip";
+    padding-right: 65px;
+    gap: 6px;
+  }
+  .bs h2 {
+    display: none;
+  }
+  .bsStage {
+    grid-column: 1/3;
+  }
+  .bs b {
+    font-size: 13px;
+  }
+  .bs p {
+    font-size: 11px;
+  }
+}
+
+.bsBrand {
+  display: none;
+}
+@media (orientation: portrait) and (min-aspect-ratio: 1/3) and (max-aspect-ratio: 3/5) and (min-height: 660px) {
+  .bsBrand {
+    display: block;
+    position: absolute;
+    top: clamp(112px, 15dvh, 190px);
+    width: 100%;
+    text-align: center;
+    font:
+      italic 900 clamp(26px, 9.4vw, 55px)/1 Race,
+      sans-serif;
+    letter-spacing: 0.01em;
+    text-shadow: 0 2px #126580;
+  }
+  .bsBrand span {
+    color: var(--ink);
+  }
+}
+.bsHome .bs {
+  visibility: hidden;
+}
+.bsMenu {
+  background: radial-gradient(ellipse at 65% 45%, #12587488, #05061bb8);
+  backdrop-filter: blur(5px);
+}
+.bs header div {
+  max-width: calc(100% - 224px);
+}
+@media (orientation: landscape), (max-width: 365px) {
+  .bs header div {
+    max-width: none;
+  }
+}
+@media (max-width: 440px) {
+  .bs strong {
+    font-size: 26px;
+  }
+  .bs small {
+    font-size: 11px;
+  }
+}
+.bs #bsMenu {
+  background: #15344e;
+}
+
+@media (max-height: 480px) and (orientation: landscape) {
+  #panel section.bsPause:has(.panel-actions) {
+    width: min(100%, 630px);
+    padding: 10px 15px;
+  }
+  #panel .bsPause .community {
+    grid-column: 1/-1;
+  }
+  #panel .bsPause .community button {
+    min-width: 0;
+    min-height: 40px;
+    padding: 5px;
+  }
+}
+
+.bsPicker {
+  display: grid;
+  grid-template-columns: 46px 1fr 46px;
+  align-items: center;
+  gap: 4px;
+  color: #ffdf83;
+  font-size: 15px;
+}
+.bsPicker button {
+  font-size: 28px;
+  line-height: 1;
+}
+.bsPicker button:disabled {
+  opacity: 0.4;
+}
+.bs.warning b {
+  color: #ff8783;
+}
+.bs footer [data-act="secondary"] {
+  font-size: clamp(12px, 2vw, 15px);
+  padding: 0 3px;
+  color: #fff5ce;
+}
+.bs footer [data-act="boost"] {
+  padding: 0 3px;
+}
+.bs header h2,
+.bsStage {
+  color: #b5f4ff;
+}
+.bsMenu em,
+.bsBrand span {
+  color: #61fadd;
+}
+.bsBrand,
+.bsMenu h2,
+.bs h2:before {
+  text-shadow:
+    0 3px #0d719a,
+    0 6px #052941;
+}
+@media (max-height: 600px) and (orientation: landscape) {
+  .bsMenu .bsPicker {
+    grid-column: 1;
+    grid-row: 3;
+  }
+  .bsMenu h2 {
+    grid-row: 2;
+    font-size: 28px;
+  }
+  .bsMenu .bsPicker button {
+    grid-column: auto;
+  }
+  .bs footer [data-act="boost"],
+  .bs footer [data-act="secondary"] {
+    font-size: 12px;
+  }
+  .bs footer {
+    grid-template-columns: 44px 1fr 44px 1.15fr;
+  }
+}
+
+.bs footer button:disabled {
+  opacity: 0.48;
+}
+.bs footer [data-act="secondary"] {
+  font-size: clamp(14px, 2vw, 16px);
+}
+@media (max-height: 600px) and (orientation: landscape) {
+  .bs footer [data-act="secondary"] {
+    font-size: 12px;
+  }
+}

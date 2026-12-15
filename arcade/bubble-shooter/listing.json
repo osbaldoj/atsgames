@@ -1,10 +1,9 @@
 {
   "id": "bubble-shooter",
   "title": "Bubble Shooter",
-  "family": "quick",
   "description": [
-    "Bank shots off the walls and cut loose entire clusters of bubbles.",
-    "Rebota en las paredes y desprende grupos de burbujas de un solo tiro."
+    "Dive into 24 reefs, bank shots and free the pearls. Build combos or play Classic.",
+    "Recorre 24 niveles, rebota en las paredes y libera perlas. Encadena combos o juega al clásico."
   ],
   "genre": [
     "Color matching",
@@ -22,14 +21,14 @@
     "gamepad"
   ],
   "controls": [
-    "Aim and release, or use arrows and Space. Match at least three.",
-    "Apunta y suelta o usa flechas y Espacio. Junta al menos tres."
+    "Drag and release, or aim with arrows and shoot with Space. Swap with X. Match three symbols.",
+    "Apunta y suelta o usa las flechas y Espacio. Cambia con X. Junta tres símbolos iguales."
   ],
   "orientations": [
     "portrait",
     "landscape"
   ],
-  "version": "1.0",
+  "version": "2.0",
   "readySelector": ".quick-play",
   "cover": "cover.webp",
   "shots": [
