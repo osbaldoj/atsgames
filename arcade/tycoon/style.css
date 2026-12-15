@@ -1,51 +1,683 @@
-#mission {
-  font-weight: var(--weight-emphasis);
+.itDock,
+.itVeil {
+  --ink: #092d40;
+
+  --sun: #ffe084;
+  --mint: #95ffda;
+  --shadow: 0 6px 18px #00344d3b, inset 0 1px #ffffff21;
 }
-#mission .flow {
+.itDock button,
+.itVeil button {
+  font-weight: 800;
+  pointer-events: auto;
+  padding: 0 10px;
+  font-size: 14px;
+  line-height: 1.16;
+  border-radius: 13px;
+  gap: 5px;
+  min-width: 0;
   display: flex;
-  gap: 4px;
-  justify-content: center;
   align-items: center;
-  color: #c7d9e5;
-  font-size: 12px;
+  background: #1e5366;
 }
-#mission .step {
+.itDock button:disabled,
+.itVeil button:disabled {
+  cursor: default;
   opacity: 0.72;
 }
-#mission .built {
-  color: #92ffb9;
+.itDock button:focus-visible,
+.itVeil button:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: -3px;
+}
+.itDock .itMenu,
+.itDock .islandBar,
+.itDock .islandActions,
+.itPage,
+#earned:not(:empty) {
+  background: linear-gradient(155deg, #103f54f7, #062638fa);
+  border: 1px solid #86e1e576;
+  box-shadow: var(--shadow);
+  border-radius: 18px;
+}
+.itDock .itMenu {
+  position: absolute;
+  top: var(--top);
+  left: var(--x);
+  font-size: 19px;
+  padding: 0 14px;
+  gap: 10px;
+}
+.itMenu b {
+  font-size: 15px;
+  letter-spacing: 0.1px;
+}
+.itDock .islandBar {
+  top: calc(var(--top) + 56px);
+  gap: 0;
+  padding: 7px;
+  left: var(--x);
+  width: min(358px, calc(100% - 2 * var(--x)));
+  justify-content: space-around;
+  pointer-events: none;
+}
+.itDock .islandBar span {
+  flex: 1;
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: center;
+  align-items: center;
+  column-gap: 6px;
+}
+.itDock .islandBar span + span {
+  border-left: 1px solid #fff3;
+}
+.itDock .islandBar svg {
+  grid-row: span 2;
+  width: 24px;
+  height: 24px;
+}
+.itDock .islandBar small {
+  font-size: 11px;
+  line-height: 1.1;
+  color: #c6e5e9;
+}
+.itDock .islandBar b {
+  color: white;
+  font-size: 17px;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+}
+.itDock .islandActions {
+  width: min(420px, calc(100% - 2 * var(--x)));
+  gap: 7px;
+  padding: 10px;
+}
+.itTools,
+.itDock .choices {
+  display: flex;
+  gap: 6px;
+  flex-wrap: nowrap;
+}
+.itTools button,
+.itDock #plan {
+  flex: 1;
+}
+.itDock #plan {
+  display: grid;
+  background: transparent;
+  gap: 2px;
+  padding: 0;
+  font-size: 16px;
+  align-content: center;
+}
+.itDock #plan small {
+  font-weight: 600;
+  font-size: 12px;
+  line-height: 1.18;
+  color: #ceeaed;
+}
+.itDock #prev,
+.itDock #next {
+  padding: 0;
+  width: 44px;
+  flex-shrink: 0;
+}
+.itDock #mission,
+.itDock #itTrips {
+  background: #ffffff10;
+  color: var(--sun);
+  font-size: 13px;
+  padding: 0 4px;
+  min-height: 42px;
+}
+.itDock #itTrips {
+  color: var(--mint);
+}
+#itTrips.ready:after {
+  content: "";
+  border-radius: 50%;
+  background: var(--sun);
+  width: 7px;
+  height: 7px;
+}
+#itTrips svg {
+  width: 19px;
+}
+.itDock #gather,
+.itVeil .aqua {
+  background: #107969;
+  color: white;
+}
+.itDock #gather {
+  flex: 1;
+}
+.itDock .choices #build,
+.itVeil .sun {
+  color: var(--ink);
+  background: linear-gradient(#ffe99b, #ffc348);
+  box-shadow: inset 0 -3px #b677254d;
+  flex: 1.4;
+}
+.itDock .choices #build:disabled {
+  background: #463f2c;
+  color: #ffe6a1;
+  box-shadow: none;
   opacity: 1;
+  border: 1px solid #bea76166;
 }
-#mission .next {
-  color: #ffdf80;
-  opacity: 1;
+.itDock #build[hidden],
+.itVeil[hidden] {
+  display: none;
 }
-.islandBar .change {
-  color: #93ffbe;
+.itDock #earned:not(:empty) {
+  top: calc(var(--top) + 119px);
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 14px;
+  max-width: 92%;
+  padding: 7px 13px;
+  pointer-events: none;
 }
-#build:enabled {
-  outline: 2px solid #fff3a2;
-  outline-offset: 1px;
-}
-#earned.celebrate {
+.itDock #earned.celebrate {
   background: #fff0b5;
-  color: #183849;
+  color: var(--ink);
 }
-@media (max-height: 460px) {
-  #mission .flow {
+.itVeil {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: auto;
+  background: #032941a3;
+  padding: calc(var(--top) + 53px) var(--x) var(--bottom);
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+}
+.itPage {
+  width: min(100%, 410px);
+  max-height: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  display: grid;
+  gap: 10px;
+  padding: 18px;
+  color: white;
+  text-align: center;
+  box-sizing: border-box;
+  scrollbar-width: thin;
+}
+.itPage h2,
+.itPage p {
+  margin: 0;
+}
+.itPage p {
+  color: #c3e4e8;
+  font-size: 14px;
+  line-height: 1.35;
+}
+.itPage header,
+.itTitle,
+.itRow,
+.itQty,
+.itGoal {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+.itPage header {
+  justify-content: space-between;
+  font-size: 19px;
+  line-height: 1.1;
+}
+.itPage header button {
+  padding-left: 4px;
+  gap: 1px;
+}
+.itTitle {
+  font-size: 26px;
+  font-weight: 900;
+  letter-spacing: -0.8px;
+  color: var(--sun);
+}
+.itTitle svg {
+  width: 29px;
+  height: 29px;
+}
+.itPage .plain {
+  background: transparent;
+  color: #bcdded;
+}
+.itPage .danger {
+  background: #973b39;
+}
+.itPage .sun,
+.itPage .aqua {
+  font-size: 16px;
+  min-height: 52px;
+}
+.itGrid,
+.itDeals {
+  display: grid;
+  gap: 7px;
+}
+.itGrid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.itPage .project {
+  display: grid;
+  min-height: 67px;
+  gap: 4px;
+  align-content: center;
+  padding: 5px;
+}
+.itPage .project small {
+  color: var(--sun);
+  font-size: 13px;
+}
+.itQty {
+  display: inline-flex;
+  vertical-align: middle;
+  gap: 3px;
+  white-space: nowrap;
+}
+.itRow {
+  background: #011d2d9e;
+  border-radius: 11px;
+  padding: 9px 0;
+  justify-content: space-evenly;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.itQty svg {
+  width: 20px;
+  height: 20px;
+}
+.itBook {
+  display: grid;
+  gap: 12px;
+  text-align: left;
+}
+.itGoal {
+  color: var(--sun);
+  font-weight: 800;
+}
+.itPage .deal {
+  display: grid;
+  grid-template-columns: 22px 1fr 17px 1fr;
+  gap: 4px;
+  min-height: 48px;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+.deal b {
+  color: #b7e2ef;
+}
+.deal > span:last-child {
+  color: var(--mint);
+}
+.itResult {
+  font-size: 22px;
+  font-weight: 900;
+  color: #ffba99;
+}
+.itResult.won {
+  color: var(--sun);
+}
+#panel #itHome {
+  background: #146b70;
+}
+body:has(.itDock) .reward {
+  top: auto;
+  bottom: calc(var(--bottom) + 193px);
+}
+@media (hover: hover) {
+  .itDock button:enabled:hover,
+  .itPage button:enabled:hover {
+    filter: brightness(1.18);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .itPage,
+  .itDock #earned:not(:empty) {
+    animation: itIn 0.16s ease-out;
+  }
+  .itResult {
+    animation: itLand 0.45s ease-out;
+  }
+  @keyframes itIn {
+    from {
+      opacity: 0.3;
+      translate: 0 5px;
+    }
+  }
+  @keyframes itLand {
+    from {
+      scale: 0.8;
+      opacity: 0.4;
+    }
+    65% {
+      scale: 1.06;
+    }
+  }
+}
+@media (max-width: 680px) and (max-aspect-ratio: 5/4) {
+  .itDock .islandBar {
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  .itPage {
+    padding: 12px;
+    gap: 7px;
+  }
+}
+@media (max-width: 359px), (max-height: 640px) {
+  .itPage header {
+    font-size: 16px;
+  }
+  .itPage {
+    gap: 6px;
+    padding: 10px;
+  }
+  .itPage p,
+  .itPage .project {
+    font-size: 12px;
+  }
+  .itPage .deal {
+    min-height: 42px;
+  }
+  .itDeals {
+    gap: 4px;
+  }
+  .itDock .itMenu {
+    padding: 0 10px;
+    font-size: 16px;
+    gap: 6px;
+  }
+  .itMenu b {
+    font-size: 13px;
+  }
+  .itDock #plan {
+    font-size: 14px;
+  }
+  .itDock button {
+    font-size: 13px;
+  }
+  .itDock .islandActions {
+    gap: 4px;
+    padding: 7px;
+  }
+  .itDock .islandBar {
+    padding: 5px;
+  }
+  .itDock .islandBar svg {
+    width: 18px;
+  }
+  .itDock .islandBar b {
+    font-size: 15px;
+  }
+  .itDock #earned:not(:empty) {
+    top: calc(var(--top) + 103px);
+    font-size: 12px;
+  }
+}
+@media (min-aspect-ratio: 5/4) {
+  .itDock .islandActions {
+    width: clamp(230px, 32%, 360px);
+  }
+  .itDock .islandBar {
+    width: clamp(206px, 34%, 328px);
+  }
+  .itDock #earned:not(:empty) {
+    left: var(--x);
+    transform: none;
+    max-width: 31%;
+  }
+  body:has(.itDock) .reward {
+    left: var(--x);
+    transform: none;
+    bottom: var(--bottom);
+    max-width: 31%;
+    font-size: 12px;
+  }
+}
+@media (min-aspect-ratio: 5/4) and (max-width: 910px) {
+  .itDock .choices button {
+    padding: 0 3px;
+    font-size: 12px;
+  }
+  .itDock #mission,
+  .itDock #itTrips {
     font-size: 11px;
-    gap: 2px;
+    gap: 3px;
+  }
+  .itDock #plan,
+  .itDock #plan small {
+    font-size: 11px;
+  }
+  .itDock #prev,
+  .itDock #next {
+    width: 36px;
+  }
+  .itDock .islandBar span {
+    column-gap: 2px;
+  }
+  .itDock .islandBar small {
+    font-size: 10px;
+  }
+  .itDock #earned:not(:empty) {
+    top: auto;
+    bottom: var(--bottom);
+    max-width: 29%;
+  }
+}
+@media (max-height: 510px) and (min-aspect-ratio: 5/4) {
+  .itPage {
+    width: min(100%, 670px);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: center;
+  }
+  .itPage header,
+  .itPage .itTitle,
+  .it-projects .itGrid,
+  .it-charts .itGrid,
+  .it-ledger .itBook,
+  .it-voyage .itDeals {
+    grid-column: 1/-1;
+  }
+  .itPage .itGrid,
+  .itPage .itDeals {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .itPage .itGrid:has(> :last-child:nth-child(2)) {
+    grid-template-columns: 1fr 1fr;
+  }
+  .itPage .project {
+    min-height: 48px;
+  }
+  .itPage .deal {
+    font-size: 13px;
+    grid-template-columns: 16px 1fr 9px 1fr;
+    padding: 0 4px;
+  }
+  .itPage .deal .itQty svg {
+    width: 15px;
+  }
+  .itPage .itQty {
+    gap: 1px;
+  }
+  .itPage .itGoal {
+    font-size: 13px;
+  }
+  .itPage .itRow {
+    padding: 4px;
+  }
+  .itPage .itBook {
+    gap: 4px;
+  }
+  .itPage .itTitle,
+  .itPage header {
+    font-size: 17px;
+  }
+  .itPage button {
+    min-height: 40px;
+  }
+  .itPage h2 {
+    font-size: 18px;
+  }
+  .itPage p {
+    font-size: 11px;
+  }
+
+  .it-voyage:has(.itDeals) p {
+    grid-column: 1/-1;
+  }
+}
+.itDock #earned.celebrate,
+.itPage .sun,
+.itDock #build {
+  text-shadow: none;
+}
+.itDock .itMenu:active {
+  transform: scale(0.96);
+}
+.itDock .choices #build:focus-visible,
+.itVeil .sun:focus-visible {
+  outline-color: var(--ink);
+}
+.itDock #itTrips:focus-visible {
+  outline-color: white;
+}
+.itDock .islandBar,
+.itDock .islandActions,
+.itVeil {
+  font-family: inherit;
+}
+body:has(.itPage) .reward,
+body:has(.itDock):has(#panel:not(:empty)) .reward {
+  visibility: hidden;
+}
+@media (min-aspect-ratio: 5/4) and (max-height: 510px) {
+  .itPage.it-voyage:has(.itDeals) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    grid-template-rows: repeat(5, auto);
+    gap: 4px 10px;
+  }
+  .itPage.it-voyage:has(.itDeals) > :not(.itDeals) {
+    grid-column: 1;
+  }
+  .itPage.it-voyage .itDeals {
+    grid-column: 2;
+    grid-row: 1/6;
+    grid-template-columns: 1fr;
+  }
+  .itPage.it-voyage .itDeals .deal {
+    min-height: clamp(38px, 12.1dvh, 46px);
+    font-size: 15px;
+  }
+  .itPage.it-voyage header strong {
+    text-align: right;
+  }
+  .itPage.it-voyage header button {
+    padding: 0 4px;
+  }
+  .itPage .itRow {
+    font-size: 13px;
+    gap: 1px;
+  }
+  .itPage .itRow svg {
+    width: 15px;
+  }
+  .itPage .itRow:has([data-stock]) {
+    grid-column: 1/-1;
+  }
+  .itPage.it-projects .itGrid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .itPage.it-ledger .itBook {
+    grid-template-columns: 1fr 1fr;
+    text-align: left;
+    align-items: center;
+  }
+  .itPage.it-ledger .itBook p:last-child {
+    grid-column: 1/-1;
+  }
+  .itPage.it-ledger .sun,
+  .itPage.it-charts .plain {
+    grid-column: 2;
+    grid-row: 1;
+    min-height: 40px;
+    font-size: 13px;
+    justify-self: end;
+  }
+  .itPage:is(.it-ledger, .it-charts) header {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .itPage:is(.it-ledger, .it-charts) header strong {
+    font-size: 15px;
+  }
+  .itPage.it-ledger .itBook p {
+    line-height: 1.22;
+  }
+  .itPage.it-charts .itGrid {
+    gap: 4px;
+  }
+
+  .itPage.it-charts p {
+    grid-column: 1/-1;
+  }
+  .itPage .project {
+    padding: 3px;
+  }
+  .itPage.it-charts,
+  .itPage.it-ledger,
+  .itPage.it-projects {
+    gap: 4px;
+    padding: 7px;
+  }
+  .itDock .islandBar {
+    width: clamp(225px, 37%, 323px);
+  }
+  .itDock .islandBar b {
+    font-size: 13px;
+  }
+  .itDock .islandBar svg {
+    width: 16px;
+  }
+}
+@media (max-height: 359px) {
+  .itPage.it-voyage header span {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+  }
+  .itPage.it-voyage header button {
+    width: 40px;
   }
 }
 
-body:has(.islandBar) .reward {
-  top: auto;
-  bottom: calc(var(--bottom) + 195px);
-}
-@media (max-height: 490px) {
-  body:has(.islandBar) .reward {
-    bottom: var(--bottom);
-    left: 20%;
-    font-size: 12px;
+@media (max-height: 600px) and (max-aspect-ratio: 5/4) {
+  .itPage.it-voyage {
+    padding: 8px;
+    gap: 4px;
   }
+  .itPage.it-voyage .itRow {
+    padding: 6px;
+  }
+}
+.itDeals .deal:enabled {
+  border: 1px solid #63ccc4;
+}
+.itDeals .deal:disabled {
+  background: #12384c;
+  color: #e0eaf4;
+}
+.itResource {
+  stroke: #8e4926;
+  stroke-width: 1.25;
+  stroke-linejoin: round;
 }

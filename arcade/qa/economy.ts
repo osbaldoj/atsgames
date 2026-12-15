@@ -1,3 +1,4 @@
+import "../tycoon/test";
 import assert from "node:assert/strict";
 import { buy, restore, tick, plans, harvest, cap } from "../tycoon/sim";
 const time = 1700000000000;

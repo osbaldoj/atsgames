@@ -85,8 +85,8 @@
       "Construcción"
     ],
     "description": [
-      "Grow a tiny trading port. Hire a crew, export planks and light the lighthouse.",
-      "Levanta un puerto en tu isla. Contrata trabajadores, exporta tablas y enciende el faro."
+      "Build a port, light your lighthouse and trade cargo on six voyages.",
+      "Construye un puerto, enciende el faro y negocia la carga en seis travesías."
     ],
     "inputs": [
       "touch",
@@ -99,7 +99,7 @@
     ],
     "players": 1,
     "offline": true,
-    "version": "1.0",
+    "version": "2.0",
     "status": "live",
     "shots": [
       "bay-1.webp",
@@ -109,8 +109,8 @@
     "category": "strategy",
     "readySelector": "#gather",
     "controls": [
-      "Tap to gather. Arrows to select a building. Space or A to gather, Enter or X to build.",
-      "Toca para recolectar. Flechas para elegir un proyecto, espacio o A para recolectar, Enter o X para construir."
+      "Tap to gather. Arrows to select a building. Space or A to gather, Enter or X to build. E or Y opens the menu.",
+      "Toca para recolectar. Flechas para elegir un proyecto, espacio o A para recolectar, Enter o X para construir. E o Y abre el menú."
     ]
   }
 ]

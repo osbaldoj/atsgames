@@ -289,3 +289,130 @@ export function reefs() {
   }
   return m.mesh();
 }
+
+// Bake static details into the island. Only moving parts have their own meshes.
+export function machinery(scene: T.Scene) {
+  const m = new Model();
+  m.cylinder(log, 0, 0, 0, 0.21, 0.21, 0.43, 12, 0, Math.PI / 2);
+  for (let i = 0; i < 4; i++) {
+    const a = (i * Math.PI) / 2;
+    m.box(
+      log,
+      -Math.sin(a) * 0.56,
+      Math.cos(a) * 0.56,
+      0,
+      0.08,
+      1.15,
+      0.09,
+      0,
+      0,
+      a,
+    );
+    m.box(
+      cream,
+      -Math.sin(a) * 0.74,
+      Math.cos(a) * 0.74,
+      0.018,
+      0.26,
+      0.7,
+      0.054,
+      0,
+      0,
+      a,
+    );
+    m.box(
+      red,
+      -Math.sin(a) * 1.02,
+      Math.cos(a) * 1.02,
+      0.028,
+      0.27,
+      0.11,
+      0.061,
+      0,
+      0,
+      a,
+    );
+  }
+  const wheel = m.mesh();
+  wheel.position.set(1.9, 1.62, 1.63);
+  const rig = new Model();
+  rig.box(log, 0, 0.98, 0, 0.16, 2.2, 0.17);
+  rig.box(0xf49c38, 0.48, 2.03, 0, 1.48, 0.18, 0.17);
+  rig.box(log, 0.38, 1.71, 0, 1.11, 0.12, 0.1, 0, 0, 0.68);
+  rig.box(0x372a34, 1, 1.42, 0, 0.04, 1.22, 0.04);
+  rig.box(0xc27234, 1, 0.76, 0, 0.56, 0.53, 0.55);
+  for (const x of [0.83, 1.17]) rig.box(cream, x, 0.76, 0, 0.05, 0.54, 0.56);
+  const crane = rig.mesh();
+  const birds = new Model();
+  for (let j = 0; j < 3; j++)
+    for (const d of [-1, 1]) {
+      birds.box(
+        0xfff5df,
+        j * 0.84 + 0.18 * d,
+        Math.sin(j) * 0.38,
+        j * 0.36,
+        0.47,
+        0.05,
+        0.13,
+        0,
+        -0.32 * d,
+        0.39 * d,
+      );
+    }
+  const flock = birds.mesh();
+  const spray = new Model();
+  for (let j = 0; j < 10; j++)
+    for (const d of [-1, 1])
+      spray.rock(
+        0xaaf9ee,
+        1.1 + j * 0.22,
+        0,
+        d * (0.47 + 0.064 * j),
+        0.15,
+        0.025,
+        0.09,
+      );
+  const wake = spray.mesh();
+  scene.add(wheel, crane, flock, wake);
+  let rise = 0,
+    ripple = 0;
+  return {
+    build() {
+      rise = 0.42;
+    },
+    chop() {
+      ripple = 0.21;
+    },
+    update(s: Town, dt: number, time: number, still: boolean, island: T.Mesh) {
+      const radius = 4.65 + s.land * 0.91;
+      wheel.visible = !!s.mill;
+      wheel.rotation.z = -time * (0.9 + s.mill * 0.26);
+      crane.visible = !!s.port;
+      crane.position.set(-0.74, 0.12, radius + 1.45);
+      crane.rotation.y = Math.sin(time * 0.82) * 0.75 + 0.3;
+      flock.visible = !still;
+      flock.position.set(
+        8 * Math.cos(time * 0.21),
+        3.85 + 0.25 * Math.sin(time * 2),
+        6 * Math.sin(time * 0.21) - 2,
+      );
+      flock.rotation.y = -time * 0.21;
+      flock.rotation.x = 0.14 * Math.sin(time * 5);
+      rise = Math.max(0, rise - dt);
+      ripple = Math.max(0, ripple - dt);
+      island.scale.y = still
+        ? 1
+        : 1 +
+          rise * 0.23 * Math.sin(rise * 14) +
+          ripple * 0.14 * Math.sin(ripple * 29);
+      const a = time * 0.13 + 1.43;
+      wake.position.set(
+        Math.cos(a) * (radius + 3.7),
+        -1.89,
+        Math.sin(a) * (radius + 3.7),
+      );
+      wake.rotation.y = -a + Math.PI / 2;
+      wake.visible = !still;
+    },
+  };
+}

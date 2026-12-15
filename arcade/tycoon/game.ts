@@ -13,7 +13,10 @@ import {
   canBuy,
   harvest,
 } from "./sim";
-import { land, boat, sailor, reefs } from "./model";
+import { navigation } from "./navigation";
+import { names as resourceNames, stock, icon, flag, earned } from "./journal";
+import { voyages } from "./voyages";
+import { land, boat, sailor, reefs, machinery } from "./model";
 export async function create(ctx: GameContext): Promise<Game> {
   const { input, hud, canvas, t, save, audio } = ctx;
   const { town: s, away } = restore(ctx.saved, Date.now());
@@ -22,15 +25,32 @@ export async function create(ctx: GameContext): Promise<Game> {
   view.waves.fragmentShader = lagoon;
   view.scene.add(reefs());
   function frame(dpr: number) {
-    const wide = canvas.clientWidth / canvas.clientHeight > 1.25;
+    const wide = canvas.clientWidth / canvas.clientHeight >= 1.25;
+    const narrow = wide && canvas.clientWidth < 760;
     view.span = wide ? 15 + s.land * 1.25 : 21 + s.land;
-    view.width = 15.1 + s.land * 1.82;
+    const islandWidth = 15.1 + s.land * 1.82;
+    view.width = islandWidth;
+    if (narrow) {
+      const space =
+        canvas.clientWidth -
+        hud.querySelector(".islandActions")!.getBoundingClientRect().width -
+        16;
+      view.width *= canvas.clientWidth / Math.max(1, space);
+    }
     view.resize(dpr);
     // Reserve the right third for the dock on landscape phones.
     const c = view.camera;
-    const shift = wide ? (c.right - c.left) * 0.104 : 0;
+    const shift = wide
+      ? (c.right - c.left) *
+        (narrow ? 0.5 * (1 - islandWidth / view.width) : 0.125)
+      : 0;
     c.left += shift;
     c.right += shift;
+    if (narrow) {
+      const offset = (c.top - c.bottom) * 0.095;
+      c.top += offset;
+      c.bottom += offset;
+    }
     if (!wide) {
       c.top -= 1.25;
       c.bottom -= 1.25;
@@ -50,15 +70,23 @@ export async function create(ctx: GameContext): Promise<Game> {
   lamp.position.set(4.4, 4, -1);
   const beam = lantern();
   view.scene.add(island, boatModel, lamp, beam, ...crew);
-  const i = document.documentElement.lang === "es" ? 1 : 0;
-  const names = {
-    wood: t("Logs", "Troncos"),
-    boards: t("Boards", "Tablas"),
-    shells: t("Shells", "Conchas"),
-  };
-  hud.innerHTML = `<div class="islandBar"></div><div id="earned" aria-live="polite"></div>
- <div class="islandActions"><div id="mission"></div><div class="choices"><button id="prev" aria-label="${t("Previous", "Anterior")}">${svg("left")}</button><div id="plan"></div><button id="next" aria-label="${t("Next", "Siguiente")}">${svg("right")}</button></div>
- <div class="choices"><button id="gather"></button><button id="build"></button></div></div>`;
+  const i = t("en", "es") === "es" ? 1 : 0;
+  const labels = resourceNames(t);
+  const compact = Intl.NumberFormat(i ? "es-MX" : "en", {
+    notation: "compact",
+    maximumFractionDigits: 1,
+  });
+  const names = { wood: labels[0], boards: labels[1], shells: labels[2] };
+  const machines = machinery(view.scene);
+  hud.innerHTML = `<div class="itDock">
+ <button class="itMenu" data-do="Home" aria-label="${t("Main menu", "Menú principal")}">☰ <b>${t("My island", "Mi isla")}</b></button>
+ <div class="islandBar">${stock.map((key, i) => `<span>${icon(i)}<small>${names[key]}</small><b>0</b></span>`).join("")}</div>
+ <div id="earned" aria-live="polite"></div>
+ <div class="islandActions">
+ <div class="itTools"><button id="mission" data-do="Projects"></button><button id="itTrips" data-do="Charts">${flag}${t("Voyages", "Travesías")}</button></div>
+ <div class="choices"><button id="prev" aria-label="${t("Previous", "Anterior")}">${svg("left")}</button><button id="plan" data-do="Projects"></button><button id="next" aria-label="${t("Next", "Siguiente")}">${svg("right")}</button></div>
+ <div class="choices"><button id="gather"></button><button id="build"></button></div>
+ </div></div><div class="itVeil" hidden></div>`;
   const bar = q(".islandBar"),
     notice = q("#earned"),
     gather = q<HTMLButtonElement>("#gather"),
@@ -66,14 +94,25 @@ export async function create(ctx: GameContext): Promise<Game> {
     plan = q("#plan"),
     mission = q("#mission");
   const available = () => plans.filter((p) => p.unlock(s) && s[p.id] < p.limit);
-  function select() {
+  const fields = Array.from(bar.querySelectorAll("b"));
+  function remember() {
+    save({ itProject: plans.indexOf(available()[cursor]) });
+  }
+  function select(preferred?: number) {
     const list = available();
-    cursor = Math.max(
-      0,
-      list.findIndex((p) => !s[p.id]),
-    );
+    const wanted = preferred !== undefined ? plans[preferred] : undefined;
+    const found = wanted ? list.indexOf(wanted) : -1;
+    cursor =
+      found >= 0
+        ? found
+        : Math.max(
+            0,
+            list.findIndex((p) => !s[p.id]),
+          );
+    remember();
   }
   function show(label: string, seconds = 1.55) {
+    notice.classList.toggle("celebrate", celebration > 0);
     notice.textContent = label;
     flash = seconds;
   }
@@ -82,54 +121,46 @@ export async function create(ctx: GameContext): Promise<Game> {
   function refresh() {
     const list = available(),
       p = list[cursor];
-    bar.innerHTML = Object.entries(names)
-      .map(
-        ([key, name]) =>
-          `<span>${name}<b>${s[key as keyof typeof names]}</b></span>`,
-      )
-      .join("");
+    fields.forEach((el, j) => {
+      const value = s[stock[j]],
+        label =
+          value < 10000
+            ? String(value)
+            : compact.format(value).replace(/\s/g, "");
+      if (el.textContent !== label) {
+        el.textContent = label;
+        el.title = String(value);
+      }
+    });
     gather.textContent = t("Gather", "Recolectar") + " +" + (2 + s.land * 2);
     for (const key of ["#prev", "#next"])
       q<HTMLButtonElement>(key).disabled = list.length <= 1;
-    if (s.beacon) {
-      mission.textContent =
-        t("Lighthouse", "Faro") +
-        " · " +
-        exportValue(s) +
-        " " +
-        t("shells/trip", "conchas/viaje") +
-        " · " +
-        s.shipments +
-        " " +
-        t("shipments", "envíos");
-    } else {
-      const index = route.findIndex(
-        (item) => s[item.id] < (item.id === "land" ? item.limit : 1),
-      );
-      const names = i
-        ? ["Equipo", "Tablas", "Puerto", "Tierra", "Faro"]
-        : ["Crew", "Mill", "Port", "Land", "Light"];
-      mission.innerHTML =
-        '<div class="flow">' +
-        route
-          .map(
-            (item, j) =>
-              '<span class="step ' +
-              (j < index ? "built" : j === index ? "next" : "") +
-              '">' +
-              (j < index ? "✓ " : "") +
-              names[j] +
-              "</span>",
-          )
-          .join(" › ") +
-        "</div>";
-    }
+    const step = route.findIndex(
+      (x) => s[x.id] < (x.id === "land" ? x.limit : 1),
+    );
+    mission.textContent =
+      step < 0
+        ? "✓ " + t("Lighthouse", "Faro") + " · " + s.shipments
+        : t("Projects", "Proyectos") + " · " + step + "/" + route.length;
+    q("#itTrips").classList.toggle(
+      "ready",
+      Boolean(s.port) &&
+        voyages.some((v) => s[v.gate] && !earned(ctx.saved, v)),
+    );
     if (!p) {
-      plan.textContent = t("All upgrades complete", "Todas las mejoras listas");
+      plan.innerHTML = `<b>${t("All upgrades complete", "Todas las mejoras listas")}</b><small>${exportValue(s)} ${t("shells per trip", "conchas por viaje")}</small>`;
       build.hidden = true;
       return;
     }
-    plan.innerHTML = `<b>${p.label[i]} · ${s[p.id] + 1}/${p.limit}</b><small>${p.effect[i]}</small>`;
+    build.hidden = false;
+    const effect =
+      p.id === "garden" && s.beacon
+        ? t("Flowers and +2 shells per export", "Flores y +2 conchas por envío")
+        : p.id === "port" && s.port
+          ? t("Keeps 16 boards in reserve", "Reserva 16 tablas")
+          : p.effect[i];
+    const markup = `<b>${p.label[i]} · ${s[p.id] + 1}/${p.limit}</b><small>${effect}</small>`;
+    if (plan.innerHTML !== markup) plan.innerHTML = markup;
     build.textContent =
       (canBuy(s, p) ? "✓ " : "") +
       Object.entries(p.cost(s))
@@ -142,12 +173,16 @@ export async function create(ctx: GameContext): Promise<Game> {
     const len = available().length;
     if (!len) return;
     cursor = (cursor + n + len) % len;
+    remember();
     refresh();
     audio.tone(390, 500, 0.08);
   }
   q("#prev").onclick = () => rotate(-1);
   q("#next").onclick = () => rotate(1);
   function collect() {
+    if (!nav.inGame() || !input.playing) return;
+    audio.noise(0.055, 0.062, 930);
+    machines.chop();
     harvest(s);
     refresh();
     save(s);
@@ -155,19 +190,35 @@ export async function create(ctx: GameContext): Promise<Game> {
     show("+" + (2 + s.land * 2) + " " + names.wood, 0.62);
   }
   const scope = new AbortController();
-  canvas.addEventListener("pointerdown", collect, { signal: scope.signal });
+  canvas.addEventListener("click", collect, { signal: scope.signal });
   gather.onclick = collect;
-  build.onclick = () => {
-    const p = available()[cursor];
-    if (!p || !buy(s, p)) return;
-    select();
+  function rebuild() {
+    celebration = flash = 0;
+    notice.textContent = "";
     refresh();
-    save(s);
     view.scene.remove(island);
     dispose(island);
     island = land(s);
     view.scene.add(island);
     frame(view.renderer.getPixelRatio());
+  }
+  const nav = navigation(
+    ctx,
+    s,
+    (index) => {
+      select(index);
+      refresh();
+    },
+    rebuild,
+  );
+  build.onclick = () => {
+    const p = available()[cursor];
+    if (!nav.inGame() || !p || !buy(s, p)) return;
+    select();
+    save(s);
+    rebuild();
+    machines.build();
+    audio.noise(0.14, 0.075, 620);
     if (p.id === "beacon") {
       celebration = 4.5;
       notice.classList.add("celebrate");
@@ -205,7 +256,7 @@ export async function create(ctx: GameContext): Promise<Game> {
       tick(s, Math.min(cap, seconds));
       const n = s.shipments - shipped;
       if (n > 0) {
-        if (flash <= 0 && n < 20) {
+        if (flash <= 0 && n < 20 && nav.inGame()) {
           show("+" + exportValue(s) * n + " " + names.shells, 1.2);
           audio.tone(510, 710, 0.23, 0.09);
         }
@@ -213,13 +264,15 @@ export async function create(ctx: GameContext): Promise<Game> {
       }
       if (seconds > cap) s.last = Date.now();
       refresh();
+      nav.syncStock();
       save(s);
     }
   }
   return {
     start() {
       if (s.shipments > (ctx.saved.best || 0)) save({ best: s.shipments });
-      select();
+      select(ctx.saved.itProject);
+      nav.start();
       refresh();
       save(s);
       if (away > 30 && s.crew)
@@ -239,7 +292,8 @@ export async function create(ctx: GameContext): Promise<Game> {
         );
     },
     update(dt) {
-      time += dt;
+      if (!ctx.reducedMotion) time += dt;
+      machines.update(s, dt, time, ctx.reducedMotion, island);
       flash -= dt;
       if (flash <= 0 && notice.textContent) notice.textContent = "";
       if (celebration > 0) {
@@ -247,6 +301,7 @@ export async function create(ctx: GameContext): Promise<Game> {
         if (celebration <= 0) notice.classList.remove("celebrate");
       }
       advance();
+      if (nav.key()) return;
       if (input.tap("left")) rotate(-1);
       if (input.tap("right")) rotate(1);
       if (input.tap("boost")) collect();
@@ -282,7 +337,10 @@ export async function create(ctx: GameContext): Promise<Game> {
     resize(dpr) {
       frame(dpr);
     },
+    panel: nav.panel,
+    back: nav.back,
     pause() {
+      nav.pause();
       save(s);
     },
     resume() {
@@ -290,6 +348,7 @@ export async function create(ctx: GameContext): Promise<Game> {
     },
     destroy() {
       scope.abort();
+      nav.destroy();
       save(s);
       view.destroy();
     },

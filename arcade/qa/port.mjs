@@ -10,11 +10,14 @@ for (const engine of [chromium, webkit]) {
   try {
     const p = await browser.newPage({
       viewport: { width: 428, height: 926 },
+      serviceWorkers: "block",
       isMobile: true,
       hasTouch: true,
       locale: "es-MX",
     });
     const issues = [];
+    for (const name of ["ratings", "discovery", "measure"])
+      await p.route("**/games/" + name, (r) => r.fulfill({ json: {} }));
     p.on("console", (m) => {
       if (m.type() === "error") issues.push(m.text().slice(0, 140));
     });
@@ -103,8 +106,38 @@ for (const engine of [chromium, webkit]) {
     await snap("bay-full", 375, 667);
     await snap("bay-wide", 844, 390);
     await p.tap("#pause");
+    await p.tap("#itHome");
+    await p.tap("#itContinue");
+    assert.equal((await state()).beacon, 1);
+    await p.tap("#itTrips");
+    await p.tap("#itRoute5");
+    await p.tap("#itTrade2");
+    const partial = await state();
+    assert.equal(partial.itLog6, 3);
+    await p.tap("#pause");
+    assert(
+      await p
+        .locator("#itHome")
+        .evaluate((b) => b.getBoundingClientRect().bottom <= innerHeight),
+    );
+    await p.tap("#itHome");
+    await p.tap("#itContinue");
+    for (const key of [
+      "itVoyage",
+      "itLog6",
+      "itProject",
+      "itSailing",
+      "beacon",
+    ])
+      assert.equal((await state())[key], partial[key]);
+    await p.tap("#itTrade4");
+    await p.tap("#itTrade0");
+    await p.waitForSelector(".won");
+    assert.equal((await state()).itHigh6, 36);
+    await p.tap("#itIsland");
+    await p.tap("#pause");
     await p.tap("#exit");
-    await p.waitForSelector("#explore");
+    await p.waitForSelector("#library");
     console.log(engine.name(), await state(), issues);
     assert.deepEqual(issues, []);
   } finally {
