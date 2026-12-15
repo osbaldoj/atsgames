@@ -1,0 +1,533 @@
+.playing:has(.si) canvas {
+  outline: none;
+}
+.si,
+.siMenu {
+  font-weight: 700;
+  color: #f7f4ff;
+  text-shadow: none;
+  font-variant-numeric: tabular-nums;
+}
+.si {
+  position: absolute;
+  inset: var(--top) var(--x) var(--bottom);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas: "stats" "board" "keys";
+  gap: 12px;
+  max-width: 870px;
+  margin: auto;
+}
+.si header {
+  grid-area: stats;
+  display: grid;
+  grid-template-areas: "score score score" "mode wave life" "tip tip tip";
+  grid-template-columns: auto 1fr auto;
+  gap: 6px 10px;
+  align-items: center;
+  position: static;
+  margin: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+}
+.si header div {
+  grid-area: score;
+  display: flex;
+  flex-direction: column;
+  min-height: 46px;
+  align-items: start;
+}
+.si strong,
+.siBrand,
+.siStage,
+.siMenu h2 {
+  font:
+    italic 900 32px/1 Race,
+    sans-serif;
+  text-transform: uppercase;
+}
+.si strong {
+  letter-spacing: 0.035em;
+  color: #fff;
+}
+.si small {
+  color: #b7bfe5;
+  font-size: 12px;
+}
+.si h2 {
+  grid-area: mode;
+  color: #7de8fb;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin: 0;
+}
+.siStage {
+  grid-area: wave;
+  color: var(--ink);
+  font-size: clamp(17px, 5vw, 24px);
+}
+.si b {
+  grid-area: life;
+  font-size: 18px;
+  color: #ff6b92;
+  letter-spacing: 2px;
+}
+.si header p {
+  grid-area: tip;
+  color: #d1d6ff;
+  margin: 0;
+  line-height: 1.3;
+  min-height: 2.6em;
+  font-size: clamp(12px, 3.45vw, 15px);
+  text-wrap: balance;
+}
+.siBrand {
+  display: none;
+}
+.si .well {
+  grid-area: board;
+  min-height: 0;
+  min-width: 0;
+}
+.si button,
+.siMenu button {
+  pointer-events: auto;
+  border-radius: 15px;
+  min-height: 46px;
+  min-width: 44px;
+  border: 1px solid #94b1ff52;
+  font-weight: 800;
+  color: #fff;
+  background: linear-gradient(160deg, #292953, #161c3d);
+  box-shadow: inset 0 -4px #07092561;
+  touch-action: manipulation;
+}
+.si button:active,
+.siMenu button:active {
+  filter: brightness(1.28);
+  transform: translateY(2px);
+}
+.si button:focus-visible,
+.siMenu button:focus-visible,
+#panel .siPause button:focus-visible {
+  outline: 3px solid #ffde80;
+  outline-offset: -3px;
+}
+.si #siMenu {
+  position: absolute;
+  right: 0;
+  top: 54px;
+  min-height: 44px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+.si header {
+  padding-right: 0;
+}
+.si header :is(b, p) {
+  margin-right: 74px;
+}
+.si footer {
+  grid-area: keys;
+  display: grid;
+  grid-template-columns: 1fr minmax(110px, 40%) 1fr;
+  gap: 9px;
+  max-width: 460px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 0;
+  background: none;
+  border: 0;
+}
+.si footer button {
+  font-size: 30px;
+  min-height: clamp(51px, 8vh, 72px);
+  line-height: 1;
+}
+.si [data-act="boost"],
+.siMenu #invasionContinue {
+  background: linear-gradient(150deg, #99ffed, #59d3ff);
+  color: #07142e;
+  font-size: 17px;
+  box-shadow: inset 0 -4px #187dad66;
+}
+.si [data-act="boost"] {
+  padding-bottom: 11px;
+}
+.si .siHot[data-act] {
+  background: #ffdc87;
+}
+.si .siCooling[data-act] {
+  background: #222745;
+  color: #b5c6ef;
+}
+.si progress {
+  grid-area: keys;
+  align-self: end;
+  justify-self: center;
+  width: min(29%, 135px);
+  margin-bottom: 12px;
+  appearance: none;
+  pointer-events: none;
+  height: 4px;
+  border: 0;
+  background: #0006;
+  border-radius: 6px;
+  overflow: hidden;
+  color: #1073a1;
+}
+.si progress::-webkit-progress-bar {
+  background: #0004;
+}
+.si progress::-webkit-progress-value {
+  background: #15769c;
+}
+.si:has(.siCooling) progress::-webkit-progress-value {
+  background: #74eafa;
+}
+.siMenu {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: safe center;
+  padding: var(--top) var(--x) var(--bottom);
+  pointer-events: auto;
+  overflow: auto;
+  background: #070823c7;
+  backdrop-filter: blur(7px);
+  touch-action: pan-y;
+}
+.siMenu > div,
+#panel section.siPause {
+  background: linear-gradient(145deg, #242047, #0c1028 80%);
+  border: 1px solid #8889ce61;
+  border-radius: 24px;
+  width: min(385px, 100%);
+  padding: clamp(16px, 4vw, 22px);
+  box-shadow: 0 18px 65px #0305149c;
+}
+.siMenu > div {
+  display: grid;
+  gap: 9px;
+  text-align: center;
+}
+.siMenu canvas {
+  pointer-events: none;
+  position: static;
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+  margin: 0 0 6px;
+}
+.siMenu small {
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  color: #ffcb89;
+  text-transform: uppercase;
+}
+.siMenu h2 {
+  font-size: clamp(34px, 10vw, 45px);
+  margin: 0;
+  letter-spacing: -0.015em;
+}
+.siMenu em,
+.siBrand span {
+  color: #72efff;
+}
+.siMenu p {
+  color: #d9def8;
+  font-size: 14px;
+  line-height: 1.4;
+  margin: 0 0 6px;
+}
+.siGuide span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 3px 9px;
+  font-size: 14px;
+  color: white;
+}
+.siGuide span canvas {
+  width: 26px;
+  height: 26px;
+  margin: 0;
+}
+.siMenu #invasionExit,
+#panel .siPause #exit {
+  border: none;
+  box-shadow: none;
+  background: none;
+  font-size: 14px;
+  color: #d6daff;
+}
+#panel .siPause #invasionHome {
+  background: #1f395e;
+  border: 1px solid #63cded91;
+}
+.siMenu [data-sure],
+#panel .siPause [data-sure] {
+  background: #9a294b !important;
+  color: #fff !important;
+}
+.siMenu[hidden],
+.siMenu [hidden],
+body:has(.siHome) #tools {
+  display: none !important;
+}
+@media (max-width: 355px) {
+  .si h2 {
+    font-size: 10px;
+  }
+  .si header {
+    gap: 4px 6px;
+  }
+  .si b {
+    font-size: 14px;
+  }
+  .siStage {
+    font-size: 15px;
+  }
+  .si header p {
+    margin-right: 0;
+    min-height: 2.6em;
+  }
+  .si #siMenu {
+    top: 49px;
+    padding: 0 7px;
+  }
+  .si header b {
+    margin-right: 62px;
+  }
+}
+@media (min-aspect-ratio: 6/5) and (min-width: 540px),
+  (max-height: 615px) and (orientation: landscape) {
+  .si {
+    inset: var(--top) max(var(--x), 5vw) var(--bottom);
+    grid-template-columns: clamp(236px, 29vw, 360px) minmax(0, 1fr);
+    grid-template-rows: auto 1fr auto;
+    grid-template-areas: "brand board" "stats board" "keys board";
+    max-width: 1220px;
+    gap: clamp(12px, 3vh, 32px) 4vw;
+    padding: 5vh 0;
+  }
+  .si .well {
+    margin-top: max(0px, 54px - 5vh);
+  }
+  .siBrand {
+    display: flex;
+    flex-direction: column;
+    font-size: clamp(54px, min(8.8vw, 11dvh), 102px);
+    line-height: 0.87;
+    letter-spacing: -0.025em;
+    text-shadow: 0 5px #403080;
+  }
+  .si header {
+    display: flex;
+    flex-direction: column;
+    align-items: start;
+    justify-content: center;
+    gap: clamp(6px, 1.4vh, 17px);
+  }
+  .si header div {
+    order: -1;
+    min-height: 0;
+  }
+  .si header :is(b, p) {
+    margin-right: 0;
+  }
+  .si header p {
+    order: 2;
+    font-size: clamp(14px, 2vh, 19px);
+  }
+  .si strong {
+    font-size: clamp(39px, 7.5vh, 78px);
+  }
+  .si small,
+  .si h2 {
+    font-size: clamp(13px, 1.8vh, 18px);
+  }
+  .si b {
+    order: 1;
+    font-size: clamp(21px, 3.6vh, 36px);
+  }
+  .siStage {
+    font-size: clamp(25px, 4.5vh, 50px);
+  }
+  .si #siMenu {
+    top: 0;
+    right: 0;
+    position: static;
+    order: 3;
+    min-width: 100px;
+  }
+}
+@media (max-height: 615px) and (orientation: landscape) {
+  .si {
+    padding: 0;
+    grid-template-areas: "stats board" "keys board";
+    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(216px, 35%) 1fr;
+    inset: var(--top) var(--x) var(--bottom);
+  }
+  .si .well {
+    margin: 52px 0 0;
+  }
+  .siBrand {
+    display: none;
+  }
+  .si header {
+    gap: 5px;
+  }
+  .si header p {
+    font-size: 13px;
+  }
+  .si strong {
+    font-size: 33px;
+  }
+  .siStage {
+    font-size: 23px;
+  }
+  .si b {
+    font-size: 18px;
+  }
+  .si footer {
+    gap: 5px;
+  }
+  .si footer button {
+    min-height: 46px;
+  }
+  .siMenu > div {
+    width: min(600px, 100%);
+    grid-template-columns: 1fr 1fr;
+    gap: 6px 14px;
+    align-items: center;
+    padding: 12px 16px;
+  }
+  .siMenu > div > canvas {
+    grid-area: 1/1/2/2;
+    margin: 0;
+    max-height: 67px;
+    object-fit: cover;
+  }
+  .siMenu small,
+  .siMenu h2,
+  .siMenu #invasionRun {
+    grid-column: 1;
+  }
+  .siMenu h2 {
+    font-size: 32px;
+  }
+  .siMenu button {
+    grid-column: 2;
+  }
+  .siMenu #invasionContinue {
+    grid-row: 1;
+  }
+  .siMenu #invasionMode {
+    grid-row: 2;
+  }
+  .siMenu #invasionHelp {
+    grid-row: 3;
+  }
+  .siMenu #invasionExit {
+    grid-row: 4;
+  }
+  .siMenu > div:has(.siGuide:not([hidden])) {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto auto auto;
+  }
+  .siMenu:has(.siGuide:not([hidden])) #invasionHelp {
+    grid-area: 4/1;
+  }
+  .siGuide {
+    grid-area: 1/2/5/3;
+  }
+  .siGuide p,
+  .siGuide span {
+    font-size: 12px;
+  }
+  .siGuide span {
+    padding: 1px;
+  }
+}
+@media (max-height: 620px) and (orientation: portrait) {
+  .si {
+    gap: 7px;
+  }
+  .siMenu > div {
+    padding: 13px;
+    gap: 5px;
+  }
+  .siMenu:has(.siGuide:not([hidden])) > div > canvas {
+    display: none;
+  }
+}
+
+.si footer [data-act="boost"] {
+  transition: none;
+}
+.siRoute {
+  display: none;
+}
+@media (orientation: portrait) and (max-aspect-ratio: 3/5) and (min-height: 660px) {
+  .si {
+    grid-template-areas: "stats" "board" "route" "keys";
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+  }
+  .siRoute {
+    display: flex;
+    grid-area: route;
+    align-items: center;
+    justify-content: space-evenly;
+    position: relative;
+    width: min(100%, 460px);
+    justify-self: center;
+    padding-bottom: 6px;
+  }
+  .siRoute:before {
+    content: "";
+    position: absolute;
+    left: 12%;
+    right: 12%;
+    top: 15px;
+    border-top: 1px dashed #5d6194;
+  }
+  .siRoute span {
+    display: grid;
+    position: relative;
+    justify-items: center;
+    font-size: 12px;
+    line-height: 1.5;
+    color: #919dc9;
+    min-width: 22%;
+  }
+  .siRoute canvas {
+    position: static;
+    display: block;
+    width: 42px;
+    height: 26px;
+    border-radius: 10px;
+    opacity: 0.52;
+    background: #111931;
+    margin-bottom: 4px;
+  }
+  .siRoute .here {
+    color: #fff;
+  }
+  .siRoute .here canvas {
+    opacity: 1;
+    outline: 2px solid var(--ink);
+    box-shadow: 0 0 16px #76f7f341;
+  }
+  .siRoute .past {
+    color: #67fcea;
+  }
+  .siRoute .past canvas {
+    filter: grayscale(1);
+    opacity: 0.3;
+  }
+}

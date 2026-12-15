@@ -1,3 +1,4 @@
+import { craft, cosmos } from "../space-invasion/view";
 import { landscape, draw as drawSnake, skins } from "../snake/art";
 import { Play as Snake, index } from "../snake/rules";
 import {
@@ -251,19 +252,28 @@ const posters: Record<string, Poster> = {
   "space-invasion": [
     5,
     (c) => {
-      for (let i = 0; i < 10; i++) {
-        const x = -188 + (i % 5) * 72,
-          y = -67 + Math.floor(i / 5) * 60,
-          hue = colors[i < 5 ? 5 : 4];
-        box(c, x - 25, y - 21, 50, 42, 14, hue);
-        box(c, x - 18, y - 9, 36, 18, 7, "#182136");
-        for (const s of [-1, 1]) {
-          dot(c, x + s * 8, y, 4, "white");
-          line(c, x + s * 21, y, x + s * 32, y + 13, hue, 6);
-        }
+      c.shadowBlur = c.shadowOffsetY = 0;
+      c.save();
+      c.rotate(0.16);
+      c.translate(-389, -120);
+      c.scale(1.6, 1.6);
+      c.translate(0, -182);
+      cosmos(c, 1);
+      c.restore();
+      halo(c, 7, -34, 164, "#ff38736e");
+      for (const side of [-1, 1]) {
+        craft(c, 3, side * 137, -62, 3);
+        craft(c, 1, side * 112, -12, 2.4);
+        craft(c, 4, side * 80, 27, 1.75);
+        halo(c, side * 40, 19, 22, "#ff3c708e");
+        line(c, side * 40, 16, side * 45, 33, "#ff5065", 6);
+        dot(c, side * 45, 33, 2, "#fff");
+        line(c, side * 12, 20, side * 12, 44, "#a8fffe", 4);
+        line(c, side * 12, 93, side * 12, 129, "#72f7ff", 8);
       }
-      ship(c, -17, 71, 0, 2.3);
-      line(c, 39, 24, 39, 84, colors[1], 5);
+      craft(c, 5, 0, -40, 4.8);
+      halo(c, 0, 93, 81, "#36d8ff8f");
+      craft(c, 0, 0, 79, 4.2);
     },
   ],
   orbit: [

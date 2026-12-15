@@ -1,10 +1,9 @@
 {
   "id": "space-invasion",
   "title": "Space Invasion",
-  "family": "quick",
   "description": [
-    "Break through waves of drones. Save your rapid burst for a tight escape.",
-    "Supera oleadas de drones. Reserva la ráfaga para salir de un apuro."
+    "Defend four worlds against shifting drone squadrons. Chain hits, catch capsules and face four guardians in Boss Rush.",
+    "Defiende cuatro mundos contra escuadrones de drones. Encadena aciertos, atrapa cápsulas y enfrenta a cuatro guardianes en el modo Jefes."
   ],
   "genre": [
     "Space defense",
@@ -22,14 +21,14 @@
     "gamepad"
   ],
   "controls": [
-    "Drag or use arrows. Fire is automatic. Press Space for a burst.",
-    "Arrastra o usa flechas. El disparo es automático. Espacio activa una ráfaga."
+    "Drag, use arrows or the stick to steer. Fire is automatic. Tap Burst, Space or gamepad A for rapid fire. Dodge red sparks.",
+    "Arrastra o usa las flechas o el stick. El disparo es automático. Toca Ráfaga o pulsa Espacio o A del mando para disparar más rápido. Evita las chispas rojas."
   ],
   "orientations": [
     "portrait",
     "landscape"
   ],
-  "version": "1.0",
+  "version": "2.0",
   "readySelector": ".quick-play",
   "cover": "cover.webp",
   "shots": [

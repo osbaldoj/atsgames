@@ -1,3 +1,4 @@
+import "../space-invasion/test";
 import "../brick-breaker/test";
 import assert from "node:assert/strict";
 import { Play as Snake } from "../snake/game";
