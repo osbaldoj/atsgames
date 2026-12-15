@@ -1,3 +1,5 @@
+import { beeFrame, copySprite, icons } from "./sprites";
+import { worldFor } from "./worlds";
 import { svg, type GameContext } from "../kit/core";
 import {
   advice,
@@ -42,7 +44,7 @@ export function briefing(
 ) {
   const { hud, t, saved } = ctx;
   hud.innerHTML = `<div id="honey">
-  <div class="bee-points"><b></b><span></span></div>
+  <div class="bee-points"><b></b><span></span><div class="bee-lives" hidden><i></i><output></output></div></div>
   <div class="bee-takeoff">${svg("touch")}<span></span></div>
   <div class="bee-count" hidden></div>
   <div class="bee-launch">
@@ -50,7 +52,7 @@ export function briefing(
     <div class="bee-card">
       <div class="bee-chapter"></div>
       <strong></strong><div class="bee-goal"></div>
-      <div class="bee-actions"><button id="bee-continue"></button></div>
+      <div class="bee-start"><button id="bee-continue"></button></div>
       <div class="bee-buttons">
         <button class="bee-map">${t("Routes", "Rutas")}</button>
         <button class="bee-mode"></button><button class="bee-leave" hidden>${t("Back to routes", "Volver a rutas")}</button><button class="bee-skin"></button>
@@ -60,7 +62,7 @@ export function briefing(
   <div class="bee-flight" hidden>
     <div class="bee-tip"></div>
     <div class="bee-meter"><span></span><progress value="0" max="${rules.charge}"></progress><em></em></div>
-    <div class="bee-track"><div></div><small></small></div>
+    <div class="bee-track"><i><div></div></i><small></small></div>
   </div>
   <div class="bee-drawer" role="dialog" aria-labelledby="bee-heading" hidden>
     <div class="bee-card"><strong id="bee-heading"></strong><div class="bee-grid"></div>
@@ -68,6 +70,21 @@ export function briefing(
   </div></div>`;
   const get = <T extends HTMLElement = HTMLElement>(q: string) =>
     hud.querySelector<T>("#honey " + q)!;
+  const lives = get(".bee-lives"),
+    hearts = get(".bee-lives i"),
+    honey = get("output");
+  for (let i = 0; i < rules.lives; i++) hearts.append(copySprite(icons.heart));
+  honey.before(copySprite(icons.coin));
+  for (const card of hud.querySelectorAll(
+    ".bee-points,.bee-meter,.bee-track,.bee-card",
+  )) {
+    const flower = copySprite(icons.daisy),
+      berry = copySprite(icons.strawberry);
+    flower.className = "bee-daisy";
+    berry.className = "bee-berry";
+    if (!card.matches(".bee-track")) card.append(flower);
+    if (!card.matches(".bee-meter")) card.append(berry);
+  }
   const launchText = get(".bee-takeoff span");
   const title = get("b"),
     stats = get(".bee-points span"),
@@ -134,8 +151,8 @@ export function briefing(
     set(
       get(".bee-drawer p"),
       t(
-        "★ Finish · Goal · All hearts. Night flights start at 11. A dot marks a saved flight.",
-        "★ Llegar · Meta · Tres vidas. Vuelos nocturnos desde el 11. El punto indica un vuelo guardado.",
+        "★ Finish · Goal · All hearts. A dot marks a saved flight.",
+        "★ Llegar · Meta · Tres vidas. El punto indica un vuelo guardado.",
       ),
     );
     grid.classList.remove("bee-outfits");
@@ -149,7 +166,13 @@ export function briefing(
         t(...r.name) + " · " + stars(saved, r) + "/3",
       );
       btn.dataset.route = String(r.id);
-      if (r.zone === lanterns.zone) btn.classList.add("bee-night");
+      const chapter = worldFor(r.id);
+      if (r.id === chapter.first) {
+        const heading = document.createElement("div");
+        heading.className = "bee-region";
+        heading.textContent = t(chapter.title[0], chapter.title[1]);
+        grid.append(heading);
+      }
       if (hasSave(r)) btn.classList.add("bee-saved");
       btn.title = t(...r.name);
       btn.innerHTML =
@@ -205,7 +228,9 @@ export function briefing(
               ? "✓"
               : t("Wear", "Usar")) +
           "</small>";
-        btn.style.setProperty("--suit", outfit.color);
+        btn
+          .querySelector("i")!
+          .append(copySprite(beeFrame(worldFor(current?.id), i)));
         btn.onclick = () => {
           equip(i);
           close();
@@ -235,20 +260,18 @@ export function briefing(
     drawer.hidden = flight.hidden = countdown.hidden = true;
     timer = 0;
     set(tip, "");
-    hud
-      .querySelector("#honey")!
-      .classList.toggle("bee-moon", r?.zone === lanterns.zone);
+    const chapter = worldFor(r?.id);
+    stats.hidden = false;
+    lives.hidden = true;
     set(
       get(".bee-chapter"),
       ctx.variant === "daily"
         ? t("Daily challenge", "Reto diario")
         : ctx.variant
           ? t("Friend challenge", "Duelo")
-          : r?.zone === lanterns.zone
-            ? t("Firefly nights", "Noches de luciérnagas")
-            : r
-              ? t("Hive routes", "Rutas a la colmena")
-              : t("Survival", "Supervivencia"),
+          : r
+            ? t(chapter.title[0], chapter.title[1])
+            : t("Survival", "Supervivencia"),
     );
     set(
       action,
@@ -362,6 +385,8 @@ export function briefing(
     fly() {
       drawer.hidden = launch.hidden = true;
       flight.hidden = false;
+      stats.hidden = true;
+      lives.hidden = false;
       if (hud.contains(document.activeElement))
         (document.activeElement as HTMLElement).blur();
     },
@@ -395,7 +420,17 @@ export function briefing(
       const r = run.route;
 
       set(title, String(run.score).padStart(5, "0"));
-      set(stats, "♥".repeat(run.life) + " · " + run.honey + " ◆");
+      if (hearts.dataset.life !== String(run.life)) {
+        hearts.dataset.life = String(run.life);
+        hearts.setAttribute(
+          "aria-label",
+          run.life + t(" hearts", " corazones"),
+        );
+        Array.from(hearts.children).forEach((heart, i) =>
+          heart.classList.toggle("lost", i >= run.life),
+        );
+      }
+      set(honey, String(run.honey));
       if (timer <= 0) set(tip, cue(run));
       set(
         meter,

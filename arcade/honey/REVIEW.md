@@ -1,5 +1,11 @@
 # Honey Dash
 
+## 2.2 · Strawberry Skies
+
+- The campaign chapters in `worlds.ts` are independent of difficulty zones and save slots. Endless play changes scenery every eight gates without changing its seed. All chapters share the strawberry interface.
+- `sprites.ts` draws a native pixel grid once per frame variant. The wardrobe reuses the flight sprites. `media.ts` loads three local landscapes and Jersey 10 by the Soft Type Project Authors (SIL OFL 1.1, license bundled in media.ts). Importing files keeps them in the offline dependency graph.
+- Generate art and the optional video with `FFMPEG=/path/to/ffmpeg node arcade/honey/poster.mjs`. Test the built campaign with `BASE=http://localhost:8944 node --import tsx arcade/honey/browser.mjs`.
+
 ## 2.1 · Firefly nights
 
 - Routes with an independent starting point use `entry`. Night flights start at 11. Fireflies track the centre of moving gates. A chain awards a single shield. The shared Aurora outfit uses the total star count.

@@ -3,8 +3,8 @@
   "source": "honey",
   "title": "Honey Dash",
   "description": [
-    "Fly 15 routes or go endless. Collect fireflies for a shield, chase comets and earn 45 stars.",
-    "Vuela por 15 rutas o juega sin fin. Atrapa luciérnagas para ganar escudos, busca cometas y consigue 45 estrellas."
+    "Fly through honey orchards, strawberry skies and lantern woods. Earn 45 stars on 15 routes or fly endless.",
+    "Vuela entre huertos, nubes de fresa y bosques de faroles. Consigue 45 estrellas en 15 rutas o juega sin fin."
   ],
   "genre": ["Flying runner", "Vuelo arcade"],
   "category": "action",
@@ -17,7 +17,7 @@
   ],
   "orientations": ["portrait", "landscape"],
   "status": "live",
-  "version": "2.1",
+  "version": "2.2",
   "readySelector": "#honey",
   "cover": "cover.webp",
   "shots": ["shot1.webp", "shot2.webp", "shot3.webp"]

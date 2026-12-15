@@ -1,3 +1,4 @@
+import { loadArtwork } from "./media";
 import { type GameContext, type Game } from "../kit/core";
 import { type Signal } from "./sim";
 import { briefing, result } from "./hud";
@@ -34,10 +35,13 @@ export async function create(ctx: GameContext): Promise<Game> {
   ui.ready(run);
   // This container is interactive only in the current stylesheet. A prior
   // catalog already has button styles, so testing a button is insufficient.
-  await ensureInteractiveStyle(
-    listing.id,
-    ctx.hud.querySelector<HTMLElement>(".bee-actions")!,
-  );
+  await Promise.all([
+    loadArtwork(),
+    ensureInteractiveStyle(
+      listing.id,
+      ctx.hud.querySelector<HTMLElement>(".bee-start")!,
+    ),
+  ]);
   function leave() {
     if (ctx.openGameMenu) ctx.openGameMenu();
     else {
@@ -243,6 +247,8 @@ export async function create(ctx: GameContext): Promise<Game> {
       canvas.width = w * dpr;
       canvas.height = h * dpr;
       c.setTransform(dpr, 0, 0, dpr, 0, 0);
+      // Resetting canvas dimensions clears its contents, even during pause.
+      view.draw(run, w, h, ctx.reducedMotion ? 0 : clock, skin);
     },
     snapshot() {
       return {

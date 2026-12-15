@@ -167,3 +167,12 @@ console.log(
   frames / 60,
   "Restoration, saved seed, invalid data and daily rollover OK",
 );
+
+import { worldFor, worlds, gatesPerWorld } from "./worlds";
+for (const [index, w] of worlds.entries()) {
+  assert.equal(worldFor(w.first), w);
+  assert.equal(worldFor(undefined, index * gatesPerWorld), w);
+  assert.equal(worldFor(undefined, (index + 1) * gatesPerWorld - 1), w);
+  assert.equal(routes.filter((route) => worldFor(route.id) === w).length, 5);
+}
+assert.equal(worldFor(undefined, worlds.length * gatesPerWorld), worlds[0]);

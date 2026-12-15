@@ -19,14 +19,16 @@ try {
  import {fly} from "./pilot";
  import {Apiary} from "./art";
  const c=document.querySelector("canvas").getContext("2d");
+ import {loadArtwork} from "./media";
+ import {icons} from "./sprites";
+ window.assets=loadArtwork();
  window.cover=()=>{
    const art=new Apiary(c), f=new Flight(1729,undefined,undefined,routes.find(r=>r.id===11));
    art.backdrop(f,1584,720,1.6);
-   for(let i=0;i<8;i++)art.flower(60+i*220,677+Math.sin(i)*61,98+i*2,i%2?"#fff5a0":"#ff8370",i);
-   for(let i=0;i<17;i++)art.comb(i*51,320+80*Math.sin(i*.4),12+i,"#ffeb62");
-   art.bee(1010,352,1.5,6.45,f,6);
-   art.firefly(1370,215,4.9,1.8);
-   art.firefly(1450,466,2.9,1.1);
+   for(let i=0;i<8;i++)art.stamp(icons.coin,50+i*90,350+94*Math.sin(i*.7),3+i*.4);
+   art.bee(937,385,0,6.4,0);
+   art.firefly(1340,265,4.2,1.8);
+   art.firefly(1460,441,2.7,1.1);
  };
  window.scene=(id,skin)=>{
    const art=new Apiary(c),r=routes.find(r=>r.id===id),{keys}=fly(r);
@@ -44,18 +46,21 @@ try {
     bundle: true,
     write: false,
     format: "iife",
+    loader: { ".webp": "dataurl", ".woff2": "dataurl" },
+    define: { "import.meta.url": "location.href" },
   });
   await p.addScriptTag({ content: src.outputFiles[0].text });
   const image = async (name) =>
     sharp(await p.screenshot())
       .webp({ quality: 91 })
       .toFile("arcade/honey/" + name + ".webp");
+  await p.evaluate(() => window.assets);
   await p.evaluate(() => cover());
   await image("cover");
   for (const [i, [route, skin, frame]] of [
     [2, 0, 359],
-    [11, 6, 318],
-    [10, 5, 1611],
+    [11, 0, 318],
+    [6, 0, 317],
   ].entries()) {
     await p.evaluate(
       ([r, s, f]) => {

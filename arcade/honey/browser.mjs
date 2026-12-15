@@ -50,7 +50,29 @@ for (const engine of [chromium, webkit]) {
       );
   });
   const shot = async (name) => {
-    if (es) await p.screenshot({ path: dir + "/" + name + ".png" });
+    if (["orchard", "strawberry", "night"].includes(name)) {
+      await p.locator(".reward").first().waitFor({ state: "detached" });
+      const visible = await p.evaluate(() => {
+        const canvas = document.querySelector("canvas");
+        const c = canvas.getContext("2d");
+        return (
+          c.getImageData(canvas.width / 2, canvas.height / 2, 1, 1).data[3] ===
+            255 &&
+          [...document.fonts].some(
+            (f) => f.family.includes("Honey Jersey") && f.status === "loaded",
+          )
+        );
+      });
+      assert(
+        visible,
+        name + " needs an opaque canvas and the local pixel font",
+      );
+    }
+    if (es)
+      await p.screenshot({
+        path: dir + "/" + name + ".png",
+        animations: "disabled",
+      });
   };
   const start = async (query = "") => {
     await p.goto(url + query);
@@ -123,18 +145,22 @@ for (const engine of [chromium, webkit]) {
         new RegExp("^" + r.id + "/"),
       );
       const splits =
-        r.id === 2
-          ? [
-              [357, "bifurcacion"],
-              [492, "escudo"],
-            ]
-          : r.id === 11
-            ? [[304, "night"]]
-            : r.id === 4
-              ? [[396, "cometa"]]
-              : r.id === 10
-                ? [[keys.length - 48, "colmena"]]
-                : [];
+        r.id === 6
+          ? [[306, "strawberry"]]
+          : r.id === 1
+            ? [[213, "orchard"]]
+            : r.id === 2
+              ? [
+                  [357, "bifurcacion"],
+                  [492, "escudo"],
+                ]
+              : r.id === 11
+                ? [[304, "night"]]
+                : r.id === 4
+                  ? [[396, "cometa"]]
+                  : r.id === 10
+                    ? [[keys.length - 48, "colmena"]]
+                    : [];
       let index = 0;
       for (const [at, name] of splits) {
         const n = at - (at % 3);
@@ -163,7 +189,7 @@ for (const engine of [chromium, webkit]) {
     await p.tap(".bee-map");
     await shot("completado");
     assert.match(await p.locator(".bee-drawer strong").innerText(), /45\/45/);
-    await p.tap(".bee-grid button:first-child");
+    await p.tap(".bee-grid button:first-of-type");
     await p.tap(".bee-skin");
     assert.equal(await p.locator(".bee-grid button:disabled").count(), 0);
     await p.tap(".bee-grid button:last-child");
@@ -225,7 +251,7 @@ for (const engine of [chromium, webkit]) {
       stale++;
       return route.fulfill({
         contentType: "text/css",
-        body: "#honey{position:absolute;inset:0;pointer-events:none}.bee-meter button{pointer-events:auto}",
+        body: "#honey{position:absolute;inset:0;pointer-events:none}.bee-actions,#honey button{pointer-events:auto}",
       });
     });
     p.on("request", (req) => {
@@ -239,7 +265,7 @@ for (const engine of [chromium, webkit]) {
     await p.tap(".bee-skin");
     await p.tap(".bee-close");
     await p.tap(".bee-map");
-    await p.tap(".bee-grid button:first-child");
+    await p.tap(".bee-grid button:first-of-type");
     await p.tap("canvas");
     await p.waitForSelector(".bee-flight:visible");
     console.log(

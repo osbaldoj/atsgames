@@ -138,6 +138,7 @@ const output = await build({
   format: "esm",
   target: "es2022",
   outdir: root + "/bin",
+  loader: { ".webp": "file", ".woff2": "file" },
   entryNames: "[name]-[hash]",
   splitting: true,
   minify: true,
