@@ -1,21 +1,3 @@
-import { phraseFor } from "./arrangements";
-type Score = [number, number, number[], number[], number];
-const scores: Record<string, Score> = {
-  "highway-outlaws": [123, 98, [0, 3, 7, 10, 12, 15], [0, -4, -2, -5], 760],
-  "honey-dash": [112, 196, [0, 4, 7, 9, 14, 16], [0, 5, 7, 0], 3300],
-  "voxel-golf": [85, 146.83, [0, 2, 4, 7, 9, 12], [0, 5, 2, 7], 1750],
-  "island-tycoon": [76, 164.81, [0, 4, 7, 11, 14, 19], [0, -5, -3, -5], 1250],
-  "drift-king": [137, 110, [0, 3, 5, 7, 12, 15], [0, -2, -7, -5], 1250],
-  "last-stand": [102, 87.31, [0, 1, 5, 7, 8, 12], [0, 3, 1, -2], 620],
-  "tower-builder": [96, 174.61, [0, 4, 7, 11, 16, 19], [0, -5, -7, -3], 2500],
-  "last-signal": [72, 110, [0, 2, 4, 7, 9, 14], [0, -5, -3, -5], 1400],
-  "space-miner": [72, 130.81, [0, 2, 7, 10, 14, 19], [0, -5, 3, -2], 560],
-  "island-survivor": [79, 196, [0, 2, 5, 7, 9, 12], [0, -5, 0, 2], 2300],
-  "tiny-kingdom": [99, 146.83, [0, 3, 7, 12, 14, 15], [0, 5, 3, -2], 1300],
-  "skate-rush": [128, 138.59, [0, 3, 5, 7, 10, 17], [0, -5, -2, -7], 1450],
-  "factory-idle": [114, 110, [0, 2, 5, 7, 10, 12], [0, 7, 2, 5], 950],
-  "kart-racing": [142, 164.81, [0, 4, 7, 9, 12, 14], [0, -5, 2, -3], 2100],
-};
 type Voice = {
   gain: GainNode;
   filter: BiquadFilterNode;
@@ -26,20 +8,13 @@ export class Sound {
   ctx?: AudioContext;
   master?: GainNode;
   effects?: GainNode;
-  music?: GainNode;
   mix?: DynamicsCompressorNode;
   motor?: OscillatorNode;
   private buffer?: AudioBuffer;
   private pool: Voice[] = [];
-  private track?: Score;
-  private next = 0;
-  private beat = 0;
-  private intensity = 0;
-  private phrase = phraseFor("");
   private finale = 0;
   constructor(
     public volume: number,
-    public musicVolume = 0.34,
     public sfxVolume = 0.86,
   ) {}
   unlock() {
@@ -52,8 +27,6 @@ export class Sound {
       compressor.attack.value = 0.003;
       master.connect(compressor).connect(c.destination);
       this.effects = c.createGain();
-      this.music = c.createGain();
-      this.music.connect(master);
       this.effects.connect(master);
       this.set(this.volume);
       const noise = (this.buffer = c.createBuffer(
@@ -68,13 +41,11 @@ export class Sound {
     }
     if (this.ctx?.state !== "running") void this.ctx?.resume().catch(() => {});
   }
-  set(v: number, m = this.musicVolume, fx = this.sfxVolume) {
+  set(v: number, fx = this.sfxVolume) {
     this.volume = v;
-    this.musicVolume = m;
     this.sfxVolume = fx;
-    if (this.master && this.music && this.effects) {
+    if (this.master && this.effects) {
       this.master.gain.value = v;
-      this.music.gain.value = m;
       this.effects.gain.value = fx;
     }
   }
@@ -85,7 +56,6 @@ export class Sound {
     level: number,
     cutoff: number,
     pan: number,
-    music: boolean,
   ) {
     const c = this.ctx!;
     let slot = this.pool.find((o) => !o.source);
@@ -96,20 +66,18 @@ export class Sound {
         filter: c.createBiquadFilter(),
         pan: c.createStereoPanner(),
       };
-      slot.filter.connect(slot.gain).connect(slot.pan);
+      slot.filter.connect(slot.gain).connect(slot.pan).connect(this.effects!);
       this.pool.push(slot);
     }
     const { gain, filter, pan: p } = slot;
     slot.source = source;
     filter.frequency.value = cutoff;
     p.pan.value = Math.min(1, Math.max(-1, pan));
-    p.disconnect();
-    p.connect(music ? this.music! : this.effects!);
     gain.gain.cancelScheduledValues(c.currentTime);
     gain.gain.setValueAtTime(0, at);
     gain.gain.linearRampToValueAtTime(
       level,
-      at + Math.min(duration * 0.18, music ? 0.02 : 0.004),
+      at + Math.min(duration * 0.18, 0.004),
     );
     gain.gain.exponentialRampToValueAtTime(0.0001, at + duration);
     source.connect(filter);
@@ -135,7 +103,7 @@ export class Sound {
     osc.type = type;
     osc.frequency.setValueAtTime(hz, at);
     osc.frequency.exponentialRampToValueAtTime(Math.max(1, to), at + duration);
-    this.voice(osc, at, duration, volume, 4600, 0, false);
+    this.voice(osc, at, duration, volume, 4600, 0);
   }
   noise(duration = 0.17, volume = 0.16, cutoff = 2300, pan = 0) {
     const c = this.ctx;
@@ -143,7 +111,7 @@ export class Sound {
     const source = c.createBufferSource();
     source.buffer = this.buffer!;
     source.playbackRate.value = 0.86 + Math.random() * 0.27;
-    this.voice(source, c.currentTime, duration, volume, cutoff, pan, false);
+    this.voice(source, c.currentTime, duration, volume, cutoff, pan);
   }
   engine(speed: number, pitch = 1) {
     const c = this.ctx;
@@ -161,111 +129,6 @@ export class Sound {
       c.currentTime,
       0.06,
     );
-    this.intensity = Math.max(0, Math.min(1, (speed - 27) / 28));
-  }
-  play(id: string) {
-    this.phrase = phraseFor(id);
-    this.track = scores[id] ?? scores["voxel-golf"];
-    this.beat = 0;
-    this.next = (this.ctx?.currentTime || 0) + 0.05;
-    this.intensity = 0;
-  }
-  arrange(semitones: number, tempo: number, brightness: number) {
-    if (!this.track) return;
-    const [bpm, root, scale, chords, cutoff] = this.track;
-    this.track = [
-      bpm * tempo,
-      root * 2 ** (semitones / 12),
-      scale,
-      chords,
-      cutoff * brightness,
-    ];
-  }
-  tick(elapsed: number) {
-    const c = this.ctx;
-    if (
-      !c ||
-      !this.track ||
-      !this.musicVolume ||
-      !this.volume ||
-      c.state !== "running"
-    )
-      return;
-    const [bpm, root, scale, chords, cutoff] = this.track;
-    const part = this.phrase;
-    this.next = Math.max(c.currentTime, this.next);
-    while (this.next < c.currentTime + 0.14) {
-      const k = this.beat++,
-        step = 30 / bpm;
-      const chord = chords[Math.floor(k / 8) % chords.length],
-        intensity = Math.max(
-          this.intensity,
-          0.5 - 0.43 * Math.cos(elapsed * 0.112),
-        );
-      const note = (
-        pitch: number,
-        level: number,
-        duration: number,
-        pan: number,
-        type: OscillatorType,
-      ) => {
-        const src = c.createOscillator();
-        src.frequency.value = root * Math.pow(2, (pitch + chord) / 12);
-        src.type = type;
-        this.voice(
-          src,
-          this.next,
-          duration,
-          level,
-          cutoff * (1 + intensity),
-          pan,
-          true,
-        );
-      };
-      if (k % 4 === 0) {
-        note(-12, 0.25, step * 5, 0, "sine");
-        note(7, 0.078, step * 6, -0.28, "triangle");
-        const air = c.createBufferSource();
-        air.buffer = this.buffer!;
-        air.playbackRate.value = 0.52;
-        this.voice(air, this.next, step * 5, 0.047, cutoff / 3, 0.27, true);
-      }
-      const stepNote = part.notes[k % part.notes.length];
-      const motif = stepNote < 0 && intensity > 0.75 && k % 2 ? 2 : stepNote;
-      if (motif >= 0) {
-        const pitch =
-          scale[(motif + (Math.floor(k / 32) % 2 ? 2 : 0)) % scale.length];
-        note(
-          pitch + 12,
-          0.092,
-          step * part.sustain,
-          0.32 * Math.sin(k),
-          part.wave,
-        );
-        if (intensity > 0.57)
-          note(pitch + 24, 0.034, step * 0.89, -0.28, "sine");
-      }
-      if (part.kicks.includes(k % 8)) {
-        const bass = c.createOscillator();
-        bass.frequency.setValueAtTime(142, this.next);
-        bass.frequency.exponentialRampToValueAtTime(48, this.next + 0.135);
-        this.voice(
-          bass,
-          this.next,
-          0.23,
-          0.17 + 0.05 * intensity,
-          560,
-          0,
-          true,
-        );
-      }
-      if (part.hats.includes(k % 8)) {
-        const hat = c.createBufferSource();
-        hat.buffer = this.buffer!;
-        this.voice(hat, this.next, 0.13, 0.085, 3900, -0.16, true);
-      }
-      this.next += step;
-    }
   }
   result(won: boolean) {
     this.stop();
@@ -279,7 +142,6 @@ export class Sound {
   }
   stop() {
     clearTimeout(this.finale);
-    this.track = undefined;
     for (const v of this.pool) {
       v.source?.stop();
       v.source = undefined;

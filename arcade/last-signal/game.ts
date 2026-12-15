@@ -77,7 +77,6 @@ export class Play extends Board {
   get fast() {
     return this.journey.timed;
   }
-  onLoad = () => {};
 
   turns = 0;
   history: number[] = [];
@@ -139,7 +138,6 @@ export class Play extends Board {
     this.circuit = compile(this.board);
     Object.assign(this, layout(this.board.n));
     this.reset(resume);
-    this.onLoad();
   }
   reset(resume = false) {
     const saved = resume ? this.journey.restore(this.board) : undefined;

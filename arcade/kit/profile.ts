@@ -22,13 +22,12 @@ function blank(language: string) {
     language,
     graphics: "auto",
     volume: 0.48,
-    music: 0.34,
     sfx: 0.86,
     motion: "system",
     favorites: [] as string[],
     recent: [] as string[],
     games: {} as Record<string, Record<string, number>>,
-    options: {} as Record<string, { sensitivity: number; music: boolean }>,
+    options: {} as Record<string, { sensitivity: number }>,
     nickname: "",
     includeName: false,
     avatar: 0,
@@ -84,7 +83,7 @@ export function migrate(raw: string | null, language: string): Profile {
       }
       Object.assign(data, { [k]: val });
     }
-    for (const k of ["volume", "music", "sfx"] as const)
+    for (const k of ["volume", "sfx"] as const)
       data[k] = Math.min(1, Math.max(data[k], 0));
     // Drop malformed nested records while preserving unrelated saves.
     for (const [id, g] of Object.entries(data.games)) {
@@ -96,13 +95,11 @@ export function migrate(raw: string | null, language: string): Profile {
         if (!Number.isFinite(n)) delete g[name];
     }
     for (const [id, pref] of Object.entries(data.options)) {
-      if (
-        !pref ||
-        typeof pref.music !== "boolean" ||
-        !Number.isFinite(pref.sensitivity)
-      )
-        delete data.options[id];
-      else pref.sensitivity = Math.min(1.5, Math.max(0.5, pref.sensitivity));
+      if (!Number.isFinite(pref?.sensitivity)) delete data.options[id];
+      else
+        data.options[id] = {
+          sensitivity: Math.min(1.5, Math.max(0.5, pref.sensitivity)),
+        };
     }
     data.xp = Math.max(0, Math.floor(data.xp));
     data.version = 2;

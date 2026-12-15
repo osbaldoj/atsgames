@@ -58,8 +58,7 @@ export async function create(ctx: GameContext): Promise<Game> {
   const reduced = () => ctx.reducedMotion || !!s.golfQuiet;
   const sensitivity = () =>
     (ctx.sensitivity * (s.golfSensitivity ?? 100)) / 100;
-  const music = audio.musicVolume,
-    sfx = audio.sfxVolume;
+  const sfx = audio.sfxVolume;
   const sphere = new T.Mesh(
     new T.SphereGeometry(0.24, 18, 12),
     new T.MeshLambertMaterial({ color: 0xffffff }),
@@ -233,11 +232,7 @@ export async function create(ctx: GameContext): Promise<Game> {
     roll.path.material.color.setHex(trails[s.trail || 0] || trails[0]);
   }
   function apply() {
-    audio.set(
-      audio.volume,
-      (music * (s.golfMusic ?? 100)) / 100,
-      (sfx * (s.golfSfx ?? 100)) / 100,
-    );
+    audio.set(audio.volume, (sfx * (s.golfSfx ?? 100)) / 100);
     precision = !!s.precision;
     hud.classList.toggle("vgQuiet", reduced());
     guide.reduced = reduced();
@@ -695,17 +690,6 @@ export async function create(ctx: GameContext): Promise<Game> {
     }
     loadHole();
   }
-  function arrange() {
-    const [pitch, tempo, tone] = [
-      [0, 1, 1],
-      [2, 1.04, 1.1],
-      [-3, 0.94, 0.8],
-      [5, 1.08, 1.12],
-      [-2, 0.96, 1.25],
-      [-5, 0.91, 0.84],
-    ][theme(id)];
-    audio.arrange(pitch, tempo, tone);
-  }
   function loadHole(run?: Run) {
     wait = 0;
     rolling = false;
@@ -714,12 +698,7 @@ export async function create(ctx: GameContext): Promise<Game> {
     lastImpact = -1;
     camera.reset();
     input.reset();
-    const priorTheme = theme(id);
     id = list[index];
-    if (theme(id) !== priorTheme) {
-      audio.play("voxel-golf");
-      arrange();
-    }
     noticeUntil = 0;
     fx = 0;
     msg.hidden = true;
@@ -816,7 +795,6 @@ export async function create(ctx: GameContext): Promise<Game> {
       return true;
     },
     panel: showPanel,
-    music: arrange,
     replay: () => ({ seed: ctx.seed, level: single ? 2 : 1 }),
     recordKey: () =>
       single
@@ -1115,7 +1093,7 @@ export async function create(ctx: GameContext): Promise<Game> {
     destroy() {
       persist();
       camera.destroy();
-      audio.set(audio.volume, music, sfx);
+      audio.set(audio.volume, sfx);
       hud.onkeydown = null;
       club.panel.remove();
       leave?.();

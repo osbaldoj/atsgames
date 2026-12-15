@@ -437,27 +437,8 @@ export function attach(ctx: GameContext, run: Play, game: Game) {
   const mode =
     ctx.variant ?? prior?.mode ?? (customSpec ? "custom" : "campaign");
   run.startMode(mode, mode === "campaign" ? (prior?.index ?? current()) : 0);
-  const music = () => {
-    const k = run.board.theme,
-      zen = j.mode === "zen";
-    ctx.audio.arrange(
-      [0, 3, 5, 7, -2, 4, -5, 2, 0, 5, 7, -3][k],
-      zen ? 0.76 : 1 + k * 0.018,
-      zen ? 0.5 : 1 + k * 0.035,
-    );
-  };
-  let lastTheme = run.board.theme,
-    lastMode = j.mode;
-  run.onLoad = () => {
-    if (lastTheme === run.board.theme && lastMode === j.mode) return;
-    lastTheme = run.board.theme;
-    lastMode = j.mode;
-    ctx.audio.play("last-signal");
-    music();
-  };
   return {
     ...game,
-    music,
     shareResult: () =>
       j.mode === "daily"
         ? {

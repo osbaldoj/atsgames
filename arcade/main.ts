@@ -142,7 +142,7 @@ const classicLink = () =>
   `<a class="classics-link" href="${hub}">${t("Classics", "Clásicos")}</a>`;
 const area = new PlayArea(main, t);
 const input = new Input(),
-  audio = new Sound(state.volume, state.music, state.sfx);
+  audio = new Sound(state.volume, state.sfx);
 // Keep installed and offline navigation inside the existing app scope.
 const entry = isHome()
   ? location.pathname
@@ -180,16 +180,11 @@ let diagnostics: ReturnType<typeof monitor> | undefined;
 
 if (__QA__) Object.assign(window, { atsSnapshot: () => game?.snapshot() });
 const preference = (g: Listing) =>
-  (state.options[g.id] ??= { music: true, sensitivity: 1 });
+  (state.options[g.id] ??= { sensitivity: 1 });
 function gameSettings(g: Listing) {
   const pref = preference(g);
   modal(`<h2>${g.title}</h2><p>${g.controls?.[i] ?? g.genre[i]}</p>
- <label>${t("Music", "Música")}<input type="checkbox" id="game-music" ${pref.music ? "checked" : ""}></label>
  <label>${t("Sensitivity", "Sensibilidad")}<input type="range" min="50" max="150" value="${pref.sensitivity * 100}" id="sense"></label>`);
-  q<HTMLInputElement>("#game-music").onchange = (e) => {
-    pref.music = (e.target as HTMLInputElement).checked;
-    store();
-  };
   q<HTMLInputElement>("#sense").oninput = (e) => {
     pref.sensitivity = +(e.target as HTMLInputElement).value / 100;
     store();
@@ -203,7 +198,7 @@ function modal(body: string) {
 function settings() {
   modal(`<h2>${t("Settings", "Ajustes")}</h2>
  <label>${t("Volume", "Volumen")}<input type="range" id="volume" min="0" max="100" value="${state.volume * 100}"></label>
- ${(["music", "sfx"] as const).map((k, j) => `<label>${j ? t("Effects", "Efectos") : t("Music", "Música")}<input type="range" id="${k}" min="0" max="100" value="${state[k] * 100}"></label>`).join("")}
+ <label>${t("Effects", "Efectos")}<input type="range" id="sfx" min="0" max="100" value="${state.sfx * 100}"></label>
  <label>${t("Motion", "Movimiento")}<select id="motion">${["system", "reduce", "full"].map((v, j) => `<option value="${v}" ${state.motion === v ? "selected" : ""}>${(es ? ["Sistema", "Reducir", "Completo"] : ["System", "Reduced", "Full"])[j]}</option>`).join("")}</select></label>
  <label>${t("Graphics", "Gráficos")}<select id="quality">${["auto", "low", "medium", "high"].map((v, j) => `<option value="${v}" ${v === state.graphics ? "selected" : ""}>${(es ? ["Auto", "Bajos", "Medios", "Altos"] : ["Auto", "Low", "Medium", "High"])[j]}</option>`).join("")}</select></label>
  <label>${t("Language", "Idioma")}<select id="lang"><option value="en">English</option><option value="es" ${es ? "selected" : ""}>Español</option></select></label>
@@ -218,12 +213,11 @@ function settings() {
         if (offline && selected && owns(g, selected.id))
           void storage(g, offline);
       });
-  for (const k of ["sfx", "music"] as const)
-    q<HTMLInputElement>("#" + k).oninput = (e) => {
-      state[k] = +(e.target as HTMLInputElement).value / 100;
-      audio.set(state.volume, state.music, state.sfx);
-      store();
-    };
+  q<HTMLInputElement>("#sfx").oninput = (e) => {
+    state.sfx = +(e.target as HTMLInputElement).value / 100;
+    audio.set(state.volume, state.sfx);
+    store();
+  };
   q<HTMLSelectElement>("#motion").onchange = (e) => {
     state.motion = (e.target as HTMLSelectElement).value;
     store();
@@ -925,8 +919,6 @@ function resume() {
   q("#hud").inert = false;
   q("#tools").inert = false;
   audio.unlock();
-  audio.play(selected!.id);
-  game?.music?.();
   event("game_resume");
   game?.resume();
   run();
@@ -1002,7 +994,7 @@ async function start(g: Listing, restart = false, gesture?: Event) {
       ? Number(new URLSearchParams(location.search).get("seed") || 1701)
       : Date.now() >>> 0);
   const pref = preference(g);
-  audio.set(state.volume, pref.music ? state.music : 0, state.sfx);
+  audio.set(state.volume, state.sfx);
   input.sensitivity = pref.sensitivity;
   document.body.classList.toggle("reduce", reduce());
   ended = false;
@@ -1286,8 +1278,6 @@ async function start(g: Listing, restart = false, gesture?: Event) {
       },
       (id) => findListing(catalog, id)?.id ?? id,
     );
-    audio.play(g.id);
-    game.music?.();
     run();
     if (document.hidden) pause();
   } catch (err) {
@@ -1359,7 +1349,6 @@ function frame(now: number) {
       input.held.size > 0 ||
       input.pointers.size > 0;
     session?.advance(dt, Date.now(), engaged);
-    audio.tick(session?.seconds ?? 0);
     clock += dt;
     if (clock > 10) {
       store();

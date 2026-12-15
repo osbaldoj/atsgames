@@ -558,7 +558,6 @@ export async function create(ctx: GameContext): Promise<Game> {
         impact,
       );
     },
-    music: () => audio.arrange(mode === 4 ? 5 : 0, mode === 3 ? 1.2 : 1, 0.93),
     back() {
       if (shade.hidden) return false;
       home();

@@ -250,7 +250,6 @@ export function clubhouse(ctx: GameContext, actions: Actions) {
             50,
             150,
           ) +
-            field("golfMusic", t("Music", "Música"), 100) +
             field("golfSfx", t("Effects", "Efectos"), 100) +
             option(
               "precision",

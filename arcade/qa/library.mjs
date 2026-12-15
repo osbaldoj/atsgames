@@ -54,7 +54,7 @@ for (const engine of process.env.FIREFOX ? [firefox] : [chromium, webkit]) {
     await p.setViewportSize({ width: 2560, height: 1440 });
     await p.click('a.tile[href*="honey-dash"]');
     await p.click("#game-options");
-    await p.click("#game-music");
+    await p.press("#sense", "ArrowRight");
     await p.click("#close");
     await p.click("#play");
     await p.waitForSelector("#honey");
@@ -71,7 +71,7 @@ for (const engine of process.env.FIREFOX ? [firefox] : [chromium, webkit]) {
     assert.equal(data.avatar, 1);
     assert.equal(data.nickname, "J");
     assert.equal(data.recent[0], "honey-dash");
-    assert.equal(data.options["honey-dash"].music, false);
+    assert.equal(data.options["honey-dash"].sensitivity, 1.01);
     console.log(engine.name(), tiles, "titles", errors);
     assert.deepEqual(errors, []);
   } finally {

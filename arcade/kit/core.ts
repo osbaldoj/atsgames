@@ -53,7 +53,6 @@ export interface Game {
     kind: "paused" | "end",
     resume: () => void,
   ) => void;
-  music?: () => void;
   shareResult?: () => { text: string; url: string } | undefined;
   canChallenge?: () => boolean;
   recordKey?: () => string;
