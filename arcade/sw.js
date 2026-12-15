@@ -2,13 +2,30 @@
 const prefix = "ats-arcade-",
   core = prefix + version,
   local = (g) => core + "-" + g.id;
+// During a rollout different edge servers can return different revisions.
+// Never activate a catalog that imports a module absent from its own cache.
+async function installShell() {
+  const cache = await caches.open(core);
+  await cache.addAll(shell.map((path) => new Request(path, { cache: "reload" })));
+  const main = shell.find((path) => path.startsWith("/games/bin/main-"));
+  if (!main) throw Error("Missing Arcade entry");
+  const marker = 'src="' + main + '"';
+  for (const path of shell) {
+    if (!path.endsWith("/")) continue;
+    const page = await cache.match(path);
+    if (page && (await page.text()).includes(marker)) continue;
+    // Retry only the mismatched document, leaving the active revision intact.
+    const fresh = await fetch(path + "?revision=" + version, { cache: "no-store" });
+    if (!fresh.ok || !(await fresh.clone().text()).includes(marker))
+      throw Error("Arcade catalog and module revisions differ");
+    await cache.put(path, fresh);
+  }
+}
 self.addEventListener("install", (e) =>
   e.waitUntil(
     (async () => {
       const keys = await caches.keys();
-      await (
-        await caches.open(core)
-      ).addAll(shell.map((path) => new Request(path, { cache: "reload" })));
+      await installShell();
       // Upgrade only explicitly downloaded games. Keep the previous worker if the network drops.
       for (const game of games)
         if (

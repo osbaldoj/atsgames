@@ -3,7 +3,7 @@ import fs from "node:fs/promises";
 import { createServer } from "node:http";
 import { extname } from "node:path";
 import assert from "node:assert/strict";
-let revision = 0;
+let revision = 0, staleShell = false, repairedShell = false;
 const server = createServer(async (req, res) => {
   let key = new URL(req.url, "http://localhost").pathname;
   if (!key.startsWith("/games/")) {
@@ -14,6 +14,14 @@ const server = createServer(async (req, res) => {
   if (key.endsWith("/")) key += "index.html";
   try {
     let data = await fs.readFile("dist" + key);
+    // Reproduce a stale catalog served just as the next worker installs.
+    if (revision && key === "/games/index.html") {
+      if (req.url.includes("?revision=test" + revision)) repairedShell = true;
+      else {
+        staleShell = true;
+        data = data.toString().replace(/main-[A-Z0-9]+[.]js/, "main-RETIRED0.js");
+      }
+    }
     if (key.endsWith("/sw.js"))
       data = data
         .toString()
@@ -74,6 +82,7 @@ try {
   await p.waitForFunction(() =>
     document.querySelector("#offline")?.textContent.includes("Remove"),
   );
+  assert(staleShell && repairedShell, "Mismatched catalog was not recovered");
   const names = await p.evaluate(() => caches.keys());
   assert.deepEqual(names.sort(), [
     "ats-arcade-test1",
