@@ -42,6 +42,14 @@ try {
         .click();
     const shot = async (n) => {
       await p.waitForTimeout(230);
+      await p.evaluate(() =>
+        Promise.all(
+          document
+            .getAnimations()
+            .filter((a) => a.effect?.getTiming().iterations === 1)
+            .map((a) => a.finished.catch(() => {})),
+        ),
+      );
       await sharp(await p.screenshot())
         .resize(1000)
         .webp({ quality: 85 })
@@ -75,7 +83,7 @@ try {
     await p.evaluate(() => {
       const css = document.createElement("style");
       css.textContent =
-        ".table-wrap{width:610px!important;position:absolute!important;right:12%;top:50%;transform:translateY(-50%) rotate(-8deg) scale(1.13)} .cards .columns{min-height:38cqi}.table-title,.readout,.table-bar,#tools,.level-meter,.levels,.digits~.helpers,.digits~.digit-keys,.binary-guide,.sum-guide{display:none!important}";
+        ".table-wrap{width:610px!important;position:absolute!important;right:12%;top:50%;transform:translateY(-50%) rotate(-8deg) scale(1.13)} .cards .columns{min-height:38cqi}.table-title,.readout,.table-bar,#tools,.level-meter,.levels,.digits~.helpers,.digits~.digit-keys,.binary-guide,.sum-guide,.hn-overview,.hn-goal,.hn-cap{display:none!important}";
       document.head.append(css);
     });
     await p.waitForTimeout(150);

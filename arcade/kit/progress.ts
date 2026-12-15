@@ -5,7 +5,7 @@ import checkpoints from "../checkpoints.json";
 
 type Read = (key: string) => string | null;
 const readLocal: Read = (key) => localStorage.getItem(key);
-export function hasMoves(id: string, read: Read = readLocal) {
+export function hasMoves(id: string, read: Read = readLocal, slot = 0) {
   try {
     const current = read("ats.board.2." + id);
     if (current) {
@@ -17,7 +17,9 @@ export function hasMoves(id: string, read: Read = readLocal) {
       )
         return true;
     }
-    const data = JSON.parse(read("ats.classic.1." + id) ?? "null");
+    const data = JSON.parse(
+      read("ats.classic.1." + id + (slot ? "." + slot : "")) ?? "null",
+    );
     return (
       Number.isSafeInteger(data?.seed) &&
       Array.isArray(data.log) &&
@@ -38,7 +40,7 @@ export function checkpoint(g: Listing, p: Profile, t: Copy, read?: Read) {
     ]),
   ];
   if (g.classic) {
-    const id = ids.find((id) => hasMoves(id, read));
+    const id = ids.find((id) => hasMoves(id, read, p.games[id]?.classicSlot));
     if (id) {
       const m = options.find((m) => m.id === id)!;
       return {

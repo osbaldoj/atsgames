@@ -33,6 +33,7 @@ export type Rules<S extends State> = {
   view: (s: S, t: Copy) => string;
   hint: (s: S, t: Copy) => string;
   help: [string, string];
+  rejection?: (s: S, t: Copy) => string;
   cards?: CardAssist<S>;
   setLevel?: (level: number) => number;
   key?: (key: string) => number | undefined;
@@ -61,11 +62,22 @@ export const token = (piece: number) =>
     : "";
 export const mark = (i: number, pick: number, targets: number[]) =>
   i === pick ? " chosen" : targets.includes(i) ? " target" : "";
-export function tabletop<S extends State>(rules: Rules<S>) {
+export function tabletop<S extends State>(
+  rules: Rules<S>,
+  options: {
+    slot?: number;
+    historyLimit?: number;
+    painted?: (s: S, help: boolean) => void;
+  } = {},
+) {
+  const historyLimit = options.historyLimit ?? 80;
   return async (ctx: GameContext): Promise<Game> => {
     const { hud, t, listing } = ctx,
       key =
-        "ats.classic.1." + listing!.id + (ctx.variant ? "." + ctx.variant : "");
+        "ats.classic.1." +
+        listing!.id +
+        (ctx.variant ? "." + ctx.variant : "") +
+        (options.slot ? "." + options.slot : "");
     let seed = ctx.seed,
       s = rules.init(seed),
       log: number[] = [],
@@ -89,7 +101,7 @@ export function tabletop<S extends State>(rules: Rules<S>) {
       if (outcome >= 0) log.push(i);
       if (outcome > 0) {
         undo.push({ len: boundary, state: previous });
-        if (undo.length > 80) undo.shift();
+        if (undo.length > historyLimit) undo.shift();
         s.steps++;
         boundary = log.length;
         previous = structuredClone(s);
@@ -212,7 +224,7 @@ export function tabletop<S extends State>(rules: Rules<S>) {
       status.textContent =
         s.end ||
         (invalid
-          ? t("Try another move", "Intenta otro movimiento")
+          ? (rules.rejection?.(s, t) ?? t("Try another move", "Intenta otro movimiento"))
           : rules.hint(s, t));
       count.textContent = t("Moves ", "Jugadas ") + s.steps;
       redoButton.disabled = help || finished || automatic || !redo.length;
@@ -227,6 +239,7 @@ export function tabletop<S extends State>(rules: Rules<S>) {
       rulesButton.textContent = help
         ? t("Back", "Volver")
         : t("Rules", "Reglas");
+      options.painted?.(s, help);
       if (focus)
         field
           .querySelector<HTMLButtonElement>(`[data-move="${focus}"]`)

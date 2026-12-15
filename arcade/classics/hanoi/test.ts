@@ -1,0 +1,81 @@
+import assert from "node:assert/strict";
+import {
+  stages,
+  standard,
+  minimum,
+  advice,
+  distance,
+  decode,
+  allowed,
+  opening,
+  goal,
+} from "./puzzle";
+import { towerRules } from "./board";
+const en = (text: string) => text;
+let states = 0,
+  moves = 0;
+for (const stage of stages) {
+  const { count, mode } = stage;
+  const rules = towerRules(stage);
+  if (mode.id === 1) assert.equal(minimum(stage), 2 ** count - 1);
+  if (mode.id === 2) assert.equal(minimum(stage), 3 ** count - 1);
+  if (mode.id === 3) assert.equal(minimum(stage), [7, 21, 59, 163][count - 2]);
+  const s = rules.init(0);
+  assert.deepEqual(s.pegs, opening(stage));
+  for (let n = 0; n < minimum(stage); n++) {
+    const hint = advice(stage, s.pegs)!;
+    assert.equal(rules.play(s, hint.from, en), 0);
+    assert.equal(rules.play(s, hint.to, en), 1);
+    s.steps++;
+  }
+  assert.match(s.end!, /Perfect/);
+  assert.equal(s.pegs[goal].length, count);
+  assert.equal(rules.play(s, goal, en), -1);
+  for (let code = 0; code < 3 ** count; code++) {
+    states++;
+    const pegs = decode(count, code);
+    const left = distance(stage, pegs);
+    const hint = advice(stage, pegs);
+    if (pegs[goal].length === count) {
+      assert.equal(left, 0);
+      assert.equal(hint, undefined);
+      continue;
+    }
+    assert(left > 0 && hint);
+    // Check the shortest-path recurrence against every legal forward edge.
+    // Also reject wrong-way edges, empty sources and larger discs.
+    let shortest = Infinity;
+    for (let from = 0; from < 3; from++)
+      for (let to = 0; to < 3; to++) {
+        const top = pegs[from].at(-1);
+        const can =
+          !!top &&
+          mode.links[from].includes(to) &&
+          top < (pegs[to].at(-1) ?? Infinity);
+        assert.equal(allowed(mode, pegs, from, to), can);
+        if (!can) continue;
+        moves++;
+        const next = pegs.map((p) => p.slice());
+        next[to].push(next[from].pop()!);
+        const cost = distance(stage, next);
+        shortest = Math.min(shortest, cost);
+        if (hint.from === from && hint.to === to) {
+          assert.equal(hint.disc, top);
+          assert.equal(cost, left - 1);
+        }
+      }
+    assert(allowed(mode, pegs, hint.from, hint.to));
+    assert.equal(shortest + 1, left);
+  }
+}
+const classic = towerRules(standard),
+  s = classic.init(0);
+assert.equal(classic.play(s, 2, en), -1);
+assert.match(s.error, /Empty/);
+for (const i of [0, 1, 0]) classic.play(s, i, en);
+const before = structuredClone(s.pegs);
+assert.equal(classic.play(s, 1, en), -1);
+assert.match(s.error, /too big/);
+assert.deepEqual(s.pegs, before);
+assert.equal(s.pick, 0);
+console.log({ challenges: stages.length, states, moves });
