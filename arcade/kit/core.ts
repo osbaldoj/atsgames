@@ -13,6 +13,8 @@ export interface GameContext {
   restart?: boolean;
   brain?: string;
   quit?: () => void;
+  /** Games with their own menus can open several rounds in one mount. */
+  round?: (state: "play" | "pause" | "end" | "reset") => void;
   /** Leave a special session and start the same title in its normal mode. */
   openGameMenu?: () => void;
   badge?: (id: string) => void;

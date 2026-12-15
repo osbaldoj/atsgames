@@ -12,6 +12,7 @@ assert.equal(referralChannel("?utm_source=anonymous", ""), undefined);
 for (const policy of ["optin", "optout", "dnt", "gpc", "unknown"]) {
   let allowed = policy !== "optout";
   const mock = {
+    window: new EventTarget(),
     navigator: {
       onLine: true,
       globalPrivacyControl: policy === "gpc",

@@ -29,6 +29,7 @@ import {
 import { Rankings, boards, type Board, type Entry } from "./rankings";
 type WebHost = {
   quit: () => void;
+  round?: (state: "play" | "pause" | "end" | "reset") => void;
   fullscreen?: () => void;
   tone: typeof nativeTone;
 };
@@ -318,6 +319,7 @@ export async function mountGame(
   function change(next: Stage) {
     drag = null;
     stage = next;
+    web?.round?.(next === "play" || next === "pick" ? "play" : "pause");
     $("modal").hidden =
       next === "play" || next === "pick" || next === "practice";
     mainElement.classList.toggle("practice", !!tutorial);
@@ -403,6 +405,7 @@ export async function mountGame(
     save();
   }
   function start(daily: boolean) {
+    web?.round?.("reset");
     if (player.day !== today()) {
       player.day = today();
       player.dailyBest = 0;
@@ -834,7 +837,10 @@ export async function mountGame(
   }
   function results() {
     session.finishTurn();
-    if (!settled) finishedDay = today();
+    if (!settled) {
+      finishedDay = today();
+      web?.round?.("end");
+    }
     if (!settled && ranks.state.enabled) {
       ranks.record(session);
       void ranks.sync().catch(() => {});

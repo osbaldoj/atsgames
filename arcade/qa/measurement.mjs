@@ -50,6 +50,7 @@ for (const engine of [chromium, webkit]) {
       locale: "es-MX",
       viewport: { width: 390, height: 844 },
     });
+    let unavailable = false;
     const votes = [],
       discoveries = [];
     const payloads = [],
@@ -62,6 +63,7 @@ for (const engine of [chromium, webkit]) {
       if (u.origin !== base) return route.abort();
       const file = u.pathname + (u.pathname.endsWith("/") ? "index.html" : "");
       if (file === "/games/measure") {
+        if (unavailable) return route.fulfill({ status: 503 });
         payloads.push(request.postDataJSON());
         return route.fulfill({ status: 204 });
       }
@@ -94,6 +96,76 @@ for (const engine of [chromium, webkit]) {
         return route.fulfill({ status: 404 });
       }
     });
+    const pending = () =>
+      page.evaluate(() =>
+        Object.keys(localStorage).filter((k) =>
+          k.startsWith("ats.arcade.pending."),
+        ),
+      );
+    await page.goto(base + "/games/fruit-merge/");
+    await page.click("#play");
+    await page.waitForSelector('dialog [data-measure="allow"]');
+    assert.equal(payloads.length, 0);
+    await page.screenshot({
+      path: "arcade-results/" + engine.name() + "-prompt.png",
+    });
+    await page.click('dialog [data-measure="allow"]');
+    const fruit = page.locator("#fruit-merge");
+    await fruit.locator("#skip").click();
+    await page.touchscreen.tap(184, 420);
+    await page.waitForTimeout(1800);
+    await fruit.locator("#pause").click();
+    await page.waitForTimeout(350);
+    const first = payloads.at(-1);
+    assert.equal(first.game, "fruit-merge");
+    assert(first.seconds >= 1);
+    await page.waitForTimeout(1400);
+    await page.evaluate(() =>
+      Object.defineProperty(navigator, "onLine", {
+        value: false,
+        configurable: true,
+      }),
+    );
+    await fruit.locator("#actions .row button").first().click();
+    await fruit.locator("#actions > button").last().click();
+    await fruit.locator("#scene").waitFor({ state: "attached" });
+    await page.waitForTimeout(150);
+    assert.equal((await pending()).length, 2);
+    await page.evaluate(() => {
+      delete navigator.onLine;
+      window.dispatchEvent(new Event("online"));
+    });
+    await page.waitForFunction(
+      () =>
+        !Object.keys(localStorage).some((k) =>
+          k.startsWith("ats.arcade.pending."),
+        ),
+      null,
+      { timeout: 9000 },
+    );
+    const exit = payloads.find(
+      (x) => x.run === first.run && x.state === "exit",
+    );
+    assert.equal(
+      exit?.seconds,
+      first.seconds,
+      "nested menus must not count play time",
+    );
+    assert(
+      payloads.some(
+        (x) => x.run !== first.run && x.restart === 1 && x.state === "start",
+      ),
+    );
+    const before = new Set(payloads.map((x) => x.run));
+    await page.goto(base + "/games/fruit-merge/?lang=es#activity");
+    await page.waitForSelector(".my-activity");
+    assert.match(await page.innerText(".my-activity"), /Fruit Merge/);
+    await page.screenshot({
+      path: "arcade-results/" + engine.name() + "-activity.png",
+    });
+    assert.deepEqual(new Set(payloads.map((x) => x.run)), before);
+    await page.evaluate(() => localStorage.clear());
+    discoveries.length = payloads.length = 0;
     await page.goto(base + "/es/");
     await page.waitForSelector(".poster");
     assert.equal(discoveries.length, 0);
@@ -110,7 +182,7 @@ for (const engine of [chromium, webkit]) {
     };
     await play();
     assert.equal(payloads.length, 0);
-    await page.goto(base + "/es/");
+    await page.goto(base + "/games/snake/");
     await page.click("#settings");
     await page.click('dialog [data-measure="allow"]');
     await play();
@@ -123,6 +195,7 @@ for (const engine of [chromium, webkit]) {
       ["exit"],
     );
     assert.equal(payloads.at(-1)?.restart, 1);
+    if (await page.locator(".snGo:visible").count()) await page.click(".snGo");
     await page.keyboard.press("ArrowRight");
     await page.waitForSelector(".measure-rating button", { timeout: 12000 });
     await page.click(".measure-rating button:nth-child(4)");
@@ -136,16 +209,23 @@ for (const engine of [chromium, webkit]) {
       discoveries.some((e) => e.name === "vote") &&
         discoveries.some((e) => e.name === "revote"),
     );
+    // Keep a failed report through navigation, then withdraw before retry.
+    unavailable = true;
+    await play();
+    assert.equal((await pending()).length, 1);
     const count = payloads.length;
-    await page.goto(base + "/es/");
+    await page.goto(base + "/games/snake/");
     await page.click("#settings");
     await page.click('dialog [data-measure="deny"]');
+    assert.deepEqual(await pending(), []);
+    unavailable = false;
+    await page.evaluate(() => window.dispatchEvent(new Event("online")));
     await play();
     assert.equal(payloads.length, count);
     assert.deepEqual(errors, []);
     console.log(
       engine.name(),
-      "opt-in, decline, restart, exit, end, rating and withdrawal passed",
+      "Fruit Merge touch, pause, restart, offline recovery, opt-in, decline, ratings and withdrawal passed",
     );
   } finally {
     await b.close();

@@ -143,6 +143,7 @@ export async function create(ctx: GameContext): Promise<Game> {
   const full = document.getElementById("full");
   const game = await mountGame(root, webBridge(ctx, scope.signal), {
     quit: () => ctx.quit?.(),
+    round: ctx.round,
     fullscreen:
       full && document.fullscreenEnabled ? () => full.click() : undefined,
     tone: (hz, duration) => ctx.audio.tone(hz, hz, duration, 0.09, "sine"),

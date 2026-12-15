@@ -59,6 +59,7 @@ import {
   type Listing,
 } from "./kit/library";
 import { migrate, Session, key, periods, badges } from "./kit/profile";
+import { activity } from "./kit/activity";
 import { measurement } from "./kit/measurement";
 import { telemetry } from "./kit/telemetry";
 import { notify } from "./kit/feedback";
@@ -74,6 +75,7 @@ try {
 const state = migrate(raw, navigator.language.startsWith("es") ? "es" : "en");
 periods(state, Date.now());
 let session: Session | undefined,
+  roundActive = true,
   ended = false,
   clock = 0;
 const reduce = () =>
@@ -195,6 +197,14 @@ function modal(body: string) {
   q("#close").onclick = () => dialog.close();
   if (!dialog.open) dialog.showModal();
 }
+function myActivity() {
+  modal(activity(catalog, state, t, selected?.id));
+  const note = document.createElement("p");
+  note.textContent = reports.status();
+  dialog.querySelector("h2")!.after(note);
+  dialog.insertAdjacentHTML("beforeend", action("activity-settings", t("Settings", "Ajustes")));
+  q("#activity-settings").onclick = settings;
+}
 function settings() {
   modal(`<h2>${t("Settings", "Ajustes")}</h2>
  <label>${t("Volume", "Volumen")}<input type="range" id="volume" min="0" max="100" value="${state.volume * 100}"></label>
@@ -204,6 +214,8 @@ function settings() {
  <label>${t("Language", "Idioma")}<select id="lang"><option value="en">English</option><option value="es" ${es ? "selected" : ""}>Español</option></select></label>
  ${"serviceWorker" in navigator ? action("manage-downloads", t("Manage downloads", "Administrar descargas")) : ""}
  <p>${t("Your scores and settings stay on this device.", "Tus récords y ajustes se guardan en este dispositivo.")}</p>`);
+  dialog.insertAdjacentHTML("beforeend", action("activity", t("My play time", "Mi tiempo de juego")));
+  q("#activity").onclick = myActivity;
   reports.preferences(dialog, true);
   const manager = q("#manage-downloads");
   if (manager)
@@ -739,6 +751,14 @@ function list(item: Listing, quick?: MouseEvent) {
     drawLibrary(catalog, item, state, t);
   };
   const launch = (eventSource: MouseEvent) => {
+    if (reports.askBeforePlay()) {
+      modal(`<h2>${t("Before you play", "Antes de jugar")}</h2>`);
+      reports.preferences(dialog, false, (click) => {
+        dialog.close();
+        launch(click);
+      });
+      return;
+    }
     if (location.pathname !== url(item)) {
       history.pushState(null, "", modeUrl(item, g.id));
       event("game_open", { id: g.id });
@@ -749,11 +769,11 @@ function list(item: Listing, quick?: MouseEvent) {
       eventSource,
     );
   };
+  q("#play").onclick = launch;
   if (quick) {
     launch(quick);
-    return;
+    if (!dialog.open) return;
   }
-  q("#play").onclick = launch;
   document
     .querySelectorAll<HTMLButtonElement>(".shots button")
     .forEach((b) => (b.onclick = () => modal(b.innerHTML)));
@@ -1031,6 +1051,55 @@ async function start(g: Listing, restart = false, gesture?: Event) {
     q("#audio").innerHTML = svg(state.volume ? "sound" : "mute");
   };
   const saved = (state.games[g.id] ??= {});
+  let loadMs = 0,
+    replay = false;
+  roundActive = true;
+  function beginRound() {
+    if (replay) reports.begin(findListing(catalog, g.id)?.id ?? g.id, true);
+    ended = false;
+    if (!restart && !replay) track("start", findListing(catalog, g.id)!.id);
+    event("game_start", {
+      id: g.id,
+      loadMs: replay ? 0 : loadMs,
+    });
+    session = new Session(
+      g.id,
+      state,
+      (id) => {
+        event("achievement_unlocked", { id });
+        store();
+        notify(
+          badges.find((b) => b[0] === id)?.[i + 1] ??
+            t("Challenge complete", "Reto completado"),
+        );
+      },
+      (id) => findListing(catalog, id)?.id ?? id,
+    );
+  }
+  function round(state: "play" | "pause" | "end" | "reset") {
+    if (token !== generation) return;
+    const wasActive = roundActive;
+    roundActive = state === "play";
+    // A title can mount into a tutorial, a saved menu or a previous result.
+    if (phase === "loading") return;
+    if (state === "play") {
+      if (!session) beginRound();
+      else if (!wasActive) event("game_resume");
+    } else if (session) {
+      if (state === "pause" && wasActive) event("game_pause");
+      if (state === "end" && !ended) {
+        ended = true;
+        event("game_end", { id: g.id });
+      }
+      if (state === "reset") {
+        if (!ended) event("game_abandoned", { id: g.id });
+        event("game_exit");
+        session = undefined;
+        replay = true;
+      }
+      store();
+    }
+  }
   function save(data: Record<string, number>) {
     for (const name of ["mission", "sector", "level", "resume"])
       if (name in data && saved[name] !== data[name])
@@ -1191,6 +1260,7 @@ async function start(g: Listing, restart = false, gesture?: Event) {
       listing: { id: g.id, title: g.title, description: g.description[i] },
       brain: g.brain,
       quit: home,
+      round,
       openGameMenu: () => {
         if (token !== generation) return;
         party?.dispose();
@@ -1260,24 +1330,8 @@ async function start(g: Listing, restart = false, gesture?: Event) {
       8,
     );
     store();
-    if (!restart) track("start", findListing(catalog, g.id)!.id);
-    event("game_start", {
-      id: g.id,
-      loadMs: Math.round(performance.now() - loadingAt),
-    });
-    session = new Session(
-      g.id,
-      state,
-      (id) => {
-        event("achievement_unlocked", { id });
-        store();
-        notify(
-          badges.find((b) => b[0] === id)?.[i + 1] ??
-            t("Challenge complete", "Reto completado"),
-        );
-      },
-      (id) => findListing(catalog, id)?.id ?? id,
-    );
+    loadMs = Math.round(performance.now() - loadingAt);
+    if (roundActive) beginRound();
     run();
     if (document.hidden) pause();
   } catch (err) {
@@ -1348,7 +1402,7 @@ function frame(now: number) {
       now - input.interactedAt < 30000 ||
       input.held.size > 0 ||
       input.pointers.size > 0;
-    session?.advance(dt, Date.now(), engaged);
+    if (roundActive) session?.advance(dt, Date.now(), engaged);
     clock += dt;
     if (clock > 10) {
       store();
@@ -1373,4 +1427,11 @@ function frame(now: number) {
   }
 }
 list(selected ?? catalog[0]);
+function activityLink() {
+  if (location.hash !== "#activity" || phase !== "browse") return;
+  history.replaceState(history.state, "", location.pathname + location.search);
+  myActivity();
+}
+window.addEventListener("hashchange", activityLink);
+activityLink();
 requestAnimationFrame(frame);

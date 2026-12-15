@@ -1,3 +1,4 @@
+import { delivery } from "./delivery";
 import { referralChannel } from "./referral";
 import { domain } from "../../content/site.json";
 import type { Copy } from "./core";
@@ -54,6 +55,10 @@ export function measurement(
     !(navigator as Navigator & { globalPrivacyControl?: boolean })
       .globalPrivacyControl &&
     navigator.doNotTrack !== "1";
+  const queue = enabled
+    ? delivery(preference, () => choice()?.actor)
+    : undefined;
+  let prompted = false;
   let play: ReturnType<typeof newPlay> | undefined,
     count = 0,
     total = 0,
@@ -71,7 +76,7 @@ export function measurement(
   }
   referral("landing");
   function send() {
-    if (!play || play.state === "pending" || !navigator.onLine) return;
+    if (!play || play.state === "pending") return;
     if (choice()?.actor !== play.actor) {
       play = undefined;
       return;
@@ -82,15 +87,7 @@ export function measurement(
     );
     play.revision++;
     lastTime = play.seconds;
-    void fetch("/games/measure", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(play),
-      credentials: "omit",
-      referrerPolicy: "no-referrer",
-      redirect: "error",
-      keepalive: true,
-    }).catch(() => {});
+    queue?.send(play);
   }
   function begin(game: string, restart: boolean) {
     if (!enabled) return;
@@ -134,23 +131,29 @@ export function measurement(
       case "fps":
         total += Number(fields.fps);
         play.fps = Math.min(240, Math.round(total / ++count));
-        if (elapsed() - lastTime < 60) return;
+        if (elapsed() - lastTime < (lastTime ? 20 : 5)) return;
         break;
       default:
         return;
     }
     send();
   }
-  function preferences(root: HTMLElement, force = false) {
+  function preferences(
+    root: HTMLElement,
+    force = false,
+    done?: (event: MouseEvent) => void,
+  ) {
     if (!enabled && !force) return;
     const current = choice();
     if (current && !force) return;
+    if (done)
+      document.querySelectorAll(".measure-choice").forEach((x) => x.remove());
     const note = document.createElement("aside");
     note.className = "measure-choice";
     note.innerHTML = `<div><strong>${t("Help improve ATS Games?", "¿Nos ayudas a mejorar ATS Games?")}</strong>
- <p>${t("Optional play statistics for adults. You can play either way. Change your choice in Settings.", "Estadísticas opcionales para adultos. Puedes jugar elijas lo que elijas. Cambia tu decisión en Ajustes.")}</p>
+ <p>${t("Share game starts and active time? Adults only. Either choice lets you play. You can change it in Settings.", "¿Compartes tus partidas y tiempo activo? Solo para adultos. Puedes jugar con ambas opciones y cambiar tu decisión en Ajustes.")}</p>
  <details><summary>${t("Privacy and data", "Privacidad y datos")}</summary>
- <p>${t("After The Singularity Games Limited uses Cloudflare to measure games, versions, country, device category, play time, restarts, outcomes, performance, errors and catalog interactions. We count visits, dice rolls and first starts from X, Google and Bing without saving referral URLs. Search reports include result counts and the first matching game, never your text. Public star votes are separate and remain attached to a random per-game key, version, date and device category until replaced. A random browser code lasts 32 days to measure returns. Play records expire after 35 days. No ads, names or scores. Cloudflare processes requests for delivery and security. We keep aggregate traffic statistics for 90 days. Declining stops future play reports and removes the code.", "After The Singularity Games Limited usa Cloudflare para medir juegos, versiones, país, tipo de dispositivo, duración, reinicios, resultados, rendimiento, errores e interacciones del catálogo. Contamos visitas, tiradas del dado e inicios de partida desde X, Google y Bing sin guardar las URL de origen. De las búsquedas enviamos la cantidad de resultados y el primer juego encontrado, sin el texto. Los votos públicos son independientes y se conservan con una clave aleatoria por juego, versión, fecha y tipo de dispositivo hasta que los cambies. Un código aleatorio del navegador dura 32 días para medir retornos. Las partidas se eliminan a los 35 días. Sin anuncios, nombres ni puntuaciones. Cloudflare procesa solicitudes para prestar el servicio y protegerlo. Conservamos tráfico agregado 90 días. Rechazar detiene los informes futuros y quita el código.")} <a href="mailto:support@atsgames.com">support@atsgames.com</a></p></details></div>`;
+ <p>${t("After The Singularity Games Limited uses Cloudflare to measure games, versions, country, device category, play time, restarts, outcomes, performance, errors and catalog interactions. We count visits, dice rolls and first starts from X, Google and Bing without saving referral URLs. Search reports include result counts and the first matching game, never your text. Public star votes are separate and remain attached to a random per-game key, version, date and device category until replaced. A random browser code lasts 32 days to measure returns. Reports may wait up to 24 hours on this device for a connection. Play records expire after 35 days. No ads, names or scores. Cloudflare processes requests for delivery and security. We keep aggregate traffic statistics for 90 days. Declining stops future play reports and removes the code.", "After The Singularity Games Limited usa Cloudflare para medir juegos, versiones, país, tipo de dispositivo, duración, reinicios, resultados, rendimiento, errores e interacciones del catálogo. Contamos visitas, tiradas del dado e inicios de partida desde X, Google y Bing sin guardar las URL de origen. De las búsquedas enviamos la cantidad de resultados y el primer juego encontrado, sin el texto. Los votos públicos son independientes y se conservan con una clave aleatoria por juego, versión, fecha y tipo de dispositivo hasta que los cambies. Un código aleatorio del navegador dura 32 días para medir retornos. Los informes pueden esperar conexión hasta 24 horas en este dispositivo. Las partidas se eliminan a los 35 días. Sin anuncios, nombres ni puntuaciones. Cloudflare procesa solicitudes para prestar el servicio y protegerlo. Conservamos tráfico agregado 90 días. Rechazar detiene los informes futuros y quita el código.")} <a href="mailto:support@atsgames.com">support@atsgames.com</a></p></details></div>`;
     if (enabled) {
       const actions = document.createElement("div");
       for (const yes of [false, true]) {
@@ -162,7 +165,7 @@ export function measurement(
           : t("Decline", "Rechazar");
         if (current)
           button.setAttribute("aria-pressed", String(!!current.actor === yes));
-        button.onclick = () => {
+        button.onclick = (event) => {
           play = undefined;
           try {
             localStorage.removeItem(preference);
@@ -177,11 +180,13 @@ export function measurement(
               }),
             );
           } catch {}
+          queue?.flush();
           if (yes) referral("landing");
           document
             .querySelectorAll(".measure-choice")
             .forEach((x) => x.remove());
-          if (force) preferences(root, true);
+          if (done) done(event);
+          else if (force) preferences(root, true);
         };
         actions.append(button);
       }
@@ -228,5 +233,29 @@ export function measurement(
       body,
     }).catch(() => {});
   }
-  return { begin, handle, preferences, track };
+  function askBeforePlay() {
+    if (!enabled || prompted || choice()) return false;
+    prompted = true;
+    return true;
+  }
+  function status() {
+    if (!enabled)
+      return t(
+        "Analytics disabled in this browser",
+        "Analítica desactivada en este navegador",
+      );
+    const value = choice();
+    if (!value)
+      return t(
+        "Sharing not selected",
+        "Aún no has elegido si compartes estadísticas",
+      );
+    return value.actor
+      ? t(
+          "Sharing enabled for new games",
+          "Estadísticas activadas para nuevas partidas",
+        )
+      : t("Sharing disabled", "Estadísticas desactivadas");
+  }
+  return { begin, handle, preferences, track, status, askBeforePlay };
 }
