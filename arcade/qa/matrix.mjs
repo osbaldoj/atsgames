@@ -85,6 +85,8 @@ try {
       .first();
     if (await launch.count()) await launch.tap();
     await p.waitForTimeout(190);
+    // For games that stay silent until input, sample a real effect on demand.
+    if (process.env.AUDIO_KEY) await p.keyboard.press(process.env.AUDIO_KEY);
     const audio = await p.evaluate(async () => {
       const a = window.meter,
         d = new Float32Array(a.fftSize);

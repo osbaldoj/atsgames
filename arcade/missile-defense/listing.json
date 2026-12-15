@@ -3,8 +3,8 @@
   "title": "Missile Defense",
   "family": "quick",
   "description": [
-    "Shield three lunar cities from waves of falling plasma.",
-    "Protege tres ciudades lunares de las lluvias de plasma."
+    "Protect three lunar cities through five waves. Chain shields, slow the plasma rain and choose upgrades.",
+    "Protege tres ciudades lunares durante cinco oleadas. Encadena escudos, frena la lluvia de plasma y elige mejoras."
   ],
   "genre": [
     "Arcade Classics",
@@ -19,14 +19,14 @@
     "gamepad"
   ],
   "controls": [
-    "Tap to expand a shield. Arrows aim and Space activates it.",
-    "Toca para crear un escudo. Usa flechas y Espacio para activarlo."
+    "Tap or click the plasma. Use arrows or the stick to aim and Space or A to activate a shield or choose an upgrade.",
+    "Toca el plasma o haz clic. Con las flechas o la palanca, apunta y pulsa Espacio o A para activar el escudo o elegir una mejora."
   ],
   "orientations": [
     "portrait",
     "landscape"
   ],
-  "version": "1.0",
+  "version": "2.0",
   "readySelector": ".quick-play",
   "cover": "cover.webp",
   "shots": [
