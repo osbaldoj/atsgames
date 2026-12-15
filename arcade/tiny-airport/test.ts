@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { Airport } from "./sim";
+import { lesson } from "./tutorial";
 import { pricing, week } from "./data";
 
 function roundTrip(a: Airport) {
@@ -32,6 +33,33 @@ export function journey(seed: number, classic: boolean) {
   }
   assert(g.complete);
   return g.score;
+}
+function openingLesson(seed: number) {
+  const es = (_en: string, text: string) => text;
+  const shift = new Airport(seed);
+  const target = (shop = false) => lesson(roundTrip(shift), es, shop)?.target;
+  assert.equal(lesson(new Airport(seed, true), es, false), undefined);
+  assert.equal(target(), "flight:0");
+  assert(shift.act({ kind: "accept", index: 0 }));
+  assert.equal(target(), "next");
+  assert(shift.act({ kind: "next" }));
+  assert.equal(target(), "gate:1");
+  assert.equal(target(true), "build:0");
+  assert(shift.act({ kind: "build", index: 0 }));
+  assert.equal(target(), "flight:0");
+  assert(shift.act({ kind: "accept", index: 0 }));
+  assert.equal(target(), "flight:1");
+  assert(shift.act({ kind: "accept", index: 1 }));
+  assert(shift.act({ kind: "cancel", index: 0 }));
+  assert.equal(target(), "flight:0");
+  assert(shift.act({ kind: "accept", index: 0 }));
+  assert.equal(target(), "next");
+  assert(shift.act({ kind: "next" }));
+  assert.equal(target(), "dismiss");
+  assert(shift.contract && shift.working);
+  assert(shift.act({ kind: "next" }));
+  assert(shift.won);
+  assert.equal(target(), undefined);
 }
 export function airportTests() {
   const a = new Airport(123);
@@ -115,10 +143,11 @@ export function airportTests() {
   assert.equal(rain.offer(1).hours, 2);
   assert.equal(rain.jobs[0]?.hours, 3);
   for (let i = 1; i <= 60; i++) {
+    openingLesson(i);
     journey(i, false);
     journey(i, true);
   }
   console.log(
-    "Tiny Airport: 60 weekly careers, 60 classic shifts, contracts, refunds, retry, migration and rain OK",
+    "Tiny Airport: 60 tutorials, 60 weekly careers, 60 classic shifts, contracts, refunds, retry, migration and rain OK",
   );
 }

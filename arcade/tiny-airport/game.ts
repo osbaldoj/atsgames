@@ -2,6 +2,7 @@ import type { Game, GameContext } from "../kit/core";
 import { ensureInteractiveStyle } from "../kit/game-style";
 import { Scene, width, height } from "./art";
 import { Airport, type Action } from "./sim";
+import { lesson, type Lesson } from "./tutorial";
 import { dashboard, modal, type Panel } from "./ui";
 import { gates, pricing, works } from "./data";
 import listing from "./listing.json";
@@ -9,6 +10,8 @@ export async function create(ctx: GameContext): Promise<Game> {
   const { hud, t, input, audio, canvas, save, saved, seed, reducedMotion } =
     ctx;
   let a = Airport.restore(saved, seed),
+    parked: Airport | undefined,
+    guide: Lesson | undefined,
     scene = new Scene(),
     panel: Panel | undefined,
     index = -1,
@@ -34,7 +37,7 @@ export async function create(ctx: GameContext): Promise<Game> {
   const observer = new ResizeObserver(measure);
   const scope = new AbortController();
   function persist() {
-    save(a.save());
+    if (!parked) save(a.save());
   }
   function buttons() {
     return Array.from(
@@ -46,12 +49,42 @@ export async function create(ctx: GameContext): Promise<Game> {
   function refresh(focus?: string) {
     root.inert = !!panel;
     if (map) observer.unobserve(map);
-    root.innerHTML = dashboard(a, t, notice);
+    const training = !!parked;
+    guide =
+      (training || !saved.taGuided) && (!panel || panel === "shop")
+        ? lesson(a, t, panel === "shop")
+        : undefined;
+    if (panel === "shop" && !guide?.target.startsWith("build:"))
+      guide = undefined;
+    root.innerHTML = dashboard(
+      a,
+      t,
+      notice,
+      panel ? undefined : guide,
+      training,
+    );
     map = root.querySelector<HTMLElement>(".at-map")!;
     observer.observe(map);
     measure();
     overlay.hidden = !panel;
-    overlay.innerHTML = panel ? modal(a, t, panel, index) : "";
+    overlay.innerHTML = panel ? modal(a, t, panel, index, guide, training) : "";
+    if (guide) {
+      for (const button of buttons()) {
+        const id = button.dataset.air!;
+        if (id === guide.target) {
+          button.classList.add("at-target");
+          button.setAttribute("aria-describedby", "at-instruction");
+        } else if (
+          !["dismiss", "menu", "close"].includes(id) &&
+          !(
+            id.startsWith("gate:") &&
+            a.jobs[Number(id.split(":")[1])]?.booked === a.s.hour
+          )
+        ) {
+          button.disabled = true;
+        }
+      }
+    }
     if (panel === "shop" && index >= 0)
       overlay.querySelector(".at-focus")?.scrollIntoView({ block: "nearest" });
     if (focus) {
@@ -61,6 +94,10 @@ export async function create(ctx: GameContext): Promise<Game> {
     }
   }
   function open(next?: Panel, selection = -1) {
+    if (parked && next === "menu") {
+      endPractice();
+      return;
+    }
     panel = next ?? (a.planning ? "deal" : undefined);
     index = selection;
     input.reset();
@@ -75,12 +112,18 @@ export async function create(ctx: GameContext): Promise<Game> {
     open(a.done ? "summary" : undefined);
     return true;
   }
-  function replace(g: Airport) {
+  function endPractice() {
+    if (!parked) return;
+    const original = parked;
+    parked = undefined;
+    replace(original, false);
+  }
+  function replace(g: Airport, write = true) {
     a = g;
     scene = new Scene();
     hold = report = 0;
     notice = "";
-    persist();
+    if (write) persist();
     open(a.done ? "summary" : undefined);
   }
   function updateAct(action: Action) {
@@ -140,6 +183,19 @@ export async function create(ctx: GameContext): Promise<Game> {
     if (!input.playing || finished || (!panel && a.done)) return;
     const [id, raw] = cmd.split(":"),
       i = Number(raw);
+    if (id === "practice") {
+      parked = a;
+      replace(new Airport(seed));
+      return;
+    }
+    if (id === "dismiss") {
+      if (parked) endPractice();
+      else {
+        save({ taGuided: 1 });
+        open();
+      }
+      return;
+    }
     if (id === "close") {
       close();
       return;
@@ -232,7 +288,9 @@ export async function create(ctx: GameContext): Promise<Game> {
         i < gates.length &&
         e.clientY > rect.top + rect.height * 0.4
       )
-        click("gate:" + i);
+        root
+          .querySelector<HTMLButtonElement>('[data-air="gate:' + i + '"]')
+          ?.click();
     },
     { signal: scope.signal },
   );
@@ -254,6 +312,8 @@ export async function create(ctx: GameContext): Promise<Game> {
     }
     if (confirm) {
       let target: HTMLButtonElement | undefined = list[active];
+      if (!target && guide)
+        target = list.find((el) => el.dataset.air === guide?.target);
       if (!target && !panel)
         target =
           list.find((el) => el.dataset.air?.startsWith("flight:")) ??
@@ -310,7 +370,12 @@ export async function create(ctx: GameContext): Promise<Game> {
     resume() {
       measure();
     },
-    back: close,
+    back() {
+      if (close()) return true;
+      if (!parked) return false;
+      endPractice();
+      return true;
+    },
     recordKey: () => (a.challenge ? "best" : "careerBest"),
     panel(host, kind, resume) {
       const restart = host.querySelector<HTMLButtonElement>("#restart")!;
@@ -320,7 +385,10 @@ export async function create(ctx: GameContext): Promise<Game> {
           : t("Play again", "Volver a jugar");
       if (kind === "paused") {
         const menu = document.createElement("button");
-        menu.textContent = t("Game menu", "Menú del juego");
+        restart.hidden = !!parked;
+        menu.textContent = parked
+          ? t("Back to my game", "Volver a mi partida")
+          : t("Game menu", "Menú del juego");
         menu.onclick = () => {
           resume();
           open("menu");

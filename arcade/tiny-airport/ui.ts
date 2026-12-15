@@ -9,6 +9,7 @@ import {
   works,
 } from "./data";
 import type { Airport, Flight } from "./sim";
+import type { Lesson } from "./tutorial";
 import type { Copy } from "../kit/core";
 export type Panel =
   | "welcome"
@@ -124,7 +125,36 @@ function prompt(a: Airport, t: Copy) {
     t(". New offers each hour.", ". Las ofertas cambian cada hora.")
   );
 }
-export function dashboard(a: Airport, t: Copy, notice: string) {
+function coach(t: Copy, guide: Lesson, practice: boolean) {
+  const title = guide.complete
+    ? t("Tutorial complete", "Tutorial completado")
+    : (practice ? t("Practice", "Práctica") : "Tutorial") +
+      " · " +
+      guide.step +
+      "/" +
+      guide.total;
+  const label = practice
+    ? t("My game", "Mi partida")
+    : guide.complete
+      ? t("Play on", "Seguir")
+      : t("Skip", "Saltar");
+  return (
+    '<div class="at-coach" aria-live="polite"><div><b>' +
+    title +
+    "</b>" +
+    btn("dismiss", label) +
+    '</div><span id="at-instruction">' +
+    guide.message +
+    "</span></div>"
+  );
+}
+export function dashboard(
+  a: Airport,
+  t: Copy,
+  notice: string,
+  guide?: Lesson,
+  practice = false,
+) {
   const s = a.s,
     day = a.day;
   const title = a.challenge
@@ -211,7 +241,13 @@ export function dashboard(a: Airport, t: Copy, notice: string) {
     .reduce((n, j) => n + j!.seats, 0);
   return (
     '<div class="at-top">' +
-    btn("menu", plane("#ff994c") + "<span>ISLA BRISA</span>⌄", "at-brand") +
+    btn(
+      "menu",
+      practice
+        ? t("← My game", "← Mi partida")
+        : plane("#ff994c") + "<span>ISLA BRISA</span>⌄",
+      "at-brand",
+    ) +
     "</div>" +
     '<div class="at-stats">' +
     btn(
@@ -254,13 +290,17 @@ export function dashboard(a: Airport, t: Copy, notice: string) {
     '</div><div class="at-stations">' +
     stations +
     "</div></div>" +
-    '<section class="at-desk"><div class="at-board">' +
-    t("Flights", "Vuelos") +
-    btn("day", contract(a, t) + " ›", "at-contract") +
-    "</div>" +
-    '<div class="at-guide" aria-live="polite">' +
-    prompt(a, t) +
-    '</div><div class="at-flights">' +
+    '<section class="at-desk">' +
+    (guide
+      ? coach(t, guide, practice)
+      : '<div class="at-board">' +
+        t("Flights", "Vuelos") +
+        btn("day", contract(a, t) + " ›", "at-contract") +
+        "</div>" +
+        '<div class="at-guide" aria-live="polite">' +
+        prompt(a, t) +
+        "</div>") +
+    '<div class="at-flights">' +
     rows +
     "</div>" +
     '<div class="at-controls">' +
@@ -274,7 +314,14 @@ export function dashboard(a: Airport, t: Copy, notice: string) {
     "</div></section>"
   );
 }
-export function modal(a: Airport, t: Copy, page: Panel, index: number) {
+export function modal(
+  a: Airport,
+  t: Copy,
+  page: Panel,
+  index: number,
+  guide?: Lesson,
+  practice = false,
+) {
   const s = a.s;
   const close = btn("close", "×", "at-close").replace(
     "<button",
@@ -366,24 +413,26 @@ export function modal(a: Airport, t: Copy, page: Panel, index: number) {
       );
   } else if (page === "shop") {
     title = t("Upgrade", "Mejoras") + " · " + currency(s.cash);
-    body = works
-      .map((w, i) => {
-        const locked = !a.available(i);
-        return btn(
-          "build:" + i,
-          item(say(t, w.name), say(t, w.info)) +
-            "<b>" +
-            (a.has(w.id)
-              ? "✓"
-              : locked
-                ? t("B first", "Abre B")
-                : currency(w.price)) +
-            "</b>",
-          i === index ? "at-focus" : "",
-          locked || s.cash < w.price,
-        );
-      })
-      .join("");
+    body =
+      (guide ? coach(t, guide, practice) : "") +
+      works
+        .map((w, i) => {
+          const locked = !a.available(i);
+          return btn(
+            "build:" + i,
+            item(say(t, w.name), say(t, w.info)) +
+              "<b>" +
+              (a.has(w.id)
+                ? "✓"
+                : locked
+                  ? t("B first", "Abre B")
+                  : currency(w.price)) +
+              "</b>",
+            i === index ? "at-focus" : "",
+            locked || s.cash < w.price,
+          );
+        })
+        .join("");
   } else if (page === "gate") {
     const j = a.jobs[index]!;
     title = t("Gate ", "Puerta ") + gates[index] + " · " + city(j, t);
@@ -419,6 +468,17 @@ export function modal(a: Airport, t: Copy, page: Panel, index: number) {
   } else if (page === "menu") {
     title = "Tiny Airport";
     body =
+      btn(
+        "practice",
+        item(
+          t("Interactive tutorial", "Tutorial interactivo"),
+          t(
+            "Practice without changing your save",
+            "Practica sin cambiar tu partida",
+          ),
+        ),
+        "at-go",
+      ) +
       mode(false) +
       mode(true) +
       btn("day", t("Daily plan", "Plan del día")) +

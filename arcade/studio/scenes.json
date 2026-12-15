@@ -6,6 +6,7 @@
     600,
     {"tap":"[data-air='gate:1']"},
     {"tap":"[data-air='build:0']"},
+    {"tap":"[data-air='dismiss']"},
     {"tap":"[data-air='flight:2']"},
     {"tap":"[data-air='flight:1']"},
     1300

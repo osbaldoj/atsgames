@@ -61,6 +61,7 @@ try {
   assert.equal((await read()).taWpassengers, 30);
   await tap("gate:1");
   await tap("build:0");
+  await tap("dismiss");
   await tap("flight:2");
   await tap("flight:1");
   await shot("pair", 2);
