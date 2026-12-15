@@ -1,6 +1,6 @@
 import { Stage, action } from "../quick/series";
 import { type Touch } from "../quick/model";
-import { table, rules, posts, letters, colors } from "./table";
+import { table, rules, posts, letters, colors, eclipse } from "./table";
 import {
   advance,
   collidePair,
@@ -14,6 +14,19 @@ import { paint } from "./view";
 
 const bank = (1 << posts.length) - 1;
 export class Play extends Stage {
+  rush = false;
+  remaining = eclipse.seconds;
+  stars = 0;
+  launchState = this.seed >>> 0;
+  get record() {
+    return this.rush ? "eclipseBest" : "best";
+  }
+  get bonusPost() {
+    return this.rush ? eclipse.route[this.stars % eclipse.route.length] : -1;
+  }
+  get started() {
+    return this.active || this.balls < rules.lives || this.extra;
+  }
   balls = rules.lives;
   live: Marble[] = [];
   bats = [new Flipper(1), new Flipper(-1)];
@@ -68,6 +81,13 @@ export class Play extends Stage {
         "Hit either diamond for multiball",
         "Golpea un rombo para la multibola",
       );
+    if (this.rush)
+      return (
+        this.t("Hit ", "Acierta en ") +
+        letters[this.bonusPost] +
+        " ★ +" +
+        eclipse.bonus
+      );
     return this.t("Light up ", "Enciende ") + this.missing;
   }
   get guide() {
@@ -76,6 +96,15 @@ export class Play extends Stage {
       return this.t(
         "Release in the gold zone for +" + rules.points.skill,
         "Suelta en la zona dorada para ganar " + rules.points.skill,
+      );
+    if (this.rush && !this.active)
+      return (
+        this.t(
+          "Launch to start. Each drain costs ",
+          "Lanza para empezar. Cada pérdida resta ",
+        ) +
+        eclipse.penalty +
+        " s."
       );
     if (!this.active)
       return this.t(
@@ -102,6 +131,11 @@ export class Play extends Stage {
         "Release, then flip to aim.",
         "Suelta y vuelve a pulsar para apuntar.",
       );
+    if (this.rush)
+      return this.t(
+        "Light A, B and C for multiball.",
+        "Enciende A, B y C para la multibola.",
+      );
     return this.t(
       "Hold a side to catch. Tap to flip.",
       "Mantén un lado para atrapar. Toca para golpear.",
@@ -113,7 +147,10 @@ export class Play extends Stage {
   }
   private serve(power: number) {
     const launch = table.launch;
-    const variation = (this.random() - 0.5) * launch.variation;
+    const roll = this.random();
+    // Quick's generator returns the unsigned state normalized to [0,1).
+    this.launchState = roll * 2 ** 32;
+    const variation = (roll - 0.5) * launch.variation;
     this.live.push(marble(launch.min + power * launch.span + variation));
   }
   beginCharge() {
@@ -216,6 +253,11 @@ export class Play extends Stage {
       if (this.postFlash[i] > 0) return;
       this.postFlash[i] = 0.14;
       this.award(rules.points.post, p, kind + i, colors.mint);
+      if (i === this.bonusPost) {
+        this.stars++;
+        this.hit(eclipse.bonus, p.x, p.y - 30, colors.gold);
+        this.announce("★ " + letters[i] + "  +" + eclipse.bonus);
+      }
       if (this.multi || this.ready) return;
       this.lit |= 1 << i;
       if (this.ready) {
@@ -232,7 +274,7 @@ export class Play extends Stage {
       this.jackpots++;
       this.jackpot = 1 - i;
       this.hit(rules.points.jackpot * this.mult, p.x, p.y, colors.gold);
-      if (!this.extra) {
+      if (!this.extra && !this.rush) {
         this.extra = true;
         this.balls++;
         this.announce(
@@ -260,6 +302,18 @@ export class Play extends Stage {
       this.sound(560);
       return;
     }
+    if (this.rush) {
+      this.combo = this.comboTime = 0;
+      this.chargeTime(eclipse.penalty);
+      if (!this.over) {
+        this.serve(table.launch.quick);
+        this.announce(
+          this.t("Relaunch", "Relanzamiento") + "  −" + eclipse.penalty + " s",
+        );
+        this.sound(165);
+      }
+      return;
+    }
     this.active = false;
     this.cancel();
     this.comboTime = 0;
@@ -277,7 +331,23 @@ export class Play extends Stage {
       this.end();
     } else this.announce(this.t("Ball lost", "Bola perdida"));
   }
+  private chargeTime(seconds: number) {
+    this.remaining = Math.max(0, this.remaining - seconds);
+    if (this.remaining < 1e-8) {
+      this.remaining = 0;
+      this.active = false;
+      this.cancel();
+      this.status =
+        this.t("Time up", "Tiempo agotado") +
+        " · ★ " +
+        this.stars +
+        " · ×" +
+        this.mult;
+      this.end();
+    }
+  }
   step(dt: number) {
+    if (this.rush && this.active && !this.over) this.chargeTime(dt);
     if (this.over) return;
     this.eventTime = Math.max(0, this.eventTime - dt);
     if (this.charging) this.charge += dt;
@@ -295,7 +365,12 @@ export class Play extends Stage {
       for (let i = this.live.length - 1; i >= 0; i--) {
         const p = this.live[i];
         advance(p, h, this.bats, this.contact);
-        if (p.y > table.height + table.radius) {
+        // Below the flippers a fast ball can leave through either side first.
+        if (
+          p.y > table.height + table.radius ||
+          p.x < -table.radius ||
+          p.x > table.width + table.radius
+        ) {
           this.live.splice(i, 1);
           this.drain();
         }
@@ -328,6 +403,9 @@ export class Play extends Stage {
   snapshot() {
     return {
       ...super.snapshot(),
+      rush: this.rush,
+      remaining: this.remaining,
+      stars: this.stars,
       balls: this.balls,
       live: this.live.map(({ x, y, vx, vy }) => ({ x, y, vx, vy })),
       lit: this.lit,

@@ -54,26 +54,55 @@ function lettering(
   c.fillStyle = fill;
   c.fillText(text, x, y);
 }
-function horizon(c: Pen) {
+function horizon(c: Pen, rush: boolean) {
   // The painted sunset sits below the playfield inserts and ball track.
   const y = 334;
-  halo(c, cx, y - 28, 137, "#ed3e9280");
-  c.save();
-  c.beginPath();
-  c.arc(cx, y - 12, 57, 0, tau);
-  c.clip();
-  const sun = fade(
-    c,
-    y - 69,
-    y + 30,
-    "#ffe68a",
-    "#ff7860",
-    "#f13396",
-    "#711fb3",
-  );
-  for (let i = 0; i < 16; i++)
-    box(c, cx - 60, y - 70 + i * 7, 120, Math.max(1, 7.8 - i * 0.43), 0, sun);
-  c.restore();
+  if (rush) {
+    const cy = y - 36,
+      r = 38;
+    halo(c, cx, cy, 123, "#ffa533b0");
+    for (let i = 0; i < 48; i++) {
+      const a = (tau * i) / 48;
+      const ray = (d: number) => ({
+        x: cx + Math.cos(a) * d,
+        y: cy + Math.sin(a) * d,
+      });
+      path(
+        c,
+        [ray(r + 5), ray(r + (i % 4 ? 10 : 21))],
+        "#ffe2a8a8",
+        i % 4 ? 1 : 2,
+      );
+    }
+    dot(c, cx, cy, r + 3, "#ffad35");
+    ring(c, cx, cy, r, "#fff9bc", 4);
+    dot(
+      c,
+      cx - 2,
+      cy + 1,
+      r - 2,
+      fade(c, cy - r, cy + r, "#18254b", "#100e29", "#543172"),
+    );
+    spark(c, cx + 26, cy - 28, 12, "#fffbe5");
+  } else {
+    halo(c, cx, y - 28, 137, "#ed3e9280");
+    c.save();
+    c.beginPath();
+    c.arc(cx, y - 12, 57, 0, tau);
+    c.clip();
+    const sun = fade(
+      c,
+      y - 69,
+      y + 30,
+      "#ffe68a",
+      "#ff7860",
+      "#f13396",
+      "#711fb3",
+    );
+    for (let i = 0; i < 16; i++)
+      box(c, cx - 60, y - 70 + i * 7, 120, Math.max(1, 7.8 - i * 0.43), 0, sun);
+    c.restore();
+  }
   const ridge = [
     { x: 12, y: 320 },
     { x: 37, y: 298 },
@@ -130,9 +159,11 @@ function horizon(c: Pen) {
     c,
     cx,
     341,
-    "SUPERNOVA",
+    rush ? "ECLIPSE" : "SUPERNOVA",
     32,
-    fade(c, 328, 354, "#fff", "#c2edff", "#9f9aff", "#fc76c8"),
+    rush
+      ? fade(c, 328, 354, "#fff", "#fff1a3", "#fa7636")
+      : fade(c, 328, 354, "#fff", "#c2edff", "#9f9aff", "#fc76c8"),
   );
 }
 function casing(c: Pen, a: Point, b: Point) {
@@ -145,11 +176,21 @@ function casing(c: Pen, a: Point, b: Point) {
   l(2.7, "#73d6ff", -0.8);
   l(0.9, "#f1ffff", -1.4);
 }
-export function playfield(c: Pen) {
+export function landscape(c: Pen, rush = false) {
   c.lineCap = "round";
   c.lineJoin = "round";
-  box(c, 0, 0, w, h, 14, fade(c, 0, h, "#111636", "#302464", "#11152d"));
-  halo(c, 94, 112, 170, "#7336be69");
+  box(
+    c,
+    0,
+    0,
+    w,
+    h,
+    14,
+    rush
+      ? fade(c, 0, h, "#07182d", "#065368", "#11152d")
+      : fade(c, 0, h, "#111636", "#302464", "#11152d"),
+  );
+  halo(c, 94, 112, 170, rush ? "#12ebd050" : "#7336be69");
   halo(c, 243, 162, 142, "#315ce64a");
   const rnd = random(172);
   for (let i = 0; i < 205; i++) {
@@ -170,7 +211,10 @@ export function playfield(c: Pen) {
     line(c, x, 174, x === 67 ? 124 : 196, 245, "#ed69b542", 3);
     line(c, x + 4, 174, x === 67 ? 128 : 200, 245, "#ed69b52c", 1);
   }
-  horizon(c);
+  horizon(c, rush);
+}
+export function playfield(c: Pen, rush = false) {
+  landscape(c, rush);
   box(c, 312, 98, 40, h, 2, fade(c, 100, 513, "#121a38", "#070e22", "#132442"));
   for (let i = 0; i < 36; i++)
     line(c, 343, 110 + i * 8, 345, 110 + i * 8, "#6888a2", 1);
@@ -257,13 +301,19 @@ export function paint(
   reduced = false,
 ) {
   if (base) c.drawImage(base, 0, 0, w, h);
-  else playfield(c);
+  else playfield(c, g.rush);
   c.lineCap = "round";
   c.lineJoin = "round";
   const pulse = reduced ? 1 : 0.5 + Math.sin(g.time * 7) * 0.5;
   lettering(c, cx, 57, "×" + g.mult, 21, mint);
   for (let i = 0; i < posts.length; i++)
     post(c, i, g.multi || !!(g.lit & (1 << i)), g.postFlash[i] > 0);
+  if (g.rush) {
+    const { x, y } = posts[g.bonusPost];
+    ring(c, x, y, 29 + 2 * pulse, gold, 2);
+    spark(c, x, y - 33, 9, gold);
+    spark(c, x, y - 33, 5, "#fff");
+  }
   for (let i = 0; i < targets.length; i++) {
     const { x, y } = targets[i],
       on = g.ready || (g.multi && g.armed && g.jackpot === i);
@@ -284,9 +334,19 @@ export function paint(
         );
     if (g.slingFlash[i] > 0) polygon(c, slings[i], "#ffcf94");
   }
-  if (g.comboTime > 0 && g.combo >= 2)
+  if (g.comboTime > 0 && g.combo >= 2) {
     lettering(c, cx, 382, "COMBO ×" + g.combo, 16, gold);
-  else if (g.multi)
+    line(c, cx - 32, 394, cx + 32, 394, "#604066", 3);
+    line(
+      c,
+      cx - 32,
+      394,
+      cx - 32 + (64 * g.comboTime) / rules.comboWindow,
+      394,
+      gold,
+      3,
+    );
+  } else if (g.multi)
     lettering(c, cx, 382, g.t("MULTIBALL", "MULTIBOLA"), 16, gold);
   else
     for (let i = 0; i < posts.length; i++) {

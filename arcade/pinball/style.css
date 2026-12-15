@@ -49,9 +49,17 @@
   justify-content: space-between;
   align-items: center;
 }
-.nova h2 {
+.nova #novaOpen {
   margin: 0;
-  letter-spacing: 0.045em;
+  box-shadow: none;
+  background: transparent;
+  color: #def6ff;
+  border: 0;
+  border-radius: 9px;
+  min-height: 44px;
+  text-align: left;
+  padding: 0;
+  letter-spacing: 0.025em;
   font:
     italic 600 22px/1 Race,
     sans-serif;
@@ -146,7 +154,7 @@
   .nova p {
     font-size: 12px;
   }
-  .nova h2 {
+  .nova #novaOpen {
     font-size: 18px;
   }
 }
@@ -170,8 +178,8 @@
     display: grid;
     gap: 10px;
   }
-  .nova h2 {
-    font-size: clamp(32px, 5vw, 72px);
+  .nova #novaOpen {
+    font-size: clamp(23px, 4vw, 54px);
   }
   .nova b {
     font-size: clamp(15px, 2.7vh, 24px);
@@ -213,8 +221,8 @@
     order: -1;
     display: flex;
   }
-  .nova h2 {
-    font-size: 24px;
+  .nova #novaOpen {
+    font-size: 18px;
   }
   .nova-score strong {
     font-size: 30px;
@@ -239,5 +247,202 @@
   body.playing:has(.nova) #tools {
     right: auto;
     left: var(--x);
+  }
+}
+.nova b.urgent {
+  color: #ffda68;
+}
+.novaMenu {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+  display: grid;
+  place-items: safe center;
+  background: #060921bb;
+  backdrop-filter: blur(6px);
+  padding: var(--top) var(--x) var(--bottom);
+  overflow: auto;
+  touch-action: pan-y;
+}
+.novaMenu > div,
+#panel section.novaPause {
+  color: #fff;
+  text-align: center;
+  width: min(390px, 100%);
+  border-radius: 24px;
+  padding: clamp(14px, 4vw, 24px);
+  background:
+    radial-gradient(ellipse at top, #412457, transparent 65%), #0e132b;
+  border: 1px solid #8983ca73;
+  box-shadow: 0 22px 55px #0006;
+}
+.novaMenu > div {
+  display: grid;
+  gap: 9px;
+}
+.novaMenu.eclipse > div {
+  background:
+    radial-gradient(ellipse at top, #185063, transparent 68%), #09142d;
+}
+.novaMenu h2 {
+  margin: 0;
+  color: #ff96bf;
+  letter-spacing: 0.06em;
+  font:
+    italic 600 clamp(34px, 11vw, 50px)/1 Race,
+    sans-serif;
+  background: linear-gradient(#fff 20%, #bde2ff 50%, #ae98ff 53%, #ff90d2 90%);
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.novaMenu.eclipse h2 {
+  background-image: linear-gradient(
+    #fff 25%,
+    #fff3a4 52%,
+    #ffb64b 54%,
+    #ff8a69 90%
+  );
+}
+.novaMenu small {
+  letter-spacing: 0.125em;
+  color: #bcdaff;
+  font-size: 13px;
+}
+.novaMenu p {
+  font-size: 15px;
+  color: #f1f4ff;
+  margin: 0 0 6px;
+  line-height: 1.35;
+}
+.novaMenu article {
+  text-align: left;
+}
+.novaMenu article b {
+  color: #ffde79;
+}
+.novaMenu button,
+#panel .novaPause button {
+  border-radius: 14px;
+  min-height: 46px;
+  padding: 8px;
+  font-size: 16px;
+}
+.novaMenu button,
+#panel .novaPause #novaHome {
+  background: #2a2e51;
+  color: #fff;
+  border: 1px solid #636696;
+}
+.novaMenu #novaContinue,
+#panel .novaPause #resume {
+  background: #52f8d7;
+  color: #0a1930;
+  border: 0;
+  box-shadow: inset 0 -4px #19858c;
+}
+.novaMenu #novaExit,
+#panel .novaPause #exit {
+  background: transparent;
+  color: #c6d4f5;
+  border: none;
+}
+.novaMenu [data-sure],
+#panel .novaPause [data-sure] {
+  color: white !important;
+  background: #a01e43 !important;
+}
+.novaMenu button:focus-visible,
+.nova button:focus-visible,
+#panel .novaPause button:focus-visible {
+  outline: 3px solid #ffda75;
+  outline-offset: 2px;
+}
+.novaMenu button:active {
+  transform: translateY(2px);
+}
+.novaMenu[hidden],
+.novaMenu [hidden],
+body:has(.novaHome) #tools {
+  display: none !important;
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .novaMenu > div {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: min(550px, 100%);
+    gap: 6px;
+    padding: 10px;
+  }
+  .novaMenu h2,
+  .novaMenu small,
+  .novaMenu p,
+  .novaMenu article,
+  .novaMenu:has(article:not([hidden])) #novaHelp {
+    grid-column: 1/-1;
+  }
+  .novaMenu h2 {
+    font-size: 30px;
+  }
+  .novaMenu p {
+    font-size: 13px;
+    margin-bottom: 3px;
+  }
+  .novaMenu button {
+    font-size: 14px;
+  }
+  #panel section.novaPause:has(.panel-actions) {
+    display: block;
+    width: min(100%, 490px);
+    padding: 10px;
+  }
+  #panel .novaPause h2 {
+    font-size: 22px;
+  }
+  #panel .novaPause p {
+    margin: 2px;
+  }
+  #panel .novaPause .panel-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  #panel .novaPause button {
+    font-size: 14px;
+  }
+}
+@media (max-height: 360px) and (orientation: landscape) {
+  .nova header {
+    gap: 1px;
+  }
+  .nova-score {
+    min-height: 38px;
+  }
+  .nova-score strong {
+    font-size: 25px;
+  }
+  .nova #novaOpen {
+    font-size: 16px;
+  }
+  .nova b {
+    font-size: 13px;
+  }
+}
+.novaMenu canvas {
+  position: static !important;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4;
+  border-radius: 13px;
+  pointer-events: none;
+}
+.novaMenu:has(article:not([hidden])) canvas {
+  display: none;
+}
+.novaMenu h2 {
+  text-shadow: none;
+  filter: drop-shadow(0 3px #13152c);
+}
+@media (max-height: 610px) {
+  .novaMenu canvas {
+    display: none;
   }
 }

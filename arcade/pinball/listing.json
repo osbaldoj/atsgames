@@ -2,8 +2,8 @@
   "id": "pinball",
   "title": "Pinball",
   "description": [
-    "Light A, B and C on the Supernova table. Hit a diamond for multiball. Flip a ball to light the jackpot.",
-    "Enciende A, B y C en la mesa Supernova. Acierta en un rombo para activar la multibola y devuelve una bola para encender el premio."
+    "Chase multiball on Supernova or follow the star in Eclipse, a 90-second score attack. Switch tables from the menu.",
+    "Activa la multibola en Supernova o sigue la estrella en Eclipse, un contrarreloj de 90 segundos. Cambia de mesa desde el menú."
   ],
   "genre": [
     "Arcade Classics",
@@ -25,7 +25,7 @@
     "portrait",
     "landscape"
   ],
-  "version": "2.0",
+  "version": "2.1",
   "readySelector": ".quick-play",
   "cover": "cover.webp",
   "shots": [

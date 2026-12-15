@@ -6,6 +6,7 @@ for (const engine of [chromium, webkit]) {
     engine === chromium ? { channel: "chromium" } : {},
   );
   const page = await browser.newPage({
+    serviceWorkers: "block",
     viewport: { width: 390, height: 844 },
     hasTouch: true,
     isMobile: true,
@@ -42,10 +43,14 @@ for (const engine of [chromium, webkit]) {
         (n) => document.querySelectorAll(".nova-pressed").length === n,
         n,
       );
+    for (const path of ["measure", "discovery"])
+      await page.route("**/games/" + path, (r) => r.fulfill({ status: 204 }));
+    await page.route("**/games/ratings", (r) => r.fulfill({ json: {} }));
     await page.goto(root + "/games/pinball/?lang=es");
     await page.tap("#play");
     await page.waitForSelector(".nova");
     const center = page.locator('[data-act="boost"]');
+    await page.click("#audio");
     await page.keyboard.down("Space");
     await page.waitForSelector(".nova-gold");
     await page.keyboard.press("Escape");
@@ -92,6 +97,8 @@ for (const engine of [chromium, webkit]) {
     await page.waitForFunction(() => document.querySelector(".nova-dim"));
     await page.tap("#pause");
     await page.tap("#restart");
+    await page.tap("#restart[data-sure]");
+    await page.waitForSelector("#panel #restart", { state: "detached" });
     await page.waitForSelector(".nova");
     await page.keyboard.down("Space");
     await page.waitForSelector(".nova-gold");

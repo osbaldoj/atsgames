@@ -70,7 +70,7 @@ try {
   if (!movie) await grab(1);
   await page.keyboard.press("Space");
   await until(156);
-  if (!movie) await grab(2);
+
   await until(269);
   await page.keyboard.press("ArrowLeft");
   await until(425);
@@ -138,6 +138,16 @@ try {
   assert.equal(result.jackpots, 1);
   assert.equal(result.balls, 4);
   await until(500);
+  if (!movie) {
+    await page.click("#novaOpen");
+    await page.click("#novaMode");
+    await page.click("#novaContinue");
+    await page.keyboard.press("Space");
+    tick = 0;
+    await until(156);
+    assert((await snapshot()).rush);
+    await grab(2);
+  }
   assert.deepEqual(errors, []);
   console.log("Pinball capture", lang, frame, JSON.stringify(result));
 } finally {

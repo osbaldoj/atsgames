@@ -2,6 +2,10 @@ import type { Game, GameContext } from "../kit/core";
 import { Play } from "./rules";
 import { table, colors, sides } from "./table";
 import { paint, playfield } from "./view";
+import { checkpoints, eclipse } from "./table";
+import { adaptLegacyPause } from "../kit/pause";
+import { load, checkpoint } from "./storage";
+import { navigation } from "./menu";
 export { Play };
 
 // Previously installed copies may still point at the common Quick Play stylesheet.
@@ -25,12 +29,22 @@ async function ensureStyle() {
 export async function create(ctx: GameContext): Promise<Game> {
   await ensureStyle();
   const { canvas, hud, input, t, audio } = ctx;
-  const run = new Play(ctx.seed, t, colors.mint);
+  function createRun(rush: boolean, restart = false) {
+    const g = new Play(ctx.seed, t, colors.mint);
+    g.rush = rush;
+    if (!ctx.variant) load(g, restart);
+    g.sound = (hz) => audio.tone(hz * 0.7, hz, 0.11, 0.096, "triangle");
+    return g;
+  }
+  let run = createRun(!ctx.variant && !!ctx.saved.eclipseMode, !!ctx.restart);
+  let delay = 0,
+    elapsed = 0;
+  const save = () => !!ctx.variant || checkpoint(run);
   const root = document.createElement("section");
   root.className = "quick-play nova";
   root.innerHTML = `<header>
  <div class="nova-score"><strong></strong><small></small></div>
- <div class="nova-line"><h2>PINBALL</h2><b></b></div>
+ <div class="nova-line"><button id="novaOpen"></button><b></b></div>
  <div class="nova-mission"><div role="status"></div><p></p></div>
  </header><div class="well"></div>
  <footer><button data-act="left" aria-label="${t("Left flipper", "Paleta izquierda")}">↖</button>
@@ -41,6 +55,7 @@ export async function create(ctx: GameContext): Promise<Game> {
   const well = find(".well"),
     score = find("strong"),
     best = find("small"),
+    open = find("#novaOpen"),
     lives = find("b"),
     goal = find("[role=status]"),
     guide = find("p"),
@@ -48,6 +63,21 @@ export async function create(ctx: GameContext): Promise<Game> {
   const buttons = sides.map((side) => find('[data-act="' + side + '"]'));
   const scope = new AbortController(),
     opts = { signal: scope.signal };
+  canvas.tabIndex = -1;
+  // Pointer activation of the toolbar must not capture the next Space press.
+  // A keyboard user who tabs to the same button keeps native activation.
+  for (const tool of document.querySelectorAll<HTMLElement>(
+    "#tools #audio,#tools #full",
+  )) {
+    tool.addEventListener(
+      "click",
+      (e) => {
+        if (e.detail && input.playing && !root.inert)
+          canvas.focus({ preventScroll: true });
+      },
+      opts,
+    );
+  }
   const ctx2 = canvas.getContext("2d")!,
     base = document.createElement("canvas");
   const set = (e: HTMLElement, s: string) => {
@@ -73,18 +103,57 @@ export async function create(ctx: GameContext): Promise<Game> {
     base.height = Math.round(table.height * ratio);
     const c = base.getContext("2d")!;
     c.scale(base.width / table.width, base.height / table.height);
-    playfield(c);
+    playfield(c, run.rush);
     draw();
   }
   const observer = new ResizeObserver(() => resize(density));
   observer.observe(well);
-  run.sound = (hz) => audio.tone(hz * 0.7, hz, 0.11, 0.096, "triangle");
+  const nav = navigation(
+    ctx,
+    root,
+    () => run,
+    () => {
+      run.cancel();
+      return save();
+    },
+    () => {
+      run = createRun(!run.rush);
+      elapsed = 0;
+      ctx.save({ eclipseMode: +run.rush });
+      resize(density);
+    },
+    () => {
+      delay = run.active ? checkpoints.grace : 0;
+      canvas.focus({ preventScroll: true });
+    },
+  );
+  open.setAttribute("aria-label", t("Main menu", "Menú principal"));
+  open.onclick = () => {
+    if (!run.over) nav.home(true);
+  };
+  window.addEventListener("pagehide", save, opts);
   function refresh() {
     set(score, String(run.score).padStart(5, "0"));
-    set(best, t("Best ", "Récord ") + Math.max(run.score, ctx.saved.best || 0));
-    set(lives, "● ".repeat(run.balls) + "  ×" + run.mult);
+    set(
+      best,
+      t("Best ", "Récord ") + Math.max(run.score, ctx.saved[run.record] || 0),
+    );
+    set(open, "☰  " + (run.rush ? "ECLIPSE" : "SUPERNOVA"));
+
+    set(
+      lives,
+      (run.rush
+        ? Math.ceil(run.remaining) + " s  ·  ★ " + run.stars
+        : "● ".repeat(run.balls)) +
+        "  ×" +
+        run.mult,
+    );
+    lives.classList.toggle(
+      "urgent",
+      run.rush && run.remaining <= eclipse.warning,
+    );
     set(goal, run.goal);
-    set(guide, run.guide);
+    set(guide, delay > 0 ? t("Get ready!", "¡Prepárate!") : run.guide);
     set(
       center,
       run.active
@@ -146,7 +215,7 @@ export async function create(ctx: GameContext): Promise<Game> {
     },
     opts,
   );
-  root.querySelectorAll("button").forEach((el) => {
+  root.querySelectorAll<HTMLButtonElement>("[data-act]").forEach((el) => {
     el.addEventListener(
       "click",
       (e) => {
@@ -175,11 +244,42 @@ export async function create(ctx: GameContext): Promise<Game> {
   return {
     start() {
       resize(density);
+      nav.start();
       audio.tone(328, 660, 0.23, 0.07, "triangle");
+    },
+    back: nav.back,
+    panel: nav.panel,
+    recordKey: () => run.record,
+    canChallenge: () => !run.rush,
+    replay: () => ({ seed: run.seed, level: 1 }),
+    suspend() {
+      if (!run.over) return false;
+      ctx.finish(run.score, run.status, false);
+      return true;
     },
     draw,
     resize,
     update(dt) {
+      if (nav.handle()) return;
+      if (
+        !run.over &&
+        document.activeElement === open &&
+        (input.tap("ok") || input.tap("boost"))
+      ) {
+        nav.home(true);
+        return;
+      }
+      if (delay > 0) {
+        delay -= dt;
+        if (
+          !input.edges.size &&
+          !input.held.size &&
+          input.trigger <= 0.5 &&
+          input.brake <= 0.5
+        )
+          return;
+        delay = 0;
+      }
       for (let i = run.bursts.length - 1; i >= 0; i--)
         if ((run.bursts[i].age += dt) > 0.5) run.bursts.splice(i, 1);
       if (run.over) {
@@ -187,15 +287,29 @@ export async function create(ctx: GameContext): Promise<Game> {
         if (finishIn <= 0) ctx.finish(run.score, run.status, false);
         return;
       }
+      const count = run.live.length;
       controls();
       if (run.active) run.time += dt;
       run.step(dt);
+      elapsed += dt;
+      if (
+        run.over ||
+        run.live.length !== count ||
+        (run.active && elapsed >= checkpoints.interval)
+      ) {
+        save();
+        elapsed = 0;
+      }
     },
     pause() {
       run.cancel();
+      save();
+      if (!ctx.openGameMenu) adaptLegacyPause(hud, nav.panel);
     },
-    resume() {},
+    resume: nav.resume,
     destroy() {
+      save();
+      nav.destroy();
       observer.disconnect();
       scope.abort();
       base.width = 0;

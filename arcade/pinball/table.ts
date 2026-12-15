@@ -87,3 +87,12 @@ export const colors = {
   blue: "#63cfff",
   violet: "#af85ff",
 };
+
+export const eclipse = {
+  seconds: 90,
+  penalty: 5,
+  bonus: 250,
+  route: [0, 2, 1],
+  warning: 10,
+};
+export const checkpoints = { interval: 3, grace: 0.85, confirmMs: 3500 };

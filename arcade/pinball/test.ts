@@ -143,3 +143,118 @@ console.log(
     max: durations[599],
   },
 );
+
+import { restore, serialize } from "./storage";
+import { eclipse } from "./table";
+// The same input sequence after a reload must preserve the jackpot and RNG.
+const split = game();
+split.key("boost");
+advance(split, 269);
+split.key("left");
+advance(split, 156);
+assert(split.multi);
+const continued = game(57);
+assert(restore(continued, serialize(split)));
+assert.equal(serialize(continued), serialize(split));
+for (const g of [split, continued]) {
+  g.key("left");
+  advance(g, 22);
+  assert.equal(g.jackpots, 1);
+  drain(g);
+  drain(g);
+  g.key("boost");
+  advance(g, 80);
+}
+assert.equal(serialize(continued), serialize(split));
+assert(!restore(game(), "{"));
+for (const patch of [
+  { mult: -1 },
+  { live: [{}] },
+  { bats: [] },
+  { rush: true },
+  { launchState: "bad" },
+  { remaining: null },
+]) {
+  assert(
+    !restore(
+      game(),
+      JSON.stringify({ ...JSON.parse(serialize(split)), ...patch }),
+    ),
+  );
+}
+const timed = game();
+timed.rush = true;
+advance(timed, 240);
+assert.equal(timed.remaining, eclipse.seconds);
+timed.key("boost");
+for (const i of eclipse.route) {
+  const score = timed.score;
+  timed.contact("post", i, timed.live[0]);
+  assert(timed.score >= score + eclipse.bonus);
+}
+assert.equal(timed.stars, eclipse.route.length);
+assert(timed.ready);
+timed.contact("target", 0, timed.live[0]);
+assert(timed.multi);
+timed.contact("bat", 0, timed.live[0]);
+timed.contact("target", 1, timed.live[0]);
+assert.equal(timed.jackpots, 1);
+assert.equal(timed.extra, false);
+drain(timed);
+drain(timed);
+assert(timed.remaining > eclipse.seconds - 1);
+drain(timed);
+assert(timed.active && timed.remaining < eclipse.seconds - eclipse.penalty);
+const resume = game();
+resume.rush = true;
+assert(restore(resume, serialize(timed)));
+resume.remaining = 0.5;
+advance(resume, 30);
+assert(resume.over);
+timed.remaining = eclipse.penalty;
+drain(timed);
+assert(timed.over);
+for (let seed = 1; seed <= 100; seed++) {
+  const g = game(seed * 701);
+  g.rush = true;
+  g.key("boost");
+  for (let i = 0; i < eclipse.seconds * 60 && !g.over; i++) {
+    if (i % 35 === 0) g.key(i % 2 ? "left" : "right");
+    if (i % 121 === 0) g.nudge();
+    advance(g, 1);
+    if (!g.over && i % 90 === 0) {
+      const copy = game();
+      copy.rush = true;
+      assert(restore(copy, serialize(g)));
+      assert.equal(serialize(copy), serialize(g));
+    }
+  }
+  assert(g.over && g.remaining === 0 && g.score > 0);
+}
+console.log(
+  "100 Eclipse runs, timed stars, protected drains, expiry, multiball continuation and corrupt saves OK",
+);
+// A ball can be partially outside the glass for a few frames before a drain.
+for (const [seed, last] of [
+  [54693, 2733],
+  [53766, 4392],
+]) {
+  const g = game(seed);
+  g.rush = seed === 54693;
+  for (let i = 0; i <= last + 30 && !g.over; i++) {
+    if (!g.active) g.key("boost");
+    if (i % 18 === 0) {
+      g.key("left");
+      g.key("right");
+    }
+    if (i % 170 === 0) g.nudge();
+    advance(g, 1);
+    if (g.over) break;
+    if (i >= last - 10) {
+      const h = game();
+      h.rush = g.rush;
+      assert(restore(h, serialize(g)));
+      assert.equal(serialize(h), serialize(g));
+    }
+  }
+}
