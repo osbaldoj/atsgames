@@ -167,6 +167,31 @@ for (const engine of [chromium, webkit]) {
       .locator('[data-move="0"]')
       .dragTo(page.locator('[data-move="1"]'));
     assert.equal(await moves(), 1);
+    if (engine === chromium) {
+      // A mouse drag cannot exercise the touch target's implicit capture.
+      const session = await page.context().newCDPSession(page);
+      const center = async (selector) => {
+        const r = await page.locator(selector).boundingBox();
+        return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+      };
+      const touch = (type, point) =>
+        session.send("Input.dispatchTouchEvent", {
+          type,
+          touchPoints: point ? [point] : [],
+        });
+      await tap("#undo");
+      const source = await center(".ring:last-child");
+      const dest = await center('[data-move="1"]');
+      for (const cancel of [true, false]) {
+        await touch("touchStart", source);
+        await touch("touchMove", { x: (source.x + dest.x) / 2, y: source.y });
+        await touch("touchMove", dest);
+        await touch(cancel ? "touchCancel" : "touchEnd");
+        await page.waitForSelector(".hn-drag", { state: "detached" });
+        assert.equal(await moves(), cancel ? 0 : 1);
+      }
+      await session.detach();
+    }
     await choose(17);
     for (const size of [
       [320, 568],

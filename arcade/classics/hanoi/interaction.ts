@@ -97,6 +97,13 @@ export function dragDiscs(
     post(to).click();
     field.classList.remove("hn-dropping");
   };
-  field.onpointercancel = field.onlostpointercapture = clear;
+  field.onpointercancel = (event) => {
+    if (event.pointerId === drag?.id) clear();
+  };
+  field.onlostpointercapture = (event) => {
+    // Touch starts with implicit capture on a child. When the surface takes
+    // over, that child's loss bubbles here and must not cancel the drag.
+    if (event.target === field && event.pointerId === drag?.id) clear();
+  };
   return clear;
 }
