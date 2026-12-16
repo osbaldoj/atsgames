@@ -140,6 +140,10 @@ async function run(engine, width, height) {
           ? '[data-action="close"]'
           : "#rules",
       );
+      if (id === "pairs") {
+        await act("#pmMenu");
+        await act('[data-stage="0"]');
+      }
       const seq = await sample(p, id, actions);
       if (id === "fifteen") {
         const j = Number(await p.locator(".hole").getAttribute("data-move"));
@@ -213,6 +217,7 @@ async function run(engine, width, height) {
       if (id === "fifteen") await act("#ftAccept");
       if (id === "magic-square") await act("#msAccept");
       if (id === "sum-lines") await act("#slAccept");
+      if (id === "pairs") await act("#pmAccept");
       await p.waitForSelector(".tabletop");
       assert.equal((await count()).split(" ").at(-1), "0");
       if (id === "chess" || id === "three-in-row") {

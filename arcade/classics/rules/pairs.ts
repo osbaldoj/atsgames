@@ -1,35 +1,18 @@
-import {
-  initial,
-  grid,
-  range,
-  random,
-  shuffle,
-  button,
-  tabletop,
-  type Rules,
-} from "../table";
-const shapes = ["◆", "●", "▲", "★", "✦", "■", "✚", "♥"];
+import { initial, grid, button, type Rules } from "../table";
+import { classic, shapes, reveal } from "../pairs/puzzle";
 const init = (seed: number) => ({
   ...initial(),
-  b: shuffle([...range(8), ...range(8)], random(seed)),
+  b: classic(seed),
   open: [] as number[],
   cleared: [] as number[],
 });
 export const rules: Rules<ReturnType<typeof init>> = {
   init,
   play(s, i, t) {
-    if (s.b[i] === undefined || s.cleared.includes(i)) return -1;
-    if (s.open.length === 2) s.open = [];
-    if (s.open.includes(i)) return -1;
-    s.open.push(i);
-    if (s.open.length === 1) return 0;
-    if (s.b[s.open[0]] === s.b[i]) {
-      s.cleared.push(...s.open);
-      s.open = [];
-    }
+    const result = reveal(s, i, 2, shapes.length);
     if (s.cleared.length === 16)
       s.end = t("All pairs found", "Todas las parejas");
-    return 1;
+    return result;
   },
   hint: (s, t) =>
     s.cleared.length / 2 +
@@ -60,4 +43,4 @@ export const rules: Rules<ReturnType<typeof init>> = {
     "Destapa dos fichas. Las figuras iguales se quedan visibles. Si son distintas, recuérdalas y toca la siguiente ficha. Encuentra ocho parejas en el menor número de intentos.",
   ],
 };
-export const create = tabletop(rules);
+export { create } from "../pairs/game";
