@@ -175,9 +175,10 @@
 #hud .sdk .digits .candidates {
   display: grid;
   grid-template-columns: repeat(var(--columns), 1fr);
-  width: 95%;
-  height: 94%;
-  font-size: calc(28cqi / var(--side));
+  width: 89%;
+  height: 89%;
+  grid-auto-rows: 1fr;
+  font-size: calc(30cqi / var(--side));
   color: #154e70;
   font-weight: 700;
   align-items: center;
@@ -321,6 +322,7 @@
   border-color: #bbfff1;
 }
 .sdk .helpers [aria-pressed="true"] svg {
+  fill: none;
   color: #133747;
 }
 .sdk button:disabled {
@@ -646,4 +648,45 @@ html[data-input="mouse"] .sdk-sheet button:hover {
 }
 .sdk-sheet button:focus-visible {
   outline-offset: 0;
+}
+
+#hud .sdk.pencil .digits .chosen.edit:not(.conflict) {
+  background: #c0f7e6;
+  box-shadow: inset 0 0 0 3px #087262;
+}
+#hud .sdk.pencil .digits .chosen.edit:empty:before {
+  width: 54%;
+  height: 54%;
+  bottom: 23%;
+  border-radius: 0;
+  background: radial-gradient(circle, #17695e 24%, transparent 28%) 0 0/33.333%
+    33.333%;
+}
+#hud .sdk.pencil .digit-keys button[aria-pressed="true"] {
+  box-shadow:
+    inset 0 0 0 2px #0f6055,
+    0 3px #369c8e;
+}
+#hud .sdk .history button {
+  padding: 0 2px;
+  gap: 3px;
+  font-size: 12px;
+}
+@media (min-width: 480px) and (orientation: landscape), (max-width: 380px) {
+  #hud .sdk .history svg {
+    display: none;
+  }
+  #hud .sdk .helpers button,
+  #hud .sdk .history button {
+    font-size: clamp(11px, 2.65vw, 12px);
+    padding: 0;
+  }
+}
+@media (max-width: 660px) and (orientation: landscape) {
+  #hud .sdk .history button {
+    font-size: 10px;
+  }
+  #hud .sdk .helpers button {
+    font-size: 10px;
+  }
 }

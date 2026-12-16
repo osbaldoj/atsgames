@@ -16,6 +16,8 @@ export type Layout = {
   boxRows?: number;
   holes: [number, number, number];
   signs?: number;
+  // Optional free entry changes player input only. Generation still enforces uniqueness.
+  freeEntry?: boolean;
   help: [string, string];
 };
 const levels: [string, string][] = [
@@ -26,7 +28,14 @@ const levels: [string, string][] = [
 export const NOTES = 101,
   HINT = 102,
   LEVEL = 110;
-export function latin({ size: n, boxRows, holes, signs, help }: Layout) {
+export function latin({
+  size: n,
+  boxRows,
+  holes,
+  signs,
+  help,
+  freeEntry = false,
+}: Layout) {
   const cells = range(n * n),
     numbers = range(n).map((i) => i + 1),
     base = cells.length;
@@ -229,7 +238,7 @@ export function latin({ size: n, boxRows, holes, signs, help }: Layout) {
         d = hint ? s.solution[k] : i - base;
       if (d < 0 || d > n || s.given[k]) return -1;
       const bit = 1 << (d - 1);
-      if (d && !(mask(s.b, k, s.pairs) & bit)) {
+      if (!freeEntry && d && !(mask(s.b, k, s.pairs) & bit)) {
         // A misplaced value can block a hint. Remove it before revealing another.
         if (hint) {
           s.b[k] = 0;
@@ -247,9 +256,14 @@ export function latin({ size: n, boxRows, holes, signs, help }: Layout) {
       if (hint) s.hints++;
       s.marks[k] = 0;
       s.b[k] = d;
-      if (d) for (const j of peers[k]) s.marks[j] &= mask(s.b, j, s.pairs);
-      if (!s.b.includes(0)) s.end = t("Grid solved", "Cuadrícula resuelta");
-      else if (d)
+      // Only cross out the digit just written. Other pencil marks are private guesses.
+      if (d)
+        for (const j of peers[k])
+          s.marks[j] &= freeEntry ? ~bit : mask(s.b, j, s.pairs);
+      if (!s.b.includes(0)) {
+        if (s.b.every((value, index) => value === s.solution[index]))
+          s.end = t("Grid solved", "Cuadrícula resuelta");
+      } else if (d)
         for (let step = 1; step < base; step++) {
           const j = (k + step) % base;
           if (!s.b[j]) {

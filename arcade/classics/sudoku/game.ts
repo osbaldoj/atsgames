@@ -148,8 +148,7 @@ export function sudoku(rules: SudokuRules, height: number) {
       }
       if (i < base) return select(i);
       if (i >= LEVEL && locked()) return;
-      const at = s.pick,
-        d = i - base;
+
       if (s.given[selected] && i <= base + g.n) {
         paint(
           t(
@@ -164,23 +163,15 @@ export function sudoku(rules: SudokuRules, height: number) {
       const old = s.b.slice();
       const result = run.execute(i);
       if (result < 0) {
-        const matches =
-          d > 0 ? g.peers[at].filter((j) => j !== at && s.b[j] === d) : [];
-        const unit = g.units[at].findIndex((group) =>
-          group.some((j) => matches.includes(j)),
-        );
-        const msg =
-          unit >= 0
-            ? d + t(" already in this ", " repetido en ") + t(...g.labels[unit])
-            : s.pencil && s.b[at]
-              ? t(
-                  "Erase the digit before taking notes",
-                  "Borra la cifra antes de anotar",
-                )
-              : s.b[at]
-                ? t("Already entered", "Ya está escrita")
-                : t("Empty cell", "Casilla vacía");
-        paint(msg, [at, ...matches]);
+        if (s.pencil && s.b[s.pick]) {
+          paint(
+            t(
+              "Erase this digit to use Pencil",
+              "Borra la cifra para usar Lápiz",
+            ),
+            [s.pick],
+          );
+        } else return;
         sound("error");
         return;
       }
@@ -189,9 +180,7 @@ export function sudoku(rules: SudokuRules, height: number) {
       let msg = "",
         effect: number[] = [];
       if (changed >= 0 && s.b[changed]) {
-        const complete = g.units[changed].filter((group) =>
-          group.every((j) => s.b[j] === s.solution[j]),
-        );
+        const complete = g.completeUnits(s.b, changed);
         if (complete.length) {
           msg =
             "✓ " +
@@ -203,8 +192,12 @@ export function sudoku(rules: SudokuRules, height: number) {
           effect = complete.flat();
         } else if (i === HINT)
           msg = t("Hint applied", "Pista aplicada") + " · " + s.b[changed];
-      } else if (i === HINT)
-        msg = t("Conflicting digit cleared", "Cifra incorrecta eliminada");
+      }
+      // A valid last row can still leave a conflict elsewhere on the board.
+      if (!s.end && !s.b.includes(0)) {
+        effect = [];
+        msg = "";
+      }
       if (s.end) {
         msg = t(
           "✓ Grid solved · Tap to continue",
@@ -234,6 +227,21 @@ export function sudoku(rules: SudokuRules, height: number) {
       if (run.state.end) return finish();
       if (id === "sdk-menu") return open();
       if (id === "rules") return nav.rules();
+      if (id === "ink") {
+        if (run.state.pencil) play(NOTES);
+        return;
+      }
+      if (id === "verify") {
+        const conflicts = g.duplicates(run.state.b);
+        paint(
+          conflicts.length
+            ? t("Check the repeated digits", "Revisa las cifras repetidas")
+            : t("No repeated digits", "No hay cifras repetidas"),
+          conflicts,
+        );
+        sound(conflicts.length ? "error" : "note");
+        return;
+      }
       if (id === "logic") {
         const step = g.explain(run.state, t);
         run.assist();
@@ -298,10 +306,11 @@ export function sudoku(rules: SudokuRules, height: number) {
             Number(key === "arrowright") - Number(key === "arrowleft"),
             Number(key === "arrowdown") - Number(key === "arrowup"),
           );
+      else if (key === "v") fn = () => action("verify");
       else if (key === "l") fn = () => action("logic");
       else if (key === "h") fn = () => play(HINT);
       else {
-        const command = rules.key?.(key);
+        const command = rules.key?.(e.key);
         if (command !== undefined) fn = () => play(command);
       }
       const current = document.activeElement;

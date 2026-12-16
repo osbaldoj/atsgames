@@ -48,13 +48,13 @@ export function menu(
         ) +
         "</p><p>" +
         t(
-          "Tap a fixed number to find its matches. Small counts show how many are missing.",
-          "Toca una cifra fija para ver sus iguales. El contador bajo cada tecla indica cuántas faltan.",
+          "Pencil (N) lets you write several small digits, like 1 and 4. Tap one again to remove it. Tap Number, then your answer.",
+          "Con Lápiz (N), anota el 1 y el 4 en pequeño. Repite una cifra para quitarla. Cuando decidas, toca Cifra y escribe tu respuesta.",
         ) +
         "</p><p>" +
         t(
-          "Notes (N) marks possibilities. Logic (L) explains a step. Hint (H) fills a cell or corrects an error. Both aids cost the star.",
-          "Notas (N) marca opciones. Lógica (L) explica un paso. Pista (H) llena una casilla o corrige un error. Ambas ayudas cuestan la estrella.",
+          "Check (V) shows repeats without giving the answer. Logic (L) explains a step. Hint (H) fills a cell or corrects an error. Both aids cost the star.",
+          "Revisar (V) señala repeticiones sin revelar la solución. Lógica (L) explica un paso. Pista (H) llena una casilla o corrige un error. Ambas ayudas cuestan la estrella.",
         ) +
         "</p>" +
         action("sdk-back", t("Back", "Volver")),

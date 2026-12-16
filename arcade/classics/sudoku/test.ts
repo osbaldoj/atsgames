@@ -42,6 +42,41 @@ for (const { rules, build } of [classic, mini]) {
     key = "slot" + n;
   const { board, solution } = build(seed, 2),
     at = board.indexOf(0);
+  // Pencil accepts even a digit already used in the same group. The user
+  // decides when to check. A full board with a duplicate remains editable.
+  const draft = session(rules, en, key, seed, 2);
+  const conflict = g.peers[at].find((i) => board[i])!;
+  const repeated = board[conflict];
+  assert(repeated);
+  draft.execute(NOTES);
+  for (const digit of new Set([1, 4, repeated]))
+    assert.equal(draft.execute(length + digit), 1);
+  assert.equal(draft.state.b[at], 0);
+  const marks = draft.state.marks[at];
+  assert(marks & 1 && marks & 8);
+  draft.execute(NOTES);
+  assert.equal(draft.execute(length + repeated), 1);
+  assert.equal(draft.state.marks[at], 0);
+  assert(g.duplicates(draft.state.b).includes(conflict));
+  assert(g.duplicates(draft.state.b).includes(at));
+  draft.history(false);
+  assert.equal(draft.state.marks[at], marks);
+  draft.history(true);
+  for (const i of g.cells)
+    if (!draft.state.b[i]) {
+      draft.execute(i);
+      draft.execute(length + solution[i]);
+    }
+  assert(!draft.state.b.includes(0));
+  assert(!draft.state.end);
+  draft.save();
+  const full = session(rules, en, key, 0);
+  assert.deepEqual(full.state.b, draft.state.b);
+  assert(!full.state.end);
+  full.execute(at);
+  assert.equal(full.execute(length + solution[at]), 1);
+  assert(full.state.end);
+  assert.equal(g.duplicates(full.state.b).length, 0);
   const log = [LEVEL + 2, at, NOTES, length + solution[at]];
   storage.set(key, JSON.stringify({ seed, log }));
   const run = session(rules, en, key, 0);

@@ -40,6 +40,19 @@ export function geometry(n: number, height: number) {
     ["column", "columna"],
     ["box", "bloque"],
   ];
+  // A manual check reports visible repetitions only, without consulting the solution.
+  function duplicates(board: number[]) {
+    return cells.filter(
+      (i) => board[i] && peers[i].some((j) => j !== i && board[j] === board[i]),
+    );
+  }
+  function completeUnits(board: number[], at: number) {
+    return units[at].filter(
+      (group) =>
+        group.every((i) => board[i]) &&
+        new Set(group.map((i) => board[i])).size === n,
+    );
+  }
   function explain(
     s: Puzzle,
     t: Copy,
@@ -116,6 +129,8 @@ export function geometry(n: number, height: number) {
     peers,
     labels,
     choices,
+    duplicates,
+    completeUnits,
     explain,
   };
 }

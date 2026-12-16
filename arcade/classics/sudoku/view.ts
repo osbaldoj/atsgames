@@ -8,6 +8,8 @@ const paths = {
   menu: "M3 5h18M3 12h18M3 19h18",
   undo: "M8 5l-5 5 5 5M3 10h11a6 6 0 010 12",
   redo: "M16 5l5 5-5 5M21 10H10a6 6 0 000 12",
+  ink: "M10 3L6 21M18 3l-4 18M4 9h17M3 15h17",
+  verify: "M15 15l6 6M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0M7 10l2 2 4-4",
   notes: "M4 16L16 4l4 4L8 20H4zM13 7l4 4",
   erase: "M3 14l11-11 7 7-11 11H9zM8 9l7 7M9 21h12",
   logic: "M9 18c0-4-4-4-4-9a7 7 0 1114 0c0 5-4 5-4 9zM10 21h4",
@@ -45,8 +47,8 @@ export function view(
  <div class="tier"></div>
  <div class="sdk-notice" role="status" aria-live="polite"></div>
  <div class="digit-keys">${digits.map((d) => button(base + d, d + "<small></small>")).join("")}</div>
- <div class="helpers">${control("notes", t("Notes", "Notas"), NOTES)}${control("erase", t("Erase", "Borrar"), base)}${control("logic", t("Logic", "Lógica"))}${control("hint", t("Hint", "Pista"), HINT)}</div>
- <div class="history">${control("undo", t("Undo", "Deshacer"))}${control("redo", t("Redo", "Rehacer"))}${control("rules", t("Rules", "Reglas"))}</div>
+ <div class="helpers">${control("notes", t("Pencil", "Lápiz"), NOTES)}${control("ink", t("Number", "Cifra"))}${control("erase", t("Erase", "Borrar"), base)}${control("logic", t("Logic", "Lógica"))}${control("hint", t("Hint", "Pista"), HINT)}</div>
+ <div class="history">${control("undo", t("Undo", "Deshacer"))}${control("redo", t("Redo", "Rehacer"))}${control("verify", t("Check", "Revisar"))}${control("rules", t("Rules", "Reglas"))}</div>
  </div></div>`;
   const find = (q: string) => root.querySelector<HTMLElement>(q)!;
   const board = find(".digits"),
@@ -108,17 +110,37 @@ export function view(
             "Fixed digit · choose an empty cell",
             "Cifra fija · toca una casilla vacía",
           )
-        : s.pencil
+        : !remaining
           ? t(
-              "Notes on · tap a digit to mark it",
-              "Notas activas · toca una cifra para anotarla",
+              "Grid full · use Check to find repeats",
+              "Tablero lleno · toca Revisar",
             )
-          : !s.steps
-            ? t(
-                "Tap an empty cell, then a digit",
-                "Toca una casilla vacía y luego una cifra",
-              )
-            : t("Try Logic to explain a move", "Lógica te explica una jugada"));
+          : s.pencil
+            ? s.marks[selected]
+              ? t(
+                  "To confirm, tap Number then a digit",
+                  "Para confirmar, toca Cifra y luego un número",
+                )
+              : t(
+                  "Pencil · choose one or more digits",
+                  "Lápiz · anota una o varias opciones",
+                )
+            : s.marks[selected]
+              ? t(
+                  "Tap a digit to replace your notes",
+                  "Elige una cifra para sustituir tus notas",
+                )
+              : !s.steps
+                ? t(
+                    "Tap a cell · try Pencil for small notes",
+                    "Elige una casilla · usa Lápiz para anotar",
+                  )
+                : t(
+                    "Check highlights repeated digits",
+                    "Revisar señala cifras repetidas",
+                  ));
+    root.classList.toggle("pencil", s.pencil);
+    find("#ink").setAttribute("aria-pressed", String(!s.pencil));
     status.textContent = feedback;
     status.className =
       "sdk-notice" + (errors.length ? " warning" : message ? " positive" : "");
@@ -176,7 +198,7 @@ export function view(
     }
     for (const d of digits) {
       const key = keys[d - 1],
-        count = n - s.b.filter((v) => v === d).length;
+        count = Math.max(0, n - s.b.filter((v) => v === d).length);
       key.querySelector("small")!.textContent = count ? String(count) : "✓";
       key.className = count ? "" : "done";
       key.setAttribute(
@@ -185,7 +207,11 @@ export function view(
       );
       key.setAttribute(
         "aria-pressed",
-        String(!!(s.marks[selected] & (1 << (d - 1)))),
+        String(
+          s.pencil &&
+            !s.given[selected] &&
+            !!(s.marks[selected] & (1 << (d - 1))),
+        ),
       );
     }
     find("#notes").setAttribute("aria-pressed", String(s.pencil));
