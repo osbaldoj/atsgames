@@ -180,6 +180,30 @@ for (const type of [webkit, chromium]) {
     catalog.setDefaultTimeout(15000);
     catalog.on("pageerror", (e) => errors.push(e.message));
     await catalog.goto(base + "/?lang=en");
+    const bubbleCard = catalog.locator('.poster[data-id="burbujitas"]');
+    const section = catalog.locator('[data-genre="toddlers"]:visible');
+    await section.waitFor();
+    assert.equal((await section.innerText()).trim(), "Toddlers");
+    assert(
+      await section.evaluate(
+        (e) => e.getBoundingClientRect().right <= innerWidth,
+      ),
+    );
+    assert(
+      await bubbleCard.evaluate(
+        (e) => e.getBoundingClientRect().top < innerHeight,
+      ),
+    );
+    await section.tap();
+    assert.equal(new URL(catalog.url()).searchParams.get("genre"), "toddlers");
+    await catalog.reload();
+    await bubbleCard.waitFor();
+    assert.match(await catalog.innerText(".chosen"), /Ages 2–3/);
+    assert.equal(
+      await catalog.locator('.poster[data-id="voxel-golf"]').count(),
+      0,
+    );
+    await catalog.tap(".chosen [data-act=home]");
     await catalog.fill("#search", "burbujitas");
     const result = catalog
       .locator('a.game-link[href="/games/burbujitas/"]:visible')

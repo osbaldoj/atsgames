@@ -8,6 +8,8 @@ import {
   indexGames,
   select,
   genres,
+  genreOrder,
+  genreLabels,
   groups,
   labels,
   sorts,
@@ -73,9 +75,7 @@ export function mountCatalog({
   const locale = +(p.language === "es");
   const titles: Record<string, Record<string, string>> = {
     genre: Object.fromEntries(
-      Object.entries(genres)
-        .slice(1)
-        .map(([k, v]) => [k, v[locale]]),
+      genreOrder.slice(1).map((k) => [k, genreLabels[k][locale]]),
     ),
     ...labels(t),
   };

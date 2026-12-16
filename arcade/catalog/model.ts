@@ -9,6 +9,18 @@ import { prefersTouch } from "../kit/input";
 import { totals } from "./ratings";
 export { options };
 export const genres: Record<string, string[]> = options.genres;
+// Promote sections in navigation without renumbering existing category events.
+export const genreOrder = [
+  ...new Set([
+    "all",
+    ...Object.keys(options.featuredGenres),
+    ...Object.keys(genres),
+  ]),
+];
+export const genreLabels: Record<string, string[]> = {
+  ...genres,
+  ...options.featuredGenres,
+};
 const extra = Object.entries(options.extra).map(([key, ids]) => ({
   key,
   ids: new Set(ids.split(" ")),
@@ -16,6 +28,8 @@ const extra = Object.entries(options.extra).map(([key, ids]) => ({
 const tidy = (s: string) =>
   s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
 const aliases: Record<string, string> = {
+  toddlers:
+    "toddler toodlers pequeños infantil preescolar bebés niños 2 3 años ages",
   pairs: "memorama memoria memory",
   snake: "serpiente vibora culebra",
   chess: "ajedrez",

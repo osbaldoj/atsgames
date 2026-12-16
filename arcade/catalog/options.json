@@ -15,9 +15,14 @@
     "cards": ["Cards", "Cartas", "#b72650"],
     "numbers": ["Numbers", "Números", "#376bd1"],
     "management": ["Management", "Gestión", "#3d9d86"],
-    "platform": ["Platformers", "Plataformas", "#0d836f"]
+    "platform": ["Platformers", "Plataformas", "#0d836f"],
+    "toddlers": ["Toddlers", "Peques", "#0485ac"]
+  },
+  "featuredGenres": {
+    "toddlers": ["Toddlers · Ages 2–3", "Peques · 2 a 3 años"]
   },
   "extra": {
+    "toddlers": "burbujitas",
     "ai": "eight-ball-pool table-tennis traditional-mahjong tiny-kingdom castle-siege air-hockey",
     "open": "burbujitas factory-idle island-tycoon cozy-farm",
     "extended": "space-colony pocket-city-builder",
@@ -36,6 +41,7 @@
   },
   "order": [
     "voxel-golf",
+    "burbujitas",
     "highway-outlaws",
     "honey-dash",
     "last-signal",

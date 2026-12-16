@@ -4,7 +4,7 @@ import { type Listing, art, modeUrl, avatar, hubPath } from "../kit/library";
 import type { Profile } from "../kit/profile";
 import { isFavorite, href } from "../kit/discovery";
 import { studio } from "../kit/entry";
-import { options, genres, sorts, labels, type Row } from "./model";
+import { options, genres, genreOrder, sorts, labels, type Row } from "./model";
 import { brand, icon, toy, badges, deviceIcons, esc } from "./ui";
 import { summary } from "./ratings";
 export function banner(
@@ -38,7 +38,7 @@ export function shell(p: Profile, t: Copy, rows: Row[], installed: boolean) {
     sort = sorts(t),
     l = labels(t),
     other = l.other;
-  const list = Object.keys(genres).filter(
+  const list = genreOrder.filter(
     (k) => k === "all" || rows.some((r) => r.facets.has(k)),
   );
   const nav = (key: string, s: string, name: string, only = false, id = "") =>
