@@ -232,8 +232,11 @@ export class Play {
   get par() {
     return this.board.mission?.par ?? this.board.path.length;
   }
+  get stepLimit() {
+    return this.par + (this.board.mission?.grace ?? 0);
+  }
   get left() {
-    return this.par + (this.board.mission?.grace ?? 0) - this.pos.turns;
+    return this.stepLimit - this.pos.turns;
   }
   get ready() {
     return this.unlocked && !this.gems.size;

@@ -12,22 +12,30 @@ let returnToMenu = false;
 const direction = (x: number, y: number) =>
   Math.abs(x) > Math.abs(y) ? (x > 0 ? 0 : 2) : y > 0 ? 1 : 3;
 const actions = [["right"], ["brake", "down"], ["left"], ["gas", "up"]];
+const lowSteps = 5;
 const pad = (n: number) => String(n).padStart(2, "0");
 
 export async function create(ctx: GameContext): Promise<Game> {
   const { t, input, hud, audio } = ctx;
-  hud.innerHTML = `<div class="mc">
+  hud.innerHTML = `<div class="mc-budget">
  <button id="mc-menu">☰  ${t("Menu", "Menú")}</button>
  <button id="mc-undo" aria-label="${t("Undo", "Deshacer")}" title="${t("Undo", "Deshacer")}">↶</button>
  <div class="mc-head"><div><small id="mc-title"></small><b id="mc-world"></b></div><div><small>${t("Score", "Puntos")}</small><strong></strong></div></div>
- <div class="mc-stats"><span id="mc-count"></span><span id="mc-turn"></span></div>
+ <div class="mc-stats">
+   <div class="mc-totals"><span id="mc-count"></span><span id="mc-target"></span><span id="mc-turn"></span></div>
+   <progress id="mc-steps" aria-label="${t("Steps remaining", "Pasos restantes")}" hidden></progress>
+ </div>
  <div class="well" tabindex="-1" role="group" aria-label="${t("Maze. Tap or swipe to move.", "Laberinto. Toca o desliza para avanzar.")}"></div>
  <div class="mc-bar"><div><small>${t("Next turn", "Siguiente turno")}</small><div id="mc-status"></div></div><button id="mc-pulse"></button></div>
  <div class="mc-tip"><span id="mc-hint" role="status"></span><button id="mc-skip" hidden aria-label="${t("Skip tips", "Omitir consejos")}">×</button></div>
  <div id="mc-end" hidden></div></div><dialog class="mc-dialog" aria-label="Maze Chaser"></dialog>`;
   const get = <T extends HTMLElement = HTMLElement>(selector: string) =>
     hud.querySelector<T>(selector)!;
-  const root = get(".mc"),
+  const root = get(".mc-budget"),
+    stats = get(".mc-stats"),
+    target = get("#mc-target"),
+    turn = get("#mc-turn"),
+    steps = get<HTMLProgressElement>("#mc-steps"),
     well = get(".well"),
     pulse = get<HTMLButtonElement>("#mc-pulse"),
     undo = get<HTMLButtonElement>("#mc-undo"),
@@ -36,6 +44,7 @@ export async function create(ctx: GameContext): Promise<Game> {
     end = get("#mc-end"),
     dialog = get<HTMLDialogElement>("dialog");
   await ensureInteractiveStyle("maze-chaser", root);
+  root.classList.add("mc");
   const save = journey(ctx),
     view = painter(ctx.canvas, well, ctx.reducedMotion);
   let run = save.open(save.first, ctx.restart),
@@ -103,7 +112,7 @@ export async function create(ctx: GameContext): Promise<Game> {
         return t("Reach the green arch ↑", "Llega al arco verde ↑");
       if (!run.unlocked && !run.gems.size)
         return t("Find the key", "Busca la llave");
-      if (run.left < 6)
+      if (run.left <= lowSteps)
         return t(
           "Low on steps · Undo with ↶",
           "Quedan pocos pasos · Deshaz con ↶",
@@ -159,19 +168,29 @@ export async function create(ctx: GameContext): Promise<Game> {
       board.crystals.length;
     undo.hidden = !board.mission;
     undo.disabled = run.over || (!pos.turns && !run.spent);
-    get("#mc-turn").classList.toggle("low", !!board.mission && run.left <= 5);
-    get("#mc-turn").textContent = board.mission
-      ? t("Steps ", "Pasos ") +
-        pos.turns +
-        "/" +
-        (pos.turns + run.left) +
-        " · ★ " +
-        run.par
-      : t("Steps ", "Pasos ") +
+    steps.hidden = target.hidden = !board.mission;
+    if (board.mission) {
+      const left = run.left;
+      steps.max = run.stepLimit;
+      steps.value = left;
+      stats.dataset.supply =
+        left <= lowSteps ? "low" : left <= steps.max / 3 ? "warning" : "normal";
+      target.textContent = "★ " + run.par;
+      target.title = t("Step target", "Meta de pasos");
+      turn.textContent =
+        left === 1
+          ? t("1 step left", "Queda 1 paso")
+          : t(left + " steps left", "Quedan " + left + " pasos");
+      steps.setAttribute("aria-valuetext", turn.textContent);
+    } else {
+      delete stats.dataset.supply;
+      turn.textContent =
+        t("Steps ", "Pasos ") +
         pad(pos.turns) +
         "  ·  " +
         t("Target ", "Meta ") +
         run.par;
+    }
     get("#mc-status").innerHTML = pos.ice
       ? t("Frozen", "Congelados") + " × " + pos.ice
       : pos.hunters

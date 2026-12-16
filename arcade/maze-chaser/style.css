@@ -1,9 +1,18 @@
-.mc {
+.mc-budget {
   pointer-events: auto;
+}
+.mc:has(#mc-steps:not([hidden])) {
+  --meter-space: calc(var(--meter-height) + var(--meter-gap));
+}
+.mc {
+  --meter-height: clamp(10px, 1.55dvh, 15px);
+  --meter-gap: 6px;
+  --meter-space: 0px;
   --gap: clamp(7px, 1.55dvh, 18px);
   --board: min(
     100vw - var(--x) * 2,
-    100dvh - var(--top) - var(--bottom) - 226px - var(--gap) * 4,
+    100dvh - var(--top) - var(--bottom) - 226px - var(--meter-space) -
+      var(--gap) * 4,
     720px
   );
   position: absolute;
@@ -39,7 +48,7 @@
   font-size: 15px;
 }
 .mc-head,
-.mc-stats,
+.mc-totals,
 .mc-bar {
   display: flex;
   align-items: center;
@@ -148,7 +157,7 @@
   .mc {
     --board: min(
       100vw - var(--x) * 2,
-      100dvh - var(--top) - var(--bottom) - 226px
+      100dvh - var(--top) - var(--bottom) - 226px - var(--meter-space)
     );
     --gap: 6px;
   }
@@ -621,8 +630,81 @@
 #mc-undo:disabled {
   opacity: 0.5;
 }
-#mc-turn.low {
-  color: #ffbc78;
+.mc-totals {
+  white-space: nowrap;
+}
+#mc-target {
+  color: #ffe09e;
+  margin-right: auto;
+  margin-left: 4px;
+}
+.mc-stats[data-supply] {
+  --fill: #68efd2;
+  --ink-steps: #aeffef;
+}
+.mc-stats[data-supply="warning"] {
+  --fill: #ffc45b;
+  --ink-steps: #ffdb89;
+}
+.mc-stats[data-supply="low"] {
+  --fill: #ff6079;
+  --ink-steps: #ffabb5;
+}
+.mc-stats[data-supply] #mc-turn {
+  color: var(--ink-steps);
+  font-weight: 750;
+}
+.mc-stats[data-supply="low"] #mc-turn::before {
+  content: "! ";
+}
+#mc-steps {
+  appearance: none;
+  -webkit-appearance: none;
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: var(--meter-height);
+  margin: var(--meter-gap) 0 0;
+  overflow: hidden;
+  border-radius: 20px;
+  border: 2px solid #071426;
+  box-shadow:
+    0 0 0 1px #b8eeff3b,
+    0 2px 4px #02071044;
+  background: #061426bb;
+  --strip: linear-gradient(#ffffff58, transparent 58%, #00132724), var(--fill);
+}
+#mc-steps::-webkit-progress-bar {
+  background: transparent;
+}
+#mc-steps::-webkit-progress-value {
+  background: var(--strip);
+  border-radius: 10px;
+}
+#mc-steps::-moz-progress-bar {
+  background: var(--strip);
+  border-radius: 10px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.reduce) #mc-steps::-webkit-progress-value {
+    transition: width 0.15s ease-out;
+  }
+}
+@media (orientation: landscape) and (max-height: 440px) {
+  .mc {
+    --meter-gap: 3px;
+    --meter-height: 9px;
+  }
+  .mc-totals {
+    gap: 4px;
+    font-size: 12px;
+  }
+  #mc-count {
+    font-size: 15px;
+  }
+  #mc-target {
+    margin-left: 0;
+  }
 }
 .mc-tip {
   display: flex;

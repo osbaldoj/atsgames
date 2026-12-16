@@ -14,7 +14,7 @@
     "Toca, desliza o usa flechas. Recoge los cristales y llega al arco. Deshaz con ↶."
   ],
   "orientations": ["portrait", "landscape"],
-  "version": "3.0",
+  "version": "3.1",
   "readySelector": ".quick-play",
   "cover": "cover.webp",
   "shots": ["shot1.webp", "shot2.webp", "shot3.webp"]
