@@ -211,6 +211,7 @@ async function run(engine, width, height) {
       await act("#restart");
       if (id === "pyramid") await act("#pyRetry");
       if (id === "fifteen") await act("#ftAccept");
+      if (id === "magic-square") await act("#msAccept");
       await p.waitForSelector(".tabletop");
       assert.equal((await count()).split(" ").at(-1), "0");
       if (id === "chess" || id === "three-in-row") {

@@ -1,0 +1,706 @@
+.tabletop.magic-square {
+  --ms-ready: 1;
+  --space: calc(100dvh - var(--top) - var(--bottom));
+  --frame: min(93vw, calc(var(--space) - 235px), 585px);
+  --gold: #ffdc92;
+  --aqua: #63fbe3;
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: calc(var(--top) + 49px) 0 var(--bottom);
+  pointer-events: auto;
+  overflow: hidden;
+  isolation: isolate;
+  color: #f9f2ff;
+  text-shadow: none;
+  background: #100e36;
+}
+.ms-sky {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+.ms-sky svg {
+  width: 100%;
+  height: 100%;
+  stroke: none;
+  fill: none;
+}
+.ms-ring {
+  animation: ms-orbit 97s linear infinite;
+  transform-origin: 0 0;
+}
+.ms-sparks {
+  animation: ms-flicker 3.4s ease-in-out infinite alternate;
+}
+@keyframes ms-flicker {
+  from {
+    opacity: 0.47;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes ms-orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+body:has(.tabletop.magic-square) .home-hint {
+  display: none;
+}
+.ms-stage {
+  width: var(--frame);
+  display: grid;
+  grid-template-rows: auto var(--frame) auto auto;
+  gap: 10px;
+  align-items: center;
+  font-size: clamp(13px, 1.25vw, 18px);
+}
+.magic-square button,
+.ms-pop button {
+  min-height: 46px;
+  min-width: 44px;
+  line-height: 1.14;
+  padding: 0 10px;
+  gap: 6px;
+  border: 1px solid #d8c2ff66;
+  background: linear-gradient(#413268, #211942);
+  border-radius: 13px;
+  box-shadow:
+    inset 0 2px #fffeff14,
+    0 3px #0f092a,
+    0 5px 10px #11062b44;
+  transition: filter 0.18s;
+}
+html[data-input="mouse"] .magic-square button:hover,
+html[data-input="mouse"] .ms-pop button:hover {
+  filter: brightness(1.15);
+  background: linear-gradient(#5a4089, #2e2058);
+}
+.magic-square :focus-visible,
+.ms-pop button:focus-visible {
+  outline: 3px solid #fff9ae;
+  outline-offset: 1px;
+  z-index: 5;
+}
+.magic-square button:disabled {
+  opacity: 0.67;
+  filter: saturate(0.4);
+}
+#msMenu {
+  position: absolute;
+  left: var(--x);
+  top: var(--top);
+  font-size: clamp(12px, 1.4vw, 17px);
+  text-align: left;
+  max-width: calc(100vw - 174px);
+}
+#msMenu span {
+  font-size: 21px;
+}
+#msMenu b {
+  max-height: 2.26em;
+  overflow: hidden;
+}
+.magic-square .readout,
+.ms-line {
+  display: grid;
+  align-items: center;
+  background: linear-gradient(130deg, #241842fc, #160f34f5);
+  border-radius: 16px;
+  box-shadow:
+    0 3px 0 #0a0729,
+    inset 0 2px #d6cfff1f;
+  border: 1px solid #bf9ee97a;
+}
+.magic-square .readout {
+  grid-template-columns: 1fr 1.12fr 1fr;
+  gap: 4px;
+  padding: 6px 12px;
+  text-align: center;
+  min-height: 56px;
+  font-variant-numeric: tabular-nums;
+}
+.magic-square .readout div {
+  display: grid;
+  gap: 1px;
+  line-height: 1.2;
+}
+.magic-square .readout small {
+  font-size: 0.97em;
+  font-weight: 700;
+}
+.magic-square .readout span {
+  font-size: 0.86em;
+  color: #d2c4e9;
+}
+#msGoal {
+  font-size: 1.27em;
+  letter-spacing: -0.025em;
+  color: var(--gold);
+  border-inline: 1px solid #cdb7ff56;
+  white-space: nowrap;
+}
+#msProgress {
+  font-size: 1.08em;
+  color: var(--aqua);
+}
+.magic-square .surface {
+  padding: calc(var(--frame) * 0.027);
+  height: 100%;
+  border-radius: 6.3%;
+  position: relative;
+  background: linear-gradient(
+    130deg,
+    #ffdf99,
+    #b67550 22%,
+    #fff3c1 44%,
+    #e9a358 59%,
+    #744069 85%,
+    #f9ae60
+  );
+  box-shadow:
+    inset 0 2px #fff5c6,
+    0 0 0 3px #32214a,
+    0 5px 0 2px #261337,
+    0 10px 18px #1407268a;
+}
+.magic-square .magic {
+  --grid: repeat(var(--n), 1fr) 0.69fr;
+  display: grid;
+  width: 100%;
+  height: 100%;
+  grid-template-columns: var(--grid);
+  grid-template-rows: var(--grid);
+  background: radial-gradient(circle at 68% 23%, #402a75, #130f34 81%);
+  padding: 1.6%;
+  gap: 1.65%;
+  border-radius: 4.2%;
+  position: relative;
+  isolation: isolate;
+  touch-action: none;
+  box-shadow:
+    inset 0 0 0 2px #432962,
+    0 0 0 2px #7d452e;
+}
+.magic-square .magic button,
+.ms-ghost {
+  --high: #fffbdd;
+  --base: #ffd693;
+  --shade: #bd7041;
+  --ink: #3d2151;
+  min-height: 0;
+  min-width: 0;
+  position: relative;
+  padding: 0 0 5%;
+  font-size: calc(var(--frame) * 0.406/ (var(--n) + 0.69));
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  font-family: Space, sans-serif;
+  color: var(--ink);
+  text-shadow: 0 1px 0 #fffc;
+  box-shadow:
+    inset 0 2px #fffa,
+    inset 2px 0 #fff5,
+    0 4px 3px #08062499;
+  border: none;
+  border-radius: 19%;
+  transition: filter 0.14s;
+}
+.magic-square .magic button,
+html[data-input="mouse"] .magic-square .magic button:hover,
+.ms-ghost {
+  background:
+    linear-gradient(
+      140deg,
+      #fffa,
+      transparent 21%,
+      transparent 66%,
+      #fff4 67%,
+      transparent 80%
+    ),
+    linear-gradient(var(--high), var(--base) 89%, var(--shade) 91%);
+}
+.magic-square .magic button:after {
+  content: "";
+  position: absolute;
+  inset: 6% 7% 14%;
+  border: 1px solid #924e2736;
+  border-radius: 16%;
+  pointer-events: none;
+}
+.magic-square .magic button[data-seal="fixed"] {
+  --ink: #e6d7ff;
+  --high: #77649f;
+  --base: #443269;
+  --shade: #190f31;
+  text-shadow: 0 2px #170841;
+}
+.magic-square .magic button[data-seal="fixed"]:before {
+  content: "";
+  position: absolute;
+  top: 10%;
+  right: 10%;
+  width: 15%;
+  height: 18%;
+  background:
+    radial-gradient(
+      ellipse at 50% 39%,
+      transparent 24%,
+      #fae6a7 29%,
+      #fae6a7 45%,
+      transparent 48%
+    ),
+    linear-gradient(transparent 45%, #fae6a7 45%);
+  border-radius: 1px 1px 3px 3px;
+}
+.magic-square .magic button[data-seal="2"] {
+  --high: #c7f7ff;
+  --base: #7fddf1;
+  --shade: #3486ac;
+}
+.magic-square .magic button:is([data-seal="1"], [data-seal="2"]):before {
+  content: "";
+  position: absolute;
+  right: 12%;
+  top: 10%;
+  width: 11%;
+  height: 11%;
+  background: #733a23;
+  transform: rotate(45deg);
+}
+.magic-square .magic button[data-seal="2"]:before {
+  border-radius: 100%;
+  background: #094b77;
+}
+.magic-square .magic button.chosen {
+  --high: #fdadce;
+  --base: #fa629f;
+  --shade: #ae336b;
+  outline: 3px solid #fff;
+  outline-offset: -2px;
+}
+.magic-square .magic :is(.ms-lit, .ms-match) {
+  box-shadow:
+    inset 0 0 0 4px #fcffdc,
+    0 0 15px 3px #ffb62c;
+  z-index: 1;
+}
+.magic-square .magic .ms-lit:after {
+  border: 3px dashed #a64a12;
+}
+.magic-square .magic button.ms-beam:not([data-seal="fixed"]) {
+  --high: #c3ffef;
+  --base: #60efc8;
+  --shade: #229e9a;
+}
+.magic-square .ms-muted {
+  filter: brightness(0.72);
+}
+.magic-square .ms-dim {
+  opacity: 0.5;
+}
+.ms-ghost {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  z-index: 7;
+  opacity: 0.95;
+  pointer-events: none;
+}
+.magic-square .line-total,
+.ms-compass {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  border: 1px solid #ac91e43d;
+  background: #47347982;
+  color: #ede4ff;
+  border-radius: 14px;
+  font-size: calc(var(--frame) * 0.043);
+}
+.magic-square .magic .line-total {
+  font-size: calc(var(--frame) * 0.145/ (var(--n) + 0.69));
+}
+.magic-square .line-total.exact {
+  background: #105364;
+  color: #91ffda;
+  border-color: #64efd692;
+  box-shadow: inset 0 2px #60ffc322;
+}
+.magic-square .magic .line-total.exact:before {
+  content: "✓";
+  font-size: 0.79em;
+  padding-right: 2%;
+}
+.magic-square .line-total:is(.involved, .ms-inspect) {
+  outline: 2px solid #ffd376;
+  outline-offset: -2px;
+}
+.magic-square .line-total.ms-projected {
+  background: #613878;
+  color: #ffeba4;
+}
+.magic-square .ms-compass {
+  cursor: default;
+  background: radial-gradient(closest-side, #ffcf7140, #11072e00);
+  border: none;
+  color: var(--gold);
+  font-size: calc(var(--frame) * 0.08);
+}
+.ms-compass:after {
+  content: "✧";
+  text-shadow: 0 0 10px #ffa553;
+}
+.magic-square .ms-line {
+  display: flex;
+  gap: 7px;
+  padding: 3px 5px;
+  margin-top: 2px;
+  min-height: 48px;
+}
+.magic-square .oblique {
+  display: flex;
+  gap: 4px;
+  flex: none;
+}
+.magic-square .oblique .line-total {
+  min-height: 39px;
+  width: clamp(48px, calc(var(--frame) * 0.16), 88px);
+  font-size: 1em;
+  border-radius: 11px;
+}
+#msTip {
+  display: flex;
+  flex: auto;
+  align-items: center;
+  justify-content: space-evenly;
+  gap: 4px;
+  font-size: 0.94em;
+  line-height: 1.16;
+  font-weight: 650;
+  color: #ffde99;
+}
+#msSkip {
+  min-height: 36px;
+  font-size: 12px;
+  box-shadow: none;
+}
+.ms-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.7fr 1.7fr;
+  gap: 7px;
+}
+.ms-actions button {
+  padding: 0 4px;
+}
+#undo,
+#redo {
+  font-size: 25px;
+}
+#msHint,
+#msContinue,
+.ms-pop #msAccept {
+  color: #432249;
+  background: linear-gradient(#ffefa3, #ffb458);
+  border-color: #ffe399;
+  box-shadow:
+    0 3px #8f4e39,
+    inset 0 2px #fffa;
+}
+.magic-square .rule-sheet {
+  position: absolute;
+  inset: 1%;
+  display: grid;
+  align-content: center;
+  gap: 10px;
+  border-radius: 6%;
+  padding: 5%;
+  line-height: 1.3;
+  background: #1c163ffa;
+  overflow: auto;
+  z-index: 8;
+}
+.rule-sheet b {
+  font-size: 1.15em;
+  color: var(--gold);
+}
+.rule-sheet p {
+  margin: 0;
+}
+@media (max-height: 545px) and (orientation: landscape) {
+  .tabletop.magic-square {
+    --frame: min(calc(100vw - 262px), calc(var(--space) - 25px));
+    padding: var(--top) var(--x) var(--bottom);
+  }
+  .ms-stage {
+    width: auto;
+    grid-template-columns: var(--frame) min(36vw, 283px);
+    grid-template-rows: 1fr auto auto;
+    align-items: end;
+    gap: 8px 16px;
+    font-size: 12px;
+  }
+  .magic-square .surface {
+    grid-area: 1/1/4/2;
+    height: var(--frame);
+  }
+  #msMenu {
+    left: auto;
+    right: var(--x);
+    top: calc(var(--top) + 49px);
+    width: min(36vw, 283px);
+    min-height: 36px;
+  }
+  .magic-square .readout {
+    padding: 4px 3px;
+    font-size: 11px;
+    min-height: 47px;
+  }
+  #msGoal {
+    font-size: 1.04em;
+  }
+  .magic-square .ms-line {
+    flex-direction: column;
+    gap: 3px;
+    padding: 4px;
+  }
+  .magic-square .oblique {
+    width: 100%;
+    justify-content: space-around;
+  }
+  .magic-square .oblique .line-total {
+    min-height: 35px;
+    width: 48%;
+  }
+  #msTip {
+    min-height: 30px;
+  }
+  #msSkip {
+    min-height: 30px;
+  }
+  .ms-actions {
+    gap: 4px;
+    grid-template-columns: 1fr 1fr 1.3fr 1.3fr;
+  }
+  .ms-actions button {
+    font-size: 11px;
+    min-width: 40px;
+  }
+  .magic-square .rule-sheet {
+    font-size: 11.5px;
+    gap: 5px;
+  }
+}
+@media (max-width: 360px) {
+  .magic-square .readout {
+    font-size: 12px;
+  }
+  .magic-square .ms-line {
+    gap: 3px;
+  }
+  .magic-square .oblique .line-total {
+    width: 44px;
+  }
+  .magic-square .rule-sheet {
+    font-size: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .magic-square * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+.ms-still * {
+  animation: none !important;
+  transition: none !important;
+}
+.ms-pop {
+  margin: auto;
+  color: #eefafa;
+  width: min(430px, 95vw);
+  max-width: none;
+  max-height: 96dvh;
+  border-radius: 26px;
+  border: 2px solid #ac93e5;
+  padding: 18px;
+  font-weight: 600;
+  pointer-events: auto;
+  background: linear-gradient(155deg, #473074, #191438 62%);
+  box-shadow:
+    0 12px 65px #0008,
+    inset 0 3px #b6faff3b;
+  text-shadow: none;
+  font-size: 15px;
+}
+.ms-pop[open] {
+  display: grid;
+  gap: 12px;
+}
+.ms-pop::backdrop {
+  background: #02142dcc;
+  backdrop-filter: blur(4px);
+}
+.ms-pop h2 {
+  margin: 0;
+  font-size: 1.55em;
+  letter-spacing: -0.04em;
+}
+.ms-pop header strong,
+.ms-pop em {
+  color: #ffcc60;
+  letter-spacing: 0;
+  font-style: normal;
+}
+.ms-pop p {
+  font-size: 0.91em;
+  color: #c6e7f9;
+  line-height: 1.34;
+}
+.ms-pop footer,
+.ms-switch,
+.ms-levels,
+.ms-zone {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(3, 1fr);
+  align-items: center;
+}
+.ms-pop footer {
+  grid-template-columns: 1fr 1fr;
+}
+.ms-zone {
+  grid-template-columns: 46px 1fr 46px;
+  text-align: center;
+}
+.ms-zone button {
+  font-size: 25px;
+}
+.ms-zone small {
+  display: block;
+  color: #90f1d9;
+}
+.ms-levels button {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  min-height: 60px;
+}
+.ms-levels strong {
+  font-size: 1.46em;
+}
+.ms-levels span {
+  font-size: 0.84em;
+  white-space: nowrap;
+  color: #d3f4ff;
+}
+.ms-levels em {
+  grid-column: 1/-1;
+  letter-spacing: 0.1em;
+}
+.ms-levels [aria-current="true"] {
+  border-color: #fed574;
+  background: #693587;
+}
+
+.ms-pop {
+  height: fit-content;
+  align-content: safe center;
+}
+.ms-chart p {
+  margin: 0;
+}
+.ms-chart {
+  height: auto;
+  max-height: min(96dvh, 566px);
+}
+.ms-pop h2 {
+  padding-right: 0;
+}
+.ms-levels {
+  grid-template-columns: repeat(4, 1fr);
+}
+.ms-levels button {
+  padding: 2px 4px;
+}
+.ms-levels span {
+  font-size: 0.76em;
+}
+.ms-levels em {
+  letter-spacing: 0;
+}
+@media (max-width: 520px) {
+  .ms-pop {
+    font-size: 13px;
+    padding: 12px;
+  }
+  .ms-pop[open] {
+    gap: 9px;
+  }
+  .ms-switch button,
+  .ms-levels button {
+    padding-inline: 2px;
+  }
+  .ms-levels {
+    gap: 6px;
+  }
+  .ms-levels em {
+    font-size: 12px;
+  }
+}
+@media (max-height: 545px) and (orientation: landscape) {
+  .ms-pop.ms-chart {
+    width: min(700px, 97vw);
+    grid-template-columns: 0.94fr 1.15fr;
+    gap: 9px 12px;
+    padding: 12px;
+    font-size: 13px;
+    height: auto;
+    max-height: min(94dvh, 300px);
+  }
+  .ms-chart header,
+  .ms-chart #msContinue,
+  .ms-chart .ms-switch,
+  .ms-chart #msNew {
+    grid-column: 1;
+  }
+  .ms-chart header {
+    grid-row: 1;
+  }
+  .ms-chart #msContinue {
+    grid-row: 2;
+  }
+  .ms-chart .ms-switch {
+    grid-row: 3;
+  }
+  .ms-chart #msNew {
+    grid-row: 4;
+  }
+  .ms-chart .ms-zone {
+    grid-row: 1;
+    grid-column: 2;
+  }
+  .ms-chart .ms-levels {
+    grid-row: 2/4;
+    grid-column: 2;
+    gap: 5px;
+  }
+  .ms-chart p {
+    grid-column: 2;
+    grid-row: 4;
+  }
+  .ms-chart .ms-levels button {
+    min-height: 51px;
+    padding: 0 2px;
+  }
+  .ms-switch button {
+    padding-inline: 3px;
+  }
+}

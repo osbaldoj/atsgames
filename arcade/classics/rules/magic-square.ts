@@ -1,14 +1,6 @@
-import {
-  tabletop,
-  initial,
-  grid,
-  button,
-  range,
-  random,
-  shuffle,
-  square,
-  type Rules,
-} from "../table";
+import { classic } from "../magic-square/puzzle";
+export { create } from "../magic-square/game";
+import { initial, grid, button, range, square, type Rules } from "../table";
 const lines = [
   [0, 4, 8],
   [2, 4, 6],
@@ -20,11 +12,7 @@ const lines = [
 export const magic = (b: number[]) =>
   lines.every((line) => line.reduce((n, i) => n + b[i], 0) === 15);
 const init = (seed: number) => {
-  const b = shuffle(
-    range(9).map((i) => i + 1),
-    random(seed),
-  );
-  if (magic(b)) [b[1], b[2]] = [b[2], b[1]];
+  const b = classic(seed);
   return { ...initial(), b };
 };
 export const rules: Rules<ReturnType<typeof init>> = {
@@ -78,4 +66,3 @@ export const rules: Rules<ReturnType<typeof init>> = {
     "Intercambia dos números. Las tres filas, las tres columnas y las dos diagonales deben sumar 15. Las flechas muestran las sumas. Elige una ficha para resaltar sus líneas.",
   ],
 };
-export const create = tabletop(rules);

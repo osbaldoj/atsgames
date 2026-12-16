@@ -20,13 +20,21 @@ function moveCount(id: string, read: Read = readLocal, slot = 0) {
     const data = JSON.parse(
       read("ats.classic.1." + id + (slot ? "." + slot : "")) ?? "null",
     );
-    return Number.isSafeInteger(data?.seed) &&
+    const valid =
+      Number.isSafeInteger(data?.seed) &&
       Array.isArray(data.log) &&
       data.log.length > 0 &&
       data.log.length <= 8000 &&
-      data.log.every((n: number) => Number.isInteger(n) && n >= 0 && n <= 10000)
-      ? (data.log.length as number)
-      : 0;
+      data.log.every(
+        (n: number) => Number.isInteger(n) && n >= 0 && n <= 10000,
+      );
+    if (!valid) return 0;
+    // Multi-tap games can report the number of committed turns while
+    // preserving their original input history and legacy save format.
+    const moves = data.committedMoves;
+    return Number.isSafeInteger(moves) && moves >= 0 && moves <= data.log.length
+      ? (moves as number)
+      : (data.log.length as number);
   } catch {
     return 0;
   }
