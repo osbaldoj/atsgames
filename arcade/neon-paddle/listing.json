@@ -1,10 +1,9 @@
 {
   "id": "neon-paddle",
   "title": "Neon Paddle",
-  "family": "quick",
   "description": [
-    "Race to seven in a light court with a moving center bumper.",
-    "Llega a siete en una pista de luz con un obstáculo móvil."
+    "Bank shots off neon bumpers, time your smash and face eight rivals in the circuit.",
+    "Usa los rebotes, calcula tu remate y supera a ocho rivales en el circuito."
   ],
   "genre": [
     "Arcade Classics",
@@ -19,14 +18,14 @@
     "gamepad"
   ],
   "controls": [
-    "Drag or use arrows. Tap or Space to serve.",
-    "Arrastra o usa flechas. Toca o pulsa Espacio para sacar."
+    "Drag or use ← → to aim and move. Tap Serve or press Space or gamepad A. Repeat just before a return to smash.",
+    "Arrastra o usa ← → para moverte y apuntar. Pulsa Sacar, Espacio o A del mando. Repite justo antes del golpe para rematar."
   ],
   "orientations": [
     "portrait",
     "landscape"
   ],
-  "version": "1.0",
+  "version": "2.0",
   "readySelector": ".quick-play",
   "cover": "cover.webp",
   "shots": [

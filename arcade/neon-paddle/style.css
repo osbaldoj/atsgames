@@ -1,0 +1,336 @@
+.np-shell {
+  --violet: #63f8e3;
+  --gold: #ffbf77;
+  position: absolute;
+  inset: var(--top) var(--x) var(--bottom);
+  display: grid;
+  grid-template-areas: "info" "well" "actions";
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 10px;
+  pointer-events: auto;
+  touch-action: none;
+  color: #fafaff;
+  font-variant-numeric: tabular-nums;
+}
+.np-info {
+  display: grid;
+  gap: 6px;
+  grid-area: info;
+}
+.np-title {
+  display: none;
+  font:
+    italic 800 clamp(27px, 4.2vw, 62px)/1 Race,
+    sans-serif;
+  text-transform: uppercase;
+  letter-spacing: -0.018em;
+}
+.np-title i {
+  color: var(--violet);
+}
+.np-score {
+  display: flex;
+  align-items: baseline;
+  gap: 4px 12px;
+  flex-wrap: wrap;
+  min-height: 46px;
+  margin-right: 150px;
+}
+.np-score strong {
+  font:
+    800 25px/1.08 Inter,
+    sans-serif;
+  letter-spacing: -0.035em;
+}
+.np-score small {
+  font-size: 13px;
+  color: #d6cbff;
+}
+.np-line,
+.np-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 5px;
+  line-height: 1.06;
+}
+.np-line > * {
+  flex: 1;
+  white-space: nowrap;
+  font-size: clamp(15px, 3.5vw, 19px);
+  font-weight: 800;
+  border-radius: 10px;
+  line-height: 1.1;
+  padding: 8px;
+  text-align: center;
+}
+.np-line span {
+  background: #093339;
+  border-bottom: 2px solid #49ffdd;
+  color: #7affeb;
+}
+.np-line b {
+  background: #361127;
+  border-bottom: 2px solid #ff568b;
+  color: #ff96bc;
+}
+.np-row {
+  color: #d9daf9;
+  font-size: 14px;
+}
+.np-row span {
+  color: #ffe5ad;
+}
+.np-well {
+  grid-area: well;
+  min-height: 0;
+  min-width: 0;
+  cursor: pointer;
+  touch-action: none;
+}
+.np-actions {
+  grid-area: actions;
+  display: grid;
+  gap: 7px;
+}
+.np-tip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #e5e2ff;
+  min-height: 46px;
+  font-weight: 600;
+  font-size: clamp(13px, 3.65vw, 16px);
+  line-height: 1.28;
+}
+.np-keys {
+  display: grid;
+  grid-template-columns: 1.65fr 1fr;
+  gap: 9px;
+}
+.np-shell button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #82d2ff58;
+  background: #211c42;
+  color: #f7f5ff;
+  text-align: center;
+  font-weight: 750;
+  font-size: 15px;
+  border-radius: 14px;
+  min-height: 46px;
+  min-width: 46px;
+  padding: 5px 9px;
+}
+.np-shell .np-skip {
+  background: none;
+  border: none;
+  color: #c8bef9;
+  font-size: 21px;
+}
+.np-shell button:focus-visible {
+  outline: 3px solid white;
+  outline-offset: 2px;
+}
+.np-shell button:active {
+  filter: brightness(1.2);
+}
+.np-shell .np-keys button[data-act] {
+  flex-direction: column;
+  transition: transform 0.1s;
+  background: #55fadd;
+  color: #10132a;
+  text-shadow: none;
+  font-size: 18px;
+  min-height: 60px;
+  box-shadow: inset 0 -4px #02032329;
+}
+.np-shell .np-keys button[data-act].np-hot {
+  background: var(--gold);
+  box-shadow: 0 0 22px #ffad4144;
+}
+.np-shell .np-keys button[data-act].np-empty {
+  color: #d0ccef;
+  background: #2c2a4d;
+}
+.np-shell [data-act] small {
+  font-size: 12px;
+  font-weight: 650;
+}
+.np-modal {
+  background: linear-gradient(160deg, #1a2242, #080920);
+  color: #f7f4ff;
+  overscroll-behavior: contain;
+  border: 1px solid #b49bfc8c;
+  border-radius: 22px;
+  max-width: min(92vw, 390px);
+  max-height: 92dvh;
+  padding: 20px 22px;
+  text-align: center;
+}
+.np-modal::backdrop {
+  background: #020214cf;
+}
+.np-modal h2 {
+  font:
+    italic 800 33px/1 Race,
+    sans-serif;
+  text-transform: uppercase;
+  margin: 0;
+}
+.np-modal p {
+  font-size: 15px;
+  color: #d9d2f6;
+  margin: 13px 0;
+  line-height: 1.42;
+}
+.np-modal > button {
+  width: 100%;
+  margin-top: 8px;
+}
+.np-modal > button:first-of-type:not(#np-back) {
+  color: #160e2d;
+  background: #63f8e3;
+}
+.np-map {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+.np-map button {
+  flex-direction: column;
+  min-height: 60px;
+  font-size: 18px;
+}
+.np-map small {
+  font-size: 13px;
+  color: #ffd495;
+}
+.np-map button:disabled {
+  opacity: 0.52;
+}
+.np-map [aria-current] {
+  border-color: #d5a8ff;
+  background: #3b2d65;
+}
+@media (max-width: 470px) {
+  .np-score {
+    flex-direction: column;
+    gap: 1px;
+  }
+}
+@media (min-aspect-ratio: 1/1) and (min-width: 510px) {
+  .np-shell {
+    max-width: 1160px;
+    margin: auto;
+    grid-template-columns: minmax(178px, 32%) minmax(0, 1fr);
+    grid-template-areas: "info well" "actions well";
+    grid-template-rows: 1fr 1fr;
+    column-gap: clamp(12px, 3vw, 50px);
+    row-gap: 15px;
+  }
+  .np-info {
+    align-self: end;
+    padding-top: 54px;
+    gap: 14px;
+  }
+  .np-title {
+    display: block;
+  }
+  .np-score {
+    margin: 0;
+    min-height: 0;
+  }
+  .np-score strong {
+    font-size: clamp(28px, 4.2vw, 55px);
+  }
+  .np-score small,
+  .np-line b,
+  .np-row,
+  .np-tip {
+    font-size: clamp(14px, 1.54vw, 18px);
+  }
+  .np-line > * {
+    font-size: clamp(17px, 1.9vw, 24px);
+  }
+  .np-actions {
+    align-self: start;
+    gap: 12px;
+  }
+  .np-tip {
+    min-height: 4em;
+  }
+  body:has(.np-shell) #tools {
+    left: max(var(--x), 50vw - 580px);
+    right: auto;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .np-title {
+    display: none;
+  }
+  .np-line > * {
+    font-size: 14px;
+    padding: 6px 3px;
+  }
+  .np-info {
+    gap: 6px;
+  }
+  .np-shell {
+    grid-template-rows: auto 1fr;
+    row-gap: 5px;
+  }
+  .np-score strong {
+    font-size: 23px;
+  }
+  .np-tip {
+    font-size: 13px;
+    min-height: 3.7em;
+  }
+  .np-actions {
+    gap: 3px;
+  }
+  .np-keys {
+    grid-template-columns: 1.5fr 1fr;
+    gap: 4px;
+  }
+  .np-shell .np-keys button,
+  .np-shell .np-keys button[data-act] {
+    min-height: 48px;
+    font-size: 13px;
+    padding: 4px;
+  }
+  .np-shell [data-act] small {
+    font-size: 10px;
+  }
+  .np-modal {
+    max-width: min(450px, 92vw);
+    padding: 10px 14px;
+  }
+  .np-modal h2 {
+    font-size: 24px;
+  }
+  .np-modal p {
+    font-size: 14px;
+    margin: 5px 0;
+  }
+  .np-modal > button {
+    margin-top: 4px;
+  }
+  .np-map {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .np-map button {
+    padding: 3px;
+  }
+}
+
+@media (orientation: portrait) {
+  body:has(.np-shell) .home-hint {
+    top: calc(50dvh - 66px);
+    font-size: 12px;
+    padding: 7px 10px;
+  }
+}
