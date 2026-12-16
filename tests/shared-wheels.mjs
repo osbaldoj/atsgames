@@ -38,7 +38,9 @@ try {
   await ready(second);
   assert.equal(
     await second.evaluate(
-      () => document.documentElement.scrollWidth - innerWidth,
+      () =>
+        document.documentElement.scrollWidth -
+        document.documentElement.offsetWidth,
     ),
     0,
   );

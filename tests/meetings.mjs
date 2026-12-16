@@ -37,7 +37,17 @@ try {
     await p.keyboard.press("Escape");
   }
   const view = (name) => p.click('[data-view="' + name + '"]');
+  const tabPositions = () =>
+    p.locator("nav button").evaluateAll((buttons) =>
+      buttons.map((button) => {
+        const { x, y, width, height } = button.getBoundingClientRect();
+        return { x, y, width, height };
+      }),
+    );
+  await p.evaluate(() => document.fonts.ready);
+  const desktopTabs = await tabPositions();
   await view("draw");
+  assert.deepEqual(await tabPositions(), desktopTabs);
   await snap("draw");
   await p.click("#edit");
   await p.fill("#names", "Example\nexample");
@@ -90,10 +100,12 @@ try {
     null,
   );
   await view("timer");
+  assert.deepEqual(await tabPositions(), desktopTabs);
   await p.click("#start");
   await p.waitForTimeout(1300);
   await p.click("#start");
   assert.equal(await p.textContent("#time"), "04:59");
+  assert.deepEqual(await tabPositions(), desktopTabs);
   await p.click("#reset");
   assert.equal(await p.textContent("#time"), "05:00");
   await p.click("#setup");
@@ -106,17 +118,34 @@ try {
     [800, 700],
   ]) {
     await p.setViewportSize({ width, height });
+    await p.evaluate(() => window.scrollTo(0, 0));
+    const tabs = await tabPositions();
     for (const screen of ["board", "draw", "timer"]) {
       await view(screen);
+      assert.deepEqual(
+        await tabPositions(),
+        tabs,
+        screen + " tab shift at " + width,
+      );
       if (width === 375) await snap(screen + "-phone");
       assert.equal(
         await p.evaluate(
-          () => document.documentElement.scrollWidth - innerWidth,
+          () =>
+            document.documentElement.scrollWidth -
+            document.documentElement.offsetWidth,
         ),
         0,
         screen + " overflow at " + width,
       );
     }
+    await p.fill("#minutes", "120");
+    await p.locator("#minutes").blur();
+    await p.click("#start");
+    await p.waitForSelector("#remaining:not(:empty)");
+    assert.deepEqual(await tabPositions(), tabs, "countdown shift at " + width);
+    const counter = await p.locator("#remaining").boundingBox();
+    assert(counter.x >= 0 && counter.x + counter.width <= width);
+    await p.click("#reset");
   }
   assert.deepEqual(issues, []);
   console.log(

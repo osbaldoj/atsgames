@@ -59,7 +59,11 @@ async function unlock(p) {
   await p.waitForSelector("#spin:enabled");
   assert.equal(await p.inputValue("#teamCode"), "");
   assert.equal(
-    await p.evaluate(() => document.documentElement.scrollWidth - innerWidth),
+    await p.evaluate(
+      () =>
+        document.documentElement.scrollWidth -
+        document.documentElement.offsetWidth,
+    ),
     0,
   );
   assert.deepEqual(await list(p), roster);
