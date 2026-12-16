@@ -1,4 +1,5 @@
 {
+  "maze-chaser":{"key":"mazeResume","offset":0,"label":["Level {n}","Nivel {n}"]},
   "traffic-cross":{"key":"crossRoute","offset":0,"label":["Delivery {n}","Entrega {n}"]},
   "honey-dash":{"key":"flightRoute","offset":0,"label":["Route {n}","Ruta {n}"]},
   "mahjong-solitaire":{"key":"mjRemaining","offset":0,"label":["Tiles left · {n}","Fichas · {n}"]},

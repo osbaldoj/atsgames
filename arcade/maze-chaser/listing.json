@@ -1,37 +1,21 @@
 {
   "id": "maze-chaser",
   "title": "Maze Chaser",
-  "family": "quick",
   "description": [
-    "Collect eight light shards in a shifting chase. The hunter follows your footsteps.",
-    "Recoge ocho cristales de luz mientras un cazador sigue tu rastro."
+    "Lead a tiny fox through 24 moonlit mazes. Collect gold crystals, blink through portals and outwit the bats.",
+    "Guía al zorro por 24 laberintos bajo la luna. Recoge cristales, cruza portales y escapa de los murciélagos."
   ],
-  "genre": [
-    "Arcade Classics",
-    "Clásicos arcade"
-  ],
+  "genre": ["Arcade Classics", "Clásicos arcade"],
   "category": "action",
   "players": 1,
-  "inputs": [
-    "touch",
-    "mouse",
-    "keyboard",
-    "gamepad"
-  ],
+  "inputs": ["touch", "mouse", "keyboard", "gamepad"],
   "controls": [
-    "Move one step with a tap, swipe or arrow. The hunter moves after you.",
-    "Avanza con toques, gestos o flechas. El cazador se mueve después."
+    "Tap, swipe or use arrows to move. Freeze bats with Pulse or Space. Avoid ×.",
+    "Toca, desliza o usa flechas para avanzar. Pulso o espacio congela a los murciélagos. Evita las ×."
   ],
-  "orientations": [
-    "portrait",
-    "landscape"
-  ],
-  "version": "1.0",
+  "orientations": ["portrait", "landscape"],
+  "version": "2.0",
   "readySelector": ".quick-play",
   "cover": "cover.webp",
-  "shots": [
-    "shot1.webp",
-    "shot2.webp",
-    "shot3.webp"
-  ]
+  "shots": ["shot1.webp", "shot2.webp", "shot3.webp"]
 }
