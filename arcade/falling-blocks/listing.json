@@ -1,10 +1,9 @@
 {
   "id": "falling-blocks",
   "title": "Falling Blocks",
-  "family": "quick",
   "description": [
-    "Fit a changing mix of shapes into nine columns before the stack reaches the sky.",
-    "Encaja piezas de formas distintas en nueve columnas antes de llegar al techo."
+    "Rebuild a neon skyline across 60 falling-block missions, play the daily board or chase a high score in Classic.",
+    "Reconstruye la ciudad en 60 misiones, prueba el tablero diario o supera tu récord en el clásico."
   ],
   "genre": [
     "Stacking",
@@ -22,14 +21,14 @@
     "gamepad"
   ],
   "controls": [
-    "Use arrows to steer. Tap or press Up to rotate, Space to drop.",
-    "Mueve con flechas. Toca o pulsa arriba para girar, Espacio para soltar."
+    "Drag sideways to steer, tap to turn and swipe down to drop. Arrows move, Up rotates and Space drops.",
+    "Arrastra a los lados para mover, toca para girar y desliza hacia abajo para soltar. Usa flechas, ↑ y Espacio."
   ],
   "orientations": [
     "portrait",
     "landscape"
   ],
-  "version": "1.0",
+  "version": "2.0",
   "readySelector": ".quick-play",
   "cover": "cover.webp",
   "shots": [

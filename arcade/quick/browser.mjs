@@ -119,6 +119,7 @@ for (const engine of offline ? [chromium] : [chromium, webkit]) {
       await p.tap("#restart");
       if (id === "snake") await p.tap("#restart[data-sure]");
       if (id === "block-puzzle") await p.tap("#bpAccept");
+      if (id === "falling-blocks") await p.tap("#fbAccept");
       await p.waitForSelector(".quick-play");
       assert.equal(await p.locator("canvas").count(), 1);
       if (id === "tiny-airport")
