@@ -735,3 +735,7 @@ textarea {
     justify-content: center;
   }
 }
+#fx.spotlight {
+  border-radius: 4px;
+  box-shadow: 0 0 5px 2px #7953e777;
+}

@@ -20,6 +20,7 @@ export function wheelLink() {
 }
 export async function sharedList(
   secret = hex(crypto.getRandomValues(new Uint8Array(32))),
+  initialPolicy = null,
 ) {
   if (!/^[a-f0-9]{64}$/.test(secret))
     throw Error("This link is incomplete. Ask the host for the full link.");
@@ -40,6 +41,8 @@ export async function sharedList(
     additionalData: utf8.encode("wheel-v1:" + v),
   });
   let version = 0;
+  // This policy travels inside the encrypted snapshot. Ordinary wheels have no fixed entry.
+  let policy = initialPolicy;
   async function request(action, body = {}) {
     let response;
     try {
@@ -76,18 +79,32 @@ export async function sharedList(
         bytes.slice(12),
       );
       const changed = data.version !== version;
-      const { names } = JSON.parse(new TextDecoder().decode(plain));
+      const { names, fixed } = JSON.parse(new TextDecoder().decode(plain));
       if (typeof names !== "string")
         throw Error("Invalid list. Check the link.");
+      policy =
+        fixed &&
+        typeof fixed.name === "string" &&
+        /^[^\r\n\0]{1,36}$/.test(fixed.name) &&
+        fixed.name.trim() === fixed.name
+          ? {
+              name: fixed.name,
+              shortcut:
+                typeof fixed.shortcut === "string" &&
+                /^[a-z]$/.test(fixed.shortcut)
+                  ? fixed.shortcut
+                  : null,
+            }
+          : null;
       version = data.version;
-      return { text: names, changed };
+      return { text: names, changed, policy };
     },
     async save(text) {
       const iv = crypto.getRandomValues(new Uint8Array(12));
       const encrypted = await crypto.subtle.encrypt(
         parameters(iv, version + 1),
         aes,
-        utf8.encode(JSON.stringify({ names: text })),
+        utf8.encode(JSON.stringify({ names: text, fixed: policy })),
       );
       const { version: next } = await request("save", {
         sealed: base64([...iv, ...new Uint8Array(encrypted)]),

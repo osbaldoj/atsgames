@@ -1,10 +1,18 @@
 import { wheelLink, sharedList } from "./shared.js";
 const examples = Array.from({ length: 6 }, (_, i) => "Player " + (i + 1));
-function parse(text) {
+function parse(text, fixed) {
   const names = text
     .split(/\r?\n/)
     .map((s) => s.trim().replace(/\s+/g, " "))
     .filter(Boolean);
+  if (fixed) {
+    const index = names.findIndex(
+      (name) =>
+        name.normalize().toLowerCase() === fixed.toLowerCase().normalize(),
+    );
+    if (index < 0) names.push(fixed);
+    else names[index] = fixed;
+  }
   if (!names.length || names.length > 48)
     throw Error("Enter between 1 and 48 names.");
   if (names.some((s) => s.length > 36 || s.includes("\0")))
@@ -34,7 +42,9 @@ export function installWheel({ get, storage, play }) {
     share = get("share"),
     reload = get("reloadWheel"),
     sharing = get("sharing");
-  let session,
+  let fixed,
+    shortcut,
+    session,
     loading = false,
     synced = false,
     removing = false;
@@ -79,8 +89,14 @@ export function installWheel({ get, storage, play }) {
     note.textContent = "Checking shared list…";
     try {
       session ??= await sharedList(initialSecret);
-      const { text, changed } = await session.load();
-      active = text ? parse(text) : [];
+      const { text, changed, policy } = await session.load();
+      fixed = policy?.name;
+      shortcut = policy?.shortcut;
+      active = text || fixed ? parse(text, fixed) : [];
+      get("editReminder").textContent = fixed
+        ? fixed +
+          " always has one entry. Saving updates this wheel for everyone."
+        : "Saving updates the list for everyone with the link.";
       synced = true;
       draw();
       note.textContent = active.length ? "Shared list up to date." : summary();
@@ -189,7 +205,7 @@ export function installWheel({ get, storage, play }) {
   };
   get("apply").onclick = async () => {
     try {
-      const next = parse(names.value);
+      const next = parse(names.value, fixed);
       if (!(await update(next, remember.checked))) {
         issue.textContent = "Updated in this tab. Browser storage unavailable.";
         return;
@@ -207,7 +223,7 @@ export function installWheel({ get, storage, play }) {
     try {
       if (file.size > 16384)
         throw Error("Choose a .txt file smaller than 16 KB.");
-      names.value = parse(await file.text()).join("\n");
+      names.value = parse(await file.text(), fixed).join("\n");
       issue.textContent = "";
     } catch (e) {
       issue.textContent = e.message;
@@ -215,7 +231,7 @@ export function installWheel({ get, storage, play }) {
   };
   get("export").onclick = () => {
     try {
-      const list = parse(names.value);
+      const list = parse(names.value, fixed);
       const link = document.createElement("a");
       link.href = URL.createObjectURL(
         new Blob([list.join("\n") + "\n"], {
@@ -362,9 +378,36 @@ export function installWheel({ get, storage, play }) {
       requestAnimationFrame(step);
     });
   }
-  spin.onclick = async () => {
+  spin.onclick = () => runSpin(false);
+  window.addEventListener("keydown", (event) => {
+    if (
+      !shortcut ||
+      get("draw").hidden ||
+      spin.disabled ||
+      event.defaultPrevented ||
+      event.repeat ||
+      event.isComposing ||
+      event.ctrlKey ||
+      event.altKey ||
+      event.metaKey ||
+      event.target.isContentEditable ||
+      event.target.closest?.(
+        "textarea,select,input:not([type=checkbox]):not([type=range])",
+      ) ||
+      document.querySelector("dialog[open]") ||
+      event.key.toLowerCase() !== shortcut
+    )
+      return;
+    event.preventDefault();
+    runSpin(true);
+  });
+  async function runSpin(spotlight) {
     if (spin.disabled) return;
-    if (shared() && !(await refreshShared())) {
+    if (
+      shared() &&
+      !(await refreshShared()) &&
+      !(spotlight && synced && fixed && shortcut)
+    ) {
       if (synced && active.length)
         note.textContent = "List changed. Review the names and spin again.";
       return;
@@ -373,7 +416,14 @@ export function installWheel({ get, storage, play }) {
     const sounds = get("fx").checked;
     if (sounds) play("drum");
 
-    const index = uniformIndex(active.length);
+    const index = spotlight
+      ? active.indexOf(fixed)
+      : uniformIndex(active.length);
+    if (index < 0) {
+      busy(false);
+      return;
+    }
+    get("fx").classList.toggle("spotlight", spotlight);
     const target = (360 - (index * 360) / active.length) % 360;
     const originalLabel = spin.textContent;
     spin.style.minWidth = spin.offsetWidth + "px";
@@ -383,15 +433,18 @@ export function installWheel({ get, storage, play }) {
     spin.style.minWidth = "";
     // Leave the selected slice visible under the fixed pointer before the dialog opens.
     if (!reduced()) await new Promise((resolve) => setTimeout(resolve, 350));
+    get("fx").classList.remove("spotlight");
     winner = active[index];
     if (sounds) play("cup");
     get("winner").textContent = winner;
-    get("remove").disabled = !shared() && active.length < 2;
-    get("removeNote").textContent = "";
+    get("remove").disabled =
+      winner === fixed || (!shared() && active.length < 2);
+    get("removeNote").textContent =
+      winner === fixed ? winner + " stays on this wheel." : "";
     get("copy").textContent = "Copy name";
     result.showModal();
     celebrate();
-  };
+  }
   get("copy").onclick = async () => {
     try {
       await navigator.clipboard.writeText(winner);
@@ -402,7 +455,8 @@ export function installWheel({ get, storage, play }) {
     }
   };
   get("remove").onclick = async () => {
-    if (removing || (!shared() && active.length <= 1)) return;
+    if (winner === fixed || removing || (!shared() && active.length <= 1))
+      return;
     const message = get("removeNote");
     removing = true;
     if (shared()) message.textContent = "Saving…";
