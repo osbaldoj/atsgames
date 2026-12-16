@@ -1,10 +1,9 @@
 {
   "id": "block-puzzle",
   "title": "Block Puzzle",
-  "family": "quick",
   "description": [
-    "Fit three pieces at a time. Clear rows and columns on consecutive turns for combos.",
-    "Coloca tres piezas por tanda. Completa filas y columnas en turnos seguidos para sumar combos."
+    "Piece together 60 stained-glass windows. Clear stars at crossings or build combos in Classic.",
+    "Arma 60 vitrales. Recoge estrellas al cruzar líneas o encadena combos en el clásico."
   ],
   "genre": [
     "Spatial puzzle",
@@ -22,14 +21,14 @@
     "gamepad"
   ],
   "controls": [
-    "Drag or select and tap. X cycles pieces, arrows move and Space places.",
-    "Arrastra o elige y toca. X cambia la pieza, las flechas mueven y Espacio coloca."
+    "Drag a piece or select it and tap. X swaps pieces, arrows move and Space places. Clear lines to collect stars.",
+    "Arrastra o elige una pieza y toca el tablero. X cambia, las flechas mueven y Espacio coloca. Completa líneas para recoger estrellas."
   ],
   "orientations": [
     "portrait",
     "landscape"
   ],
-  "version": "1.0",
+  "version": "2.0",
   "readySelector": ".quick-play",
   "cover": "cover.webp",
   "shots": [
