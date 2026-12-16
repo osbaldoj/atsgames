@@ -1,3 +1,12 @@
+import { intensity, trafficSpeed, escalation } from "./progression";
+import {
+  district,
+  districts,
+  scenery,
+  span,
+  segment,
+  routeSize,
+} from "./districts";
 import {
   active,
   catalog,
@@ -16,6 +25,7 @@ import { cars, available } from "./garage";
 async function run() {
   await ready;
   testPursuit();
+  testEscalation();
   testHearts();
   for (const model of [
     ...cars,
@@ -427,3 +437,86 @@ function testGarage() {
   }
 }
 testGarage();
+function testEscalation() {
+  const { opening, backup, peak } = escalation;
+  assert.deepEqual([intensity(opening), intensity(peak)], [0, 1]);
+  assert.deepEqual([trafficSpeed(0, 0), trafficSpeed(0, 1)], [12, 16]);
+  assert.deepEqual([trafficSpeed(1, 0), trafficSpeed(1, 1)], [8, 26]);
+  const seen = new Set<number>();
+  for (let i = 0; i < routeSize; i++) {
+    const id = district(i * segment);
+    seen.add(id);
+    assert.equal(id, district((i + routeSize) * segment));
+    assert.equal(id, Math.floor(scenery(i) / span));
+  }
+  assert.equal(seen.size, districts.length);
+  for (const lane of [-1, 0, 1]) {
+    for (const start of [opening, backup, peak]) {
+      const { race } = highway(6100);
+      race.time = start;
+      race.patrol = 0;
+      race.lane = lane;
+      race.player.setTranslation(
+        { x: lane * tune.width, y: race.distance },
+        true,
+      );
+      race.step(neutral);
+      const announced = race.backupLane;
+      for (let i = 0; i < 180 && !race.chaser; i++) race.step(neutral);
+      const cops = race.actors.filter((a) => a.kind === "cop");
+      assert.equal(cops.length, start >= backup ? 2 : 1);
+      assert.equal(cops[0].lane, lane);
+      assert.equal(cops[1]?.lane, announced);
+      if (cops[1]) assert.equal(Math.abs(lane - cops[1].lane), 1);
+      race.destroy();
+    }
+  }
+  // The second car must wait for the adjacent lane to clear.
+  {
+    const { race } = highway(6000);
+    race.time = backup;
+    race.warning = tune.dt;
+    race.backupLane = 1;
+    race.spawn("van", 1, race.distance - pursuit.spawnGap, 12);
+    race.step(neutral);
+    assert(!race.chaser && race.warning > 0 && race.waitingForGap);
+    for (let i = 0; i < 60; i++) race.step(neutral);
+    assert.equal(race.actors.filter((a) => a.kind === "cop").length, 2);
+    assert(!race.waitingForGap);
+    race.destroy();
+  }
+  // A driver who reacts to the flanker can outrun both cars on nitro.
+  for (const model of cars)
+    for (const side of [-1, 1]) {
+      const { race, events } = highway(6200);
+      race.time = peak;
+      race.model = model;
+      race.patrol = 20;
+      race.charge = 90;
+      race.spawn("cop", 0, race.distance - pursuit.spawnGap, race.patrolSpeed);
+      const other = race.spawn(
+        "cop",
+        side,
+        race.distance - pursuit.spawnGap,
+        race.patrolSpeed,
+      );
+      let cue = 0;
+      for (let i = 0; i < 360 && race.chaser; i++) {
+        if (!cue && other.interceptor!.phase === "signal") {
+          cue = race.time;
+          assert.equal(race.threat, other);
+        }
+        race.step({
+          ...neutral,
+          boost: cue > 0 && race.time - cue >= 0.4 && race.charge >= 50,
+        });
+      }
+      assert.equal(race.armor, 3, model.name);
+      assert.equal(
+        events.filter((k) => k === "escape").length,
+        2,
+        model.name + " " + events,
+      );
+      race.destroy();
+    }
+}

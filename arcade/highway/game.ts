@@ -1,5 +1,4 @@
 import { DriveAudio } from "./audio";
-import { chase } from "./interceptor";
 import { steering } from "./steering";
 import {
   loadDrive,
@@ -41,7 +40,7 @@ export async function create(ctx: GameContext): Promise<Game> {
     new URLSearchParams(location.search).has("collisions")
       ? footprints(view.scene)
       : null;
-  hud.innerHTML = `<div class="drive"><div class="score"><small>${t("SCORE", "PUNTOS")}</small><strong id="score">000000</strong><b id="chain"></b><div id="health" role="img"></div><b id="loss" role="status"></b></div>
+  hud.innerHTML = `<div class="drive"><div class="score"><small id="zone"></small><strong id="score" aria-label="${t("Score", "Puntos")}">000000</strong><b id="chain"></b><div id="health" role="img"></div><b id="loss" role="status"></b></div>
  <div class="speed"><div class="dash"><b id="gear"></b><i id="rpm" aria-hidden="true"></i></div><strong id="speed"></strong> km/h <span id="dist"></span><div class="lanes" role="img"><i></i><i></i><i></i></div></div>
  <div class="notice" aria-live="polite"></div><div id="alert"></div>
  <div class="controls"><div class="turns"><button data-act="left" aria-label="${t("Left", "Izquierda")}">${svg("left")}</button><button data-act="right" aria-label="${t("Right", "Derecha")}">${svg("right")}</button></div>
@@ -58,6 +57,7 @@ export async function create(ctx: GameContext): Promise<Game> {
     rpm = q("#rpm"),
     lossLabel = q("#loss"),
     speed = q("#speed"),
+    zone = q("#zone"),
     score = q("#score"),
     health = q("#health"),
     lanes = q(".lanes"),
@@ -98,16 +98,27 @@ export async function create(ctx: GameContext): Promise<Game> {
     msg = 0;
     notice.textContent = "";
   }
+  // Progress counts patrol cars, even if two payouts share one HUD cue.
+  let patrolReward = 0,
+    rewardTime = -Infinity;
   const emit = (s: Signal) => {
-    mix.play(
-      s,
-      s === "outfoxed" || s === "patrolCrash" || s === "siren"
-        ? r.copLane
-        : ["debris", "scrape", "near", "hit"].includes(s)
-          ? r.lastSide
-          : 0,
-    );
+    const paid = s === "escape" || s === "outfoxed" || s === "patrolCrash";
+    if (paid) {
+      if (r.time - rewardTime > 1.5) patrolReward = 0;
+      patrolReward +=
+        s === "outfoxed" ? pursuit.dodgeBonus : pursuit.escapeBonus;
+    }
+    if (!paid || r.time !== rewardTime)
+      mix.play(
+        s,
+        s === "outfoxed" || s === "patrolCrash" || s === "siren"
+          ? r.copLane
+          : ["debris", "scrape", "near", "hit"].includes(s)
+            ? r.lastSide
+            : 0,
+      );
 
+    if (paid) rewardTime = r.time;
     if (s === "hit" || s === "scrape") {
       highlightUntil = 0;
       lastImpact = s;
@@ -155,20 +166,18 @@ export async function create(ctx: GameContext): Promise<Game> {
         const label = clutch
           ? t("Last-second dodge!", "¡Esquiva al límite!")
           : t("Patrol crashed", "¡Patrulla chocó!");
-        show(
-          label + " +" + (clutch ? pursuit.dodgeBonus : pursuit.escapeBonus),
-          1.4,
-        );
+        show(label + " +" + patrolReward, 1.4);
+        if (r.chaser) break;
         highlightUntil = r.time + 1.4;
         mirror.dataset.lane = String(r.copLane);
         mirror.classList.add("collision");
         labelResult = label;
-        bonusResult = clutch ? pursuit.dodgeBonus : pursuit.escapeBonus;
+        bonusResult = patrolReward;
         break;
       }
       case "escape":
         count("escaped");
-        show(t("Escaped", "Escapaste") + " +" + pursuit.escapeBonus);
+        show(t("Escaped", "Escapaste") + " +" + patrolReward);
         break;
       case "debris":
         view.impact(r.lastSide, 0.22);
@@ -443,23 +452,29 @@ export async function create(ctx: GameContext): Promise<Game> {
   ];
   const mirror = document.createElement("div");
   mirror.className = "mirror";
-  mirror.innerHTML = `<span class="rearRoad" aria-hidden="true"><i></i></span><span class="rearLabel"></span><b></b>`;
+  mirror.innerHTML = `<span class="rearRoad" aria-hidden="true"><i></i><i hidden></i></span><span class="rearLabel"></span><b></b>`;
   const label = mirror.querySelector(".rearLabel")!,
+    wingMarker = mirror.querySelector<HTMLElement>("i:last-child")!,
     reading = mirror.querySelector("b")!;
   let warned = false,
     attackWarned = false,
     labelResult = "",
     bonusResult = 0;
   function updateMirror(cop: Race["chaser"]) {
+    const otherLane = cop ? r.partner(cop)?.lane : r.backupLane;
+    const paired = otherLane !== undefined;
+    if (wingMarker.hidden === paired) wingMarker.hidden = !paired;
+    if (paired && wingMarker.dataset.lane !== String(otherLane))
+      wingMarker.dataset.lane = String(otherLane);
     const ai = cop?.interceptor;
     const flank = ai?.phase === "signal" || ai?.phase === "cut";
     mirror.classList.toggle("flank", flank);
     const attack = flank || !!ai?.pressing;
     if (attack && !attackWarned && shop.hidden && delay <= 0) {
-      mix.play("attack", r.copLane);
+      mix.play("attack", cop?.lane ?? r.copLane);
     }
     attackWarned = attack;
-    if (r.time < highlightUntil) {
+    if (!cop && !r.warning && r.time < highlightUntil) {
       if (!mirror.isConnected) alert.append(mirror);
       if (label.textContent !== labelResult) {
         label.textContent = labelResult;
@@ -493,19 +508,24 @@ export async function create(ctx: GameContext): Promise<Game> {
           ? t("Ahead", "Delante")
           : t("Alongside", "Al lado")
         : t("Behind", "Detrás");
-    const text = flank
+    const headline = flank
       ? t("Side attack", "Cierre lateral")
       : ai?.pressing
         ? t("Nitro or turn!", "¡Nitro o gira!")
         : state + " · " + rearLanes[lane + 1];
+    const text = paired
+      ? "×2 " + (attack ? headline : cop ? state : t("Patrols", "Patrullas"))
+      : headline;
     const value = flank
       ? (ai.target * tune.width > cop!.body.translation().x ? "→" : "←") +
         (ai.phase === "signal"
-          ? " " + (chase.warning - ai.clock).toFixed(1) + "s"
+          ? " " + (ai.warning - ai.clock).toFixed(1) + "s"
           : "")
       : cop
         ? Math.round(Math.abs(gap)) + " m"
-        : Math.ceil(r.warning) + " s";
+        : r.waitingForGap
+          ? t("On call", "En espera")
+          : Math.ceil(r.warning) + " s";
     if (label.textContent !== text) label.textContent = text;
     if (reading.textContent !== value) reading.textContent = value;
     if (mirror.dataset.lane !== String(lane))
@@ -513,7 +533,7 @@ export async function create(ctx: GameContext): Promise<Game> {
     mirror.classList.toggle("danger", atRisk || flank);
     if (atRisk && !warned && shop.hidden && delay <= 0) {
       warned = true;
-      mix.play("risk", r.copLane);
+      mix.play("risk", lane);
     }
   }
   // Keep the same icons across frames. Only the affected heart pulses.
@@ -650,6 +670,9 @@ export async function create(ctx: GameContext): Promise<Game> {
         gear.textContent = String(mix.gear);
       rpm.style.setProperty("--rpm", Math.round(mix.rpm * 100) + "%");
       speed.textContent = String(Math.round(r.speed * 3.6));
+      const stage = districts[district(r.distance)];
+      const location = t(stage.name, stage.es);
+      if (zone.textContent !== location) zone.textContent = location;
       score.textContent = String(r.score).padStart(6, "0");
       chain.textContent = r.chain > 1 ? " ×" + r.chain : "";
       dist.textContent = Math.floor(r.distance) + " m · " + r.coins + " ◆";
@@ -667,7 +690,7 @@ export async function create(ctx: GameContext): Promise<Game> {
         lastLane = r.lane;
       }
       updateHearts(r.armor);
-      const pursuing = r.chaser;
+      const pursuing = r.threat;
       updateMirror(pursuing);
       boost.classList.toggle("burning", r.boost > 0);
       bar.value = r.charge;
@@ -743,8 +766,8 @@ export async function create(ctx: GameContext): Promise<Game> {
       car,
       paint: design(ctx.saved, car).paint,
       lane: r.lane,
-      copLane: r.copLane,
-      patrolPhase: r.chaser?.interceptor?.phase,
+      copLane: r.threat?.lane ?? r.copLane,
+      patrolPhase: r.threat?.interceptor?.phase,
       alert: r.warning,
       actors: r.actors.map((a) => ({
         lane: a.lane,

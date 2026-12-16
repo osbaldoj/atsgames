@@ -1,3 +1,4 @@
+import { landmarks } from "./landmarks";
 import { districts, span, segment } from "./districts";
 import * as T from "three";
 import { Model } from "../kit/scene";
@@ -20,6 +21,7 @@ function palm(m: Model, x: number, z: number, h: number) {
 }
 
 export function road(index: number) {
+  const moving = new T.Group();
   const m = new Model(),
     rng = random(index * 913 + 4);
   const type = Math.floor(index / span),
@@ -55,6 +57,14 @@ export function road(index: number) {
     m.box(0xffb535, s * 5.56, 0.006, 0, 0.17, 0.01, segment);
     m.box(0x73637a, s * 6.6, 0.59, 0, 0.15, 0.38, segment);
     m.box(0xe6ac9f, s * 6.6, 0.81, 0, 0.21, 0.07, segment);
+    landmarks(type, {
+      m,
+      moving,
+      index,
+      rng: random(index * 31 + s + 51),
+      side: s,
+    });
+    if (type >= 5) continue;
     if (type === 1) {
       for (let i = 0; i < 22; i++)
         m.box(
@@ -201,7 +211,7 @@ export function road(index: number) {
       }
     }
   }
-  if (index % 4 === 3) {
+  if (index % span === span - 1 && d.name !== "Sakura" && d.name !== "Summit") {
     for (const s of [-1, 1]) m.box(0x463847, s * 7.4, 4, 0, 0.42, 8, 0.42);
     m.box(0x634459, 0, 8, 0, 15, 0.46, 0.64);
     for (const x of [-3.7, 0, 3.7]) {
@@ -259,5 +269,6 @@ export function road(index: number) {
     `,
       );
   };
+  if (moving.children.length) road.add(moving);
   return road;
 }

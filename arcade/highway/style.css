@@ -401,12 +401,18 @@ body:has(.drive #shop:not([hidden])) #tools {
   background: #111627;
   border-radius: 4px 4px 2px 2px;
 }
-.mirror[data-lane="-1"] i {
+.mirror[data-lane="-1"] i:first-child,
+.rearRoad i[data-lane="-1"] {
   left: 3px;
 }
-.mirror[data-lane="1"] i {
+.mirror[data-lane="1"] i:first-child,
+.rearRoad i[data-lane="1"] {
   left: auto;
   right: 3px;
+}
+.rearRoad i:nth-child(2) {
+  background: #79b5ff;
+  border-color: #b7eaff;
 }
 .rearRoad i::before {
   content: "";

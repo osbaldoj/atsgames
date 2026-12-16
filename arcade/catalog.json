@@ -9,8 +9,8 @@
       "Carreras arcade"
     ],
     "description": [
-      "Customize six cars, weave through traffic and outsmart the patrol with a last-second dodge.",
-      "Personaliza seis autos, esquiva el tráfico y despista a la patrulla en el último segundo."
+      "Customize six cars and race through ten districts. After two minutes, patrols hunt in pairs.",
+      "Personaliza seis autos y recorre diez zonas. A los dos minutos, las patrullas empiezan a perseguirte en pareja."
     ],
     "inputs": [
       "touch",
@@ -23,7 +23,7 @@
     ],
     "players": 1,
     "offline": true,
-    "version": "5.0",
+    "version": "5.1",
     "status": "live",
     "shots": [
       "drive-8.webp",

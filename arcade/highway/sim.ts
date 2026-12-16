@@ -1,3 +1,4 @@
+import { escalation, intensity, trafficSpeed, rowGap } from "./progression";
 import { Interceptor } from "./interceptor";
 import { district, districts } from "./districts";
 import { cars } from "./garage";
@@ -130,6 +131,8 @@ export class Race {
   patrol = tune.patrolStart;
   warning = 0;
   copLane = 0;
+  backupLane?: number;
+  waitingForGap = false;
   lastHit = 0;
   lastSide = 0;
   wave = 0;
@@ -154,6 +157,22 @@ export class Race {
   }
   get chaser() {
     return this.actors.find((a) => a.kind === "cop" && !a.hit && !a.passed);
+  }
+  partner(cop: Actor) {
+    return this.actors.find(
+      (a) => a !== cop && a.kind === "cop" && !a.hit && !a.passed,
+    );
+  }
+  get threat() {
+    const first = this.chaser;
+    if (!first) return;
+    const other = this.partner(first);
+    if (!other) return first;
+    const ai = other.interceptor!;
+    if (ai.attacking) return other;
+    return !first.interceptor!.attacking && other.lane === this.lane
+      ? other
+      : first;
   }
   get x() {
     return this.player.translation().x;
@@ -220,6 +239,7 @@ export class Race {
   }
   populate() {
     while (this.next < this.distance + 210) {
+      const level = intensity(this.time);
       const lanes = [-1, 0, 1].filter((l) => Math.abs(l - this.safe) <= 1);
       // Reserve a reachable lane through each group. Vary the second car's
       // depth rather than closing every available gap at the same time.
@@ -234,11 +254,19 @@ export class Race {
       const works = this.wave > 2 && this.rng() < sector.work;
       const paired =
         this.wave === 2 ||
-        (this.wave > 2 && this.rng() < 0.27 + this.heat * 0.075 + sector.pairs);
+        (this.wave > 2 &&
+          this.rng() <
+            Math.min(
+              0.9,
+              0.27 +
+                this.heat * 0.075 +
+                sector.pairs +
+                level * escalation.extraPairs,
+            ));
       const stagger = paired
         ? tune.stagger[Math.floor(this.rng() * tune.stagger.length)]
         : 0;
-      const speed = works ? 0 : 12 + this.rng() * 4;
+      const speed = works ? 0 : trafficSpeed(level, this.rng());
       // Give the opening stretch a readable decision and a reachable reward.
       if (this.wave === 1 && blocked.includes(0) && blocked[0] !== 0)
         blocked.reverse();
@@ -249,7 +277,14 @@ export class Race {
       if (last)
         this.next = Math.max(
           this.next,
-          last.body.translation().y + 44 + Math.max(0, last.speed - speed) * 7,
+          last.body.translation().y +
+            rowGap(
+              level,
+              speed,
+              last.speed,
+              last.body.translation().y - this.distance,
+              this.cruise,
+            ),
         );
       for (let i = 0; i < (paired ? 2 : 1); i++)
         this.spawn(
@@ -267,13 +302,18 @@ export class Race {
       if (this.wave === 1 || this.rng() < sector.coins)
         for (let j = 0; j < 3; j++)
           this.spawn("coin", this.safe, this.next - 17 + j * 5, speed);
-      this.next += stagger + Math.max(48, 62 - this.heat * 3) + this.rng() * 14;
+      this.next +=
+        stagger +
+        Math.max(48, 62 - this.heat * 3) -
+        level * escalation.spacingReduction +
+        this.rng() * 14;
     }
   }
   private markDodge(move: number) {
-    const cop = this.chaser;
-    if (!cop || cop.lane !== this.lane || Math.abs(this.lane + move) > 1)
-      return;
+    const cop = this.actors.find(
+      (a) => a.kind === "cop" && !a.hit && !a.passed && a.lane === this.lane,
+    );
+    if (!cop || Math.abs(this.lane + move) > 1) return;
     const behind = this.distance - cop.body.translation().y;
     if (
       behind <= 0 ||
@@ -345,13 +385,29 @@ export class Race {
   }
   private actorFor = (id: number) =>
     this.actors.find((a) => a.body.collider(0).handle === id);
+  // Don't send a second car straight into a vehicle the player just passed.
+  // Leave room on the approach and check the third lane at the projected merge.
+  private clearApproach(lane: number) {
+    for (const a of this.actors) {
+      if (a.hit || a.kind === "coin" || a.lane !== lane) continue;
+      const gap = a.body.translation().y - this.distance + pursuit.spawnGap;
+      if (
+        gap > -pursuit.clearSpawn &&
+        gap <
+          escalation.clearBehind +
+            Math.max(0, this.patrolSpeed - a.speed) * escalation.reserveAhead
+      )
+        return false;
+    }
+    return true;
+  }
   private drivePatrol() {
     for (const a of this.actors) {
       if (a.kind !== "cop" || a.hit) continue;
       if (a.passed) {
         a.speed = tune.brake;
         a.body.setLinvel(v(0, a.speed), true);
-      } else a.interceptor!.step(this, a, tune.dt, tune.width);
+      } else a.interceptor!.step(this, a, tune.dt, tune.width, this.partner(a));
     }
   }
   contact(a: Actor) {
@@ -564,6 +620,9 @@ export class Race {
       }
       this.warning = clamp(catchTime - 1.65, 1.4, 2.45);
       this.copLane = this.lane;
+      if (this.time >= escalation.backup) {
+        this.backupLane = this.lane === 0 ? (this.wave % 2 ? 1 : -1) : 0;
+      }
       this.notify("siren");
     }
     if (this.warning) {
@@ -573,6 +632,7 @@ export class Race {
         const canEscape = [-1, 0, 1].some(
           (lane) =>
             lane !== this.copLane &&
+            lane !== this.backupLane &&
             !this.actors.some(
               (a) =>
                 !a.hit &&
@@ -593,12 +653,22 @@ export class Race {
             a.lane === this.copLane &&
             Math.abs(a.body.translation().y - spawnAt) < pursuit.clearSpawn,
         );
-        if (!canEscape || occupied) {
-          this.warning = 0.32;
+        const second = this.backupLane;
+        const blocked =
+          second !== undefined &&
+          (!this.clearApproach(second) || !this.clearApproach(this.copLane));
+        if (!canEscape || occupied || blocked) {
+          this.waitingForGap = true;
+          this.warning = second === undefined ? 0.32 : 0.16;
           return;
         }
+        this.waitingForGap = false;
         this.spawn("cop", this.copLane, spawnAt, this.patrolSpeed);
-        this.patrol = 13 - this.heat * 1.4;
+        if (second !== undefined) {
+          this.spawn("cop", second, spawnAt, this.patrolSpeed);
+          this.backupLane = undefined;
+        }
+        this.patrol = 13 - this.heat * 1.4 - intensity(this.time);
       }
     }
   }

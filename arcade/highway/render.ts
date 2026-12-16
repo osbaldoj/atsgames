@@ -2,7 +2,7 @@ import { Exhaust, sprite } from "./exhaust";
 import { bodies, buildCar, reflection } from "./body";
 import { tint, type Design } from "./custom";
 import { Skid } from "./trail";
-import { segment, district, districts, span } from "./districts";
+import { segment, district, districts, routeIndex, scenery } from "./districts";
 import * as T from "three";
 import { Race, random, clamp, tune, pursuit, type Actor } from "./sim";
 import { road, vehicle } from "./models";
@@ -12,16 +12,22 @@ function sky() {
     new T.SphereGeometry(360, 24, 20),
     new T.ShaderMaterial({
       side: T.BackSide,
-      uniforms: { night: { value: 0 } },
+      uniforms: {
+        night: { value: 0 },
+        horizon: { value: new T.Color() },
+        aurora: { value: 0 },
+        clock: { value: 0 },
+      },
       depthWrite: false,
       vertexShader:
         "varying vec3 dir; void main(){dir=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
-      fragmentShader: `varying vec3 dir;uniform float night;
+      fragmentShader: `varying vec3 dir;uniform float night,aurora,clock;uniform vec3 horizon;
  void main(){
  vec3 p=normalize(dir);
  float h=p.y;
  vec3 c=mix(vec3(1.,.44,.20),vec3(.94,.18,.15),smoothstep(.01,.19,h));
  c=mix(c,vec3(.066,.22,.58),smoothstep(.125,.46,h));
+ c=mix(c,horizon,.48*(1.-smoothstep(.02,.31,h)));
  float d=length(p.xy-vec2(.093,.124));
  c+=vec3(.6,.28,.04)*exp(-d*7.);
  if(d<.098 && (h>.115 || mod(h,.017)>.003)) c=vec3(1.,.91,.48);
@@ -30,6 +36,11 @@ function sky() {
  c+=vec3(.088,.031,.013)*smoothstep(.72,.96,.55+.22*sin(78.*h+p.x*4.)+.23*sin(165.*h-7.*p.x))*(1.-smoothstep(.2,.43,h));
 
  c=mix(c,d<.05?vec3(.71,.89,1.):mix(vec3(.17,.055,.32),vec3(.006,.014,.064),smoothstep(.04,.32,h))+vec3(star*.61),night);
+ if(aurora>.001){
+   float ridge=.155+.048*sin(12.*p.x+clock*.21)+.044*sin(7.*p.x-clock*.17);
+   float veil=smoothstep(ridge-.09,ridge,h)*(1.-smoothstep(ridge,ridge+.22,h));
+   c+=aurora*veil*(.61+.18*sin(71.*p.x+clock*.4)+.11*sin(113.*p.x))*mix(vec3(.08,.87,.69),vec3(.26,.19,.83),smoothstep(.1,.31,h));
+ }
  gl_FragColor=vec4(c,1.);
  #include <colorspace_fragment>
  }`,
@@ -67,19 +78,22 @@ export class DriveView {
   );
   hero = new T.Group();
   dome = sky();
-  private patrolLights = [
+  private patrolLights = Array.from({ length: 2 }, () => [
     reflection(0xff1335, 0, 0, 3.8, 7),
     reflection(0x147cff, 0, 0, 3.8, 7),
-  ];
-  private reflectPatrol(r: Race) {
-    const cop = r.chaser;
+  ]);
+  private reflectPatrol(
+    r: Race,
+    lights: (typeof this.patrolLights)[number],
+    cop?: Actor,
+  ) {
     const pos = cop?.body.translation();
     const gap = pos ? r.distance - pos.y : Infinity;
     // Spill light ahead of the unseen car, following its real lateral position.
     const power =
       clamp((pursuit.danger - gap) / 6, 0, 1) * clamp((gap + 3) / 5, 0, 1);
-    for (let i = 0; i < this.patrolLights.length; i++) {
-      const light = this.patrolLights[i];
+    for (let i = 0; i < lights.length; i++) {
+      const light = lights[i];
       light.visible = power > 0;
       if (!light.visible || !pos) continue;
       const side = i === 0 ? -1 : 1;
@@ -93,7 +107,60 @@ export class DriveView {
   }
   night = 0;
   fogTint = districts.map((d) => new T.Color(d.sky));
-  road = Array.from({ length: districts.length * span }, (_, i) => road(i));
+  // Build one strip as it enters the fog. Repeated route sections share
+  // geometry and materials, and the scene owns disposal of all cached parts.
+  private assets = new Map<number, ReturnType<typeof road>>();
+  private strips = new Map<number, ReturnType<typeof road>>();
+  private visibleRoad: ReturnType<typeof road>[] = [];
+  private strip = NaN;
+  private skyline!: T.Mesh;
+  private drawRoad(distance: number, dt: number) {
+    const strip = Math.floor((distance + segment / 2) / segment);
+    if (this.strip !== strip) {
+      this.strip = strip;
+      for (const mesh of this.visibleRoad) mesh.visible = false;
+      this.visibleRoad.length = 0;
+      for (let i = -1; i <= 4; i++) {
+        const id = routeIndex(strip + i);
+        let mesh = this.strips.get(id);
+        if (!mesh) {
+          const key = scenery(id),
+            asset = this.assets.get(key);
+          mesh = asset ? asset.clone() : road(key);
+          if (!asset) this.assets.set(key, mesh);
+          this.scene.add(mesh);
+          this.strips.set(id, mesh);
+        }
+        mesh.visible = true;
+        this.visibleRoad.push(mesh);
+      }
+    }
+    for (let i = 0; i < this.visibleRoad.length; i++) {
+      const mesh = this.visibleRoad[i];
+      mesh.position.z = distance - (strip + i - 1) * segment;
+      if (!this.reduced && mesh.children.length)
+        for (const part of mesh.children[0].children)
+          part.rotation.z = this.elapsed * part.userData.spin;
+    }
+    const zone = district(distance),
+      d = districts[zone],
+      u = this.dome.material.uniforms;
+    const fade = this.elapsed > dt ? 1 - Math.exp(-dt * 2.1) : 1;
+    this.night += (d.night - this.night) * fade;
+    const urban =
+      d.name === "Midnight" ||
+      d.name === "Marina" ||
+      d.name === "Old Town" ||
+      d.name === "Harbor";
+    const backdrop = this.skyline.material as T.MeshLambertMaterial;
+    backdrop.opacity += ((urban ? 1 : 0) - backdrop.opacity) * fade;
+    this.skyline.visible = backdrop.opacity > 0.01;
+    u.night.value = this.night;
+    u.clock.value = this.reduced ? 0 : this.elapsed;
+    u.aurora.value += ((d.name === "Fjord" ? 1 : 0) - u.aurora.value) * fade;
+    u.horizon.value.lerp(this.fogTint[zone], fade);
+    this.scene.fog?.color.copy(u.horizon.value);
+  }
   models = new Map<string, T.Group[]>();
   sparks = sprite(false);
   spin = 0;
@@ -175,9 +242,9 @@ export class DriveView {
     scene.add(
       this.dome,
       this.hero,
-      ...this.road,
+
       this.sparks,
-      ...this.patrolLights,
+      ...this.patrolLights.flat(),
     );
     this.hero.add(this.jets);
     const rng = random(11),
@@ -204,6 +271,10 @@ export class DriveView {
       city.box(0x684d75, x, h / 2 - 2, z, 8, h + 4, 7);
     }
     const skyline = city.mesh();
+    skyline.material.transparent = true;
+    skyline.material.opacity = 0;
+    skyline.material.depthWrite = false;
+    this.skyline = skyline;
     scene.add(skyline);
     this.sparks.geometry.setAttribute(
       "position",
@@ -341,7 +412,9 @@ export class DriveView {
     );
     this.turn += (target - this.turn) * (1 - Math.exp(-dt * 25));
     this.speedLines(r, dt);
-    this.reflectPatrol(r);
+    const first = r.chaser;
+    this.reflectPatrol(r, this.patrolLights[0], first);
+    this.reflectPatrol(r, this.patrolLights[1], first && r.partner(first));
     this.hero.position.set(r.x, 0, 0);
     this.hero.rotation.y = r.player.rotation() - steer;
     const braking = r.braking || this.shake > 0.5;
@@ -400,21 +473,7 @@ export class DriveView {
     for (const pool of this.models.values())
       for (const item of pool) item.visible = false;
     for (const a of r.actors) this.actor(a, r);
-    const loop = segment * this.road.length,
-      zone = district(r.distance);
-    this.road.forEach((mesh, i) => {
-      mesh.position.z =
-        ((r.distance - i * segment + loop * 2 - 2 * segment) % loop) -
-        loop +
-        segment * 2;
-      mesh.visible = mesh.position.z >= -240 && mesh.position.z < 64;
-    });
-    const fade = 1 - Math.exp(-dt * 2.1);
-    this.night +=
-      ((zone === 4 ? 1 : 0) - this.night) * (this.elapsed ? fade : 1);
-    this.dome.material.uniforms.night.value = this.night;
-
-    this.scene.fog?.color.lerp(this.fogTint[zone], this.elapsed ? fade : 1);
+    this.drawRoad(r.distance, dt);
     this.camX += (r.x * 0.75 - this.camX) * (1 - Math.exp(-dt * 7));
     const sway = this.reduced
       ? 0

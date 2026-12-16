@@ -19,6 +19,7 @@ export const chase = {
   maxOverlap: 4.15,
   maxLead: 3.55,
   warning: 0.94,
+  pairWarning: 1.24,
   commitAfter: 0.52,
   cutDuration: 0.65,
   noseAhead: 0.85,
@@ -37,6 +38,7 @@ export class Interceptor {
   // Cruise and pass speed are fixed on the cue. Tracking the player's
   // throttle during the wind-up makes a flank unavoidable on the outside.
   passSpeed = 0;
+  warning = chase.warning;
   alreadyBraking = false;
   origin = 0;
   observed: number;
@@ -79,6 +81,8 @@ export class Interceptor {
       return;
     this.origin = value.origin!;
     this.passSpeed = value.passSpeed!;
+    this.warning =
+      value.warning === chase.pairWarning ? chase.pairWarning : chase.warning;
     this.alreadyBraking = !!value.alreadyBraking;
     this.phase = value.phase;
     this.clock = value.clock!;
@@ -91,6 +95,9 @@ export class Interceptor {
       this.phase === "press" ||
       (this.phase === "follow" && this.clock >= chase.hold - chase.pressWarning)
     );
+  }
+  get attacking() {
+    return this.pressing || this.phase === "signal" || this.phase === "cut";
   }
   private switchTo(phase: Phase) {
     this.phase = phase;
@@ -121,12 +128,20 @@ export class Interceptor {
     }
     return blocked;
   }
-  step(r: Race, cop: Actor, dt: number, width: number) {
+  step(r: Race, cop: Actor, dt: number, width: number, partner?: Actor) {
     const pos = cop.body.translation(),
       gap = r.distance - pos.y;
     const separation = Math.abs(pos.x - r.x);
     const limit = r.patrolSpeed;
     let speed = limit;
+    // Take turns attacking. If the driver crosses into the partner's
+    // lane, exchange roles instead of stacking both cars behind them.
+    const busy = partner?.interceptor?.attacking;
+    const reserved = partner?.lane;
+    if (partner && this.phase === "follow" && this.target === reserved) {
+      this.target = cop.lane;
+      this.switchTo("flank");
+    }
     if (this.phase === "follow") {
       // Follow the player's actual sequence, even when they reverse twice
       // before the first turn has reached the patrol.
@@ -134,10 +149,16 @@ export class Interceptor {
         this.turns.push({ lane: r.lane, at: r.time + chase.reaction });
         this.observed = r.lane;
       }
-      if (this.turns.length && this.turns[0].at <= r.time)
-        this.target = this.turns.shift()!.lane;
+      if (this.turns.length && this.turns[0].at <= r.time) {
+        const next = this.turns.shift()!.lane;
+        if (next === reserved) {
+          this.target = cop.lane;
+          this.switchTo("flank");
+        } else this.target = next;
+      }
       speed = r.speed + (gap - chase.followingGap) * chase.closingGain;
       if (
+        !busy &&
         gap <= chase.followingGap + 0.35 &&
         separation < 1 &&
         r.lane === this.target &&
@@ -162,8 +183,9 @@ export class Interceptor {
     }
     if (this.phase === "flank") {
       // Close from the adjacent lane. Do not race off down an empty lane.
-      if (Math.abs(this.target - r.lane) > 1) this.target = 0;
+      if (Math.abs(this.target - r.lane) > 1 && reserved !== 0) this.target = 0;
       if (
+        reserved !== r.lane &&
         gap > chase.abortGap &&
         Math.abs(cop.lane - r.lane) === 1 &&
         this.blockedPass(r, cop)
@@ -172,12 +194,18 @@ export class Interceptor {
       if (this.target === r.lane && gap > chase.flankRange) {
         this.observed = r.lane;
         this.switchTo("follow");
-      } else if (gap <= chase.flankRange && separation >= width * 0.66) {
+      } else if (
+        !busy &&
+        Math.abs(cop.lane - r.lane) === 1 &&
+        gap <= chase.flankRange &&
+        separation >= width * 0.66
+      ) {
         this.origin = cop.lane;
         this.alreadyBraking = r.braking;
+        this.warning = partner ? chase.pairWarning : chase.warning;
         this.passSpeed = Math.min(
           limit,
-          r.speed + (gap + chase.noseAhead) / chase.warning,
+          r.speed + (gap + chase.noseAhead) / this.warning,
         );
         this.target = r.lane;
         this.switchTo("signal");
@@ -191,6 +219,13 @@ export class Interceptor {
       speed =
         r.speed +
         Math.min(chase.maxPassSpeed, (gap + chase.noseAhead) * chase.sideGain);
+    }
+    if (
+      partner &&
+      this.phase === "flank" &&
+      (busy || Math.abs(cop.lane - r.lane) > 1)
+    ) {
+      speed = r.speed + (gap - chase.followingGap) * chase.closingGain;
     }
     // Once alongside, commit to a line and speed. The driver can brake,
     // accelerate or change lanes after the cue to make the attack miss.
@@ -212,7 +247,7 @@ export class Interceptor {
     }
     if (this.phase === "signal") {
       this.clock += dt;
-      if (this.clock >= chase.warning) {
+      if (this.clock >= this.warning) {
         if (gap < -chase.maxLead || gap > chase.maxOverlap) {
           this.target = this.origin;
           this.switchTo("miss");

@@ -326,6 +326,7 @@ export class DriveAudio {
         loop(c, out, wind, "highpass"),
         loop(c, out, siren, "lowpass"),
         loop(c, out, engine, "bandpass"),
+        loop(c, out, siren, "lowpass"),
       ];
     }
     if (!studio && !changed) {
@@ -334,7 +335,7 @@ export class DriveAudio {
     }
     this.turbo = boost;
     this.studio = studio;
-    const [motor, road, tires, siren, intake] = this.voices;
+    const [motor, road, tires, siren, intake, backup] = this.voices;
     const throttle = bench ?? (r.braking ? 0.08 : boost ? 1 : 0.55);
     const drift = 0.008 * Math.sin(t * 9) + 0.004 * Math.sin(t * 24.8);
     const pitch = this.rpm * 1.82 * cars[car].pitch * (1 + drift);
@@ -364,13 +365,23 @@ export class DriveAudio {
       lateral * 0.32,
     );
     const cop = studio ? null : r.chaser,
-      pos = cop?.body.translation();
+      pos = cop?.body.translation(),
+      wing = cop && r.partner(cop)?.body.translation();
+    const second = wing ? unit(1 - Math.abs(r.distance - wing.y) / 44) : 0;
+    mod(
+      backup,
+      t,
+      1.12 + 0.16 * second,
+      second * 0.06,
+      720 + second * 1400,
+      wing ? Math.tanh((wing.x - r.x) / 4) : 0,
+    );
     const close = pos ? unit(1 - Math.abs(r.distance - pos.y) / 44) : 0;
     mod(
       siren,
       t,
       0.92 + 0.18 * close,
-      close * 0.104,
+      close * (wing ? 0.08 : 0.104),
       690 + close * 1640,
       pos ? Math.tanh((pos.x - r.x) / 4) : 0,
     );

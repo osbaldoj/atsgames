@@ -78,6 +78,8 @@ export function saveDrive(r: Race, upgraded: boolean) {
         slot,
         JSON.stringify({
           seed: r.seed,
+          backupLane: r.backupLane,
+          waitingForGap: r.waitingForGap,
           values,
           player: pose(r.player),
           actors: r.actors.map(actorState),
@@ -115,7 +117,15 @@ export function loadDrive(notify: (signal: Signal) => void) {
   try {
     const raw = localStorage.getItem(slot);
     if (!raw) return;
-    const { seed, values, player, actors, upgraded } = JSON.parse(raw);
+    const {
+      seed,
+      values,
+      player,
+      actors,
+      upgraded,
+      backupLane,
+      waitingForGap,
+    } = JSON.parse(raw);
     if (
       !Number.isSafeInteger(seed) ||
       !Number.isInteger(values.armor / halfHeart) ||
@@ -180,6 +190,13 @@ export function loadDrive(notify: (signal: Signal) => void) {
       if (actor.hit) actor.body.collider(0).setSensor(true);
     }
     for (const k of fields) r[k] = values[k];
+    if (
+      r.warning > 0 &&
+      [-1, 0, 1].includes(backupLane) &&
+      Math.abs(backupLane - r.copLane) === 1
+    )
+      r.backupLane = backupLane;
+    r.waitingForGap = r.warning > 0 && waitingForGap === true;
     r.auto = true;
     return { race: r, upgraded: !!upgraded };
   } catch {
