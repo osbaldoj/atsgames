@@ -1,3 +1,5 @@
+import { identify, hint } from "./dots/notation";
+import { score } from "./dots/tactics";
 import { stylePieces } from "./chess/art";
 import { check, legal, piece, type S } from "../classics/rules/chess";
 import { square } from "../classics/table";
@@ -161,6 +163,8 @@ export function review(
   const q = (sel: string) => root.querySelector<HTMLElement>(sel)!;
   function draw() {
     q(".surface").innerHTML = m.rules.view(states[index], t);
+    if (m.id === "dots")
+      identify(root, states[index].b, t, m.lines[index - 1]?.taps[0]);
     if (chess) stylePieces(q(".surface"), m.data.options.pieces);
     q("#move-index").textContent = index + " / " + n;
     q(".turn-list")
@@ -175,6 +179,23 @@ export function review(
       before = values[index - 1];
     const title = m.lines[index - 1]?.text ?? t("Start", "Inicio");
     let text = title;
+    if (m.id === "dots") {
+      const [a, b] = score(states[index].b);
+      text =
+        "× " +
+        a +
+        " – ○ " +
+        b +
+        " · " +
+        (index
+          ? hint(
+              states[index - 1].b,
+              m.lines[index - 1].taps[0],
+              t,
+              !!states[index].end,
+            )
+          : title);
+    }
     if (here)
       text +=
         " · " +

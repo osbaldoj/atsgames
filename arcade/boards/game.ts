@@ -1,3 +1,7 @@
+import { ensureInteractiveStyle } from "../kit/game-style";
+import { mountDrills } from "./dots/drills";
+import { hint } from "./dots/notation";
+import { cue, decorate, drawLines, feedback, summary } from "./dots/board";
 import { moveLabel, sideLabels } from "./labels";
 import type { GameContext, Game } from "../kit/core";
 import {
@@ -35,11 +39,20 @@ export async function create(ctx: GameContext): Promise<Game> {
   const { t, hud } = ctx,
     { id, title } = ctx.listing!,
     board = catalog[id],
-    chess = id === "chess";
+    chess = id === "chess",
+    dots = id === "dots",
+    club = chess || dots;
   hud.innerHTML = `<div class="tabletop board-room ${id}"><div class="table-title">${esc(title)}</div><div class="board-stage"></div></div>`;
   const root = hud.querySelector<HTMLElement>(".board-stage")!;
   const q = <T extends HTMLElement = HTMLElement>(s: string) =>
     root.querySelector<T>(s)!;
+  if (dots)
+    await ensureInteractiveStyle(
+      "boards",
+      root,
+      () =>
+        getComputedStyle(root).getPropertyValue("--db-ready").trim() === "1",
+    );
   const isDaily = ctx.dailyDay !== undefined;
   const slot = saveKey(id) + (isDaily ? ".daily" : "");
   const brain = new Brain(ctx.brain!),
@@ -159,13 +172,15 @@ export async function create(ctx: GameContext): Promise<Game> {
       ? over
         ? t("Back to result", "Volver al resultado")
         : t("Continue practice", "Continuar práctica")
-      : q(".lesson")
-        ? t("Continue opening", "Continuar apertura")
-        : q(".study-lab")
-          ? t("Continue puzzle", "Continuar problema")
-          : q(".replay")
-            ? t("Continue review", "Continuar análisis")
-            : t("Back", "Volver");
+      : q(".db-lab")
+        ? t("Continue training", "Continuar entrenamiento")
+        : q(".lesson")
+          ? t("Continue opening", "Continuar apertura")
+          : q(".study-lab")
+            ? t("Continue puzzle", "Continuar problema")
+            : q(".replay")
+              ? t("Continue review", "Continuar análisis")
+              : t("Back", "Volver");
     const back = () => {
       hideHome();
       run();
@@ -186,7 +201,7 @@ export async function create(ctx: GameContext): Promise<Game> {
             ? begin(old)
             : begin(initialData(settings(board, options), nonce()));
         if (
-          chess &&
+          club &&
           saved &&
           (saved.turns.length ||
             saved.score ||
@@ -198,6 +213,12 @@ export async function create(ctx: GameContext): Promise<Game> {
         if (a === "legacy" && old) return begin(old);
         if (a === "saved" && saved) return begin(saved);
         clear();
+        if (a === "drills" && dots) {
+          dispose = mountDrills(root, t, menu, (event) =>
+            cue(ctx, options.sound, event),
+          );
+          return;
+        }
         if (a === "lessons" && chess) {
           dispose = openings(root, t, options, menu, notes);
           return;
@@ -299,7 +320,12 @@ export async function create(ctx: GameContext): Promise<Game> {
         : o.mode === "local" && o.rotate && m.position.turn < 0);
     threats = false;
     layout(root, m, flipped);
-    dispose = controls(root, action, move);
+    const unbind = controls(root, action, move),
+      untrace = dots ? drawLines(root, move) : undefined;
+    dispose = () => {
+      unbind();
+      untrace?.();
+    };
     render();
     notes([392, 494]);
     if (m.position.end) return finish(winner(id, m.position), m.position.end);
@@ -316,6 +342,7 @@ export async function create(ctx: GameContext): Promise<Game> {
       flipped = orientationTurn < 0;
     }
     paint(root, m, flipped, threats);
+    if (dots) decorate(root, m);
     q<HTMLButtonElement>("#redo").disabled = !redo.length;
   }
   function run() {
@@ -385,7 +412,11 @@ export async function create(ctx: GameContext): Promise<Game> {
         if (victor) d.score[sideIndex(victor)]++;
       }
       record(id, { ...d, victor, reason, date: Date.now() });
-      store(slot, null);
+      if (dots && d.score && Math.max(...d.score) < Math.ceil(o.series / 2)) {
+        const next = initialData({ ...o }, nonce(), d.side);
+        next.score = [...d.score];
+        store(slot, next);
+      } else store(slot, null);
       if (win) {
         if (chess) {
           ctx.badge?.("chess-win");
@@ -414,12 +445,23 @@ export async function create(ctx: GameContext): Promise<Game> {
           : [261, 311, 196],
     );
     ending(reason);
-    if (chess && m.position.end && !ctx.reducedMotion) {
+    if (club && m.position.end && !ctx.reducedMotion) {
       // Keep the final move readable. The result is committed synchronously.
-      q(".board-pop").animate(
+      const layer = q(".board-pop");
+      const section = layer.querySelector("section")!;
+      if (dots) section.inert = true;
+      const reveal = layer.animate(
         [{ opacity: 0 }, { opacity: 0, offset: 0.7 }, { opacity: 1 }],
-        { duration: 680 },
+        { duration: dots ? 460 : 680 },
       );
+      if (dots) {
+        const unlock = () => {
+          section.inert = false;
+          if (section.isConnected && !home && !paused)
+            section.querySelector("button")?.focus({ preventScroll: true });
+        };
+        reveal.finished.then(unlock, unlock);
+      }
     }
   }
   let finalReason = "";
@@ -431,7 +473,7 @@ export async function create(ctx: GameContext): Promise<Game> {
     const score = d.score ? d.score.join(" – ") : "";
     const more = d.score && Math.max(...d.score) < Math.ceil(o.series / 2);
     popup(
-      `<div class="eyebrow">${esc(sideLabels(id, reason, t))}</div><h2>${result ? esc(player(m, result)) + t(" wins", " gana") : t("Draw", "Empate")}</h2><p>${score} ${chess && m.lines.length ? esc(m.lines.at(-1)!.text) + " · " : ""}${t("Moves", "Jugadas")} ${m.lines.length} · ${timeLabel(d.seconds * 1000)}</p><button id="restart" class="primary">${more ? t("Next round", "Siguiente ronda") : t("Rematch", "Revancha")}</button>${btn("review", t("Review game", "Revisar partida"))}${chess ? btn("share", "PGN / FEN") : ""}${isDaily ? btn("share-daily", t("Copy result", "Copiar resultado")) : o.mode === "cpu" ? btn("switch", t("Switch sides", "Cambiar de lado")) : ""}${isDaily ? "" : btn("menu", t("New game", "Nueva partida"))}${btn("quit", t("Exit", "Salir"))}`,
+      `<div class="eyebrow">${esc(sideLabels(id, reason, t))}</div><h2>${dots && o.mode === "cpu" && result === d.side ? t("You win", "Ganaste") : result ? esc(player(m, result)) + t(" wins", " gana") : t("Draw", "Empate")}</h2>${dots ? summary(m) : ""}<p>${dots && score ? t("Series ", "Serie ") : ""}${score} ${chess && m.lines.length ? esc(m.lines.at(-1)!.text) + " · " : ""}${t("Moves", "Jugadas")} ${m.lines.length} · ${timeLabel(d.seconds * 1000)}</p><button id="restart" class="primary">${more ? t("Next round", "Siguiente ronda") : t("Rematch", "Revancha")}</button>${btn("review", t("Review game", "Revisar partida"))}${chess ? btn("share", "PGN / FEN") : ""}${isDaily ? btn("share-daily", t("Copy result", "Copiar resultado")) : o.mode === "cpu" ? btn("switch", t("Switch sides", "Cambiar de lado")) : ""}${isDaily ? "" : btn("menu", dots ? t("Main menu", "Menú principal") : t("New game", "Nueva partida"))}${btn("quit", t("Exit", "Salir"))}`,
       false,
     );
   }
@@ -527,7 +569,8 @@ export async function create(ctx: GameContext): Promise<Game> {
         capture ? 1500 : 2450,
       );
     }
-    if (!chess || !m.position.end) sound(m, notes);
+    if (dots) feedback(root, m, ctx);
+    else if (!chess || !m.position.end) sound(m, notes);
     if (!ctx.reducedMotion) animate(root, m);
     if (m.position.end) return finish(winner(id, m.position), m.position.end);
     persist();
@@ -576,7 +619,7 @@ export async function create(ctx: GameContext): Promise<Game> {
       case "close":
         return close();
       case "menu":
-        if (chess && !over) {
+        if (club && !over) {
           q(".board-pop").hidden = true;
           q(".board-pop").replaceChildren();
           q(".match-area").inert = false;
@@ -631,11 +674,11 @@ export async function create(ctx: GameContext): Promise<Game> {
         return render();
       case "rules":
         return popup(
-          `<div class="rule-sheet"><h2>${esc(title)}</h2><p>${t(...m.rules.help)}</p></div>`,
+          `<div class="rule-sheet"><h2>${esc(title)}</h2><p>${t(...m.rules.help)}</p>${dots ? "<p>" + t("Drag between adjacent dots or select a line with the arrow keys and Enter. Practice chains under Training.", "Arrastra entre puntos vecinos o elige un lado con las flechas y Enter. Practica cadenas en Entrenar.") + "</p>" : ""}</div>`,
         );
       case "more":
         return popup(
-          `<h2>${esc(title)}</h2>${isDaily ? "" : btn("menu", chess ? t("Main menu", "Menú principal") : t("New game / Settings", "Nueva partida / Ajustes")) + btn("review", t("Review game", "Revisar partida"))}${chess ? btn("share", "PGN / FEN") : ""}${chess && o.hints ? btn("threats", t("Toggle threats", "Mostrar u ocultar amenazas")) : ""}${o.mode !== "study" ? resign + btn("draw", chess && claimable(m.state as S) ? t("Claim draw", "Reclamar tablas") : t("Offer draw", "Ofrecer empate")) : ""}${btn("quit", t("Save and exit", "Guardar y salir"))}`,
+          `<h2>${esc(title)}</h2>${isDaily ? "" : btn("menu", club ? t("Main menu", "Menú principal") : t("New game / Settings", "Nueva partida / Ajustes")) + btn("review", t("Review game", "Revisar partida"))}${chess ? btn("share", "PGN / FEN") : ""}${chess && o.hints ? btn("threats", t("Toggle threats", "Mostrar u ocultar amenazas")) : ""}${o.mode !== "study" ? resign + btn("draw", chess && claimable(m.state as S) ? t("Claim draw", "Reclamar tablas") : t("Offer draw", "Ofrecer empate")) : ""}${btn("quit", t("Save and exit", "Guardar y salir"))}`,
         );
       case "draw":
         if (chess && claimable(m.state as S))
@@ -690,7 +733,9 @@ export async function create(ctx: GameContext): Promise<Game> {
           const steps = id === "backgammon" ? c.moves.slice(0, 2) : c.moves;
           q(".readout strong").textContent = chess
             ? hintText(m.state as S, c, t)
-            : t("Try ", "Prueba ") + moveLabel(id, steps, t);
+            : dots
+              ? hint(m.position.b, steps[0], t)
+              : t("Try ", "Prueba ") + moveLabel(id, steps, t);
           for (const i of steps)
             root
               .querySelector('[data-move="' + i + '"]')
@@ -767,7 +812,7 @@ export async function create(ctx: GameContext): Promise<Game> {
       persist();
     }
   }
-  const panel = chess
+  const panel = club
     ? clubPanel(
         t,
         showHome,
@@ -782,6 +827,7 @@ export async function create(ctx: GameContext): Promise<Game> {
           begin(fresh);
         },
         () => !!match && !over && !home,
+        dots ? "dotsHome" : "chessHome",
       )
     : undefined;
   window.addEventListener("blur", blur);

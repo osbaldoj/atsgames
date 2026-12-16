@@ -41,12 +41,13 @@ export function clubPanel(
   home: () => void,
   restart: () => void,
   canRestart: () => boolean,
+  menuId = "chessHome",
 ): NonNullable<Game["panel"]> {
   return (panel, kind, resume) => {
-    if (kind !== "paused" || panel.querySelector("#chessHome")) return;
+    if (kind !== "paused" || panel.querySelector("#" + menuId)) return;
     const reset = panel.querySelector<HTMLButtonElement>("#restart")!;
     const menu = document.createElement("button");
-    menu.id = "chessHome";
+    menu.id = menuId;
     menu.textContent = t("Main menu", "Menú principal");
     menu.onclick = () => {
       home();

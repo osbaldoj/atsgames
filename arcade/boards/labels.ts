@@ -1,3 +1,4 @@
+import { label as dotsLabel } from "./dots/tactics";
 import type { Copy } from "../kit/core";
 import { catalog, colorName } from "./config";
 import { square } from "../classics/table";
@@ -11,7 +12,7 @@ export function sideLabels(id: string, s: string, t: Copy) {
 export function moveLabel(id: string, taps: number[], t: Copy) {
   const board = catalog[id];
   const label = (i: number) => {
-    if (id === "dots") return t("Line ", "Línea ") + (i + 1) / 2;
+    if (id === "dots") return dotsLabel(i);
     if (id === "oware") return (i < 6 ? "↓ " : "↑ ") + (i < 6 ? i + 1 : 12 - i);
     if (id === "go" && i === 81) return t("Pass", "Pasar");
     if (id === "fanorona" && i >= 100)

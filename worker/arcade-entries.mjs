@@ -12,7 +12,7 @@ function key(path) {
 export function indexEntries(games) {
   const entries = {};
   for (const game of games) {
-    for (const path of [game.url, game.css]) {
+    for (const path of [game.url, game.css, game.brain]) {
       if (!path) continue;
       const id = key(path);
       if (!id || (entries[id] && entries[id] !== path))
