@@ -1,3 +1,5 @@
+import * as marks from "./marks/board";
+import { mountArena } from "./marks/arena";
 import { ensureInteractiveStyle } from "../kit/game-style";
 import { mountDrills } from "./dots/drills";
 import { hint } from "./dots/notation";
@@ -41,17 +43,21 @@ export async function create(ctx: GameContext): Promise<Game> {
     board = catalog[id],
     chess = id === "chess",
     dots = id === "dots",
-    club = chess || dots;
+    three = id === "three-in-row",
+    tactics = three || dots,
+    club = chess || tactics;
   hud.innerHTML = `<div class="tabletop board-room ${id}"><div class="table-title">${esc(title)}</div><div class="board-stage"></div></div>`;
   const root = hud.querySelector<HTMLElement>(".board-stage")!;
   const q = <T extends HTMLElement = HTMLElement>(s: string) =>
     root.querySelector<T>(s)!;
-  if (dots)
+  if (tactics)
     await ensureInteractiveStyle(
       "boards",
       root,
       () =>
-        getComputedStyle(root).getPropertyValue("--db-ready").trim() === "1",
+        getComputedStyle(root)
+          .getPropertyValue(three ? "--tt-ready" : "--db-ready")
+          .trim() === "1",
     );
   const isDaily = ctx.dailyDay !== undefined;
   const slot = saveKey(id) + (isDaily ? ".daily" : "");
@@ -172,7 +178,7 @@ export async function create(ctx: GameContext): Promise<Game> {
       ? over
         ? t("Back to result", "Volver al resultado")
         : t("Continue practice", "Continuar práctica")
-      : q(".db-lab")
+      : q(".db-lab,.tt-arena")
         ? t("Continue training", "Continuar entrenamiento")
         : q(".lesson")
           ? t("Continue opening", "Continuar apertura")
@@ -213,6 +219,10 @@ export async function create(ctx: GameContext): Promise<Game> {
         if (a === "legacy" && old) return begin(old);
         if (a === "saved" && saved) return begin(saved);
         clear();
+        if (a === "arena" && three) {
+          dispose = mountArena(root, ctx, options.sound, menu);
+          return;
+        }
         if (a === "drills" && dots) {
           dispose = mountDrills(root, t, menu, (event) =>
             cue(ctx, options.sound, event),
@@ -343,6 +353,7 @@ export async function create(ctx: GameContext): Promise<Game> {
     }
     paint(root, m, flipped, threats);
     if (dots) decorate(root, m);
+    if (three) marks.decorate(root, m);
     q<HTMLButtonElement>("#redo").disabled = !redo.length;
   }
   function run() {
@@ -412,7 +423,11 @@ export async function create(ctx: GameContext): Promise<Game> {
         if (victor) d.score[sideIndex(victor)]++;
       }
       record(id, { ...d, victor, reason, date: Date.now() });
-      if (dots && d.score && Math.max(...d.score) < Math.ceil(o.series / 2)) {
+      if (
+        tactics &&
+        d.score &&
+        Math.max(...d.score) < Math.ceil(o.series / 2)
+      ) {
         const next = initialData({ ...o }, nonce(), d.side);
         next.score = [...d.score];
         store(slot, next);
@@ -437,24 +452,31 @@ export async function create(ctx: GameContext): Promise<Game> {
       });
       ctx.boardResult?.(win, false);
     }
-    notes(
-      !victor
-        ? [330, 392]
-        : win || o.mode === "local"
-          ? [392, 494, 587]
-          : [261, 311, 196],
-    );
+    if (three)
+      marks.chime(
+        ctx,
+        o.sound,
+        !victor ? "tie" : win || o.mode !== "cpu" ? "victory" : "loss",
+      );
+    else
+      notes(
+        !victor
+          ? [330, 392]
+          : win || o.mode === "local"
+            ? [392, 494, 587]
+            : [261, 311, 196],
+      );
     ending(reason);
     if (club && m.position.end && !ctx.reducedMotion) {
       // Keep the final move readable. The result is committed synchronously.
       const layer = q(".board-pop");
       const section = layer.querySelector("section")!;
-      if (dots) section.inert = true;
+      if (tactics) section.inert = true;
       const reveal = layer.animate(
         [{ opacity: 0 }, { opacity: 0, offset: 0.7 }, { opacity: 1 }],
         { duration: dots ? 460 : 680 },
       );
-      if (dots) {
+      if (tactics) {
         const unlock = () => {
           section.inert = false;
           if (section.isConnected && !home && !paused)
@@ -473,7 +495,7 @@ export async function create(ctx: GameContext): Promise<Game> {
     const score = d.score ? d.score.join(" – ") : "";
     const more = d.score && Math.max(...d.score) < Math.ceil(o.series / 2);
     popup(
-      `<div class="eyebrow">${esc(sideLabels(id, reason, t))}</div><h2>${dots && o.mode === "cpu" && result === d.side ? t("You win", "Ganaste") : result ? esc(player(m, result)) + t(" wins", " gana") : t("Draw", "Empate")}</h2>${dots ? summary(m) : ""}<p>${dots && score ? t("Series ", "Serie ") : ""}${score} ${chess && m.lines.length ? esc(m.lines.at(-1)!.text) + " · " : ""}${t("Moves", "Jugadas")} ${m.lines.length} · ${timeLabel(d.seconds * 1000)}</p><button id="restart" class="primary">${more ? t("Next round", "Siguiente ronda") : t("Rematch", "Revancha")}</button>${btn("review", t("Review game", "Revisar partida"))}${chess ? btn("share", "PGN / FEN") : ""}${isDaily ? btn("share-daily", t("Copy result", "Copiar resultado")) : o.mode === "cpu" ? btn("switch", t("Switch sides", "Cambiar de lado")) : ""}${isDaily ? "" : btn("menu", dots ? t("Main menu", "Menú principal") : t("New game", "Nueva partida"))}${btn("quit", t("Exit", "Salir"))}`,
+      `<div class="eyebrow">${esc(sideLabels(id, reason, t))}</div><h2>${tactics && o.mode === "cpu" && result === d.side ? t("You win", "Ganaste") : result ? esc(player(m, result)) + t(" wins", " gana") : t("Draw", "Empate")}</h2>${dots ? summary(m) : three ? marks.resultPanel(m) : ""}<p>${tactics && score ? t("Series ", "Serie ") : ""}${score} ${chess && m.lines.length ? esc(m.lines.at(-1)!.text) + " · " : ""}${t("Moves", "Jugadas")} ${m.lines.length} · ${timeLabel(d.seconds * 1000)}</p><button id="restart" class="primary">${more ? t("Next round", "Siguiente ronda") : t("Rematch", "Revancha")}</button>${three && !isDaily && m.position.end && marks.retryPoint(m) !== undefined ? btn("second-chance", t("Replay the turning point", "Repetir jugada decisiva")) : ""}${btn("review", t("Review game", "Revisar partida"))}${chess ? btn("share", "PGN / FEN") : ""}${isDaily ? btn("share-daily", t("Copy result", "Copiar resultado")) : o.mode === "cpu" ? btn("switch", t("Switch sides", "Cambiar de lado")) : ""}${isDaily ? "" : btn("menu", tactics ? t("Main menu", "Menú principal") : t("New game", "Nueva partida"))}${btn("quit", t("Exit", "Salir"))}`,
       false,
     );
   }
@@ -569,7 +591,8 @@ export async function create(ctx: GameContext): Promise<Game> {
         capture ? 1500 : 2450,
       );
     }
-    if (dots) feedback(root, m, ctx);
+    if (three) marks.moveSound(ctx, root, m);
+    else if (dots) feedback(root, m, ctx);
     else if (!chess || !m.position.end) sound(m, notes);
     if (!ctx.reducedMotion) animate(root, m);
     if (m.position.end) return finish(winner(id, m.position), m.position.end);
@@ -603,7 +626,8 @@ export async function create(ctx: GameContext): Promise<Game> {
     }
     const r = m.tap(i);
     if (r === 1) return commit(m);
-    if (r < 0) notes([180]);
+    if (three && r < 0) marks.chime(ctx, m.data.options.sound, "miss");
+    else if (r < 0) notes([180]);
     else notes([395]);
     render();
   }
@@ -713,6 +737,14 @@ export async function create(ctx: GameContext): Promise<Game> {
           t("Resignation", "Abandono"),
         );
       }
+      case "second-chance": {
+        if (!three || isDaily || !over) return;
+        const point = marks.retryPoint(m);
+        if (point === undefined) return;
+        clear();
+        dispose = mountArena(root, ctx, o.sound, menu, point);
+        return;
+      }
       case "review":
         return openReview(m);
       case "threats":
@@ -733,9 +765,11 @@ export async function create(ctx: GameContext): Promise<Game> {
           const steps = id === "backgammon" ? c.moves.slice(0, 2) : c.moves;
           q(".readout strong").textContent = chess
             ? hintText(m.state as S, c, t)
-            : dots
-              ? hint(m.position.b, steps[0], t)
-              : t("Try ", "Prueba ") + moveLabel(id, steps, t);
+            : three
+              ? marks.hintText(m, steps[0])
+              : dots
+                ? hint(m.position.b, steps[0], t)
+                : t("Try ", "Prueba ") + moveLabel(id, steps, t);
           for (const i of steps)
             root
               .querySelector('[data-move="' + i + '"]')
@@ -827,7 +861,7 @@ export async function create(ctx: GameContext): Promise<Game> {
           begin(fresh);
         },
         () => !!match && !over && !home,
-        dots ? "dotsHome" : "chessHome",
+        three ? "marksHome" : dots ? "dotsHome" : "chessHome",
       )
     : undefined;
   window.addEventListener("blur", blur);

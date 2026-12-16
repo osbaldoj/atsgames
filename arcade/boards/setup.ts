@@ -1,3 +1,4 @@
+import { arenaLink } from "./marks/arena";
 import { trainingLink } from "./dots/drills";
 import { type Copy } from "../kit/core";
 import {
@@ -62,7 +63,7 @@ export function setup(
     root.innerHTML = `<div class="board-start"><div class="game-heading"><div class="eyebrow">ATS · ${t("Board club", "Club de mesa")}</div><h1>${esc(title)}</h1>${id === "chess" ? '<div class="piece-sample" aria-hidden="true"></div>' : ""}</div>
  ${returnLabel ? `<button class="saved-match" data-start="return">▶ ${returnLabel}</button>` : ""}
  <div class="mode-tabs">${modes.map((m, i) => `<button data-mode-choice="${m}" aria-pressed="${m === o.mode}">${names[i]}</button>`).join("")}</div>
- ${saved ? `<button class="saved-match" data-start="saved">▶ ${t("Resume", "Continuar")} · ${modeName(saved.options.mode)} · ${id === "dots" && saved.score ? t("Series ", "Serie ") + saved.score.join("–") + " · " : ""}${saved.turns.length} ${saved.turns.length === 1 ? t("move", "jugada") : t("moves", "jugadas")}</button>` : ""}
+ ${saved ? `<button class="saved-match" data-start="saved">▶ ${t("Resume", "Continuar")} · ${modeName(saved.options.mode)} · ${(id === "dots" || id === "three-in-row") && saved.score ? t("Series ", "Serie ") + saved.score.join("–") + " · " : ""}${saved.turns.length} ${saved.turns.length === 1 ? t("move", "jugada") : t("moves", "jugadas")}</button>` : ""}
  ${legacy ? `<button class="saved-match" data-start="legacy">${t("Previous local match", "Partida local anterior")} · ${legacy.turns.length}</button>` : ""}
  ${o.mode === "cpu" ? `<div class="opponents">${levelView()}</div>` : o.mode === "local" ? `<div class="choice-row">${[1, -1].map((sign, i) => `<label>${colorName(board, sign, t)}<input name="player${i}" maxlength="16" value="${esc(o.names[i])}" placeholder="${t("Player", "Jugador")} ${i + 1}"></label>`).join("")}</div>` : `<p>${t("Explore both sides, try ideas and undo moves. No results are recorded.", "Explora ambos lados, prueba ideas y deshaz jugadas. No se registran resultados.")}</p>`}
  <div class="choice-row">
@@ -78,7 +79,7 @@ export function setup(
  </details>
  ${id === "chess" && o.mode === "cpu" ? `<small class="engine-label">Stockfish 19 Lite · Orion &amp; Singularity · <a href="/games/engines/sf19/SOURCE.txt" target="_blank">${t("Source", "Código")}</a> · <a href="/games/engines/sf19/COPYING.txt" target="_blank">GPLv3</a></small>` : ""}
  <button id="launch" class="primary" data-start="new">${id === "chess" && o.mode === "study" ? t("Practice", "Practicar") : saved ? t("New game", "Nueva partida") : t("Play", "Jugar")} <span>→</span></button>
- <div class="more-row">${id === "dots" ? trainingLink(t) : ""}${id === "chess" ? `<button data-start="lessons">${t("Openings", "Aperturas")} · ${openingScore()}</button><button data-start="puzzles">${t("Puzzles", "Problemas")}</button><button data-start="import">FEN / PGN</button>` : ""}<button data-start="stats">${t("History", "Historial")}</button>${__ROOMS__ ? `<button data-start="room">${t("Private room", "Sala privada")}</button>` : ""}</div></div>`;
+ <div class="more-row">${id === "three-in-row" ? arenaLink(t) : ""}${id === "dots" ? trainingLink(t) : ""}${id === "chess" ? `<button data-start="lessons">${t("Openings", "Aperturas")} · ${openingScore()}</button><button data-start="puzzles">${t("Puzzles", "Problemas")}</button><button data-start="import">FEN / PGN</button>` : ""}<button data-start="stats">${t("History", "Historial")}</button>${__ROOMS__ ? `<button data-start="room">${t("Private room", "Sala privada")}</button>` : ""}</div></div>`;
     if (id === "chess") preview(root, o);
   };
   render();

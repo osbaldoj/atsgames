@@ -1,0 +1,358 @@
+.tabletop.board-room.three-in-row {
+  --tt-ready: 1;
+  --sun: #ff9177;
+  --moon: #6cf1ff;
+  --amber: #ffac80;
+  --line: #aca9f137;
+  --quiet: #c9c4ec;
+  background:
+    radial-gradient(ellipse at 13% 99%, #64245d8c, transparent 58%),
+    radial-gradient(ellipse at 90% 6%, #15567a63, transparent 48%),
+    radial-gradient(#dbdef937 1px, transparent 1.5px) 4px 9px/52px 52px,
+    radial-gradient(#8c91ff4a 0.8px, transparent 1px) 15px 27px/34px 34px,
+    linear-gradient(145deg, #151638, #090f25 76%);
+}
+.three-in-row .board-stage[hidden],
+.three-in-row:has(.game-heading) .table-title {
+  display: none !important;
+}
+.three-in-row :is([data-side="1"], [data-sign="1"]) {
+  --piece: var(--sun);
+}
+.three-in-row :is([data-side="-1"], [data-sign="-1"]) {
+  --piece: var(--moon);
+}
+.three-in-row
+  .board-stage
+  :is(.board-start, .board-pop section, .replay aside) {
+  background: linear-gradient(145deg, #2d2c55, #161934 72%);
+  border-color: #988be662;
+  box-shadow:
+    0 18px 40px #07061470,
+    inset 0 2px #bfb3ff1f;
+  gap: 11px;
+  padding: clamp(13px, 2.5vmin, 22px);
+}
+.three-in-row .game-heading {
+  position: relative;
+  min-height: 50px;
+  padding-left: 67px;
+}
+.three-in-row .game-heading:before,
+.three-in-row .game-heading:after {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  line-height: 1;
+  transform: rotate(-12deg);
+  text-shadow: 0 0 13px currentColor;
+}
+.three-in-row .game-heading:before {
+  content: "×";
+  font-size: 49px;
+  left: 0;
+  top: -6px;
+  color: var(--sun);
+}
+.three-in-row .game-heading:after {
+  content: "";
+  border: 6px solid var(--moon);
+  border-radius: 50%;
+  width: 17px;
+  height: 17px;
+  left: 26px;
+  top: 20px;
+  box-shadow:
+    0 0 17px #37d9ff94,
+    inset 0 0 7px #37d9ff77;
+}
+.three-in-row .game-heading h1 {
+  font-size: clamp(24px, 6vw, 30px);
+  line-height: 1.08;
+}
+.three-in-row .board-start .rival-card {
+  min-height: 67px;
+  padding-bottom: 6px;
+}
+.three-in-row .rival-card .bot-face {
+  width: 60px;
+}
+.three-in-row .roster [aria-pressed="true"] {
+  box-shadow: inset 0 -3px var(--sun);
+}
+.three-in-row
+  .board-stage
+  :is(.board-start, .board-pop, .console, .replay)
+  button.primary {
+  background: linear-gradient(105deg, #ffb887, #ff846b);
+  color: #211021;
+  box-shadow: 0 3px #ac4363;
+}
+.three-in-row
+  .board-start
+  :is([data-start="arena"], .tt-selected, .saved-match, .tt-circuit) {
+  color: var(--moon);
+  background: #13456285;
+  border-color: #65dded96;
+}
+.three-in-row .board-start [data-start="arena"] {
+  flex: 1.5;
+}
+.three-in-row .board-stage .tt-map {
+  gap: 9px;
+}
+.three-in-row .tt-pack {
+  display: grid;
+  gap: 3px;
+  font-size: 14px;
+}
+.three-in-row .tt-pack > div {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 5px;
+}
+.three-in-row .board-start .tt-pack button {
+  padding: 2px;
+  color: #ffd7ac;
+  font-size: 14px;
+}
+.three-in-row .tt-tools,
+.three-in-row .tt-arena :is(.top-seat, .bottom-seat) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+}
+.three-in-row .tt-arena .console {
+  line-height: 1.35;
+}
+.three-in-row .tt-arena .console [role="status"] {
+  min-height: 3em;
+}
+.three-in-row .tt-arena .console button {
+  padding: 4px;
+  flex: 1;
+  min-width: 0;
+}
+.three-in-row .tt-arena .top-seat {
+  font-size: 18px;
+}
+.three-in-row .tt-arena .top-seat span {
+  font-size: 15px;
+  color: var(--quiet);
+}
+.three-in-row .tt-arena .bottom-seat {
+  font-size: 18px;
+  color: var(--piece);
+  font-weight: bold;
+}
+.three-in-row .tt-arena .bottom-seat[data-side="1"] span {
+  color: var(--moon);
+}
+.three-in-row .tt-arena .bottom-seat[data-side="-1"] span {
+  color: var(--sun);
+}
+.three-in-row .seat.current .board-avatar {
+  border-color: var(--piece);
+  box-shadow: 0 0 15px color-mix(in srgb, var(--piece) 25%, transparent);
+}
+.three-in-row .seat.current b,
+.three-in-row .readout strong,
+.three-in-row .logbook b {
+  color: var(--piece);
+}
+.three-in-row .seat > div:nth-child(2) {
+  min-width: 0;
+}
+.three-in-row .seat b,
+.three-in-row .seat small {
+  max-width: 100%;
+}
+.three-in-row .seat time {
+  padding: 5px;
+}
+.three-in-row .console .readout small {
+  white-space: nowrap;
+}
+.three-in-row .logbook small {
+  grid-column: 1/-1;
+}
+.three-in-row .match-area .console {
+  border-color: #8491ee50;
+}
+.three-in-row .board-stage .marks {
+  position: relative;
+  isolation: isolate;
+  padding: 2%;
+  gap: 2%;
+  border-radius: 8%;
+  border: 0;
+  background: linear-gradient(
+    135deg,
+    #8a79dd,
+    #323169 30%,
+    #252d63 72%,
+    #537abe
+  );
+  box-shadow:
+    0 6px #100f30,
+    0 18px 34px #03051580,
+    inset 0 2px #d8dcff70,
+    inset 0 -2px #908bf972;
+}
+.three-in-row .board-stage .marks button[data-move] {
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  padding: 0;
+  border-radius: 20%;
+  border: 0;
+  background: linear-gradient(145deg, #39385f, #1a1c41);
+  box-shadow:
+    inset 0 2px #e1dfff42,
+    inset 0 -4px #0c10359c,
+    0 2px 4px #08092182;
+  color: var(--piece);
+}
+.three-in-row .marks button[data-sign]:not([data-sign="0"]) {
+  background: radial-gradient(
+    ellipse at 45% 40%,
+    color-mix(in srgb, var(--piece) 21%, #171635),
+    #181832
+  );
+  cursor: default;
+}
+.three-in-row .marks button[data-sign="0"]:after {
+  content: attr(data-cell);
+  font:
+    600 3.7cqi ui-monospace,
+    monospace;
+  color: #b3b5dfab;
+  letter-spacing: 0.06em;
+}
+.three-in-row .tt-token {
+  display: block;
+  width: 74%;
+  height: 74%;
+  position: absolute;
+  inset: 13%;
+  color: var(--piece);
+  filter: drop-shadow(0 1px 0 #fff9)
+    drop-shadow(0 0 7px color-mix(in srgb, currentColor 63%, transparent));
+  pointer-events: none;
+}
+.three-in-row .marks button.tt-last:before {
+  content: "";
+  position: absolute;
+  inset: 7%;
+  border-radius: 17%;
+  border: 0.55cqi solid currentColor;
+  opacity: 0.65;
+}
+.three-in-row .marks button.tt-hit {
+  box-shadow: inset 0 0 7cqi color-mix(in srgb, var(--piece) 35%, transparent);
+}
+.three-in-row .tt-beam {
+  position: absolute;
+  inset: 1%;
+  width: 98%;
+  height: 98%;
+  color: #fff9dc;
+  filter: drop-shadow(0 0 4px #ffe6f1);
+  pointer-events: none;
+  z-index: 3;
+}
+.three-in-row
+  .board-stage
+  .marks
+  button:is(.suggested, .tt-focus, :focus-visible) {
+  outline: 1cqi solid #ffdf8b;
+  outline-offset: -1.4cqi;
+}
+.three-in-row .board-stage .marks button.tt-bad {
+  outline: 0.9cqi dashed #ff8474;
+  outline-offset: -1.3cqi;
+}
+.three-in-row .board-stage .marks button.tt-bad:after {
+  content: "!";
+  color: #ffb7b3;
+  font-size: 8cqi;
+}
+@media (hover: hover) {
+  .three-in-row .surface:not(.thinking) .marks button[data-sign="0"]:hover {
+    background: #4b4977;
+  }
+}
+.three-in-row .tt-result {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  justify-content: center;
+}
+.three-in-row .tt-mini {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2px;
+  background: #57578b;
+  aspect-ratio: 1;
+  width: clamp(82px, 15dvh, 120px);
+  border-radius: 11px;
+  overflow: hidden;
+  flex: none;
+}
+.three-in-row .tt-mini i {
+  position: relative;
+  background: #121433;
+}
+.three-in-row .replay #graph {
+  display: none;
+}
+.three-in-row .replay #return-review {
+  grid-row: 2;
+}
+.three-in-row .replay .turn-list {
+  max-height: 17dvh;
+}
+.three-in-row .replay .turn-list button {
+  padding: 5px;
+}
+@media (max-height: 750px) {
+  .three-in-row .board-stage :is(.board-start, .board-pop section) {
+    gap: 7px;
+    padding: 12px;
+  }
+  .three-in-row .board-stage .tt-map {
+    gap: 6px;
+  }
+  .three-in-row .board-start .tt-pack button {
+    min-height: 40px;
+  }
+  .three-in-row .board-start .tt-pack {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .three-in-row .tt-pack > div {
+    flex: 1 0 268px;
+  }
+  .three-in-row .rival-card p {
+    font-size: 13px;
+  }
+}
+@media (orientation: landscape) and (max-height: 610px) {
+  .board-room.three-in-row:has(.club-home) {
+    padding-top: calc(var(--top) + 48px);
+  }
+  .three-in-row .tt-arena .console {
+    font-size: 14px;
+  }
+  .three-in-row .tt-tools {
+    flex-wrap: wrap;
+  }
+  .three-in-row .tt-arena .tt-tools button {
+    font-size: 13px;
+    overflow-wrap: anywhere;
+  }
+}

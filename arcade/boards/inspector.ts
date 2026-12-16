@@ -1,3 +1,5 @@
+import { styleBoard } from "./marks/board";
+import { explain as explainMark } from "./marks/strategy";
 import { identify, hint } from "./dots/notation";
 import { score } from "./dots/tactics";
 import { stylePieces } from "./chess/art";
@@ -165,6 +167,8 @@ export function review(
     q(".surface").innerHTML = m.rules.view(states[index], t);
     if (m.id === "dots")
       identify(root, states[index].b, t, m.lines[index - 1]?.taps[0]);
+    if (m.id === "three-in-row")
+      styleBoard(root, states[index].b, m.lines[index - 1]?.taps[0]);
     if (chess) stylePieces(q(".surface"), m.data.options.pieces);
     q("#move-index").textContent = index + " / " + n;
     q(".turn-list")
@@ -179,6 +183,9 @@ export function review(
       before = values[index - 1];
     const title = m.lines[index - 1]?.text ?? t("Start", "Inicio");
     let text = title;
+    if (m.id === "three-in-row" && index)
+      text +=
+        " · " + explainMark(states[index - 1], m.lines[index - 1].taps[0], t);
     if (m.id === "dots") {
       const [a, b] = score(states[index].b);
       text =

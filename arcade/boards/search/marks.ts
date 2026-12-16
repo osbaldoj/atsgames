@@ -11,6 +11,16 @@ export function marks(
   rand: () => number,
   budget: Budget,
 ): Decision {
+  const { values, free } = evaluateMarks(s, budget);
+  // Controlled lapses narrow progressively. Perfect only breaks exact ties.
+  return {
+    ...selectCandidate(values, [44, 25, 16, 0][level], rand),
+    depth: free,
+    nodes: budget.nodes,
+  };
+}
+
+export function evaluateMarks(s: State, budget?: Pick<Budget, "nodes">) {
   const cells = s.b.slice();
   const free = cells.filter((n) => !n).length;
   function score(turn: number, remain: number): number {
@@ -20,7 +30,7 @@ export function marks(
     const key = cells.reduce((n, v) => n * 3 + v + 1, 0);
     const cached = tables.get(key);
     if (cached !== undefined) return cached;
-    budget.nodes++;
+    if (budget) budget.nodes++;
     let best = -Infinity;
     for (let i = 0; i < 9; i++)
       if (!cells[i]) {
@@ -38,10 +48,5 @@ export function marks(
     cells[i] = 0;
     return [{ moves: [i], score: outcome }];
   });
-  // Controlled lapses narrow progressively. Perfect only breaks exact ties.
-  return {
-    ...selectCandidate(values, [44, 25, 16, 0][level], rand),
-    depth: free,
-    nodes: budget.nodes,
-  };
+  return { values, free };
 }
