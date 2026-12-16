@@ -361,6 +361,15 @@ export async function create(ctx: GameContext): Promise<Game> {
   const tileAt = (el: Element | null) =>
     Number(el?.closest<HTMLElement>("[data-move]")?.dataset.move);
   let suppress = false;
+  // A touch is already handled by pointerup. WebKit can otherwise
+  // target a second, synthetic click at the newly opened results panel.
+  ui.slider.addEventListener(
+    "touchstart",
+    (e) => {
+      if (touch && e.cancelable) e.preventDefault();
+    },
+    { passive: false, signal: scope.signal },
+  );
   ui.slider.onpointerdown = (e) => {
     if (blocked() || !e.isPrimary || e.button !== 0 || help) return;
     const i = tileAt(e.target as Element);

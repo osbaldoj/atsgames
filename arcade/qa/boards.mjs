@@ -94,6 +94,13 @@ for (const engine of [chromium, webkit]) {
     await check("magic-square");
     await move(0);
     await totals();
+    // A touch on the last tile must not also activate a result button
+    // at the same coordinates when the panel replaces the board.
+    await p.tap("#undo");
+    for (const i of [2, 4, 3, 4]) await move(i);
+    await p.waitForSelector("#msNext");
+    await p.waitForTimeout(350);
+    assert(await p.locator("#msNext").isVisible());
     await open("fanorona");
     await move(23);
     await move(22);
