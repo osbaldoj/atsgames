@@ -28,44 +28,62 @@ export function mountControls(
   t: Copy,
   signal: AbortSignal,
 ) {
-  const names = config.games[g.id as keyof typeof config.games];
+  const group = config.groups.find(({ ids }) => ids.includes(g.id));
+  const names =
+    group?.actions ?? config.games[g.id as keyof typeof config.games];
+  const tips = group?.tips ?? config.tips[g.id as keyof typeof config.tips];
   const label = t("Controls", "Controles");
   const description = esc(g.controls ? t(g.controls[0], g.controls[1]) : "");
   if (!names) {
     node.innerHTML = `<b>${label}</b> · ${controls(g, t)}<p>${description}</p>`;
     return;
   }
-  const padSupported = g.inputs.includes("gamepad");
-  function render(pad?: Gamepad | null) {
-    const index =
-      pad && padSupported
-        ? 3
-        : prefersTouch() && g.inputs.includes("touch")
-          ? 4
-          : 2;
+  const methods = ["keyboard", "touch", "gamepad"].filter((method) =>
+    g.inputs.includes(method),
+  );
+  function render(pad?: Gamepad | null, requested?: string) {
+    const active =
+      requested ??
+      (pad && methods.includes("gamepad")
+        ? "gamepad"
+        : prefersTouch() && methods.includes("touch")
+          ? "touch"
+          : methods[0]);
+    const index = active === "gamepad" ? 3 : active === "touch" ? 4 : 2;
     const sony = pad && /sony|dual|playstation/i.test(pad.id);
-    const method =
-      index === 2
-        ? t("Keyboard", "Teclado")
-        : index === 4
-          ? t("Touch", "Táctil")
-          : sony
-            ? "PlayStation"
-            : /xbox/i.test(pad?.id || "")
-              ? "Xbox"
-              : t("Controller", "Control");
+    const labels: Record<string, string> = {
+      keyboard: t("Keyboard", "Teclado"),
+      touch: t("Touch", "Táctil"),
+      gamepad: sony
+        ? "PlayStation"
+        : /xbox/i.test(pad?.id || "")
+          ? "Xbox"
+          : t("Controller", "Control"),
+    };
     const symbols: Record<string, string> = {
       A: "×",
+      X: "□",
       Y: "△",
       LT: "L2",
       RT: "R2",
     };
     const rows = names.map((id) => {
       const row = config.actions[id as keyof typeof config.actions];
+      if (!row[index]) return "";
       const [en, es = en] = row[index].split("|");
       return `<div><dt>${t(row[0], row[1])}</dt><dd>${index === 3 && sony ? (symbols[en] ?? en) : t(en, es)}</dd></div>`;
     });
-    node.innerHTML = `<b>${label} · ${method}</b><dl class="bindings">${rows.join("")}</dl><details><summary>${t("All controls and tips", "Todos los controles y consejos")}</summary><p>${description}</p></details>`;
+    node.innerHTML = `<div class="control-head"><b>${label}</b><div role="group" aria-label="${label}">${methods.map((m) => `<button data-method="${m}" aria-pressed="${active === m}">${labels[m]}</button>`).join("")}</div></div><dl class="bindings">${rows.join("")}</dl>${tips ? `<p>${esc(t(tips[0], tips[1]))}</p>` : ""}`;
+    for (const button of node.querySelectorAll<HTMLButtonElement>(
+      "[data-method]",
+    )) {
+      button.onclick = () => {
+        render(pad, button.dataset.method);
+        node
+          .querySelector<HTMLButtonElement>('[aria-pressed="true"]')
+          ?.focus({ preventScroll: true });
+      };
+    }
   }
   const connected = () =>
     Array.from(navigator.getGamepads?.() ?? []).find(

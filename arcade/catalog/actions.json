@@ -1,7 +1,26 @@
 {
+  "groups": [
+    {
+      "ids": ["chess", "draughts", "fifteen", "three-in-row", "pegs", "dots", "pairs", "magic-square", "go", "backgammon", "mill", "oware", "halma", "alquerque", "tafl", "fanorona", "inequalities", "binary-grid", "sum-lines"],
+      "actions": ["cell", "confirm"],
+      "tips": ["Open Rules in the game for this variant.", "Consulta las reglas de esta variante dentro del juego."]
+    }
+  ],
+  "tips": {
+    "fruit-merge":["Upgrade after five merges. Classic mode also lets you undo the last drop with ↶. Assisted runs stay on this device.", "Mejora tras cinco fusiones. En Clásico también puedes deshacer el último tiro con ↶. Las partidas con ayudas se quedan en este dispositivo."],
+    "highway-outlaws":["Select the car to open the garage. You have three hearts. A direct hit costs one and a sideswipe costs half.", "Selecciona el auto para abrir el taller. Tienes tres corazones. Un choque directo te quita uno y un roce lateral, medio."],
+    "kart-racing":["Release a drift to boost.", "Suelta el derrape para impulsarte."],
+    "drift-king":["Release a drift to bank the points.", "Suelta el derrape para cobrar los puntos."],
+    "honey-dash":["Release to descend. Use short bursts to control altitude. Before takeoff, X changes your outfit.", "Suelta para bajar. Usa pulsaciones cortas para ajustar la altura. Antes de salir, X cambia el traje."],
+    "voxel-golf":["Switch from Quick to Set to adjust power.", "Cambia de Rápido a Fijar para ajustar la fuerza."],
+    "railway-manager":["Compare arrivals and deadlines before dispatching.", "Compara las llegadas y los límites antes de dar paso."],
+    "snake":["Choose a mode before you start. Avoid your tail.", "Elige un modo antes de empezar. Evita tu cola."]
+  },
   "games": {
+    "fruit-merge":["aim","drop","upgrade","remove"],
+    "snake":["turn"],
     "highway-outlaws": [
-      "steer",
+      "lane",
       "nitro",
       "brake"
     ],
@@ -34,6 +53,13 @@
     ]
   },
   "actions": {
+    "drop":["Drop fruit","Soltar fruta","Space|Espacio","A","Release|Soltar"],
+    "upgrade":["Upgrade","Mejorar","X","X","Upgrade|Mejorar"],
+    "remove":["Remove in Classic","Eliminar en Clásico","E","Y","Remove|Eliminar"],
+    "lane":["Change lanes","Cambiar de carril","← → · A D","Stick","Swipe or tap ← →|Desliza o toca ← →"],
+    "turn":["Turn","Girar","↑ ↓ ← →","D-pad|Cruceta","Swipe|Desliza"],
+    "cell":["Choose","Elegir","↑ ↓ ← →","","Tap a square|Toca una casilla"],
+    "confirm":["Confirm","Confirmar","Enter|Intro","",""],
     "steer": [
       "Steer",
       "Dirección",

@@ -1,6 +1,6 @@
-export function notify(label: string) {
+export function notify(label: string, kind?: "achievement") {
   const el = document.createElement("div");
-  el.className = "reward";
+  el.className = kind ? "reward " + kind : "reward";
   el.setAttribute("role", "status");
   el.textContent = label;
   document.body.append(el);

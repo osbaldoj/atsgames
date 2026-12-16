@@ -49,6 +49,8 @@ try {
     for (let pass = 0; pass < 6; pass++) {
       await page.tap("#pause");
       await page.tap("#restart");
+      if (await page.locator("#restart[data-confirm]:visible").count())
+        await page.tap("#restart[data-confirm]");
       await page.waitForSelector(g.readySelector);
       await page.waitForTimeout(150);
       assert.equal(await page.locator("canvas").count(), 1);
@@ -76,6 +78,8 @@ try {
     await page.waitForTimeout(300);
     await page.tap("#pause");
     await page.tap("#exit");
+    if (await page.locator("#exit[data-confirm]:visible").count())
+      await page.tap("#exit[data-confirm]");
     await page.context().setOffline(false);
     results.push({
       id: g.id,

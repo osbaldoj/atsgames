@@ -3,7 +3,7 @@ import { chromium, webkit } from "playwright";
 import { mkdir } from "node:fs/promises";
 const base = process.env.BASE ?? "http://localhost:8918";
 const live = base.startsWith("https:");
-const out = "arcade-results/experience/" + (live ? "published" : "local");
+const out = "arcade-results/polish/" + (live ? "published" : "local");
 await mkdir(out, { recursive: true });
 for (const engine of [chromium, webkit]) {
   const browser = await engine.launch(
@@ -22,7 +22,7 @@ for (const engine of [chromium, webkit]) {
     });
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
-    page.setDefaultTimeout(14000);
+    page.setDefaultTimeout(live ? 40000 : 14000);
     await page.goto(base + "/es/");
     await page.waitForSelector(".poster");
     await page.evaluate(() => document.fonts.ready);
@@ -152,7 +152,7 @@ for (const engine of [chromium, webkit]) {
         ),
       );
       await page.goto(base + "/es/");
-      await page.waitForSelector("[data-section=trend] [data-id=snake]");
+      await page.waitForSelector("[data-section=personal] [data-id=snake]");
       await page.waitForSelector("[data-section=saved] .resume");
       assert.equal(await page.innerText("[data-section=saved] .record"), "110");
       assert.equal(

@@ -72,7 +72,8 @@ export function mountCatalog({
   const root = main.querySelector<HTMLElement>(".catalog")!;
   const get = <T extends HTMLElement = HTMLElement>(s: string) =>
     root.querySelector<T>(s)!;
-  const grid = get(".grid-v3"),
+  const grid = get("#library"),
+    highlights = get(".highlights"),
     sheet = get<HTMLDialogElement>(".sheet"),
     menu = get(".account"),
     search = get<HTMLInputElement>("#search"),
@@ -179,7 +180,7 @@ export function mountCatalog({
   }
   let ranked = false;
   function refresh() {
-    ranked = Object.values(totals).some((x) => x.trend > 0);
+    ranked = Object.values(totals).some((x) => x.trend > 0 || x.played > 0);
     const filteredRows = select(rows, params, p, t);
     const term = params.get("q")?.trim();
     const global = term
@@ -199,8 +200,11 @@ export function mountCatalog({
       ? discover(matches, p, t)
       : searchResults(filteredRows, global, t);
     get(".cosmos").hidden = !home;
+    get(".all-games").hidden = !home;
+    get(".all-games").innerHTML =
+      `${t("See all", "Ver todos")} · ${matches.length}${icon("chevron-right")}`;
     get("h1").textContent = home
-      ? (lanes[0]?.title ?? "")
+      ? t("Explore all games", "Explorar todos")
       : term
         ? t("Results", "Resultados")
         : t("Explore games", "Explorar juegos");
@@ -260,42 +264,47 @@ export function mountCatalog({
         : "");
     observer.disconnect();
     let position = 0;
-    grid.innerHTML =
-      lanes
-        .map(({ key, title, items }, index) => {
-          const rail = home && key !== "library";
-          const header =
-            title && (!home || index > 0)
-              ? `<div class="shelf-heading"><h2>${title}</h2>${key === "library" ? `<button data-act="catalog">${t("See all", "Ver todos")} · ${matches.length}${icon("chevron-right")}</button>` : ""}</div>`
-              : "";
-          const posters = items
-            .map((r) =>
-              card(
-                r,
-                p,
-                t,
-                position++,
-                key === "saved" || params.has("other", "saved"),
-              ),
+    const rendered = lanes.map(({ key, title, items }) => {
+      const compact = key === "saved" && items.length <= 3;
+      const rail = home && key !== "library" && !compact;
+      const header =
+        title && key !== "library"
+          ? `<div class="shelf-heading"><h2>${title}</h2></div>`
+          : "";
+      const posters = items
+        .map((r) =>
+          card(
+            r,
+            p,
+            t,
+            position++,
+            key === "saved" || params.has("other", "saved"),
+          ),
+        )
+        .join("");
+      const arrows = rail
+        ? [-1, 1]
+            .map(
+              (dir) =>
+                `<button class="slide" data-slide="${dir}" aria-label="${dir < 0 ? t("Previous", "Anterior") : t("Next", "Siguiente")}" hidden>${icon("chevron-right")}</button>`,
             )
-            .join("");
-          const arrows = rail
-            ? [-1, 1]
-                .map(
-                  (dir) =>
-                    `<button class="slide" data-slide="${dir}" aria-label="${dir < 0 ? t("Previous", "Anterior") : t("Next", "Siguiente")}" hidden>${icon("chevron-right")}</button>`,
-                )
-                .join("")
-            : "";
-          return `<section class="shelf-row" data-section="${key}">${header}<div class="shelf-track"><div class="posters${rail ? " strip" : ""}">${posters}</div>${arrows}</div></section>`;
-        })
-        .join("") ||
-      `<div class="empty">${toy(search.value ? "search" : "sleep")}<h2>${t("No games found", "No encontramos juegos")}</h2><p>${t("Try another search or clear the filters.", "Prueba otra búsqueda o quita los filtros.")}</p><button data-act="home">${t("Show all", "Ver todos")}</button></div>`;
+            .join("")
+        : "";
+      return `<section class="shelf-row" data-section="${key}">${header}<div class="shelf-track"><div class="posters${rail ? " strip" : compact ? " save-list" : ""}">${posters}</div>${arrows}</div></section>`;
+    });
+    const split = home ? lanes.filter((l) => l.key !== "library").length : 0;
+    highlights.innerHTML = rendered.slice(0, split).join("");
+    highlights.hidden = !split;
+    grid.innerHTML =
+      rendered.slice(split).join("") ||
+      (home
+        ? ""
+        : `<div class="empty">${toy(search.value ? "search" : "sleep")}<h2>${t("No games found", "No encontramos juegos")}</h2><p>${t("Try another search or clear the filters.", "Prueba otra búsqueda o quita los filtros.")}</p><button data-act="home">${t("Show all", "Ver todos")}</button></div>`);
     for (const strip of image(".strip")) {
       strip.onscroll = () => arrows(strip);
       arrows(strip);
     }
-    grid.querySelectorAll(".poster").forEach((el) => observer.observe(el));
+    root.querySelectorAll(".poster").forEach((el) => observer.observe(el));
   }
   function arrows(strip: HTMLElement) {
     const wrap = strip.parentElement!;
@@ -640,6 +649,7 @@ export function mountCatalog({
     image(".strip").forEach(arrows);
   });
   resize.observe(grid);
+  resize.observe(highlights);
   resize.observe(bar);
   bar.onscroll = pages;
   const channel = new AbortController();
@@ -688,7 +698,7 @@ export function mountCatalog({
     if (
       (!params.size &&
         !ranked &&
-        Object.values(totals).some((x) => x.trend > 0)) ||
+        Object.values(totals).some((x) => x.trend > 0 || x.played > 0)) ||
       params.has("rating") ||
       params.has("network", "downloaded") ||
       ["best", "votes", "played", "trend"].includes(sort.value)

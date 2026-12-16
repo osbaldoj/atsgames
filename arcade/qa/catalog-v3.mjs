@@ -284,6 +284,9 @@ async function games() {
           await tab.waitForSelector(g.readySelector, { state: "attached" });
           if (await tab.locator("#launch:visible").count())
             await tab.tap("#launch");
+          const orchard = tab.locator("#fruit-merge");
+          const custom = await orchard.count();
+          if (custom) await orchard.locator("#skip").click();
           await tab.waitForTimeout(120);
           await tab.touchscreen.tap(187, 403);
           await tab.keyboard.press("ArrowRight");
@@ -295,11 +298,23 @@ async function games() {
           }
           await tab.setViewportSize({ width: 844, height: 390 });
           await tab.waitForTimeout(100);
-          await tab.tap("#pause");
-          await tab.tap("#resume");
+          const pause = custom
+            ? orchard.locator("#pause")
+            : tab.locator("#pause");
+          await pause.tap();
+          if (custom)
+            await orchard.locator("#actions > button.green").tap();
+          else await tab.tap("#resume");
           await tab.setViewportSize({ width: 390, height: 844 });
-          await tab.tap("#pause");
-          await tab.tap("#restart");
+          await pause.tap();
+          if (custom) {
+            await orchard.locator("#actions .row button").first().tap();
+            await orchard.locator("#actions > button").last().tap();
+          } else {
+            await tab.tap("#restart");
+            if (await tab.locator("#restart[data-confirm]:visible").count())
+              await tab.tap("#restart[data-confirm]");
+          }
           await tab.waitForSelector(g.readySelector, { state: "attached" });
           assert.equal(await tab.locator(".catalog .dock").count(), 0);
           console.log("OK", g.id, g.inputs.join(","));

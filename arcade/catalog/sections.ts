@@ -4,6 +4,83 @@ import { isFavorite } from "../kit/discovery";
 import { type Row, options } from "./model";
 import { totals, read, write } from "./ratings";
 
+// Round the blend as a whole so smaller shelves never gain or lose a slot.
+function quotas(size: number) {
+  const { preferences, popular, discovery } = options.mix;
+  const weights = [preferences, popular, discovery];
+  const sum = weights.reduce((a, b) => a + b);
+  const raw = weights.map((w) => (w * size) / sum);
+  const counts = raw.map(Math.floor);
+  const order = raw
+    .map((v, i) => ({ i, remainder: v - counts[i] }))
+    .sort((a, b) => b.remainder - a.remainder);
+  for (const { i } of order.slice(0, size - counts.reduce((a, b) => a + b)))
+    counts[i]++;
+  return counts;
+}
+
+function forYou(rows: Row[], available: Set<Row>, p: Profile) {
+  const known = rows.filter(
+    (r) => r.saved || r.recency >= 0 || isFavorite(r.g, p),
+  );
+  const genres = new Set(known.map((r) => r.g.category));
+  const pool = [...available].filter(
+    (r) => r.recency < 0 && !isFavorite(r.g, p),
+  );
+  const [personal, popular, discovery] = quotas(options.shelfSize);
+  const counts = new Map<string, number>();
+  const picks = new Set<Row>();
+  function take(
+    source: Row[],
+    limit: number,
+    newGenre = false,
+    cap = options.mix.perGenre,
+  ) {
+    for (const row of source) {
+      if (limit <= 0 || picks.size >= options.shelfSize) break;
+      const genre = row.g.category;
+      const count = counts.get(genre) ?? 0;
+      if (
+        picks.has(row) ||
+        count >= cap ||
+        (newGenre && (count || genres.has(genre)))
+      )
+        continue;
+      picks.add(row);
+      counts.set(genre, count + 1);
+      limit--;
+    }
+  }
+  const priority = (r: Row) => {
+    const i = options.order.indexOf(r.g.id);
+    return i < 0 ? Infinity : i;
+  };
+  const hot = pool
+    .slice()
+    .sort(
+      (a, b) =>
+        (totals[b.g.id]?.trend || 0) - (totals[a.g.id]?.trend || 0) ||
+        (totals[b.g.id]?.played || 0) - (totals[a.g.id]?.played || 0) ||
+        priority(a) - priority(b),
+    );
+  // Reserve trending slots first, then use the existing personalized ranking.
+  take(hot, popular);
+  const leaders = [...picks];
+  const related = pool
+    .slice()
+    .sort(
+      (a, b) =>
+        Number(genres.has(b.g.category)) - Number(genres.has(a.g.category)),
+    );
+  take(related, personal);
+  take(pool, discovery, true);
+  take(pool, options.shelfSize);
+  take(pool, options.shelfSize, false, Infinity);
+  const results = [...picks].slice(leaders.length);
+  results.splice(Math.ceil(personal / 2), 0, ...leaders);
+  return results;
+}
+
 export function discover(matches: Row[], p: Profile, t: Copy) {
   const available = new Set(matches);
   const sections: { key: string; title: string; items: Row[] }[] = [];
@@ -28,18 +105,10 @@ export function discover(matches: Row[], p: Profile, t: Copy) {
         (a.recency < 0 ? Infinity : a.recency) -
         (b.recency < 0 ? Infinity : b.recency),
     );
-  group("saved", t("Continue playing", "Seguir jugando"), recents);
+  group("saved", t("Continue playing", "Seguir jugando"), recents, Infinity);
   group("featured", t("Featured games", "Destacados"), featured);
-  const trending = matches
-    .filter((r) => totals[r.g.id]?.trend > 0)
-    .sort((a, b) => totals[b.g.id].trend - totals[a.g.id].trend);
-  group("trend", t("Trending", "Tendencias"), trending);
-  if (p.recent.length || p.favorites.length)
-    group(
-      "personal",
-      t("For you", "Para ti"),
-      matches.filter((row) => row.recency < 0),
-    );
+  if (recents.length || p.recent.length || p.favorites.length)
+    group("personal", t("For you", "Para ti"), forYou(matches, available, p));
   group(
     "updated",
     t("Recently updated", "Actualizados"),

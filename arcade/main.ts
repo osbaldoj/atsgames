@@ -83,6 +83,7 @@ const reduce = () =>
   state.motion === "reduce" ||
   (state.motion === "system" &&
     matchMedia("(prefers-reduced-motion:reduce)").matches);
+document.body.classList.toggle("reduce",reduce());
 function store() {
   try {
     localStorage.setItem(key, JSON.stringify(state));
@@ -233,6 +234,8 @@ function settings() {
   };
   q<HTMLSelectElement>("#motion").onchange = (e) => {
     state.motion = (e.target as HTMLSelectElement).value;
+    document.body.classList.toggle("reduce",reduce());
+    if (!document.body.classList.contains("playing")) bindPreviews(main,!reduce() && state.graphics !== "low" && !modestDevice);
     store();
   };
   q<HTMLInputElement>("#volume").oninput = (e) => {
@@ -650,11 +653,11 @@ function list(item: Listing, quick?: MouseEvent) {
  ${item.modes ? `<div class="mode-switch" role="group" aria-label="${t("Board size", "Tamaño del tablero")}">${item.modes.map((m) => `<button data-mode="${m.key}" aria-pressed="${mode === m}">${m.label[i]}</button>`).join("")}</div>` : ""}
  <div class="row">${action("play", special ? t("Play challenge", "Jugar reto") : checkpoint(item, state, t)?.id === g.id ? t("Continue", "Continuar") : t("Play now", "Jugar ahora"), true)}${btn("favorite", "heart", t("Favorite", "Favorito"))}</div>
  </div></section>
- <div class="below"><span>${svg("pad")}${g.opponent ? t("1–2 players · Vs. computer or local", "1–2 jugadores · Contra la máquina o en local") : g.classic && g.players === 2 ? t("2 local players", "2 jugadores locales") : g.players === 1 || ((typeof __ROOMS__ === "undefined" || !__ROOMS__) && !g.local) ? t("1 player", "1 jugador") : t("1–2 players", "1–2 jugadores")}</span>${"serviceWorker" in navigator && g.offline ? '<button id="offline" disabled hidden></button>' : ""}</div>
+ <div class="below game-social"><div>${deviceBadges(g,t)}<small>${labels(t).time[duration(g)]}</small><span>${svg("pad")}${g.opponent ? t("1–2 players · Vs. computer or local", "1–2 jugadores · Contra la máquina o en local") : g.classic && g.players === 2 ? t("2 local players", "2 jugadores locales") : g.players === 1 || ((typeof __ROOMS__ === "undefined" || !__ROOMS__) && !g.local) ? t("1 player", "1 jugador") : t("1–2 players", "1–2 jugadores")}</span></div>${"serviceWorker" in navigator && g.offline ? '<button id="offline" disabled hidden></button>' : ""}</div>
  <section class="media-gallery"><h2>${t("Gameplay", "En partida")}</h2>
  <div class="shots">${g.preview&&navigator.onLine?`<button class="watch" aria-label="${t("Play preview","Ver video")}"><img src="${art(g.thumbnail||g.cover)}" alt="">${svg("play")}</button>`:""}${g.shots.map((s, j) => `<button><img loading="lazy" src="${art(s)}" alt="${g.title} · ${j + 1}"></button>`).join("")}</div></section>
- <div class="game-meta"><div id="bindings"></div><div class="row">${g.playPath ? "" : btn("game-options", "settings", t("Game settings", "Ajustes del juego"))}${action("share", t("Share", "Compartir"))}</div></div>
- ${g.playPath?"":`<div class="progress-line"><div><b>${t("Personal best","Récord personal")} · ${best||"—"}</b><small>${stats(g,state,t)}</small></div>${action("view-achievements",t("Achievements","Logros"))}</div>`}
+ <div class="game-meta"><div id="bindings"></div><div class="game-actions"><div class="row">${g.playPath ? "" : btn("game-options", "settings", t("Game settings", "Ajustes del juego"))}${action("share", t("Share", "Compartir"))}</div>
+ ${g.playPath?"":`<div class="progress-line"><div><b>${t("Personal best","Récord personal")} · ${best||"—"}</b><small>${stats(g,state,t)}</small></div>${action("view-achievements",t("Achievements","Logros"))}</div>`}</div></div>
  <span id="update" role="status"></span>
  <div id="library"></div>
  <div class="game-more">${reportLink(g,t)}<button id="privacy-options">${t("Privacy and statistics","Privacidad y estadísticas")}</button></div>
@@ -667,10 +670,6 @@ function list(item: Listing, quick?: MouseEvent) {
     dialog.querySelector("#achievements")?.scrollIntoView();
   };
   if(!g.shots.length && !g.preview)q(".media-gallery").remove();
-  q(".below").insertAdjacentHTML(
-    "afterend",
-    `<div class="game-social"><div>${deviceBadges(g, t)}<small>${labels(t).time[duration(g)]}</small></div></div>`,
-  );
   if (!g.playPath) rating(
     q(".game-social"),
     item.id,
@@ -1089,6 +1088,7 @@ async function start(g: Listing, restart = false, gesture?: Event) {
         notify(
           badges.find((b) => b[0] === id)?.[i + 1] ??
             t("Challenge complete", "Reto completado"),
+          "achievement",
         );
       },
       (id) => findListing(catalog, id)?.id ?? id,

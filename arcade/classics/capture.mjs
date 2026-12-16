@@ -16,7 +16,7 @@ try {
   });
   p.setDefaultTimeout(5000);
   p.on("pageerror", (e) => console.log(e.message));
-  for (const [id] of read("catalog")) {
+  for (const [id, genre] of read("catalog")) {
     if (process.argv.length > 2 && !process.argv.includes(id)) continue;
     await p.setViewportSize({ width: 1280, height: 720 });
     await p.goto(
@@ -92,7 +92,8 @@ try {
       await shot(3);
     }
     console.log(id, await p.locator(".readout").innerText());
-    if (process.env.GALLERY_ONLY === "1") continue;
+    // Board covers are produced separately from gameplay captures.
+    if (process.env.GALLERY_ONLY === "1" || genre === "board") continue;
     await p.setViewportSize({ width: 390, height: 844 });
     await p.waitForTimeout(180);
     await p.screenshot({

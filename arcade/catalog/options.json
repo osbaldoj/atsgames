@@ -52,6 +52,7 @@
   },
   "featured": ["highway-outlaws", "honey-dash", "voxel-golf", "railway-manager", "kart-racing", "drift-king"],
   "shelfSize": 6,
+  "mix": { "preferences": 60, "popular": 25, "discovery": 15, "perGenre": 2 },
   "newDays": 7,
   "updatedDays": 30,
   "icons": {

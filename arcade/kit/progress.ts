@@ -5,7 +5,7 @@ import checkpoints from "../checkpoints.json";
 
 type Read = (key: string) => string | null;
 const readLocal: Read = (key) => localStorage.getItem(key);
-export function hasMoves(id: string, read: Read = readLocal, slot = 0) {
+function moveCount(id: string, read: Read = readLocal, slot = 0) {
   try {
     const current = read("ats.board.2." + id);
     if (current) {
@@ -15,21 +15,24 @@ export function hasMoves(id: string, read: Read = readLocal, slot = 0) {
         match.turns.length > 0 &&
         match.turns.length <= 2000
       )
-        return true;
+        return match.turns.length as number;
     }
     const data = JSON.parse(
       read("ats.classic.1." + id + (slot ? "." + slot : "")) ?? "null",
     );
-    return (
-      Number.isSafeInteger(data?.seed) &&
+    return Number.isSafeInteger(data?.seed) &&
       Array.isArray(data.log) &&
       data.log.length > 0 &&
       data.log.length <= 8000 &&
       data.log.every((n: number) => Number.isInteger(n) && n >= 0 && n <= 10000)
-    );
+      ? (data.log.length as number)
+      : 0;
   } catch {
-    return false;
+    return 0;
   }
+}
+export function hasMoves(id: string, read: Read = readLocal, slot = 0) {
+  return moveCount(id, read, slot) > 0;
 }
 export function checkpoint(g: Listing, p: Profile, t: Copy, read?: Read) {
   const options = g.modes ?? [{ id: g.id, label: [] }];
@@ -40,14 +43,20 @@ export function checkpoint(g: Listing, p: Profile, t: Copy, read?: Read) {
     ]),
   ];
   if (g.classic) {
-    const id = ids.find((id) => hasMoves(id, read, p.games[id]?.classicSlot));
-    if (id) {
+    for (const id of ids) {
+      const count = moveCount(id, read, p.games[id]?.classicSlot);
+      if (!count) continue;
       const m = options.find((m) => m.id === id)!;
       return {
         id,
-        label:
-          m.label[+(p.language === "es")] ??
-          t("Saved game", "Partida guardada"),
+        label: [
+          m.label[+(p.language === "es")],
+          count +
+            " " +
+            (count === 1 ? t("move", "movimiento") : t("moves", "movimientos")),
+        ]
+          .filter(Boolean)
+          .join(" · "),
       };
     }
     return;

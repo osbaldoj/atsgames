@@ -3,6 +3,7 @@ import { type Copy } from "../kit/core";
 import { type Listing, art, modeUrl, avatar, hubPath } from "../kit/library";
 import type { Profile } from "../kit/profile";
 import { isFavorite, href } from "../kit/discovery";
+import { lastPlayed } from "../kit/progress";
 import { studio } from "../kit/entry";
 import {
   options,
@@ -13,7 +14,7 @@ import {
   duration,
   type Row,
 } from "./model";
-import { brand, icon, toy, badges, deviceIcons, esc } from "./ui";
+import { ui, brand, icon, toy, badges, deviceIcons, esc } from "./ui";
 import { summary } from "./ratings";
 export function banner(
   t: Copy,
@@ -21,7 +22,7 @@ export function banner(
   target = "random",
 ) {
   const [en, es, pose] = options.banners[variant];
-  return `<section class="cosmos"><div><strong>${t(en, es)}</strong><button data-act="${target}">${icon("dice-5")}${target === "random" ? t("Surprise me", "Sorpréndeme") : t("Explore", "Explorar")}${icon("chevron-right")}</button></div>${toy(pose)}</section>`;
+  return `<section class="cosmos"><div><strong>${t(en, es)}</strong><button data-act="${target}">${icon("dice-5")}${target === "random" ? t("Surprise me", "Sorpréndeme") : t("Explore", "Explorar")}${icon("chevron-right")}</button></div>${pose === "controller" ? `<span class="mascot toy"><img src="${ui}${pose}.webp" alt=""></span>` : toy(pose)}</section>`;
 }
 export function card(r: Row, p: Profile, t: Copy, n: number, resume = false) {
   const { g, saved } = r,
@@ -37,7 +38,7 @@ export function card(r: Row, p: Profile, t: Copy, n: number, resume = false) {
   const info = labels(t).time[duration(g)];
   const title = esc(g.title),
     fav = t("Favorite", "Favorito");
-  return `<article class="poster" data-id="${g.id}" data-preview="${g.preview || ""}"><a class="game-link" href="${link}"><div class="film"><img ${n >= 10 ? 'loading="lazy"' : ""} src="${art(g.thumbnail || g.cover)}" ${g.small && navigator.onLine ? `srcset="${art(g.small)} 300w, ${art(g.thumbnail!)} 520w" sizes="(max-width:600px) 45vw, 330px"` : ""} width="520" height="260" alt="">${tag ? `<span class="release">${tag}</span>` : ""}${record ? `<span class="record">${icon("trophy")}${Number(record).toLocaleString(p.language)}</span>` : ""}</div><b>${title}</b><div class="facts">${summary(g.id, info)}${badges(g, t)}</div>${resume && saved ? `<small>${saved.label}</small>` : ""}</a><button class="like" aria-label="${fav} · ${title}" title="${fav}" aria-pressed="${on}" data-save="${g.id}">${icon("heart")}</button><button class="instant${resume ? " resume" : ""}" data-quick="${link}" aria-label="${resume ? t("Continue", "Continuar") : t("Play", "Jugar")} ${title}">${icon("circle-play")}</button></article>`;
+  return `<article class="poster" data-id="${g.id}" data-preview="${g.preview || ""}"><a class="game-link" href="${link}"><div class="film"><img ${n >= 10 ? 'loading="lazy"' : ""} src="${art(g.thumbnail || g.cover)}" ${g.small && navigator.onLine ? `srcset="${art(g.small)} 300w, ${art(g.thumbnail!)} 520w" sizes="(max-width:600px) 45vw, 330px"` : ""} width="520" height="260" alt="">${tag ? `<span class="release">${tag}</span>` : ""}${record ? `<span class="record">${icon("trophy")}${Number(record).toLocaleString(p.language)}</span>` : ""}</div><b>${title}</b><div class="facts">${summary(g.id, info)}${badges(g, t)}</div>${resume && saved ? `<small>${esc(saved.label)}${lastPlayed(p, saved.id, t) ? `<span class="last-played"> · ${lastPlayed(p, saved.id, t)}</span>` : ""}</small>` : ""}</a><button class="like" aria-label="${fav} · ${title}" title="${fav}" aria-pressed="${on}" data-save="${g.id}">${icon("heart")}</button><button class="instant${resume ? " resume" : ""}" data-quick="${link}" aria-label="${resume ? t("Continue", "Continuar") : t("Play", "Jugar")} ${title}">${icon("circle-play")}${resume ? t("Resume", "Continuar") : ""}</button></article>`;
 }
 export function shell(p: Profile, t: Copy, rows: Row[], installed: boolean) {
   const favorite = t("Favorites", "Favoritos"),
@@ -89,12 +90,13 @@ export function shell(p: Profile, t: Copy, rows: Row[], installed: boolean) {
     .join("")}
 <details open><summary>${t("Collections", "Colecciones")}${icon("chevron-down")}</summary><nav>${nav("new", "sparkles", other.new)}${nav("played", "flame", sort.played)}${nav("best", "star", sort.best)}${nav("original", "trophy", other.original)}${nav("short", "clock-3", t("Quick games", "Juegos rápidos"))}${nav("duo", "users", t("Two players", "Dos jugadores"))}${nav("offline", "cloud-download", l.network.offline)}${nav("gamepad", "gamepad-2", l.input.gamepad)}</nav></details><nav>${account}</nav></aside>
 <div class="content"><span id="pad-status" role="status"></span><span id="update" role="status"></span>${banner(t)}<div class="news" hidden></div>
-<div class="swipe">${list.map((k) => genre(k)).join("")}</div><div class="dots"></div>
-<div class="toolbar"><div class="heading"><h1>${t("Explore games", "Explorar juegos")}</h1><div class="sort">${icon("chevron-down")}<select id="sort" aria-label="${t("Sort", "Ordenar")}">${Object.entries(
+<div class="grid-v3 highlights"></div>
+<div class="toolbar"><div class="heading"><h1>${t("Explore games", "Explorar juegos")}</h1><button class="all-games" data-act="catalog"></button><div class="sort">${icon("chevron-down")}<select id="sort" aria-label="${t("Sort", "Ordenar")}">${Object.entries(
     sort,
   )
     .map(([k, v]) => `<option value="${k}">${v}</option>`)
     .join("")}</select></div></div>
+<div class="swipe">${list.map((k) => genre(k)).join("")}</div><div class="dots"></div>
 <div class="quick-filters">${nav("all", "globe", all)}${Object.entries(
     deviceIcons,
   )

@@ -819,7 +819,6 @@ body:not(.playing) .hero #play {
     padding-bottom: calc(74px + env(safe-area-inset-bottom));
   }
   .catalog .side,
-  .catalog .cosmos,
   .catalog [data-act="collapse"],
   .catalog .quick-filters [data-act="all"] {
     display: none;
@@ -918,7 +917,7 @@ body:not(.playing) .hero #play {
   }
   .catalog .toolbar {
     display: flex;
-    flex-direction: column-reverse;
+    flex-direction: column;
   }
   .catalog .quick-filters {
     display: grid;
@@ -1354,12 +1353,16 @@ body:not(.playing) .hero #play {
   display: flex;
   opacity: 1;
   pointer-events: auto;
-  right: 10px;
-  top: auto;
-  bottom: 46px;
-  width: 34px;
-  min-height: 34px;
-  font-size: 18px;
+  position: static;
+  margin: 0 9px 9px;
+  width: auto;
+  min-height: 38px;
+  padding: 0 12px;
+  border-radius: 10px;
+  font:
+    500 14px Inter,
+    system-ui;
+  gap: 6px;
   color: #18120a;
   background: var(--orange);
 }
@@ -1478,7 +1481,7 @@ main > .hero ~ .below {
   font-size: 14px;
 }
 main > .hero ~ .game-social {
-  margin: 0;
+  margin: 10px 0 0;
   border-radius: 10px;
   background: #191d26;
   padding: 9px 14px;
@@ -1763,4 +1766,340 @@ dialog:has(video) #close {
   z-index: 2;
   background: #11141bf5;
   color: white;
+}
+
+/* Discovery and the full catalog have separate headings and navigation. */
+.catalog .highlights {
+  margin: 16px 0 22px;
+}
+.catalog .highlights > :first-child h2 {
+  font-size: 28px;
+}
+.catalog .all-games {
+  margin-right: auto;
+  padding-inline: 10px;
+  font-size: 13px;
+  color: #ff9b5a;
+}
+.catalog .poster:has(.resume) {
+  display: grid;
+  grid-template-rows: 1fr auto;
+}
+.catalog .poster:has(.resume) > a {
+  height: auto;
+}
+.catalog .save-list {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 350px), 1fr));
+}
+.catalog .save-list .poster {
+  container-type: inline-size;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto;
+  align-items: center;
+}
+.catalog .save-list .game-link {
+  display: grid;
+  grid-template-columns: clamp(84px, 25cqw, 176px) minmax(0, 1fr);
+  grid-template-rows: auto auto auto;
+  align-items: center;
+}
+.catalog .save-list .film {
+  width: 100%;
+  height: 100%;
+  min-height: 86px;
+  grid-row: 1/-1;
+  aspect-ratio: auto;
+  border-radius: var(--r) 0 0 var(--r);
+}
+.catalog .save-list .film img {
+  position: absolute;
+  inset: 0;
+}
+.catalog .save-list .release,
+.catalog .save-list .stars {
+  display: none;
+}
+.catalog .save-list .like {
+  left: 6px;
+  right: auto;
+}
+.catalog .save-list .facts {
+  grid-row: 3;
+  padding: 2px 12px 8px;
+  min-height: 0;
+}
+.catalog .save-list .game-link small {
+  color: #ffc49d;
+  padding: 2px 12px;
+  font:
+    400 13px/1.25 Inter,
+    system-ui;
+  overflow-wrap: anywhere;
+}
+.catalog .save-list .instant.resume {
+  margin: 8px 12px 8px 0;
+}
+@container (max-width:420px) {
+  .catalog .save-list .instant.resume {
+    font-size: 13px;
+    padding: 0 10px;
+    margin-right: 7px;
+  }
+  .catalog .save-list .last-played,
+  .catalog .save-list .instant.resume svg {
+    display: none;
+  }
+  .catalog .save-list .game-link small {
+    font-size: 12px;
+    padding-inline: 8px;
+  }
+  .catalog .save-list .facts,
+  .catalog .save-list .game-link b {
+    padding-inline: 8px;
+  }
+}
+@media (max-width: 980px), (max-height: 500px) {
+  .catalog .cosmos {
+    height: clamp(100px, 22vw, 138px);
+    border-radius: 12px;
+  }
+  .catalog .cosmos > div {
+    gap: 9px;
+    margin-left: 1%;
+  }
+  .catalog .cosmos .toy {
+    right: 1%;
+    height: min(122%, 35cqw);
+    top: 50%;
+    margin-top: min(0px, max(-61cqh, -17.5cqw));
+  }
+  .catalog .cosmos {
+    container-type: size;
+  }
+  .catalog .cosmos strong,
+  .catalog:lang(en) .cosmos strong {
+    font-size: clamp(17px, 4.8cqw, 32px);
+  }
+  .catalog .cosmos button {
+    font-size: 14px;
+    min-height: 36px;
+    padding: 6px 12px;
+  }
+  .catalog .highlights > :first-child h2 {
+    font-size: 21px;
+  }
+  .catalog .heading {
+    flex-wrap: wrap;
+    margin: 4px 0 10px;
+  }
+  .catalog .heading .all-games {
+    padding: 0;
+    min-height: 32px;
+    margin: 0;
+    font-size: 12px;
+  }
+  .catalog .heading:has(.all-games:not([hidden])) .sort {
+    width: 100%;
+  }
+  .catalog .heading .sort select {
+    width: 100%;
+  }
+  .catalog .quick-filters {
+    margin-bottom: 10px;
+  }
+}
+body.reduce .catalog .cosmos .toy {
+  animation: none;
+}
+.catalog .mascot {
+  aspect-ratio: 1;
+}
+.catalog .mascot img {
+  height: 100%;
+  display: block;
+}
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.reduce) .mascot::after {
+    content: "";
+    position: absolute;
+    inset: 26% 32% 56% 31%;
+    background: radial-gradient(ellipse, #202044 32%, #191731 70%);
+    border-radius: 45%;
+    transform: rotate(9deg);
+    opacity: 0;
+    animation: blink 8s infinite;
+  }
+  body:not(.reduce) .catalog .highlights[hidden] ~ #library .posters {
+    animation: reveal-games 0.2s ease-out;
+  }
+  body:not(.reduce) .reward.achievement {
+    animation: reward-in 0.36s ease-out;
+  }
+}
+@keyframes blink {
+  0%,
+  58%,
+  61%,
+  100% {
+    opacity: 0;
+    clip-path: inset(0 0 100%);
+  }
+  59%,
+  60% {
+    opacity: 1;
+    clip-path: inset(0);
+  }
+}
+@keyframes reveal-games {
+  from {
+    opacity: 0.55;
+    translate: 0 5px;
+  }
+}
+@keyframes reward-in {
+  from {
+    opacity: 0;
+    translate: 0 -12px;
+  }
+  70% {
+    translate: 0 3px;
+  }
+}
+.reward.achievement {
+  border: 1px solid #ed9846;
+  box-shadow: 0 6px 26px #0005;
+}
+.reward.achievement::before {
+  content: "★";
+  margin-right: 8px;
+  color: #ffd062;
+}
+@media (prefers-reduced-motion: reduce) {
+  .catalog .poster .like[aria-pressed="true"] svg {
+    animation: none;
+  }
+}
+
+/* One information strip, media, then controls alongside personal progress. */
+main > .hero ~ .game-social > div:first-child {
+  flex-wrap: wrap;
+  gap: 6px 16px;
+}
+.game-social #offline {
+  order: 1;
+  min-height: 32px;
+  font-size: 13px;
+}
+.game-social .community {
+  margin-left: auto;
+}
+.game-social .community details {
+  font-size: 13px;
+}
+.game-social .community details > div {
+  max-width: 300px;
+}
+.game-social .community summary {
+  min-height: 30px;
+}
+main > .hero ~ .game-meta {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 18px;
+  padding: 0;
+  margin: 18px 0 24px;
+  align-items: start;
+  border: 0;
+}
+.game-actions,
+#bindings {
+  padding: 16px;
+  background: #171b24;
+  border: 1px solid #ffffff0d;
+  border-radius: 14px;
+  min-width: 0;
+  align-self: start;
+}
+.game-actions {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+}
+.game-actions .row {
+  margin: 0;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+}
+.game-actions .progress-line {
+  padding: 10px 0 0;
+  border-top: 1px solid #303543;
+}
+.game-actions .progress-line small:empty {
+  display: none;
+}
+.control-head,
+.control-head > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: space-between;
+}
+.control-head > div {
+  gap: 2px;
+  background: #10141c;
+  border-radius: 9px;
+  padding: 3px;
+}
+.control-head button {
+  font:
+    450 13px Inter,
+    system-ui;
+  padding: 6px 10px;
+  min-height: 34px;
+  background: none;
+  color: #c0c6d1;
+  border-radius: 7px;
+}
+.control-head button[aria-pressed="true"] {
+  background: #443026;
+  color: #ffb47d;
+}
+#bindings p {
+  font:
+    400 13px/1.45 Inter,
+    system-ui;
+  color: #bac2d1;
+  margin: 8px 0 0;
+}
+#bindings dd {
+  text-align: right;
+}
+@media (max-width: 760px) {
+  main > .hero ~ .game-meta {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  main > .hero ~ .game-social {
+    gap: 4px 8px;
+    padding: 6px 10px;
+  }
+  main > .hero ~ .game-social > div:first-child {
+    gap: 5px 9px;
+  }
+  .game-social .community {
+    margin-left: 0;
+  }
+  .game-actions,
+  #bindings {
+    padding: 12px;
+  }
+  .game-actions .row {
+    justify-content: flex-start;
+    margin-top: 0;
+  }
+  .control-head button {
+    padding: 6px 8px;
+  }
 }

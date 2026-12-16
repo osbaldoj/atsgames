@@ -72,6 +72,15 @@ ${
 <small>${t("Public vote · One random ID per game in this browser. Change it anytime.", "Voto público · Un código aleatorio por juego en este navegador. Puedes cambiar tu voto.")}</small></div>`
     : ""
 }<span role="status">${note}</span>`;
+    const vote = box.querySelector(".measure-rating")?.parentElement;
+    if (!after && vote) {
+      const details = document.createElement("details");
+      const title = document.createElement("summary");
+      title.textContent = vote.querySelector("b")!.textContent;
+      vote.querySelector("b")!.remove();
+      vote.replaceWith(details);
+      details.append(title, vote);
+    }
     box.querySelectorAll("button").forEach(
       (b, i) =>
         (b.onclick = async () => {
