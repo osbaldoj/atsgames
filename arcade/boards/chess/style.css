@@ -1,0 +1,417 @@
+.tabletop.board-room.chess {
+  --amber: #ffa859;
+  --quiet: #c2d3cf;
+  --line: #a8e6dc30;
+  background:
+    radial-gradient(ellipse at 48% 34%, #1d504d, transparent 74%),
+    linear-gradient(140deg, #0f2228, #091017 80%);
+}
+.board-room.chess:before {
+  background: conic-gradient(
+      #faebc820 25%,
+      transparent 0 50%,
+      #faebc820 0 75%,
+      transparent 0
+    )
+    50% 0/126px 126px;
+  opacity: 0.16;
+}
+.board-room.chess .board-stage[hidden] {
+  display: none !important;
+}
+.board-room.chess :is(.board-start, .board-pop section, .replay aside) {
+  background: linear-gradient(150deg, #203b3d, #101d27 64%);
+  border-color: #9ddad54d;
+  gap: clamp(9px, 1.65dvh, 16px);
+}
+.board-room.chess .game-heading {
+  position: relative;
+}
+.board-room.chess .piece-sample {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  transform: translateY(-50%);
+  display: flex;
+  overflow: hidden;
+  border-radius: 9px;
+  box-shadow:
+    0 3px 0 #060c10,
+    0 0 0 1px #ffcf894a;
+}
+.piece-sample i {
+  display: grid;
+  place-items: center;
+  position: relative;
+  background: var(--dark);
+  width: clamp(33px, 9.5vw, 48px);
+  aspect-ratio: 1;
+}
+.piece-sample i:nth-child(even) {
+  background: var(--light);
+}
+.board-room.chess .board-start .more-row {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+}
+.board-room.chess .board-start .more-row button:first-child,
+.board-room.chess .lesson-tools button:last-child {
+  background: #0e514b;
+  color: #bcfff0;
+  border-color: #77e3cf73;
+}
+.board-room.chess .board-start .saved-match {
+  background: #16544c;
+  color: #e4fff6;
+  border-color: #82e8c8;
+  font-size: 16px;
+}
+.board-room.chess .board-start button.primary,
+.board-room.chess .board-pop button.primary {
+  background: linear-gradient(#ffb564, #ff9146);
+  box-shadow:
+    inset 0 1px #ffe8b3,
+    0 3px #8a401d;
+}
+.board-room.chess .rival-card {
+  background: #040f163d;
+  border-radius: 14px;
+  padding: 8px;
+  gap: 10px;
+  margin-bottom: 7px;
+}
+.board-room.chess .board-start .roster button {
+  min-height: 44px;
+  min-width: 0;
+}
+.board-room.chess .board-start .roster [aria-pressed="true"] {
+  background: #73573363;
+  box-shadow: inset 0 0 0 1px var(--amber);
+}
+.board-room.chess .board-start .engine-label {
+  font-size: 12px;
+}
+.board-room.chess .board-start summary {
+  min-height: 32px;
+  display: list-item;
+  align-content: center;
+}
+.board-room.chess :is(button, select, summary):focus-visible {
+  outline: 3px solid #72f3da;
+  outline-offset: -3px;
+  z-index: 2;
+}
+.board-room.chess .surface .cells {
+  border: clamp(4px, 0.6vw, 8px) solid #493228;
+  border-radius: 12px;
+  background: linear-gradient(110deg, #edbb79, #684337, #ca995b);
+  box-shadow:
+    0 0 0 1px #ffc980,
+    0 5px 0 #20130f,
+    0 15px 30px #06070b66;
+}
+.board-room.chess .surface .cells [data-coord]::before {
+  font-size: clamp(8px, 2.25cqi, 15px);
+  font-weight: 800;
+  top: 2%;
+  left: 3%;
+}
+.board-room.chess .surface .cells .man {
+  width: 92%;
+  height: 92%;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+.board-room.chess [data-pieces="0"] .cells .man {
+  fill: #fff6da;
+  stroke: #4c2c1e;
+}
+.board-room.chess [data-pieces="0"] .cells .ebony {
+  fill: #252438;
+  stroke: #060812;
+  filter: drop-shadow(0 1px 0 #fff7) drop-shadow(0 2px 1px #0004);
+}
+.board-room.chess [data-pieces="0"] .cells .man path + path {
+  fill: #e9bd80;
+}
+.board-room.chess [data-pieces="0"] .cells .ebony path + path {
+  fill: #55526d;
+}
+.board-room.chess .surface .cells .chosen {
+  background: #ffd376;
+  box-shadow: inset 0 0 0 3px #ee7f24;
+}
+.board-room.chess .surface .cells .target:after {
+  inset: 35%;
+  background: #0a443c;
+  border: 2px solid #b5fff1;
+}
+.board-room.chess .surface .cells .target:has(.man):after {
+  inset: 3%;
+  background: none;
+  border: 3px solid #bc351d;
+  box-shadow: 0 0 0 1px #ffe5bb;
+  border-radius: 28%;
+}
+.board-room.chess .surface .cells .alarm {
+  background: radial-gradient(#ffa966, #ea4834);
+  box-shadow: inset 0 0 0 3px #af1e17;
+}
+.board-room.chess .surface .last:not(.chosen, .alarm) {
+  background: #eccc67;
+}
+.board-room.chess .surface .last.dark:not(.chosen, .alarm) {
+  background: #cc9846;
+}
+.board-room.chess .surface .man.lifted {
+  position: fixed;
+  pointer-events: none;
+  z-index: 6;
+  left: 0;
+  top: 0;
+  filter: drop-shadow(0 9px 4px #0007);
+}
+.board-room.chess .lifting .man {
+  opacity: 0.28;
+}
+.board-room.chess .seat {
+  padding: 2px 7px;
+  border-radius: 13px;
+  min-width: 0;
+}
+.board-room.chess .seat.current {
+  background: linear-gradient(90deg, #ffe7b31c, #ffb25f09);
+  box-shadow: inset 3px 0 var(--amber);
+}
+.board-room.chess .seat .board-avatar {
+  width: 38px;
+  height: 38px;
+}
+.board-room.chess .seat.current b {
+  color: #ffd099;
+}
+.board-room.chess .match-area .readout {
+  color: #e8fff5;
+}
+.board-room.chess .readout.in-check {
+  color: #ffae89;
+}
+.board-room.chess .board-bar button {
+  background: #1d353b;
+  border-color: #89bcba47;
+}
+.board-room.chess .board-bar b {
+  color: #a5f2db;
+}
+.board-room.chess .logbook span:last-child {
+  color: #ffc582;
+}
+.board-room.chess .lesson-tools {
+  display: flex;
+  gap: 6px;
+}
+.board-room.chess .lesson-tools button {
+  flex: 1;
+  padding: 4px;
+}
+.board-room.chess .lesson .guidance {
+  display: grid;
+  gap: 4px;
+  min-height: 84px;
+  align-content: center;
+}
+.board-room.chess .guidance b {
+  color: #ffc582;
+}
+.board-room.chess .lesson select {
+  margin-top: 2px;
+}
+.board-room.chess .lesson .console {
+  gap: 9px;
+}
+.board-room.chess .lesson .surface {
+  grid-row: 1/-1;
+}
+.change-game {
+  width: min(92%, 380px);
+  padding: 20px;
+  max-height: 90dvh;
+  border-radius: 20px;
+  border: 1px solid #64867d;
+  background: #14272f;
+  color: white;
+  line-height: 1.4;
+}
+.change-game::backdrop {
+  background: #030912cf;
+}
+.change-game p {
+  margin: 12px 0 !important;
+}
+.change-game button {
+  min-height: 46px;
+  background: #315054;
+  border-radius: 10px;
+  color: white;
+  padding: 10px 14px;
+  margin: 3px;
+  font-weight: bold;
+}
+#panel .change-game button[data-replace],
+.change-game button[data-replace] {
+  background: #ffae63;
+  color: #231712;
+}
+@media (hover: hover) {
+  .board-room.chess
+    :is(.board-start, .console, .board-pop)
+    button:enabled:hover {
+    filter: brightness(1.18);
+    border-color: #ffd19f;
+  }
+  .board-room.chess .surface:not(.thinking) .cells button:has(.man) {
+    cursor: grab;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .board-room.chess .rival-card .bot-face,
+  .board-room.chess .board-pop section,
+  .board-room.chess .club-home .board-start {
+    animation: chess-enter 0.18s ease-out;
+  }
+  .board-room.chess .surface .alarm {
+    animation: chess-check 0.6s ease-out;
+  }
+  .board-room.chess .surface .chosen .man {
+    translate: 0 -4%;
+  }
+  .board-room.chess .surface .target:after {
+    animation: chess-enter 0.14s ease-out;
+  }
+  @keyframes chess-enter {
+    from {
+      opacity: 0.25;
+      transform: translateY(4px);
+    }
+  }
+  @keyframes chess-check {
+    from {
+      box-shadow: inset 0 0 0 8px #fff1a4;
+    }
+  }
+}
+@media (max-width: 799px) and (min-height: 720px) and (orientation: portrait) {
+  .board-room.chess .match-area:not(.lesson) {
+    --size: min(100%, 100dvh - var(--top) - var(--bottom) - 328px, 680px);
+    gap: 12px;
+  }
+  .board-room.chess .match-area .console {
+    gap: 10px;
+  }
+  .board-room.chess .logbook {
+    display: flex;
+    gap: 14px;
+    overflow: auto;
+    white-space: nowrap;
+    min-width: 0;
+    padding: 9px 12px;
+    border-radius: 10px;
+    background: #0003;
+    font-size: 14px;
+    scrollbar-width: none;
+  }
+  .board-room.chess .console {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (min-width: 800px) and (min-height: 611px) {
+  .board-room.chess .match-area .console {
+    background: linear-gradient(130deg, #203d40, #111d27);
+    border: 1px solid #aad3c84a;
+    box-shadow: 0 8px 25px #0002;
+  }
+  .board-room.chess .match-area.lesson {
+    --size: min(
+      100vw - 360px,
+      100dvh - var(--top) - var(--bottom) - 85px,
+      750px
+    );
+  }
+  .board-room.chess .lesson .console {
+    gap: 20px;
+  }
+}
+@media (orientation: landscape) and (max-height: 610px) {
+  .board-room.chess .seat .board-avatar {
+    height: 31px;
+    width: 31px;
+  }
+  .board-room.chess .lesson .console {
+    grid-area: 1/2/4/3;
+    margin-top: calc(var(--top) + 45px);
+    gap: 5px;
+  }
+  .board-room.chess .lesson .guidance p {
+    font-size: 14px;
+  }
+  .board-room.chess .lesson .console select {
+    font-size: 14px;
+  }
+  .board-room.chess .lesson-tools button {
+    font-size: 12px;
+  }
+  .board-room.chess .seat {
+    padding: 0 5px;
+  }
+}
+.board-room.chess .lesson .choice-row label {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr);
+  font-size: 14px;
+}
+.board-room.chess .lesson .console {
+  grid-template-columns: minmax(0, 1fr);
+}
+.board-room.chess .lesson .guidance {
+  min-height: 78px;
+}
+.board-room.chess .board-start .choice-row select,
+.board-room.chess .lesson select {
+  appearance: auto;
+  -webkit-appearance: menulist;
+}
+@media (max-height: 689px) and (orientation: portrait) {
+  .board-room.chess .match-area.lesson {
+    --size: min(100%, 100dvh - var(--top) - var(--bottom) - 303px);
+  }
+  .board-room.chess .lesson .console {
+    gap: 4px;
+  }
+  .board-room.chess .lesson .guidance p {
+    font-size: 14px;
+  }
+  .board-room.chess .lesson .guidance small {
+    font-size: 12px;
+  }
+}
+@media (max-width: 350px) {
+  .board-room.chess .board-bar button {
+    padding-inline: 0;
+  }
+  .board-room.chess .board-bar #undo {
+    flex: 1.18;
+  }
+  .board-room.chess .seat time {
+    font-size: 16px;
+  }
+}
+@media (orientation: landscape) and (max-height: 610px) {
+  .board-room.chess:has(.club-home) {
+    padding-top: calc(var(--top) + 52px);
+  }
+  .board-room.chess .lesson .guidance {
+    min-height: 64px;
+  }
+}

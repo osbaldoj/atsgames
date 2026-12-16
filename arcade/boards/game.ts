@@ -19,6 +19,9 @@ import { Brain, type Choice } from "./brain";
 import { Uci } from "./uci";
 import { parsePgn, fen, fromFen } from "./chess/notation";
 import { canMate, claimable, type S } from "../classics/rules/chess";
+import { adaptLegacyPause } from "../kit/pause";
+import { clubPanel, confirmChange } from "./chess/club";
+import { openings } from "./chess/openings";
 import { setup } from "./setup";
 import { controls } from "./controls";
 import { player, paint, layout, sound, timeLabel, animate } from "./display";
@@ -49,6 +52,9 @@ export async function create(ctx: GameContext): Promise<Game> {
     new Match(id, games[id], d, t, newBoard(id, d.classic));
   const btn = (a: string, text: string, cls = "") =>
     `<button data-action="${a}" class="${cls}">${text}</button>`;
+  // Park the existing view while configuring another game. Returning must not
+  // reconstruct a position, undo stack, promotion dialog or analysis cursor.
+  let home: HTMLElement | undefined;
   let orientationTurn = 0;
   let match: Match | undefined,
     dispose: (() => void) | undefined,
@@ -62,8 +68,16 @@ export async function create(ctx: GameContext): Promise<Game> {
     lastClock = -1;
   function notes(frequencies: number[]) {
     if ((match?.data.options ?? options).sound)
-      for (const hz of frequencies)
-        ctx.audio.tone(hz, hz * 0.82, 0.11, 0.075, "triangle");
+      frequencies.forEach((hz, i) =>
+        ctx.audio.tone(
+          hz,
+          hz * (chess && frequencies.length > 1 ? 1 : 0.82),
+          0.11,
+          0.075,
+          "triangle",
+          chess ? i * 0.072 : 0,
+        ),
+      );
   }
   let planned: number[] = [];
   let plannedTimer = 0;
@@ -79,7 +93,14 @@ export async function create(ctx: GameContext): Promise<Game> {
       if (!store(slot, match.data))
         q(".readout small").textContent = t("Not saved", "Sin guardar");
   }
+  function hideHome() {
+    home?.remove();
+    home = undefined;
+    root.inert = false;
+    root.hidden = false;
+  }
   function clear() {
+    if (home) hideHome();
     stop();
     persist();
     dispose?.();
@@ -111,62 +132,129 @@ export async function create(ctx: GameContext): Promise<Game> {
   function menu() {
     if (isDaily) return ctx.quit?.();
     clear();
+    configure(root);
+  }
+  function showHome() {
+    if (home || q("#launch")) return;
+    if (isDaily) return ctx.openGameMenu?.();
+    stop();
+    persist();
+    root.hidden = true;
+    root.inert = true;
+    home = document.createElement("div");
+    home.className = "board-stage club-home";
+    root.after(home);
+    configure(home);
+  }
+  function configure(host: HTMLElement) {
     const list = matches(id),
-      saved = load(id),
+      active =
+        home && match && !over && match.data.options.mode !== "study"
+          ? match.data
+          : undefined,
+      saved = active ?? load(id),
       old = legacy();
-    setup(root, id, title, options, saved, old, list, t, (a) => {
-      if (a === "new")
-        return begin(initialData(settings(board, options), nonce()));
-      if (a === "legacy" && old) return begin(old);
-      if (a === "saved" && saved) return begin(saved);
-      clear();
-      if (a === "puzzles") {
-        dispose = mountPuzzles(
-          root,
-          t,
-          menu,
-          (n) => {
-            if (n >= 10) ctx.badge?.("puzzle-ten");
-          },
-          (e) =>
-            notes(
-              e === "solved" ? [440, 550, 660] : [e === "error" ? 170 : 460],
-            ),
-        );
-        return;
-      }
-      if (__ROOMS__ && a === "room") return room();
-      const paste = a === "import";
-      root.innerHTML = `<div class="board-start"><h2>${paste ? "FEN / PGN" : t("History", "Historial")}</h2>${paste ? `<textarea maxlength="30000" aria-label="FEN / PGN" placeholder="${t("Paste a position or a game", "Pega una posición o una partida")}"></textarea>${btn("read", t("Open in practice", "Abrir en práctica"), "primary")}` : historyView(id, list, t)}<small role="alert"></small>${btn("menu", t("Back", "Volver"))}</div>`;
-      root.onclick = (e) => {
-        const el = (e.target as Element).closest("button");
-        if (!el) return;
-        try {
-          if (el.dataset.action === "menu") return menu();
-          if (el.dataset.history !== undefined)
-            return openReview(make(list[+el.dataset.history]));
-          if (el.dataset.action !== "read") return;
-          const text = q<HTMLTextAreaElement>("textarea").value.trim();
-          if (!text) throw Error();
-          const d = initialData({ ...options, mode: "study" }, nonce());
-          if (/^([rnbqkpRNBQKP1-8]+\/){7}/.test(text))
-            d.origin = fen(fromFen(text));
-          else {
-            const game = parsePgn(text);
-            d.origin = fen(game.start);
-            d.turns = game.moves;
-            d.times = d.turns.map(() => [0, 0]);
-          }
-          if (d.turns.length) return openReview(make(d));
-          begin(d);
-        } catch {
-          q("[role=alert]").textContent = t(
-            "Cannot read this game. Check the moves or position.",
-            "No se pudo abrir. Revisa la posición o las jugadas.",
-          );
+    const returning = home && !active;
+    const returnLabel = match
+      ? over
+        ? t("Back to result", "Volver al resultado")
+        : t("Continue practice", "Continuar práctica")
+      : q(".lesson")
+        ? t("Continue opening", "Continuar apertura")
+        : q(".study-lab")
+          ? t("Continue puzzle", "Continuar problema")
+          : q(".replay")
+            ? t("Continue review", "Continuar análisis")
+            : t("Back", "Volver");
+    const back = () => {
+      hideHome();
+      run();
+    };
+    setup(
+      host,
+      id,
+      title,
+      options,
+      saved,
+      old,
+      list,
+      t,
+      (a) => {
+        if (a === "return" || (a === "saved" && active)) return back();
+        const replace = () =>
+          a === "legacy" && old
+            ? begin(old)
+            : begin(initialData(settings(board, options), nonce()));
+        if (
+          chess &&
+          saved &&
+          (saved.turns.length ||
+            saved.score ||
+            (active && match?.pending.length)) &&
+          (a === "legacy" || (a === "new" && options.mode !== "study"))
+        )
+          return confirmChange(host, t, false, replace);
+        if (a === "new") return replace();
+        if (a === "legacy" && old) return begin(old);
+        if (a === "saved" && saved) return begin(saved);
+        clear();
+        if (a === "lessons" && chess) {
+          dispose = openings(root, t, options, menu, notes);
+          return;
         }
-      };
-    });
+        if (a === "puzzles") {
+          dispose = mountPuzzles(
+            root,
+            t,
+            menu,
+            (n) => {
+              if (n >= 10) ctx.badge?.("puzzle-ten");
+            },
+            (e) =>
+              notes(
+                e === "solved" ? [440, 550, 660] : [e === "error" ? 170 : 460],
+              ),
+          );
+          return;
+        }
+        if (__ROOMS__ && a === "room") return room();
+        const paste = a === "import";
+        root.innerHTML = `<div class="board-start"><h2>${paste ? "FEN / PGN" : t("History", "Historial")}</h2>${paste ? `<textarea maxlength="30000" aria-label="FEN / PGN" placeholder="${t("Paste a position or a game", "Pega una posición o una partida")}"></textarea>${btn("read", t("Open in practice", "Abrir en práctica"), "primary")}` : historyView(id, list, t)}<small role="alert"></small>${btn("menu", t("Back", "Volver"))}</div>`;
+        root.onclick = (e) => {
+          const el = (e.target as Element).closest("button");
+          if (!el) return;
+          try {
+            if (el.dataset.action === "menu") return menu();
+            if (el.dataset.history !== undefined)
+              return openReview(make(list[+el.dataset.history]));
+            if (el.dataset.action !== "read") return;
+            const text = q<HTMLTextAreaElement>("textarea").value.trim();
+            if (!text) throw Error();
+            const d = initialData({ ...options, mode: "study" }, nonce());
+            if (/^([rnbqkpRNBQKP1-8]+\/){7}/.test(text))
+              d.origin = fen(fromFen(text));
+            else {
+              const game = parsePgn(text);
+              d.origin = fen(game.start);
+              d.turns = game.moves;
+              d.times = d.turns.map(() => [0, 0]);
+            }
+            if (d.turns.length) return openReview(make(d));
+            begin(d);
+          } catch {
+            q("[role=alert]").textContent = t(
+              "Cannot read this game. Check the moves or position.",
+              "No se pudo abrir. Revisa la posición o las jugadas.",
+            );
+          }
+        };
+      },
+      returning ? returnLabel : undefined,
+    );
+    if (chess)
+      host
+        .querySelector<HTMLElement>(".saved-match")
+        ?.focus({ preventScroll: true });
   }
   function legacy() {
     try {
@@ -231,7 +319,7 @@ export async function create(ctx: GameContext): Promise<Game> {
     q<HTMLButtonElement>("#redo").disabled = !redo.length;
   }
   function run() {
-    if (!match || paused || over || !q(".board-pop").hidden) return;
+    if (!match || home || paused || over || !q(".board-pop").hidden) return;
     if (match.running) return;
     match.play();
     if (match.ai) think(match);
@@ -326,6 +414,13 @@ export async function create(ctx: GameContext): Promise<Game> {
           : [261, 311, 196],
     );
     ending(reason);
+    if (chess && m.position.end && !ctx.reducedMotion) {
+      // Keep the final move readable. The result is committed synchronously.
+      q(".board-pop").animate(
+        [{ opacity: 0 }, { opacity: 0, offset: 0.7 }, { opacity: 1 }],
+        { duration: 680 },
+      );
+    }
   }
   let finalReason = "";
   function ending(reason = finalReason) {
@@ -336,7 +431,7 @@ export async function create(ctx: GameContext): Promise<Game> {
     const score = d.score ? d.score.join(" – ") : "";
     const more = d.score && Math.max(...d.score) < Math.ceil(o.series / 2);
     popup(
-      `<div class="eyebrow">${esc(sideLabels(id, reason, t))}</div><h2>${result ? esc(player(m, result)) + t(" wins", " gana") : t("Draw", "Empate")}</h2><p>${score} ${t("Moves", "Jugadas")} ${m.lines.length} · ${timeLabel(d.seconds * 1000)}</p><button id="restart" class="primary">${more ? t("Next round", "Siguiente ronda") : t("Rematch", "Revancha")}</button>${btn("review", t("Review game", "Revisar partida"))}${chess ? btn("share", "PGN / FEN") : ""}${isDaily ? btn("share-daily", t("Copy result", "Copiar resultado")) : o.mode === "cpu" ? btn("switch", t("Switch sides", "Cambiar de lado")) : ""}${isDaily ? "" : btn("menu", t("New game", "Nueva partida"))}${btn("quit", t("Exit", "Salir"))}`,
+      `<div class="eyebrow">${esc(sideLabels(id, reason, t))}</div><h2>${result ? esc(player(m, result)) + t(" wins", " gana") : t("Draw", "Empate")}</h2><p>${score} ${chess && m.lines.length ? esc(m.lines.at(-1)!.text) + " · " : ""}${t("Moves", "Jugadas")} ${m.lines.length} · ${timeLabel(d.seconds * 1000)}</p><button id="restart" class="primary">${more ? t("Next round", "Siguiente ronda") : t("Rematch", "Revancha")}</button>${btn("review", t("Review game", "Revisar partida"))}${chess ? btn("share", "PGN / FEN") : ""}${isDaily ? btn("share-daily", t("Copy result", "Copiar resultado")) : o.mode === "cpu" ? btn("switch", t("Switch sides", "Cambiar de lado")) : ""}${isDaily ? "" : btn("menu", t("New game", "Nueva partida"))}${btn("quit", t("Exit", "Salir"))}`,
       false,
     );
   }
@@ -424,7 +519,15 @@ export async function create(ctx: GameContext): Promise<Game> {
     )
       ctx.badge?.("jump-chain");
     render();
-    sound(m, notes);
+    if (chess && m.data.options.sound) {
+      const capture = m.lines.at(-1)?.text.includes("x");
+      ctx.audio.noise(
+        capture ? 0.085 : 0.035,
+        capture ? 0.14 : 0.09,
+        capture ? 1500 : 2450,
+      );
+    }
+    if (!chess || !m.position.end) sound(m, notes);
     if (!ctx.reducedMotion) animate(root, m);
     if (m.position.end) return finish(winner(id, m.position), m.position.end);
     persist();
@@ -463,7 +566,7 @@ export async function create(ctx: GameContext): Promise<Game> {
   }
   function action(a: string) {
     const m = match!;
-    if (paused || !m) return;
+    if (home || paused || !m) return;
     const d = m.data,
       o = d.options,
       s = m.position;
@@ -473,6 +576,12 @@ export async function create(ctx: GameContext): Promise<Game> {
       case "close":
         return close();
       case "menu":
+        if (chess && !over) {
+          q(".board-pop").hidden = true;
+          q(".board-pop").replaceChildren();
+          q(".match-area").inert = false;
+          return showHome();
+        }
         return menu();
       case "quit":
         ctx.quit?.();
@@ -526,7 +635,7 @@ export async function create(ctx: GameContext): Promise<Game> {
         );
       case "more":
         return popup(
-          `<h2>${esc(title)}</h2>${isDaily ? "" : btn("menu", t("New game / Settings", "Nueva partida / Ajustes")) + btn("review", t("Review game", "Revisar partida"))}${chess ? btn("share", "PGN / FEN") : ""}${chess && o.hints ? btn("threats", t("Toggle threats", "Mostrar u ocultar amenazas")) : ""}${o.mode !== "study" ? resign + btn("draw", chess && claimable(m.state as S) ? t("Claim draw", "Reclamar tablas") : t("Offer draw", "Ofrecer empate")) : ""}${btn("quit", t("Save and exit", "Guardar y salir"))}`,
+          `<h2>${esc(title)}</h2>${isDaily ? "" : btn("menu", chess ? t("Main menu", "Menú principal") : t("New game / Settings", "Nueva partida / Ajustes")) + btn("review", t("Review game", "Revisar partida"))}${chess ? btn("share", "PGN / FEN") : ""}${chess && o.hints ? btn("threats", t("Toggle threats", "Mostrar u ocultar amenazas")) : ""}${o.mode !== "study" ? resign + btn("draw", chess && claimable(m.state as S) ? t("Claim draw", "Reclamar tablas") : t("Offer draw", "Ofrecer empate")) : ""}${btn("quit", t("Save and exit", "Guardar y salir"))}`,
         );
       case "draw":
         if (chess && claimable(m.state as S))
@@ -658,6 +767,23 @@ export async function create(ctx: GameContext): Promise<Game> {
       persist();
     }
   }
+  const panel = chess
+    ? clubPanel(
+        t,
+        showHome,
+        () => {
+          if (!match) return;
+          const d = match.data;
+          const fresh = isDaily
+            ? dailyRun()
+            : initialData(settings(board, d.options), nonce(), d.side);
+          if (d.origin) fresh.origin = d.origin;
+          if (d.score) fresh.score = [...d.score];
+          begin(fresh);
+        },
+        () => !!match && !over && !home,
+      )
+    : undefined;
   window.addEventListener("blur", blur);
   window.addEventListener("focus", run);
   window.addEventListener("pagehide", blur);
@@ -687,9 +813,11 @@ export async function create(ctx: GameContext): Promise<Game> {
     },
     draw() {},
     resize() {},
+    panel,
     pause() {
       paused = true;
       blur();
+      if (panel) adaptLegacyPause(hud, panel);
     },
     resume() {
       paused = false;

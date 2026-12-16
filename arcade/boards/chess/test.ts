@@ -15,6 +15,17 @@ import {
 } from "../../classics/rules/chess";
 import { fromFen, fen, parsePgn, pgn, replay, san } from "./notation";
 import { decide, levels, MATE } from "./engine";
+import { lessons } from "./openings";
+assert.equal(new Set(lessons.map((l) => l.id)).size, lessons.length);
+for (const lesson of lessons) {
+  const { start, moves } = parsePgn(lesson.line);
+  assert.equal(moves.length, lesson.steps.length * 2 - Number(!lesson.black));
+  const states = replay(start, moves);
+  for (let i = Number(!!lesson.black); i < moves.length; i += 2) {
+    assert.equal(states[i].turn, lesson.black ? -1 : 1);
+    assert.equal(moves[i].length, 2, "Opening lessons use two-square moves");
+  }
+}
 const en = (a: string) => a;
 const move = (s: S, ...taps: number[]) => {
   for (const [n, v] of taps.entries())

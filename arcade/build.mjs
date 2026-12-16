@@ -221,6 +221,7 @@ for (const g of games) {
     for (const file of [
       "style",
       "puzzles/style",
+      "chess/style",
       "backgammon/style",
       ...(process.env.ATS_ROOMS === "1" ? ["online/style"] : []),
     ])

@@ -90,7 +90,11 @@ export function paint(
   field.classList.toggle("thinking", m.ai);
   q(".top-seat").innerHTML = seat(m, -bottom);
   q(".bottom-seat").innerHTML = seat(m, bottom);
-  if (m.id === "chess") stylePieces(root, m.data.options.pieces);
+  if (m.id === "chess") {
+    stylePieces(root, m.data.options.pieces);
+    field.dataset.turn = String(prior.turn);
+    q(".readout").classList.toggle("in-check", check(board));
+  }
   if (m.id === "chess" && board.promote < 0) {
     const danger = threats ? new Set(attackMap(board)) : undefined;
     field.querySelectorAll<HTMLElement>("[data-move]").forEach((el) => {
@@ -117,6 +121,7 @@ export function paint(
       )
       .join("") || `<small>${t("No moves yet", "Sin jugadas")}</small>`;
   log.scrollTop = log.scrollHeight;
+  if (m.id === "chess") log.scrollLeft = log.scrollWidth;
   const blocked = m.data.options.mode === "cpu" && !m.data.options.hints;
   q<HTMLButtonElement>("#undo").disabled =
     blocked ||
@@ -130,6 +135,49 @@ export function paint(
 export function animate(root: HTMLElement, m: Match) {
   if (m.id !== "chess" && m.id !== "draughts" && m.id !== "tafl") return;
   const [from, to] = m.lines.at(-1)?.taps ?? [];
+  if (m.id === "chess") {
+    const before = (m.lines.at(-2)?.state ?? m.start).b;
+    const slide = (start: number, end: number) => {
+      const target = root.querySelector<HTMLElement>(
+        '.surface [data-move="' + end + '"]',
+      );
+      const man = target?.querySelector(".man");
+      if (!target || !man) return;
+      const dir = target.closest(".flip") ? -1 : 1;
+      const dx = ((start % 8) - (end % 8)) * dir * target.offsetWidth;
+      const dy = ((start >> 3) - (end >> 3)) * dir * target.offsetHeight;
+      man.animate(
+        [{ translate: dx + "px " + dy + "px" }, { translate: "0 0" }],
+        { duration: 195, easing: "cubic-bezier(.2,.65,.32,1)" },
+      );
+    };
+    slide(from, to);
+    const kind = Math.abs(before[from]);
+    if (kind === 6 && Math.abs(from - to) === 2)
+      slide(to > from ? from + 3 : from - 4, (from + to) / 2);
+    const captured =
+      kind === 1 && !before[to] && from % 8 !== to % 8
+        ? from - (from % 8) + (to % 8)
+        : to;
+    if (before[captured]) {
+      const cell = root.querySelector<HTMLElement>(
+        '.surface [data-move="' + captured + '"]',
+      )!;
+      cell.insertAdjacentHTML("afterbegin", piece(before[captured]));
+      const old = cell.firstElementChild!;
+      old.classList.add("captured-piece");
+      stylePieces(cell, m.data.options.pieces);
+      const fx = old.animate(
+        [
+          { opacity: 1, scale: 1 },
+          { opacity: 0, scale: 0.5 },
+        ],
+        { duration: 170 },
+      );
+      fx.onfinish = fx.oncancel = () => old.remove();
+    }
+    return;
+  }
   const a = root.querySelector<HTMLElement>(`.surface [data-move="${from}"]`);
   const b = root.querySelector<HTMLElement>(`.surface [data-move="${to}"]`);
   const el = b?.firstElementChild;

@@ -92,6 +92,10 @@ self.addEventListener("fetch", (e) => {
           });
         if (req.mode === "navigate")
           return caches.match("/games/", { cacheName: core });
+        // An optional GET can fail even when navigator.onLine is true.
+        // WebKit reports Response.error() as a page error during offline play.
+        if (path === "/games/ratings")
+          return new Response(null, { status: 503 });
         return Response.error();
       }
     })(),

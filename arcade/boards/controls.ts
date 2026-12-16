@@ -9,6 +9,54 @@ export function controls(
     (v as HTMLElement | null)?.closest<HTMLElement>(".surface [data-move]");
   let down: { x: number; y: number; i: number; id: number } | undefined,
     suppress = false;
+  let ghost: SVGElement | undefined;
+  function cancel() {
+    ghost?.remove();
+    ghost = undefined;
+    if (down) root.querySelector(".lifting")?.classList.remove("lifting");
+    down = undefined;
+  }
+  if (root.closest(".board-room.chess")) {
+    window.addEventListener("blur", cancel, options);
+    root.addEventListener("lostpointercapture", cancel, options);
+    root.ownerDocument
+      .querySelector("#pause")
+      ?.addEventListener("click", cancel, options);
+    root.addEventListener(
+      "pointermove",
+      (e) => {
+        if (!down || down.id !== e.pointerId || root.inert) return;
+        if (!ghost) {
+          if (Math.hypot(e.clientX - down.x, e.clientY - down.y) < 9) return;
+          const cell = root.querySelector<HTMLElement>(
+            '.surface:not(.thinking) [data-move="' + down.i + '"]',
+          );
+          const man = cell?.querySelector<SVGElement>(".man");
+          if (
+            !man ||
+            !cell ||
+            cell.closest(".promotion") ||
+            cell.closest(".surface")?.getAttribute("data-turn") !==
+              (man.classList.contains("ebony") ? "-1" : "1")
+          )
+            return;
+          ghost = man.cloneNode(true) as SVGElement;
+          ghost.classList.add("lifted");
+          const box = cell.getBoundingClientRect();
+          ghost.style.width = ghost.style.height = box.width + "px";
+          cell.classList.add("lifting");
+          cell.closest(".surface")!.append(ghost);
+        }
+        ghost.style.transform =
+          "translate3d(" +
+          e.clientX +
+          "px," +
+          e.clientY +
+          "px,0) translate(-50%,-50%)";
+      },
+      options,
+    );
+  }
   root.addEventListener(
     "pointerdown",
     (e) => {
@@ -31,19 +79,13 @@ export function controls(
     },
     options,
   );
-  root.addEventListener(
-    "pointercancel",
-    () => {
-      down = undefined;
-    },
-    options,
-  );
+  root.addEventListener("pointercancel", cancel, options);
   root.addEventListener(
     "pointerup",
     (e) => {
       const a = down;
       if (!a || a.id !== e.pointerId) return;
-      down = undefined;
+      cancel();
       const dest = cell(document.elementFromPoint(e.clientX, e.clientY));
       if (Math.hypot(e.clientX - a.x, e.clientY - a.y) < 9) return;
       suppress = true;
@@ -77,6 +119,8 @@ export function controls(
     "keydown",
     (e) => {
       if (
+        root.inert ||
+        root.closest("[inert]") ||
         root.querySelector(".match-area")?.hasAttribute("inert") !== false ||
         document.querySelector("#panel #restart")
       )
@@ -116,5 +160,8 @@ export function controls(
     },
     { ...options, capture: true },
   );
-  return () => abort.abort();
+  return () => {
+    cancel();
+    abort.abort();
+  };
 }

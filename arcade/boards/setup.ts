@@ -11,6 +11,8 @@ import {
   type Options,
   type Mode,
 } from "./config";
+import { preview } from "./chess/club";
+import { openingScore } from "./chess/openings";
 import { portrait } from "./portraits";
 import type { Entry, Report } from "./match";
 declare const __ROOMS__: boolean;
@@ -24,6 +26,7 @@ export function setup(
   history: Report[],
   t: Copy,
   go: (action: string) => void,
+  returnLabel?: string,
 ) {
   const board = catalog[id];
   const modes: Mode[] = ["cpu", "local", "study"];
@@ -55,9 +58,10 @@ export function setup(
    <div class="roster" role="group" aria-label="${t("Difficulty", "Dificultad")}">${board.levels.map((v, i) => `<button type="button" data-rival="${i}" aria-label="${profiles[v].name} · ${difficulty(id, i, t)}" title="${profiles[v].name} · ${difficulty(id, i, t)}" aria-pressed="${i === o.level}">${portrait(v)}<small>${i + 1}</small></button>`).join("")}</div>`;
   };
   const render = () => {
-    root.innerHTML = `<div class="board-start"><div class="game-heading"><div class="eyebrow">ATS · ${t("Board club", "Club de mesa")}</div><h1>${esc(title)}</h1></div>
+    root.innerHTML = `<div class="board-start"><div class="game-heading"><div class="eyebrow">ATS · ${t("Board club", "Club de mesa")}</div><h1>${esc(title)}</h1>${id === "chess" ? '<div class="piece-sample" aria-hidden="true"></div>' : ""}</div>
+ ${returnLabel ? `<button class="saved-match" data-start="return">▶ ${returnLabel}</button>` : ""}
  <div class="mode-tabs">${modes.map((m, i) => `<button data-mode-choice="${m}" aria-pressed="${m === o.mode}">${names[i]}</button>`).join("")}</div>
- ${saved ? `<button class="saved-match" data-start="saved">▶ ${t("Resume", "Continuar")} · ${modeName(saved.options.mode)} · ${saved.turns.length} ${t("moves", "jugadas")}</button>` : ""}
+ ${saved ? `<button class="saved-match" data-start="saved">▶ ${t("Resume", "Continuar")} · ${modeName(saved.options.mode)} · ${saved.turns.length} ${saved.turns.length === 1 ? t("move", "jugada") : t("moves", "jugadas")}</button>` : ""}
  ${legacy ? `<button class="saved-match" data-start="legacy">${t("Previous local match", "Partida local anterior")} · ${legacy.turns.length}</button>` : ""}
  ${o.mode === "cpu" ? `<div class="opponents">${levelView()}</div>` : o.mode === "local" ? `<div class="choice-row">${[1, -1].map((sign, i) => `<label>${colorName(board, sign, t)}<input name="player${i}" maxlength="16" value="${esc(o.names[i])}" placeholder="${t("Player", "Jugador")} ${i + 1}"></label>`).join("")}</div>` : `<p>${t("Explore both sides, try ideas and undo moves. No results are recorded.", "Explora ambos lados, prueba ideas y deshaz jugadas. No se registran resultados.")}</p>`}
  <div class="choice-row">
@@ -72,8 +76,9 @@ export function setup(
  <small>${t("Offline clocks pause when you leave or lose focus. Computer time counts.", "El reloj local se pausa al salir o perder el foco. El tiempo de la computadora cuenta.")}</small>
  </details>
  ${id === "chess" && o.mode === "cpu" ? `<small class="engine-label">Stockfish 19 Lite · Orion &amp; Singularity · <a href="/games/engines/sf19/SOURCE.txt" target="_blank">${t("Source", "Código")}</a> · <a href="/games/engines/sf19/COPYING.txt" target="_blank">GPLv3</a></small>` : ""}
- <button id="launch" class="primary" data-start="new">${saved ? t("New game", "Nueva partida") : t("Play", "Jugar")} <span>→</span></button>
- <div class="more-row">${id === "chess" ? `<button data-start="puzzles">${t("Puzzles", "Problemas")}</button><button data-start="import">FEN / PGN</button>` : ""}<button data-start="stats">${t("History", "Historial")}</button>${__ROOMS__ ? `<button data-start="room">${t("Private room", "Sala privada")}</button>` : ""}</div></div>`;
+ <button id="launch" class="primary" data-start="new">${id === "chess" && o.mode === "study" ? t("Practice", "Practicar") : saved ? t("New game", "Nueva partida") : t("Play", "Jugar")} <span>→</span></button>
+ <div class="more-row">${id === "chess" ? `<button data-start="lessons">${t("Openings", "Aperturas")} · ${openingScore()}</button><button data-start="puzzles">${t("Puzzles", "Problemas")}</button><button data-start="import">FEN / PGN</button>` : ""}<button data-start="stats">${t("History", "Historial")}</button>${__ROOMS__ ? `<button data-start="room">${t("Private room", "Sala privada")}</button>` : ""}</div></div>`;
+    if (id === "chess") preview(root, o);
   };
   render();
   root.onclick = (e) => {
@@ -116,6 +121,7 @@ export function setup(
       case "pieces":
       case "series":
         o[el.name] = +el.value;
+        if (el.name === "palette" || el.name === "pieces") preview(root, o);
         break;
       case "rotate":
       case "sound":

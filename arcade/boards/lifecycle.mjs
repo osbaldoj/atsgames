@@ -51,6 +51,22 @@ for (const engine of [chromium, webkit]) {
     await p.tap("[data-mode-choice=cpu]");
     await p.tap("[data-rival='6']");
     await p.tap("#launch");
+    await p.tap("[data-keep]");
+    await p.tap("[data-start=saved]");
+    await p.tap("#pause");
+    await p.tap("#chessHome");
+    await p.tap("[data-start=saved]");
+    assert.equal(await p.innerText(".readout small"), "Moves 1");
+    await p.tap("#pause");
+    await p.tap("#panel #restart");
+    await p.tap("[data-keep]");
+    await p.tap("#resume");
+    await p.tap("#more");
+    await p.tap("[data-action=menu]");
+    await p.tap("[data-mode-choice=cpu]");
+    await p.tap("[data-rival='6']");
+    await p.tap("#launch");
+    await p.tap("[data-replace]");
     const read = () => p.evaluate(() => window.workers);
     const play = async () => {
       await p.tap("[data-move='52']");
@@ -66,7 +82,7 @@ for (const engine of [chromium, webkit]) {
     await p.tap("#pause");
     assert.equal((await read()).live, 0);
     await p.tap("#exit");
-    await p.waitForSelector("#explore");
+    await p.waitForSelector("#library");
     await p.waitForTimeout(500);
     const stats = await read();
     assert.equal(stats.live, 0);
