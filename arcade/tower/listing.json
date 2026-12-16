@@ -5,12 +5,12 @@
   "cover": "cover.webp",
   "genre": ["Precision", "Precisión"],
   "description": [
-    "Build a skyline one floor at a time. Read the wind and keep the weight over the foundation.",
-    "Construye piso a piso. Compensa el viento y mantén el peso sobre los cimientos."
+    "Build across six skylines. Tackle 24 blueprints or go endless, balancing heavy floors in crosswinds.",
+    "Construye en seis distritos. Supera 24 obras o juega sin fin. Equilibra el peso y compensa el viento."
   ],
   "controls": [
-    "Tap or press Space / A to drop. Align the guide with the roof.",
-    "Toca o pulsa Espacio / A para soltar. Alinea la guía con el techo."
+    "Aim for gold. Tap or press Space to drop. X slows the crane. On a gamepad, use A to drop and X to brake.",
+    "Apunta al oro. Toca o pulsa Espacio para soltar y X para frenar. En mando, usa A para soltar y X para frenar."
   ],
   "category": "casual",
   "readySelector": "#dropFloor",
@@ -18,6 +18,6 @@
   "orientations": ["portrait", "landscape"],
   "players": 1,
   "offline": true,
-  "version": "1.0",
+  "version": "2.0",
   "shots": ["shot1.webp", "shot2.webp", "shot3.webp"]
 }
