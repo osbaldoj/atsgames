@@ -209,6 +209,7 @@ async function run(engine, width, height) {
       assert.notEqual(await count(), n, id + " undo");
       await act("#pause");
       await act("#restart");
+      if (id === "pyramid") await act("#pyRetry");
       await p.waitForSelector(".tabletop");
       assert.equal((await count()).split(" ").at(-1), "0");
       if (id === "chess" || id === "three-in-row") {

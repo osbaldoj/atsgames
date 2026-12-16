@@ -66,6 +66,8 @@ export function tabletop<S extends State>(
   rules: Rules<S>,
   options: {
     slot?: number;
+    fixedSeed?: boolean;
+    feedback?: (s: S, move: number, outcome: number) => void;
     historyLimit?: number;
     painted?: (s: S, help: boolean) => void;
   } = {},
@@ -122,7 +124,7 @@ export function tabletop<S extends State>(
         const data = JSON.parse(localStorage.getItem(key) || "null");
         if (
           data &&
-          (!ctx.variant || data.seed === ctx.seed) &&
+          (!(ctx.variant || options.fixedSeed) || data.seed === ctx.seed) &&
           Number.isSafeInteger(data.seed) &&
           Array.isArray(data.log) &&
           data.log.length <= 8000
@@ -279,14 +281,16 @@ export function tabletop<S extends State>(
         save();
         animate?.(automatic ? 135 : 175);
       }
-      if (!fromPlan || outcome > 0)
-        ctx.audio.tone(
+      if (!fromPlan || outcome > 0) {
+        if (options.feedback) options.feedback(s, i, outcome);
+        else ctx.audio.tone(
           outcome < 0 ? 160 : outcome ? 560 : 395,
           outcome < 0 ? 108 : 330,
           0.095,
           0.105,
           "triangle",
         );
+      }
       if (s.end) {
         finished = true;
         if (animate) {
