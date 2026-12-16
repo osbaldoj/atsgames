@@ -44,13 +44,18 @@
       </div>
       <section id="draw" hidden>
         <div class="wheelText">
-          <span class="eyebrow">Random draw</span>
+          <span id="drawKind" class="eyebrow">Random draw</span>
           <h2>Who’s <br />up <em>next?</em></h2>
           <button class="primary" id="spin">Spin the wheel ↗</button>
           <div class="row">
             <button id="edit">@icon(pencil) Edit names</button
             ><label><input type="checkbox" id="fx" checked /> Sounds</label>
           </div>
+          <div class="row sharing">
+            <button id="share">@icon(link) Share wheel</button>
+            <button id="reloadWheel" hidden>@icon(refresh-cw) Refresh</button>
+          </div>
+          <p id="syncNote" role="status"></p>
         </div>
         <figure>
           <svg
@@ -186,6 +191,36 @@
       </footer>
       <noscript>Enable JavaScript to use the host tools.</noscript>
     </main>
+    <dialog id="sharing" aria-labelledby="shareTitle">
+      <h2 id="shareTitle">Share this wheel</h2>
+      <p id="shareIntro">
+        Create a shared copy of the current names. Future edits and winner
+        removals will update the same link.
+      </p>
+      <p>
+        Anyone with this link can see the names, edit the list or delete the
+        shared wheel. Keep it within your team.
+      </p>
+      <p id="shareDetail">
+        Names are encrypted in this browser before being saved online. Keep the
+        full link to open the list again.
+      </p>
+      <input
+        type="text"
+        id="linkValue"
+        aria-label="Shared wheel link"
+        readonly
+        hidden
+      />
+      <p id="linkNote" role="status"></p>
+      <div class="end row">
+        <button data-close>Close</button>
+        <button id="makeLink" class="primary">Create link</button>
+        <button id="copyLink" class="primary" hidden>
+          @icon(copy) Copy link
+        </button>
+      </div>
+    </dialog>
     <dialog id="editor" aria-labelledby="editorTitle">
       <h2 id="editorTitle">Edit names</h2>
       <p>
@@ -208,6 +243,9 @@
         ><input type="checkbox" id="remember" /> Remember names on this
         browser</label
       >
+      <p id="editReminder" hidden>
+        Saving updates the list for everyone with the link.
+      </p>
       <p id="nameIssue" role="alert"></p>
       <div class="end row">
         <button data-close>Cancel</button
@@ -222,6 +260,7 @@
         <button id="copy">@icon(copy) Copy name</button
         ><button id="remove">Remove winner</button>
       </div>
+      <p id="removeNote" role="status"></p>
       <button class="primary" data-close>Back to wheel</button>
     </dialog>
     <dialog id="audio" aria-labelledby="audioTitle">
@@ -290,11 +329,21 @@
       <h3>On this browser</h3>
       <p>
         Volume, timer length and sound preferences are saved here when storage
-        is available. Names are only saved if you opt in. Export a text file
-        under Edit names to pass the list to another host.
+        is available. Local wheels save names only if you opt in. Shared wheels
+        save changes online. Use Share wheel to pass the same link to the next
+        host.
       </p>
       <label><input id="motion" type="checkbox" /> Skip wheel animation</label>
       <button id="clear">Forget saved names &amp; reset wheel</button>
+      <div id="manageShared" hidden>
+        <h3>Shared wheel</h3>
+        <p>
+          Anyone with the edit link can change this list. Deleting it
+          permanently disables the link for everyone.
+        </p>
+        <button id="deleteWheel">Delete shared wheel…</button>
+        <a href="/meetings">Open an unshared board</a>
+      </div>
       <p id="saved" role="status"></p>
       <a href="/meetings/credits.txt" target="_blank" rel="noopener"
         >Audio, font and icon credits</a

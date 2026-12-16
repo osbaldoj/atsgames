@@ -31,7 +31,11 @@ Never upload `dist-preview`. It contains draft notices and `noindex`, which is n
 
 The independent English host tools live in `meetings/`. Build with `npm run build` and open `/meetings` via Wrangler. Keep the route out of navigation, sitemaps, search and offline manifests. The Worker sets a scoped script policy and a noindex header. Anyone with the URL can open it. Never embed team names or a private roster in these files.
 
-The soundboard loads the local WAVs in `sounds.json`. Names stay in memory unless the host selects browser storage. Import and export use newline-delimited text. Only the optional Pro mix opens the microphone. It routes a selected mic and effects to a supported virtual output and leaves call playback on the host's headphones.
+The soundboard loads the local WAVs in `sounds.json`. Local names stay in memory unless the host selects browser storage. Shared wheels use the WHEELS database separately from Arcade metrics. Import and export use newline-delimited text. Only the optional Pro mix opens the microphone. It routes a selected mic and effects to a supported virtual output and leaves call playback on the host's headphones.
+
+A shared link carries its secret in the URL fragment. Anyone with the full link can read, edit or delete that wheel. Only a derived capability and encrypted snapshot go to the API. Each successful change increments the revision. Reload the list after a conflict. Do not log or commit shared links.
+
+For local shared-wheel tests, initialize the schema with `npx wrangler d1 execute ats-meeting-wheels --local --file worker/meeting-wheels.sql` and run `node tests/shared-wheels.mjs` against the local Worker. This test creates and deletes a synthetic wheel across isolated browser contexts.
 
 Run `node tests/meetings.mjs`, `ENGINE=webkit node tests/meetings.mjs` and `node tests/meeting-audio.mjs` with the local Worker on port 8792, or set `BASE` to its origin. The audio tests simulate the two cable types and use synthetic signals. A live call still requires a separate listening check.
 

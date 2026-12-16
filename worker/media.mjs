@@ -1,3 +1,4 @@
+import { wheelRequest, wheelRoute } from "./meeting-wheels.mjs";
 import { audience } from "./metrics/audience.mjs";
 import { snakeRankings, snakeRoute } from "./snake-rankings.mjs";
 import { collectionTitle, gameTitle } from "../arcade/metadata.mjs";
@@ -66,6 +67,7 @@ export default {
   async fetch(request, env, ctx) {
     const { ASSETS } = env;
     const { pathname } = new URL(request.url);
+    if (pathname === wheelRoute) return wheelRequest(request, env);
     if (pathname === "/meetings" || pathname === "/meetings/") {
       const url = new URL(request.url);
       url.pathname = "/meetings/";

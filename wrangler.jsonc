@@ -8,7 +8,7 @@
     "not_found_handling": "404-page",
     "binding": "ASSETS",
     "run_worker_first": [
-      "/", "/es/", "/meetings", "/meetings/", "/assets/video/*", "/games/*",
+      "/", "/es/", "/meetings", "/meetings/", "/meetings/wheels", "/assets/video/*", "/games/*",
       "!/games/art/*", "!/games/style.css",
       "!/games/sans.woff2", "!/games/display.woff2", "!/games/icon-*"
     ]
@@ -19,10 +19,12 @@
     { "pattern": "www.atsgames.com", "custom_domain": true },
   ],
   "d1_databases": [
+    { "binding": "WHEELS", "database_name": "ats-meeting-wheels", "database_id": "5ecdf773-5968-4ef7-a227-7298b28ba7ad" },
     { "binding": "METRICS", "database_name": "ats-arcade-live", "database_id": "3a475796-0414-458b-90be-3aca7e897f83" }
   ],
   "vars": { "AUDIENCE_MARKETS": ["ES", "FR", "GB", "SG", "US"] },
   "ratelimits": [
+    { "name": "WHEEL_CREATE_LIMIT", "namespace_id": "84736", "simple": { "limit": 10, "period": 60 } },
     { "name": "AUDIENCE_LIMIT", "namespace_id": "84735", "simple": { "limit": 600, "period": 60 } },
     { "name": "VOTE_LIMIT", "namespace_id": "84733", "simple": { "limit": 12, "period": 60 } },
     { "name": "DISCOVERY_LIMIT", "namespace_id": "84734", "simple": { "limit": 120, "period": 60 } },

@@ -146,3 +146,25 @@ test("meeting tools are unlisted with a dedicated script policy on both entry pa
     assert.equal(await response.text(), "board");
   }
 });
+
+test("wheel API requires same-origin JSON and keeps responses out of caches", async () => {
+  const endpoint = new URL("/meetings/wheels", url);
+  const unavailable = { WHEELS: {prepare() {throw Error("offline")}} };
+  const post = (origin, body) => {
+    const text = JSON.stringify(body);
+    return worker.fetch(new Request(endpoint, {
+      method: "POST",
+      headers: {Origin: origin, "Content-Type": "application/json", "Content-Length": String(text.length)},
+      body: text,
+    }),unavailable);
+  };
+  const read = {action:"read",key:"a".repeat(64)};
+  assert.equal((await worker.fetch(new Request(endpoint),unavailable)).status,405);
+  assert.equal((await post("https://example.org", read)).status,403);
+  assert.equal((await post(endpoint.origin,{...read,key:"short"})).status,400);
+  assert.equal((await post(endpoint.origin,{...read,action:"save",version:0,sealed:"a".repeat(13000)})).status,413);
+  const response=await post(endpoint.origin,read);
+  assert.equal(response.status,503);
+  assert.match(response.headers.get("Cache-Control"), /no-store/);
+  assert.match(response.headers.get("X-Robots-Tag"), /noindex/);
+});

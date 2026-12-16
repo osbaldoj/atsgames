@@ -1,3 +1,4 @@
+import { wheelLink, sharedList } from "./shared.js";
 const examples = Array.from({ length: 6 }, (_, i) => "Player " + (i + 1));
 function parse(text) {
   const names = text
@@ -28,18 +29,156 @@ export function installWheel({ get, storage, play }) {
     rotation = 0,
     winner,
     keep = false;
-  const saved = storage.read("names");
-  if (saved)
+  const initialSecret = wheelLink();
+  const note = get("syncNote"),
+    share = get("share"),
+    reload = get("reloadWheel"),
+    sharing = get("sharing");
+  let session,
+    loading = false,
+    synced = false,
+    removing = false;
+  const shared = () => initialSecret !== null || !!session;
+  function sharedControls() {
+    const linked = shared();
+    get("drawKind").textContent = linked ? "Shared wheel" : "Random draw";
+    remember.closest("label").hidden = linked;
+    get("editReminder").hidden = !linked;
+    get("apply").textContent = linked ? "Save for everyone" : "Apply names";
+    get("clear").hidden = linked;
+    get("manageShared").hidden = !linked;
+    reload.hidden = !linked;
+    get("makeLink").hidden = linked;
+    get("copyLink").hidden = !linked;
+    get("shareIntro").textContent = linked
+      ? "Use the same link every week. It opens the latest saved names."
+      : "Create a shared copy of the current names. Future edits and winner removals will update the same link.";
+    get("shareDetail").hidden = linked;
+  }
+  function busy(value) {
+    loading = value;
+    const blocked = value || (shared() && !synced);
+    spin.disabled = blocked || !active.length;
+    get("edit").disabled =
+      share.disabled =
+      get("deleteWheel").disabled =
+        blocked;
+    reload.disabled = get("clear").disabled = get("fx").disabled = value;
+    get("apply").disabled =
+      get("makeLink").disabled =
+      get("remove").disabled =
+        value;
+  }
+  const summary = () =>
+    !active.length
+      ? "Round complete. Edit names to begin again."
+      : "Saved for everyone with this link.";
+  async function refreshShared() {
+    if (loading) return false;
+    busy(true);
+    note.textContent = "Checking shared list…";
     try {
-      active = parse(saved);
-      keep = true;
-    } catch {}
-  function update(next, save = keep) {
+      session ??= await sharedList(initialSecret);
+      const { text, changed } = await session.load();
+      active = text ? parse(text) : [];
+      synced = true;
+      draw();
+      note.textContent = active.length ? "Shared list up to date." : summary();
+      return !changed;
+    } catch (e) {
+      synced = false;
+      note.textContent = e.message;
+      return false;
+    } finally {
+      busy(false);
+    }
+  }
+  async function update(next, save = keep) {
+    if (shared()) {
+      busy(true);
+      note.textContent = "Saving…";
+      try {
+        await session.save(next.join("\n"));
+        active = next;
+        draw();
+        note.textContent = summary();
+        return true;
+      } catch (e) {
+        note.textContent = e.message;
+        throw e;
+      } finally {
+        busy(false);
+      }
+    }
     keep = save;
     active = next;
     const ok = storage.save("names", keep ? active.join("\n") : null);
     draw();
     return ok;
+  }
+  reload.onclick = refreshShared;
+  share.onclick = () => {
+    get("linkNote").textContent = "";
+    get("linkValue").hidden = true;
+    sharing.showModal();
+  };
+  get("makeLink").onclick = async () => {
+    busy(true);
+    get("linkNote").textContent = "Creating link…";
+    try {
+      const created = await sharedList();
+      await created.save(active.join("\n"));
+      session = created;
+      synced = true;
+      history.replaceState(null, "", session.link);
+      sharedControls();
+      note.textContent = summary();
+      get("linkNote").textContent = "Ready. Copy this link for the next host.";
+    } catch (e) {
+      get("linkNote").textContent = e.message;
+    } finally {
+      busy(false);
+    }
+  };
+  get("copyLink").onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(session.link);
+      get("linkNote").textContent = "Link copied!";
+    } catch {
+      const field = get("linkValue");
+      field.value = session.link;
+      field.hidden = false;
+      field.select();
+      get("linkNote").textContent = "Copy the selected link.";
+    }
+  };
+  get("deleteWheel").onclick = async () => {
+    if (
+      !confirm(
+        "Permanently delete this wheel for everyone? The shared link will stop working.",
+      )
+    )
+      return;
+    busy(true);
+    try {
+      await session.delete();
+      location.replace("/meetings");
+    } catch (e) {
+      get("saved").textContent = e.message;
+      busy(false);
+    }
+  };
+  sharedControls();
+  if (shared()) {
+    active = [];
+    busy(false);
+  } else {
+    const saved = storage.read("names");
+    if (saved)
+      try {
+        active = parse(saved);
+        keep = true;
+      } catch {}
   }
   get("edit").onclick = () => {
     names.value = active.join("\n");
@@ -48,10 +187,10 @@ export function installWheel({ get, storage, play }) {
     editor.showModal();
     names.select();
   };
-  get("apply").onclick = () => {
+  get("apply").onclick = async () => {
     try {
       const next = parse(names.value);
-      if (!update(next, remember.checked)) {
+      if (!(await update(next, remember.checked))) {
         issue.textContent = "Updated in this tab. Browser storage unavailable.";
         return;
       }
@@ -91,9 +230,10 @@ export function installWheel({ get, storage, play }) {
       issue.textContent = e.message;
     }
   };
-  get("clear").onclick = () => {
+  get("clear").onclick = async () => {
+    if (shared()) return;
     remember.checked = false;
-    get("saved").textContent = update(examples, false)
+    get("saved").textContent = (await update(examples, false))
       ? "Names cleared. Sample wheel restored."
       : "Browser storage unavailable.";
   };
@@ -117,11 +257,12 @@ export function installWheel({ get, storage, play }) {
     return node;
   }
   function draw() {
-    const n = active.length,
-      slice = 360 / n;
+    const n = active.length;
     disc.replaceChildren();
     get("wheel").setAttribute("aria-label", active.join(", "));
     setAngle(0);
+    if (!n) return;
+    const slice = 360 / n;
     const half = Math.PI / n,
       x = 280 * Math.sin(half),
       y = -280 * Math.cos(half);
@@ -223,10 +364,15 @@ export function installWheel({ get, storage, play }) {
   }
   spin.onclick = async () => {
     if (spin.disabled) return;
+    if (shared() && !(await refreshShared())) {
+      if (synced && active.length)
+        note.textContent = "List changed. Review the names and spin again.";
+      return;
+    }
+    busy(true);
     const sounds = get("fx").checked;
     if (sounds) play("drum");
-    get("fx").disabled = get("clear").disabled = true;
-    spin.disabled = get("edit").disabled = true;
+
     const index = uniformIndex(active.length);
     const target = (360 - (index * 360) / active.length) % 360;
     const originalLabel = spin.textContent;
@@ -240,7 +386,8 @@ export function installWheel({ get, storage, play }) {
     winner = active[index];
     if (sounds) play("cup");
     get("winner").textContent = winner;
-    get("remove").disabled = active.length < 2;
+    get("remove").disabled = !shared() && active.length < 2;
+    get("removeNote").textContent = "";
     get("copy").textContent = "Copy name";
     result.showModal();
     celebrate();
@@ -254,21 +401,30 @@ export function installWheel({ get, storage, play }) {
       get("copy").textContent = "Copy selection";
     }
   };
-  get("remove").onclick = () => {
-    if (active.length > 1) update(active.filter((name) => name !== winner));
-    result.close();
+  get("remove").onclick = async () => {
+    if (removing || (!shared() && active.length <= 1)) return;
+    const message = get("removeNote");
+    removing = true;
+    if (shared()) message.textContent = "Saving…";
+    try {
+      await update(active.filter((name) => name !== winner));
+      result.close();
+    } catch (e) {
+      message.textContent = e.message;
+    } finally {
+      removing = false;
+    }
   };
   result.onclose = () => {
-    spin.disabled =
-      get("edit").disabled =
-      get("fx").disabled =
-      get("clear").disabled =
-        false;
+    if (!removing) busy(false);
     get("spark").replaceChildren();
   };
   return {
+    shared: shared(),
     refresh: () => {
-      if (!spin.disabled) draw();
+      if (loading || editor.open || result.open || sharing.open) return;
+      if (shared()) return refreshShared();
+      draw();
     },
   };
 }

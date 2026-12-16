@@ -57,3 +57,9 @@ for (const tab of tabs)
     }
     if (tab.dataset.view === "draw") wheel.refresh();
   };
+
+if (wheel.shared) document.querySelector('[data-view="draw"]').click();
+window.addEventListener("hashchange", () => location.reload());
+window.addEventListener("pageshow", (e) => {
+  if (e.persisted && wheel.shared) wheel.refresh();
+});

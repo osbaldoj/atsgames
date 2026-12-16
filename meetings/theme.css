@@ -684,3 +684,54 @@ textarea {
     transition: none !important;
   }
 }
+#draw .sharing {
+  margin-top: 14px;
+  gap: 8px;
+}
+#draw .sharing button {
+  padding: 7px 10px;
+  font-size: 14px;
+}
+#draw .sharing .icon {
+  width: 17px;
+  height: 17px;
+}
+#syncNote {
+  color: #3c4865;
+  font-size: 14px;
+  line-height: 1.35;
+  margin: 13px 4px 0 0;
+  max-width: 34ch;
+}
+#syncNote:empty,
+#removeNote:empty {
+  display: none;
+}
+#shareTitle {
+  font-size: 26px;
+}
+#linkValue {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  cursor: text;
+}
+#deleteWheel {
+  color: var(--pink);
+  margin-bottom: 18px;
+}
+#removeNote {
+  color: var(--pink);
+}
+#manageShared {
+  margin: 16px 0;
+}
+@media (max-width: 620px) {
+  #syncNote {
+    margin-inline: auto;
+  }
+  #draw .sharing {
+    justify-content: center;
+  }
+}
