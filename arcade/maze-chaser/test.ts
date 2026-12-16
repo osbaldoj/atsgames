@@ -1,5 +1,13 @@
 import assert from "node:assert/strict";
-import { Play, cells, N, stages, shuffle } from "./maze";
+import {
+  Play,
+  cells,
+  N,
+  stages,
+  shuffle,
+  firstEscape,
+  lastEscape,
+} from "./maze";
 import { dirs } from "../quick/model";
 
 const make = (seed: number, level: number) =>
@@ -63,4 +71,85 @@ console.log(
   "campaign levels, 2000 generated maps,",
   layouts.size,
   "distinct layouts, independent routes and pulse OK",
+);
+
+// Independently check that a shortest no-pulse path exists for each designed
+// maze. The search holds a crystal/key mask and remembers destroyed bridges.
+function shortest(id: number) {
+  const r = make(id, id),
+    { mission: m, edges, next } = r.board;
+  assert(m);
+  const required = m.key < 0 ? m.crystals : [...m.crystals, m.key];
+  const bits = new Int16Array(cells);
+  required.forEach((p, i) => (bits[p] = 1 << i));
+  const full = (1 << required.length) - 1;
+  const period = m.rhythms.reduce((a, b) => a * b, 1);
+  const queue = [
+    {
+      at: 0,
+      a: m.spawns[0],
+      b: m.spawns[1] ?? -1,
+      turns: 0,
+      picked: 0,
+      dead: 0,
+    },
+  ];
+  const seen = new Set<number>();
+  for (const q of queue) {
+    if (q.turns >= m.par) break;
+    for (const e of edges[q.at]) {
+      const gate = m.gates.indexOf(e),
+        dest = gate < 0 ? e : m.gates[1 - gate];
+      if (q.a === e || q.b === e || q.a === dest || q.b === dest) continue;
+      if (m.locks.includes(e) && !(q.picked & bits[m.key])) continue;
+      if (m.bridges.some((p, i) => p === e && q.dead & (1 << i))) continue;
+      const turns = q.turns + 1;
+      if (dest === m.exit && q.picked === full) return turns;
+      const advance = (p: number, i: number) =>
+        p < 0 || turns % m.rhythms[i] === 0 ? p : next[dest][p];
+      const a = advance(q.a, 0),
+        b = advance(q.b, 1);
+      if (a === dest || b === dest) continue;
+      const fragile = m.bridges.indexOf(q.at),
+        dead = fragile < 0 ? q.dead : q.dead | (1 << fragile);
+      const picked = q.picked | bits[dest];
+      const code =
+        ((((dest * (cells + 1) + a) * (cells + 1) + b + 1) * period +
+          (turns % period)) *
+          (full + 1) +
+          picked) *
+          (1 << m.bridges.length) +
+        dead;
+      if (seen.has(code)) continue;
+      seen.add(code);
+      queue.push({ at: dest, a, b, turns, picked, dead });
+    }
+  }
+}
+for (let id = firstEscape; id <= lastEscape; id++) {
+  const game = make(id, id);
+  assert.equal(shortest(id), game.par);
+  const m = game.board.mission!;
+  assert.equal(
+    new Set([
+      0,
+      m.exit,
+      ...m.crystals,
+      ...m.spawns,
+      ...m.gates,
+      ...m.bridges,
+      ...m.locks,
+      m.key,
+    ]).size,
+    3 +
+      m.crystals.length +
+      m.spawns.length +
+      m.gates.length +
+      m.bridges.length +
+      m.locks.length,
+  );
+}
+console.log(
+  lastEscape - firstEscape + 1,
+  "escape targets verified by breadth-first search",
 );

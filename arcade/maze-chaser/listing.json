@@ -2,19 +2,19 @@
   "id": "maze-chaser",
   "title": "Maze Chaser",
   "description": [
-    "Lead a tiny fox through 24 moonlit mazes. Collect gold crystals, blink through portals and outwit the bats.",
-    "Guía al zorro por 24 laberintos bajo la luna. Recoge cristales, cruza portales y escapa de los murciélagos."
+    "Plan your escape through 24 new mazes. Unlock gates, cross crumbling bridges and get back to the arch. Includes 24 original levels.",
+    "Planea tu escape en 24 nuevos laberintos. Abre rejas, cruza puentes frágiles y llega al arco. Incluye los 24 niveles originales."
   ],
   "genre": ["Arcade Classics", "Clásicos arcade"],
   "category": "action",
   "players": 1,
   "inputs": ["touch", "mouse", "keyboard", "gamepad"],
   "controls": [
-    "Tap, swipe or use arrows to move. Freeze bats with Pulse or Space. Avoid ×.",
-    "Toca, desliza o usa flechas para avanzar. Pulso o espacio congela a los murciélagos. Evita las ×."
+    "Tap, swipe or use arrows. Collect every crystal and reach the arch. Undo with ↶.",
+    "Toca, desliza o usa flechas. Recoge los cristales y llega al arco. Deshaz con ↶."
   ],
   "orientations": ["portrait", "landscape"],
-  "version": "2.0",
+  "version": "3.0",
   "readySelector": ".quick-play",
   "cover": "cover.webp",
   "shots": ["shot1.webp", "shot2.webp", "shot3.webp"]

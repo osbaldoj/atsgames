@@ -1,3 +1,4 @@
+import escapes from "./escape.json";
 import { dirs, dx, dy, random } from "../quick/model";
 import type { Copy } from "../kit/core";
 
@@ -13,11 +14,20 @@ const chapters = [
 export const stages = chapters.length * chapterSize,
   daily = stages + 1,
   shuffle = daily + 1;
+// Keep 1..24, daily and shuffle stable for saves and shared 2.0 challenges.
+export const firstEscape = shuffle + 1,
+  lastEscape = shuffle + escapes.length;
+export const escapeLevel = (id: number) =>
+  id >= firstEscape && id <= lastEscape;
+export const numberOf = (id: number) => (escapeLevel(id) ? id - shuffle : id);
+export const hasNext = (id: number) =>
+  escapeLevel(id) ? id < lastEscape : id >= 1 && id < stages;
 export const column = (p: number) => p % N,
   row = (p: number) => Math.floor(p / N);
 export const offset = (p: number, d: number) => p + dx[d] + dy[d] * N;
 const indices = Array.from({ length: cells }, (_, i) => i);
 export function chapter(level: number, seed: number) {
+  level = numberOf(level);
   return level > stages
     ? seed % chapters.length
     : Math.max(0, Math.floor((level - 1) / chapterSize));
@@ -87,12 +97,12 @@ function classic() {
       .map((x) => "RDLU".indexOf(x)),
   };
 }
-type Maze = ReturnType<typeof classic>;
+type Maze = ReturnType<typeof classic> & { mission?: (typeof escapes)[number] };
 type Position = { at: number; hunters: number[]; turns: number; ice: number };
 function initial(m: Maze): Position {
   return {
     at: 0,
-    hunters: [cells - 1, N - 1].slice(0, m.rhythms.length),
+    hunters: m.mission?.spawns ?? [cells - 1, N - 1].slice(0, m.rhythms.length),
     turns: 0,
     ice: 0,
   };
@@ -124,6 +134,18 @@ function move(m: Maze, p: Position, d: number, last = -1) {
 // a retry roll during play or a different set of hunter rules.
 function build(seed: number, level: number): Maze {
   if (level === 0) return classic();
+  if (escapeLevel(level)) {
+    const mission = escapes[level - firstEscape];
+    const { walls, rhythms, crystals, gates } = mission;
+    return {
+      ...routes(new Set(walls)),
+      rhythms,
+      crystals,
+      gates,
+      path: [],
+      mission,
+    };
+  }
   const world = chapter(level, seed),
     config = chapters[world],
     rank = level <= stages ? (level - 1) % chapterSize : 4;
@@ -182,6 +204,9 @@ export class Play {
   readonly board: Maze;
   readonly gems: Set<number>;
   pos: Position;
+  readonly fallen = new Set<number>();
+  unlocked = false;
+  expired = false;
   spent = false;
   won = false;
   over = false;
@@ -195,6 +220,7 @@ export class Play {
     this.board = build(seed, level);
     this.gems = new Set(this.board.crystals);
     this.pos = initial(this.board);
+    this.unlocked = (this.board.mission?.key ?? -1) < 0;
   }
   // The arcade replay driver also sends idle ticks between key presses.
   // Only a legal move advances the chase, irrespective of time or stick drift.
@@ -204,7 +230,20 @@ export class Play {
   }
   step(_dt: number, _horizontal: number, _vertical: number) {}
   get par() {
-    return this.board.path.length;
+    return this.board.mission?.par ?? this.board.path.length;
+  }
+  get left() {
+    return this.par + (this.board.mission?.grace ?? 0) - this.pos.turns;
+  }
+  get ready() {
+    return this.unlocked && !this.gems.size;
+  }
+  obstruction(d: number) {
+    const target = offset(this.pos.at, d);
+    if (!this.board.edges[this.pos.at].includes(target)) return "blocked";
+    if (this.fallen.has(target)) return "broken";
+    if (!this.unlocked && this.board.mission?.locks.includes(target))
+      return "locked";
   }
   get stars() {
     return this.won
@@ -212,6 +251,9 @@ export class Play {
       : 0;
   }
   preview(d: number) {
+    if (this.obstruction(d)) return;
+    const m = this.board.mission;
+    if (m) return move(this.board, this.pos, d, this.ready ? m.exit : -1);
     return move(
       this.board,
       this.pos,
@@ -229,10 +271,16 @@ export class Play {
     const d = dirs.indexOf(a);
     if (d < 0) return;
     const step = this.preview(d);
-    if (!step) return "blocked";
+    if (!step) return this.obstruction(d);
+    const m = this.board.mission;
+    const collapse = m?.bridges.includes(this.pos.at);
+    if (collapse) this.fallen.add(this.pos.at);
+    const opened = !this.unlocked && step.at === m?.key;
+    if (opened) this.unlocked = true;
     this.pos = step;
     this.won = step.win;
-    this.over = this.won || step.caught;
+    this.expired = !!m && !this.won && !step.caught && this.left <= 0;
+    this.over = this.won || step.caught || this.expired;
     const pickup = !step.caught && this.gems.delete(step.at);
     if (pickup) this.score += 100;
     if (this.won && this.level)
@@ -240,12 +288,20 @@ export class Play {
         Math.max(0, this.par + 10 - step.turns) * 5 + (this.spent ? 0 : 50);
     return step.caught
       ? "lost"
-      : this.won
-        ? "won"
-        : pickup
-          ? "gem"
-          : step.at !== step.entry
-            ? "gate"
-            : "step";
+      : this.expired
+        ? "expired"
+        : this.won
+          ? "won"
+          : opened
+            ? "unlock"
+            : this.ready && pickup
+              ? "exit"
+              : collapse && !pickup
+                ? "collapse"
+                : pickup
+                  ? "gem"
+                  : step.at !== step.entry
+                    ? "gate"
+                    : "step";
   }
 }

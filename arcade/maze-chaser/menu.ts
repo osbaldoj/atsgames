@@ -3,13 +3,32 @@ import type { GameContext } from "../kit/core";
 import {
   chapterSize,
   chapter,
-  stages,
   shuffle,
   daily,
   Play,
   duration,
+  numberOf,
+  escapeLevel,
 } from "./maze";
+import { panorama } from "./art";
 export const stars = (n: number) => "★".repeat(n) + "☆".repeat(3 - n);
+type Page = "home" | "modes" | "help";
+const icon = (path: string) =>
+  '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + path + '"/></svg>';
+const arrow = icon("M9 5l7 7-7 7"),
+  back = icon("M15 5l-7 7 7 7"),
+  cross = icon("M6 6l12 12M18 6L6 18");
+const button = (id: string, label: string, cls = "", aria = "") =>
+  '<button id="mc-' +
+  id +
+  '" class="' +
+  cls +
+  '"' +
+  (aria ? ' aria-label="' + aria + '"' : "") +
+  ">" +
+  label +
+  "</button>";
+
 export function navigation(
   ctx: GameContext,
   dialog: HTMLDialogElement,
@@ -23,200 +42,399 @@ export function navigation(
     t("Moon Tide", "Marea lunar"),
     t("Ember Keep", "Fortaleza de fuego"),
   ];
-  const name = (run: Play) =>
+  const name = (r: Play) =>
     ctx.variant
       ? t("Challenge", "Desafío")
-      : run.level === 0
+      : r.level === 0
         ? t("Classic", "Clásico")
-        : run.level === daily
+        : r.level === daily
           ? t("Daily", "Reto diario")
-          : run.level === shuffle
+          : r.level === shuffle
             ? t("Free play", "Libre")
-            : t("Level ", "Nivel ") + run.level;
-  const world = (run: Play) => worlds[chapter(run.level, run.seed)];
-  const button = (id: string, label: string, cls = "") =>
-    '<button id="mc-' + id + '" class="' + cls + '">' + label + "</button>";
+            : (escapeLevel(r.level)
+                ? t("Escape ", "Escape ")
+                : t("Original ", "Original ")) + numberOf(r.level);
+  const world = (r: Play) => worlds[chapter(r.level, r.seed)];
+  let page: Page = "home",
+    tab = 0,
+    original = false;
   const buttons = () => Array.from(dialog.querySelectorAll("button"));
   function close() {
     dialog.close();
     leave();
   }
-  let page = "home",
-    tab = 0;
-  function show(
-    target = "home",
-    index = chapter(current().level, current().seed),
-  ) {
-    page = target;
-    tab = index;
-    const run = current();
-    const home = button("return", "‹ " + t("Main menu", "Menú principal"));
-    const count = Array.from(
-      { length: stages },
-      (_, i) => saved["mazeStars" + (i + 1)] || 0,
-    ).reduce((a, b) => a + b, 0);
-    const levels = Array.from({ length: chapterSize }, (_, i) => {
-      const n = chapterSize * tab + i + 1;
-      const best = saved["mazeBest" + n];
+  function help() {
+    const control =
+      ctx.input.method === "pad"
+        ? t(
+            "Move with the D-pad. A freezes, X undoes.",
+            "Cruceta para avanzar. A congela y X deshace.",
+          )
+        : ctx.input.method === "touch"
+          ? t(
+              "Tap toward a tile or swipe. Hold a swipe to keep moving.",
+              "Toca hacia una casilla o desliza. Mantén el gesto para seguir.",
+            )
+          : t(
+              "Click toward a tile or use arrows / WASD. Space freezes and Z undoes.",
+              "Haz clic hacia una casilla o usa flechas / WASD. Espacio congela y Z deshace.",
+            );
+    const lines = [
+      [t("Move the fox", "Mueve al zorro"), control],
+      [
+        t("Escape", "Escapa"),
+        t(
+          "Collect every ◆ and reach the arch before running out of steps. Original maps end at the last ◆.",
+          "Recoge todos los ◆ y llega al arco antes de agotar tus pasos. En Original terminas con el último ◆.",
+        ),
+      ],
+      [
+        t("Plan ahead", "Anticípate"),
+        t(
+          "! moves · Ⅱ rests · × catches you. Pulse freezes bats for " +
+            duration +
+            " steps. Never touch them.",
+          "! avanza · Ⅱ descansa · × te atrapa. Pulso congela a los murciélagos por " +
+            duration +
+            " pasos. Evita tocarlos.",
+        ),
+      ],
+      [
+        t("Find the key", "Busca la llave"),
+        t(
+          "It unlocks the bars and the exit. Bats fly over the bars.",
+          "Abre las rejas y la salida. Los murciélagos vuelan sobre las rejas.",
+        ),
+      ],
+      [
+        t("Shortcuts", "Atajos"),
+        t(
+          "Blue portals only move you. Wood breaks when you leave it. Undo restores it.",
+          "Solo tú usas los portales azules. La madera se rompe al salir. Deshacer la restaura.",
+        ),
+      ],
+      [
+        "★★★",
+        t(
+          "One star each for finishing, meeting the step target and saving Pulse.",
+          "Una estrella por terminar, otra por cumplir la meta de pasos y otra por guardar el pulso.",
+        ),
+      ],
+    ];
+    return lines
+      .map(([label, line]) => "<p><b>" + label + "</b>" + line + "</p>")
+      .join("");
+  }
+  function route(run: Play) {
+    const base = (original ? 0 : shuffle) + tab * chapterSize;
+    let count = 0;
+    const nodes = Array.from({ length: chapterSize }, (_, i) => {
+      const id = base + i + 1,
+        num = numberOf(id),
+        earned = saved["mazeStars" + id] || 0,
+        best = saved["mazeBest" + id],
+        active = id === run.level;
+      count += earned;
       return button(
-        "go-" + n,
-        n +
-          "<small>" +
-          stars(saved["mazeStars" + n] || 0) +
-          "</small>" +
-          (best
-            ? "<small>" + best + " " + t("steps", "pasos") + "</small>"
-            : ""),
-        run.level === n ? "selected" : "",
+        "go-" + id,
+        "<b>" + num + "</b><small>" + stars(earned) + "</small>",
+        (active ? "selected " : "") + (earned ? "cleared" : ""),
+        t("Level ", "Nivel ") +
+          num +
+          " · " +
+          earned +
+          " ★" +
+          (best ? " · " + best + " " + t("steps", "pasos") : ""),
       );
     }).join("");
-    const guide = [
-      t(
-        "You are the white fox. Collect every gold crystal. The bats only act after you move.",
-        "Eres el zorro blanco. Recoge todos los cristales dorados. Los murciélagos solo actúan después de tu paso.",
-      ),
-      t(
-        "Tap toward a tile, swipe or use arrows / WASD. Hold a swipe to keep walking until a crystal, a gate or danger.",
-        "Toca en la dirección deseada, desliza o usa flechas / WASD. Mantén el gesto para avanzar hasta un cristal, portal o peligro.",
-      ),
-      t(
-        "! moves · Ⅱ rests · × means capture. Blue rings teleport only you.",
-        "! avanza · Ⅱ descansa · × indica captura. Solo tú puedes cruzar los portales azules.",
-      ),
-      t(
-        "Pulse (Space / A) freezes bats for " +
-          duration +
-          " moves. Touching them still costs the round.",
-        "Pulso (espacio / A del mando) congela a los murciélagos por " +
-          duration +
-          " pasos. Si los tocas, pierdes.",
-      ),
-      t(
-        "Earn a star for finishing, one for matching or beating the step target and one for saving your pulse.",
-        "Gana una estrella por terminar, otra por igualar o mejorar la meta de pasos y otra por guardar el pulso.",
-      ),
-    ];
-    dialog.innerHTML =
-      '<div class="mc-label">MAZE CHASER</div>' +
-      (page === "help"
-        ? "<h2>" +
-          t("How to play", "Cómo jugar") +
-          "</h2>" +
-          guide.map((line) => "<p>" + line + "</p>").join("") +
-          home
-        : page === "levels"
-          ? "<h2>" +
-            worlds[tab] +
-            '</h2><div class="mc-tabs">' +
-            worlds
-              .map((_, i) =>
-                button(
-                  "tab-" + i,
-                  t("Zone ", "Zona ") + (i + 1),
-                  tab === i ? "selected" : "",
-                ),
-              )
-              .join("") +
-            '</div><div class="mc-levels">' +
-            levels +
-            "</div><p>" +
-            t(
-              "Stars for finishing, hitting the target and saving your pulse.",
-              "Estrellas por terminar, cumplir la meta y guardar el pulso.",
-            ) +
-            "</p>" +
-            home
-          : "<h2>" +
-            name(run) +
+    const detail = original
+      ? t("Collect the crystals", "Recoge los cristales")
+      : [
+          t("Crystals, keys and exits", "Cristales, llaves y salidas"),
+          t("Portals and fragile bridges", "Portales y puentes frágiles"),
+          t("Two bats, one escape", "Dos murciélagos, una salida"),
+        ][tab];
+    return (
+      '<div class="mc-chapter">' +
+      button("prev", back, "", t("Previous zone", "Zona anterior")) +
+      "<div><small>" +
+      (original ? t("Original", "Original") : t("Escape", "Escape")) +
+      "   0" +
+      (tab + 1) +
+      " / 0" +
+      worlds.length +
+      "</small><h2>" +
+      worlds[tab] +
+      "</h2></div>" +
+      button("next-zone", arrow, "", t("Next zone", "Zona siguiente")) +
+      "</div>" +
+      '<div class="mc-summary"><span>' +
+      detail +
+      "</span><b>★ " +
+      count +
+      " / " +
+      chapterSize * 3 +
+      "</b></div>" +
+      '<div class="mc-levels"><svg aria-hidden="true" viewBox="0 0 400 160" preserveAspectRatio="none"><path d="M50 40H350Q394 40 394 80Q394 120 350 120H50"/></svg>' +
+      nodes +
+      "</div>"
+    );
+  }
+  function modes(run: Play) {
+    const choice = (id: string, title: string, sub: string) =>
+      button(
+        id,
+        "<span>" + title + "<small>" + sub + "</small></span>" + arrow,
+        "mc-choice",
+      );
+    return (
+      choice(
+        "switch",
+        original
+          ? t("Escape campaign", "Campaña de escape")
+          : t("Original campaign", "Campaña original"),
+        original
+          ? t("Plan a route to the exit", "Planea el camino de salida")
+          : t(
+              "24 relaxed mazes · no step limit",
+              "24 laberintos sin límite de pasos",
+            ),
+      ) +
+      (saved.mazeOriginal && !original
+        ? choice(
+            "go-" + saved.mazeOriginal,
+            t("Resume original ", "Retomar original ") + saved.mazeOriginal,
+            t("Previous campaign", "Campaña anterior"),
+          )
+        : "") +
+      choice(
+        "go-" + daily,
+        t("Daily", "Diario") + (saved.mazeDay === day() ? " ✓" : ""),
+        t("A new maze each day · UTC", "Un mapa cada día · UTC"),
+      ) +
+      choice(
+        "go-" + shuffle,
+        t("Free play", "Libre"),
+        t("Explore generated mazes", "Explora mapas generados"),
+      ) +
+      (run.level === shuffle
+        ? button("roll", t("New free map", "Nuevo mapa libre"))
+        : "") +
+      choice(
+        "go-0",
+        t("Classic", "Clásico"),
+        t("The first eight-crystal maze", "El primer mapa de ocho cristales"),
+      )
+    );
+  }
+  function render(focus = "continue") {
+    const run = current(),
+      home = page === "home",
+      special = !!ctx.variant;
+    const title = home
+      ? "Maze Chaser"
+      : page === "help"
+        ? t("How to play", "Cómo jugar")
+        : t("Game modes", "Modos de juego");
+    const banner =
+      '<div class="mc-art"><canvas width="900" height="288" aria-hidden="true"></canvas><div class="mc-mast"><small>' +
+      (home ? t("Adventure map", "Mapa de aventura") : "MAZE CHASER") +
+      "</small><h2>" +
+      title +
+      "</h2></div>" +
+      button(
+        home ? "close" : "return",
+        home ? cross : back,
+        "",
+        home ? t("Close", "Cerrar") : t("Back", "Volver"),
+      ) +
+      "</div>";
+    const best = saved["mazeBest" + run.level];
+    const base = (original ? 0 : shuffle) + tab * chapterSize;
+    const target =
+      Array.from({ length: chapterSize }, (_, i) => base + 1 + i).find(
+        (id) => !saved["mazeStars" + id],
+      ) ?? base + 1;
+    const inZone = run.level > base && run.level <= base + chapterSize;
+    const other =
+      !special &&
+      !inZone &&
+      (run.level > shuffle || (run.level > 0 && run.level < daily));
+    const cta = other
+      ? button(
+          "zone",
+          "▶ " +
+            t("Play ", "Jugar ") +
+            (original ? "Original " : "Escape ") +
+            numberOf(target),
+          "mc-resume",
+        )
+      : button(
+          "continue",
+          "<span>▶</span><span>" +
+            (run.pos.turns || run.spent
+              ? t("Continue", "Continuar")
+              : t("Play", "Jugar")) +
             " · " +
-            world(run) +
-            "</h2>" +
-            button(
-              "continue",
-              t("Continue", "Continuar") +
-                " · " +
-                run.pos.turns +
-                " " +
-                t("steps", "pasos"),
-              "primary",
-            ) +
-            (ctx.variant
-              ? button("normal", t("Leave challenge", "Salir del desafío"))
-              : button(
-                  "levels",
-                  t("Choose level", "Elegir nivel") +
-                    " · ★ " +
-                    count +
-                    "/" +
-                    stages * 3,
-                ) +
-                '<div class="mc-tabs">' +
-                button("go-0", t("Classic", "Clásico")) +
-                button(
-                  "go-" + daily,
-                  t("Daily", "Diario") + (saved.mazeDay === day() ? " ✓" : ""),
-                ) +
-                button("go-" + shuffle, t("Free", "Libre")) +
-                "</div>" +
-                (run.level === shuffle
-                  ? button("roll", t("New free map", "Nuevo mapa libre"))
-                  : "")) +
-            button("help", t("How to play", "Cómo jugar")) +
-            button("exit", t("Back to catalog", "Volver al catálogo")));
+            name(run) +
+            "<small>" +
+            run.pos.turns +
+            " " +
+            t("steps", "pasos") +
+            " · " +
+            (best && !special && run.level !== shuffle && run.level !== daily
+              ? t("Best ", "Récord ") + best
+              : t("Target ", "Meta ") + run.par) +
+            "</small></span>",
+          "mc-resume",
+        );
+    const foot =
+      '<div class="mc-foot">' +
+      (special
+        ? button("normal", t("Leave challenge", "Salir del reto"))
+        : button(
+            "modes",
+            icon("M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z") +
+              t("Modes", "Modos"),
+          )) +
+      button(
+        "help",
+        icon(
+          "M9 8a3 3 0 1 1 5 2l-2 2v2M12 17v.1M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0",
+        ) + t("Guide", "Guía"),
+      ) +
+      button("exit", t("Catalog", "Catálogo")) +
+      "</div>";
+    dialog.dataset.world = String(tab);
+    dialog.dataset.target = String(target);
+    dialog.dataset.page = page;
+    dialog.innerHTML =
+      banner +
+      '<div class="mc-sheet">' +
+      (home
+        ? (!special ? route(run) : "<h2>" + world(run) + "</h2>") + cta + foot
+        : page === "help"
+          ? help() + button("guide", t("Replay tips", "Repetir consejos"))
+          : modes(run)) +
+      "</div>";
     if (!dialog.open) dialog.showModal();
+    panorama(dialog.querySelector("canvas")!, tab);
     (
-      dialog.querySelector<HTMLButtonElement>(".selected") || buttons()[0]
+      dialog.querySelector<HTMLButtonElement>("#mc-" + focus) || buttons()[0]
     ).focus({ preventScroll: true });
     dialog.scrollTop = 0;
   }
-  function back() {
+  function show() {
+    const run = current();
+    tab = chapter(run.level, run.seed);
+    original = run.level > 0 && run.level < daily;
+    page = "home";
+    render();
+  }
+  function backPage() {
     if (page === "home") close();
-    else show();
+    else {
+      const from = page;
+      page = "home";
+      render(from);
+    }
   }
   dialog.oncancel = (e) => {
     e.preventDefault();
-    back();
+    backPage();
   };
   dialog.onclick = (e) => {
     const id = (e.target as HTMLElement).closest("button")?.id.slice(3);
     if (!id) return;
-    if (id === "continue") close();
-    else if (id === "normal") {
-      dialog.close();
-      ctx.openGameMenu?.();
-    } else if (id === "exit") {
-      dialog.close();
-      ctx.quit?.();
-    } else if (id === "roll") {
-      if (current().pos.turns || current().spent) {
+    switch (id) {
+      case "zone":
+        choose(Number(dialog.dataset.target));
+        close();
+        break;
+      case "continue":
+      case "close":
+        close();
+        break;
+      case "return":
+        backPage();
+        break;
+      case "help":
+      case "modes":
+        page = id;
+        render("return");
+        break;
+      case "guide":
+        ctx.save({ mazeTips: 0 });
+        close();
+        break;
+      case "normal":
+        dialog.close();
+        ctx.openGameMenu?.();
+        break;
+      case "exit":
+        dialog.close();
+        ctx.quit?.();
+        break;
+      case "switch":
+        original = !original;
+        tab = 0;
+        page = "home";
+        render("go-" + (original ? 1 : shuffle + 1));
+        break;
+      case "prev":
+      case "next-zone":
+        tab = (tab + (id === "prev" ? -1 : 1) + worlds.length) % worlds.length;
+        render(id);
+        break;
+      case "roll": {
         const roll = dialog.querySelector<HTMLButtonElement>("#mc-roll")!;
-        if (!roll.dataset.sure) {
+        if ((current().pos.turns || current().spent) && !roll.dataset.sure) {
           roll.dataset.sure = "1";
-          roll.textContent = t(
-            "Replace current map?",
-            "¿Reemplazar mapa actual?",
-          );
+          roll.textContent = t("Replace this map?", "¿Reemplazar mapa?");
           return;
         }
+        ctx.save({ mazeSeed: crypto.getRandomValues(new Uint32Array(1))[0] });
+        choose(shuffle);
+        close();
+        break;
       }
-      ctx.save({ mazeSeed: crypto.getRandomValues(new Uint32Array(1))[0] });
-      choose(shuffle);
-      close();
-    } else if (id.startsWith("go-")) {
-      const n = +id.slice(3);
-      if (n !== current().level || (n === daily && current().seed !== day()))
-        choose(n);
-      close();
-    } else if (id.startsWith("tab-")) show("levels", +id.slice(4));
-    else show(id);
+      default:
+        if (id.startsWith("go-")) {
+          const n = +id.slice(3);
+          if (
+            n !== current().level ||
+            (n === daily && current().seed !== day())
+          )
+            choose(n);
+          close();
+        }
+    }
   };
   function navigate(d: number) {
     const list = buttons(),
-      i = list.indexOf(document.activeElement as HTMLButtonElement);
-    const grid = list[i]?.closest(".mc-levels");
-    const step = grid && d % 2 ? 4 : 1;
-    const next = i + (d === 0 || d === 1 ? step : -step);
-    list[next < 0 ? list.length - 1 : next >= list.length ? 0 : next].focus();
+      active = document.activeElement as HTMLButtonElement;
+    if (!list.includes(active)) {
+      list[0].focus();
+      return;
+    }
+    const center = (b: HTMLElement) => {
+      const r = b.getBoundingClientRect();
+      return [r.left + r.width / 2, r.top + r.height / 2];
+    };
+    const start = center(active),
+      axis = d % 2;
+    let next = active,
+      cost = Infinity;
+    for (const b of list) {
+      const end = center(b),
+        forward = (end[axis] - start[axis]) * (d < 2 ? 1 : -1),
+        lateral = Math.abs(end[1 - axis] - start[1 - axis]);
+      if (forward > 2 && forward + lateral * 2 < cost) {
+        cost = forward + lateral * 2;
+        next = b;
+      }
+    }
+    next.focus();
   }
   dialog.onkeydown = (e) => {
     if (!dialog.open) return;
@@ -228,5 +446,5 @@ export function navigation(
       navigate(d);
     }
   };
-  return { show, back, navigate, name, world };
+  return { name, world, show, back: backPage, navigate };
 }

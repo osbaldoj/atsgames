@@ -345,6 +345,7 @@ export function painter(
       pill(c, -4, -4, size + 8, size + 8, 20, a[2]);
       c.drawImage(floor, 0, 0, size, size);
       const { at, hunters, ice } = run.pos;
+      missionTiles(c, run, time);
       for (const p of run.board.gates) {
         c.save();
         c.translate(x(p), y(p));
@@ -441,14 +442,26 @@ export function painter(
         c.restore();
       });
       if (effect && effect !== "step" && age < 0.65 && !reduced) {
-        const color =
-          effect === "lost" || effect === "blocked"
-            ? "#ff607c"
-            : ice || effect === "gate"
-              ? "#72faff"
-              : "#ffda63";
+        const color = [
+          "lost",
+          "expired",
+          "blocked",
+          "locked",
+          "broken",
+        ].includes(effect)
+          ? "#ff607c"
+          : ice || effect === "gate"
+            ? "#72faff"
+            : "#ffda63";
         const f = age / 0.65;
+        const origin = effect === "collapse" ? from.at : at;
         c.globalAlpha = 1 - f;
+        if (effect === "unlock" && run.board.mission) {
+          for (const p of run.board.mission.locks) {
+            for (const side of [-1, 1])
+              star(c, x(p) + side * 25, y(p) + 22 - 44 * f, 12, "#a9fff3");
+          }
+        }
         for (let i = 0; i < 16; i++) {
           const r =
             22 +
@@ -457,8 +470,8 @@ export function painter(
               (1 + (i % 3) * 0.2);
           star(
             c,
-            x(at) + r * Math.sin(i * 2.4),
-            y(at) + r * Math.cos(i * 2.4),
+            x(origin) + r * Math.sin(i * 2.4),
+            y(origin) + r * Math.cos(i * 2.4),
             8 - f * 5,
             color,
           );
@@ -467,4 +480,129 @@ export function painter(
       }
     },
   };
+}
+
+// A chapter illustration uses the same characters and palette as the board.
+export function panorama(canvas: HTMLCanvasElement, zone: number) {
+  const c = canvas.getContext("2d")!,
+    a = palettes[zone],
+    rng = random(43 + zone);
+  c.scale(2, 2);
+  const sky = c.createLinearGradient(0, 0, 0, 144);
+  sky.addColorStop(0, a[0]);
+  sky.addColorStop(0.8, a[3]);
+  sky.addColorStop(1, a[5]);
+  c.fillStyle = sky;
+  c.fillRect(0, 0, 450, 144);
+  glow(c, 308, 60, 105, a[5] + "a3");
+  oval(c, 308, 60, 36, 36, "#ffeab1");
+  oval(c, 308, 60, 31, 31, "#fff6cf");
+  for (let i = 0; i < 64; i++)
+    star(c, rng() * 450, rng() * 99, 1 + rng() * 2, "#fff5cdcb");
+  for (let j = 0; j < 3; j++) {
+    c.fillStyle = [a[2], a[1], a[0]][j];
+    c.beginPath();
+    c.moveTo(0, 144);
+    for (let i = 0; i <= 30; i++)
+      c.lineTo(
+        i * 15,
+        85 + j * 23 - 17 * rng() - 17 * Math.sin(i * 0.64 + j * 2.1),
+      );
+    c.lineTo(450, 144);
+    c.fill();
+  }
+  for (let i = 0; i < 42; i++) {
+    const l = rng() * 456;
+    c.save();
+    c.translate(l, 145);
+    c.scale(1, 0.6 + rng() * 1.5);
+    shape(c, a[0], "M-10 0L-4 -12H-8L-3 -22H-6L0 -39L6 -22H3L8 -12H4L10 0Z");
+    c.restore();
+  }
+  c.save();
+  c.translate(351, 96);
+  c.scale(-1.5, 1.5);
+  fox(c, 0.9);
+  c.restore();
+  c.save();
+  c.translate(242, 81);
+  c.rotate(-0.25);
+  bat(c, 0.7);
+  c.restore();
+  c.save();
+  c.translate(289, 104);
+  c.rotate(0.13);
+  crystal(c, 0.1);
+  c.restore();
+  const shade = c.createLinearGradient(0, 0, 237, 0);
+  shade.addColorStop(0, a[0]);
+  shade.addColorStop(1, a[0] + "00");
+  c.fillStyle = shade;
+  c.fillRect(0, 0, 240, 144);
+}
+function missionTiles(c: C, run: Play, t: number) {
+  const m = run.board.mission;
+  if (!m) return;
+  const at = (p: number) => {
+    c.save();
+    c.translate(x(p), y(p));
+  };
+  for (const p of m.bridges) {
+    at(p);
+    if (run.fallen.has(p)) {
+      pill(c, -34, -34, 68, 68, 7, "#030918");
+      shape(c, "#814133", "M-32 -29L-20 -17L-24 0L-30 5ZM31 25L20 29L29 -5Z");
+    } else {
+      pill(c, -31, -31, 62, 62, 7, "#502738");
+      for (let i = -1; i <= 1; i++) {
+        pill(c, -28, i * 19 - 8, 56, 16, 3, "#d48a54");
+        pill(c, -26, i * 19 - 8, 52, 3, 1, "#ffc888");
+        for (const s of [-1, 1]) oval(c, s * 22, i * 19, 2, 2, "#73373a");
+      }
+      shape(c, "#6a3133", "M6 -28L-5 -7L1 0L-8 28L8 -3L1 -10Z");
+    }
+    c.restore();
+  }
+  for (const p of m.locks) {
+    at(p);
+    for (const s of [-1, 1])
+      pill(c, s * 26 - 4, -29, 8, 57, 4, run.unlocked ? "#76ccbc" : "#ffb66a");
+    if (!run.unlocked) {
+      for (let i = -1; i <= 1; i++)
+        pill(c, i * 12 - 3, -26, 6, 52, 2, "#d57549");
+      pill(c, -32, -8, 64, 16, 4, "#a83942");
+      pill(c, -11, -10, 22, 22, 5, "#ffd769");
+      oval(c, 0, -2, 4, 4, "#482329");
+      pill(c, -2, 0, 4, 7, 1, "#482329");
+    }
+    c.restore();
+  }
+  if (!run.unlocked) {
+    at(m.key);
+    glow(c, 0, 0, 36, "#ffc15aa1");
+    c.rotate(-0.73);
+    pill(c, -5, -4, 10, 34, 3, "#ffba36");
+    pill(c, 0, 20, 16, 8, 2, "#ffcd57");
+    pill(c, 0, 10, 11, 6, 2, "#ffcd57");
+    oval(c, 0, -11, 16, 16, "#ffe985");
+    oval(c, 0, -11, 8, 8, "#773d18");
+    star(c, 11, -20, 6 + 2 * Math.sin(t * 4));
+    c.restore();
+  }
+  at(m.exit);
+  const lit = run.ready;
+  glow(c, 0, 0, lit ? 52 : 35, lit ? "#91ff9a9c" : "#56c69347");
+  shape(
+    c,
+    lit ? "#bbffc4" : "#589688",
+    "M-25 26V-4A25 25 0 0 1 25 -4V26Z",
+    "#0b222b",
+    4,
+  );
+  shape(c, lit ? "#209a76" : "#0a343c", "M-17 26V-3A17 17 0 0 1 17 -3V26Z");
+  pill(c, -29, 22, 58, 7, 3, lit ? "#ceff97" : "#71bb9b");
+  c.translate(0, lit ? Math.sin(t * 5) * 3 : 0);
+  shape(c, lit ? "#fffdd4" : "#9addc2", "M0 -14L13 1H5V14H-5V1H-13Z");
+  if (lit) star(c, 20, -17, 7);
+  c.restore();
 }

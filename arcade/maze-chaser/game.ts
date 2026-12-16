@@ -2,9 +2,10 @@ import { type GameContext, type Game } from "../kit/core";
 import { mappings } from "../kit/input";
 import { ensureInteractiveStyle } from "../kit/game-style";
 import { dirs } from "../quick/model";
-import { Play, awake, N, row, column, duration, stages } from "./maze";
+import { Play, awake, N, row, column, duration, hasNext } from "./maze";
 import { journey, campaign } from "./progress";
 import { navigation, stars } from "./menu";
+import { guidance, cues } from "./cues";
 import { painter } from "./art";
 export { Play };
 let returnToMenu = false;
@@ -17,21 +18,24 @@ export async function create(ctx: GameContext): Promise<Game> {
   const { t, input, hud, audio } = ctx;
   hud.innerHTML = `<div class="mc">
  <button id="mc-menu">☰  ${t("Menu", "Menú")}</button>
+ <button id="mc-undo" aria-label="${t("Undo", "Deshacer")}" title="${t("Undo", "Deshacer")}">↶</button>
  <div class="mc-head"><div><small id="mc-title"></small><b id="mc-world"></b></div><div><small>${t("Score", "Puntos")}</small><strong></strong></div></div>
  <div class="mc-stats"><span id="mc-count"></span><span id="mc-turn"></span></div>
  <div class="well" tabindex="-1" role="group" aria-label="${t("Maze. Tap or swipe to move.", "Laberinto. Toca o desliza para avanzar.")}"></div>
  <div class="mc-bar"><div><small>${t("Next turn", "Siguiente turno")}</small><div id="mc-status"></div></div><button id="mc-pulse"></button></div>
- <div id="mc-hint" role="status"></div>
+ <div class="mc-tip"><span id="mc-hint" role="status"></span><button id="mc-skip" hidden aria-label="${t("Skip tips", "Omitir consejos")}">×</button></div>
  <div id="mc-end" hidden></div></div><dialog class="mc-dialog" aria-label="Maze Chaser"></dialog>`;
   const get = <T extends HTMLElement = HTMLElement>(selector: string) =>
     hud.querySelector<T>(selector)!;
   const root = get(".mc"),
     well = get(".well"),
     pulse = get<HTMLButtonElement>("#mc-pulse"),
+    undo = get<HTMLButtonElement>("#mc-undo"),
+    skip = get<HTMLButtonElement>("#mc-skip"),
     hint = get("#mc-hint"),
     end = get("#mc-end"),
     dialog = get<HTMLDialogElement>("dialog");
-  await ensureInteractiveStyle("maze-chaser", well);
+  await ensureInteractiveStyle("maze-chaser", root);
   const save = journey(ctx),
     view = painter(ctx.canvas, well, ctx.reducedMotion);
   let run = save.open(save.first, ctx.restart),
@@ -68,6 +72,8 @@ export async function create(ctx: GameContext): Promise<Game> {
     () => {
       cancel();
       well.focus({ preventScroll: true });
+      notice = 0;
+      refresh();
       ctx.round?.("play");
     },
   );
@@ -80,6 +86,11 @@ export async function create(ctx: GameContext): Promise<Game> {
   get("#mc-menu").onclick = open;
   function message() {
     if (run.over) return "";
+    if (run.ready && run.board.mission)
+      return t(
+        "Exit open! Reach the arch ↑",
+        "¡Salida abierta! Llega al arco ↑",
+      );
     if (run.pos.ice)
       return t(
         "Frozen. Avoid touching the bats.",
@@ -87,6 +98,26 @@ export async function create(ctx: GameContext): Promise<Game> {
       );
     if (dirs.some((_, d) => run.preview(d)?.caught))
       return t("× Capture! Take another path.", "× ¡Captura! Busca otro paso.");
+    if (run.board.mission) {
+      if (run.ready)
+        return t("Reach the green arch ↑", "Llega al arco verde ↑");
+      if (!run.unlocked && !run.gems.size)
+        return t("Find the key", "Busca la llave");
+      if (run.left < 6)
+        return t(
+          "Low on steps · Undo with ↶",
+          "Quedan pocos pasos · Deshaz con ↶",
+        );
+      return !run.unlocked
+        ? t(
+            "Collect the key and every ◆, then reach ↑",
+            "Recoge la llave y todos los ◆, luego llega a ↑",
+          )
+        : t(
+            "Gather every ◆ and finish at ↑",
+            "Recoge todos los ◆ y termina en ↑",
+          );
+    }
     if (run.board.gates.length && run.pos.turns < 4)
       return t(
         "Blue portals are shortcuts only you can use.",
@@ -104,6 +135,18 @@ export async function create(ctx: GameContext): Promise<Game> {
           "Pulso congela por " + duration + " pasos",
         );
   }
+  function showHint() {
+    const tip =
+      run.pos.ice || dirs.some((_, d) => run.preview(d)?.caught)
+        ? ""
+        : guidance(ctx, run);
+    skip.hidden = !tip;
+    hint.textContent = tip || message();
+  }
+  skip.onclick = () => {
+    ctx.save({ mazeTips: 1 });
+    showHint();
+  };
   function refresh() {
     const { pos, board, gems } = run;
     get("#mc-title").textContent = menu.name(run);
@@ -114,12 +157,21 @@ export async function create(ctx: GameContext): Promise<Game> {
       (board.crystals.length - gems.size) +
       " / " +
       board.crystals.length;
-    get("#mc-turn").textContent =
-      t("Steps ", "Pasos ") +
-      pad(pos.turns) +
-      "  ·  " +
-      t("Target ", "Meta ") +
-      run.par;
+    undo.hidden = !board.mission;
+    undo.disabled = run.over || (!pos.turns && !run.spent);
+    get("#mc-turn").classList.toggle("low", !!board.mission && run.left <= 5);
+    get("#mc-turn").textContent = board.mission
+      ? t("Steps ", "Pasos ") +
+        pos.turns +
+        "/" +
+        (pos.turns + run.left) +
+        " · ★ " +
+        run.par
+      : t("Steps ", "Pasos ") +
+        pad(pos.turns) +
+        "  ·  " +
+        t("Target ", "Meta ") +
+        run.par;
     get("#mc-status").innerHTML = pos.ice
       ? t("Frozen", "Congelados") + " × " + pos.ice
       : pos.hunters
@@ -139,52 +191,50 @@ export async function create(ctx: GameContext): Promise<Game> {
       "Freeze for " + duration + " steps · Space",
       "Congelar " + duration + " pasos · Espacio",
     );
-    hint.textContent = message();
+    showHint();
   }
-  function sound(kind: string) {
-    const play = (hz: number, to: number, s: number, v: number, delay = 0) =>
-      audio.tone(hz, to, s, v, "sine", delay);
-    if (kind === "blocked") play(155, 78, 0.09, 0.09);
-    if (kind === "step") play(run.pos.turns % 2 ? 360 : 290, 160, 0.065, 0.045);
-    if (kind === "gate" || kind === "freeze") {
-      play(240, 960, 0.3, 0.11);
-      play(710, 1420, 0.32, 0.06, 0.09);
-    }
-    if (kind === "lost") {
-      play(350, 75, 0.48, 0.16);
-      play(195, 45, 0.53, 0.12, 0.14);
-    }
-    if (kind === "gem" || kind === "won") {
-      const note =
-        523 * Math.pow(2, (run.board.crystals.length - run.gems.size) / 12);
-      play(note, note, 0.19, 0.12);
-      play(note * 1.5, note * 1.5, 0.34, 0.09, 0.08);
-    }
-    if (
-      kind !== "lost" &&
-      !run.over &&
-      dirs.some((_, d) => run.preview(d)?.caught)
-    )
-      play(165, 125, 0.15, 0.065, 0.09);
+  const sound = cues(ctx);
+  function reverse() {
+    if (paused || dialog.open || run.over || !run.board.mission) return;
+    cancel();
+    const prev = save.undo(run);
+    if (prev === run) return;
+    run = prev;
+    notice = 0;
+    view.start();
+    fit();
+    refresh();
+    sound("undo", run);
   }
+  undo.onclick = reverse;
   function act(a: string) {
     if (dialog.open || paused || run.over) return false;
     const before = run.pos,
       kind = run.key(a);
     if (!kind) return false;
     view.action(run, before, dirs.indexOf(a), kind);
-    sound(kind);
+    sound(kind, run);
     notice = 0;
-    if (kind !== "blocked") save.record(run, a);
+    if (before !== run.pos) save.record(run, a);
     refresh();
-    if (kind === "blocked" || kind === "gate" || kind === "gem") {
-      notice = 0.64;
-      hint.textContent =
-        kind === "blocked"
-          ? t("Wall · No step lost", "Muro · No gastaste un paso")
-          : kind === "gate"
-            ? t("Portal crossed", "Portal cruzado")
-            : "+100 ◆";
+    const feedback: Record<string, string> = {
+      blocked: t("Wall · No step lost", "Muro · No gastaste un paso"),
+      locked: t("Locked · Find the gold key", "Reja cerrada · Busca la llave"),
+      broken: t("Bridge gone · Undo with ↶", "Puente roto · Deshaz con ↶"),
+      collapse: t(
+        "Bridge collapsed behind you",
+        "El puente se rompió detrás de ti",
+      ),
+      unlock: run.ready
+        ? t("Exit open · Head to ↑", "Salida abierta · Ve a ↑")
+        : t("Key found · Bars open", "¡Llave! Se abrieron las rejas"),
+      gate: t("Portal crossed", "Portal cruzado"),
+      gem: "+100 ◆",
+    };
+    if (feedback[kind]) {
+      notice = kind === "gem" ? 0.56 : 1;
+      hint.textContent = feedback[kind];
+      skip.hidden = true;
     }
     if (run.over) {
       cancel();
@@ -195,9 +245,15 @@ export async function create(ctx: GameContext): Promise<Game> {
         "<b>" +
         (run.won
           ? t("Maze cleared!", "¡Laberinto superado!")
-          : t("Caught!", "¡Te atraparon!")) +
+          : run.expired
+            ? t("Out of steps", "Sin pasos")
+            : t("Caught!", "¡Te atraparon!")) +
         "</b><span>" +
-        (run.won ? stars(run.stars) : t("Watch for the ×", "Fíjate en la ×")) +
+        (run.won
+          ? stars(run.stars)
+          : run.expired
+            ? t("Try a shorter route", "Busca una ruta más corta")
+            : t("Watch for the ×", "Fíjate en la ×")) +
         "</span>";
     }
     return kind === "step";
@@ -260,11 +316,25 @@ export async function create(ctx: GameContext): Promise<Game> {
         t("steps", "pasos") +
         "<br>" +
         (won
-          ? stars(earned)
-          : t(
-              "Avoid × or freeze the bats.",
-              "Evita la × o congela a los murciélagos.",
-            )),
+          ? stars(earned) +
+            (run.board.mission
+              ? "<br>" +
+                t("Target ", "Meta ") +
+                run.par +
+                " · " +
+                (run.spent
+                  ? t("Pulse used", "Pulso usado")
+                  : t("Pulse saved", "Pulso guardado"))
+              : "")
+          : run.expired
+            ? t(
+                "Save steps by planning the exit first.",
+                "Planea la salida para ahorrar pasos.",
+              )
+            : t(
+                "Avoid × or freeze the bats.",
+                "Evita la × o congela a los murciélagos.",
+              )),
       won,
     );
   }
@@ -281,6 +351,11 @@ export async function create(ctx: GameContext): Promise<Game> {
           : event.key.length === 1
             ? "Key" + event.key.toUpperCase()
             : event.key;
+    if (code === "KeyZ" && !event.ctrlKey && !event.metaKey) {
+      event.preventDefault();
+      reverse();
+      return;
+    }
     const action = mappings[code];
     const d = actions.findIndex((set) => set.includes(action));
     if ((d < 0 && action !== "boost") || !input.tap(action)) return;
@@ -320,7 +395,11 @@ export async function create(ctx: GameContext): Promise<Game> {
         if (remaining <= 0 || input.tap("boost") || input.tap("ok")) finish();
         return;
       }
-      if (notice > 0 && (notice -= dt) <= 0) hint.textContent = message();
+      if (notice > 0 && (notice -= dt) <= 0) showHint();
+      if (input.tap("secondary")) {
+        reverse();
+        return;
+      }
       if (input.tap("boost")) {
         cancel();
         act("boost");
@@ -366,6 +445,34 @@ export async function create(ctx: GameContext): Promise<Game> {
       dialog.remove();
     },
     panel(panel, kind, resume) {
+      const card = panel.querySelector("section")!;
+      card.classList.add("mc-panel");
+      const title = card.querySelector("h2")!;
+      const caption = document.createElement("small");
+      caption.className = "mc-label";
+      caption.textContent = menu.world(run) + " · " + menu.name(run);
+      title.before(caption);
+      if (kind === "paused") {
+        card.querySelector("p")!.textContent =
+          "◆ " +
+          (run.board.crystals.length - run.gems.size) +
+          "/" +
+          run.board.crystals.length +
+          " · " +
+          run.pos.turns +
+          " " +
+          t("steps", "pasos") +
+          (run.board.mission
+            ? " · " + run.left + t(" left", " restantes")
+            : "");
+      } else {
+        title.textContent = run.won
+          ? t("Maze cleared", "¡Laberinto superado!")
+          : run.expired
+            ? t("Out of steps", "Sin pasos")
+            : t("Caught!", "¡Te atraparon!");
+        card.classList.toggle("mc-failed", !run.won);
+      }
       const restart = panel.querySelector<HTMLButtonElement>("#restart")!;
       function add(id: string, label: string, action: () => void) {
         const b = document.createElement("button");
@@ -375,17 +482,12 @@ export async function create(ctx: GameContext): Promise<Game> {
         restart.before(b);
         return b;
       }
-      if (
-        kind === "end" &&
-        run.won &&
-        !ctx.variant &&
-        campaign(run.level) &&
-        run.level < stages
-      ) {
+      if (kind === "end" && run.won && !ctx.variant && hasNext(run.level)) {
         const next = add("mc-next", t("Next level", "Siguiente nivel"), () =>
           ctx.openGameMenu?.(),
         );
         next.className = "primary";
+        restart.classList.remove("primary");
       }
       add("mc-home", t("Main menu", "Menú principal"), () => {
         if (kind === "paused" && !run.over) {
@@ -396,6 +498,8 @@ export async function create(ctx: GameContext): Promise<Game> {
           ctx.openGameMenu?.();
         }
       });
+      if (kind === "end" && !run.won)
+        card.querySelector(".panel-actions")!.prepend(restart);
       const go = restart.onclick!;
       restart.onclick = (e) => {
         if (kind === "paused" && !restart.dataset.sure) {
