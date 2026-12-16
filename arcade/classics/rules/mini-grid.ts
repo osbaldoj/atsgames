@@ -1,5 +1,5 @@
 import { latin } from "../latin";
-import { tabletop } from "../table";
+import { sudoku } from "../sudoku/game";
 export const { rules, build, solutions } = latin({
   size: 6,
   boxRows: 2,
@@ -9,4 +9,4 @@ export const { rules, build, solutions } = latin({
     "Usa del 1 al 6 una vez en cada fila, columna y bloque de 2×3. Elige nivel antes de jugar. Toca una casilla y una cifra. Usa Notas (N) para anotar candidatos y Pista para corregir o rellenar. Reinicia para cambiar de nivel.",
   ],
 });
-export const create = tabletop(rules);
+export const create = sudoku(rules, 2);

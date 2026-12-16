@@ -1,0 +1,66 @@
+import assert from "node:assert/strict";
+import * as classic from "../rules/number-grid";
+import * as mini from "../rules/mini-grid";
+import { course, geometry } from "./logic";
+import { session } from "./session";
+import { LEVEL, NOTES, HINT } from "../latin";
+
+const en = (a: string) => a;
+const storage = new Map<string, string>();
+Object.defineProperty(globalThis, "localStorage", {
+  value: {
+    getItem: (key: string) => storage.get(key),
+    setItem: (key: string, value: string) => storage.set(key, value),
+    removeItem: (key: string) => storage.delete(key),
+  },
+  configurable: true,
+});
+for (const { rules, build } of [classic, mini]) {
+  const length = rules.init(1).b.length,
+    n = Math.sqrt(length);
+  const g = geometry(n, n / 3);
+  const seeds = new Set();
+  for (const { seed, level } of course) {
+    const s = rules.init(seed);
+    rules.play(s, LEVEL + level, en);
+    assert(!seeds.has(s.b.join("")));
+    seeds.add(s.b.join(""));
+    while (!s.end) {
+      const step = g.explain(s, en);
+      assert(!step.message.startsWith("Compare"));
+      assert.match(
+        step.message,
+        new RegExp("\\b" + s.solution[step.at] + "\\b"),
+      );
+      rules.play(s, step.at, en);
+      assert.equal(rules.play(s, length + s.solution[step.at], en), 1);
+      s.steps++;
+    }
+    assert.deepEqual(s.b, s.solution);
+  }
+  const seed = 12345,
+    key = "slot" + n;
+  const { board, solution } = build(seed, 2),
+    at = board.indexOf(0);
+  const log = [LEVEL + 2, at, NOTES, length + solution[at]];
+  storage.set(key, JSON.stringify({ seed, log }));
+  const run = session(rules, en, key, 0);
+  assert.equal(run.state.marks[at], 1 << (solution[at] - 1));
+  run.execute(NOTES);
+  run.execute(HINT);
+  run.history(false);
+  run.save();
+  const restored = session(rules, en, key, 0);
+  assert.deepEqual(restored.state, run.state);
+  assert(restored.assisted);
+  run.history(true);
+  run.save();
+  assert.deepEqual(session(rules, en, key, 0).state, run.state);
+  assert.equal(run.state.b[at], solution[at]);
+  assert.equal(session(rules, en, key, 34, 1, true).state.seed, 34);
+  storage.set(key, '{"seed":5,"log":[9999]}');
+  assert.equal(session(rules, en, key, 18).state.seed, 18);
+}
+console.log(
+  "24 distinct stages solved by single deductions, legacy notes, undo/redo, corrupt data and locked seeds OK",
+);

@@ -31,6 +31,7 @@ for (const source of sources) {
 const collections = JSON.parse(await read("arcade/collections.json"));
 const boardModes = JSON.parse(await read("arcade/boards/manifest.json"));
 const classics = JSON.parse(await read("arcade/classics/catalog.json"));
+const classicThemes = new Map();
 const needsCapture = (g) => g.classic || g.family === "quick";
 const capture =
   process.env.ATS_CAPTURE === "1" && process.argv[2] === "dist-preview";
@@ -43,7 +44,7 @@ for (const [
   summary,
   players,
   engine = id,
-  { aliases, subtitle, mode, version, controls } = {},
+  { aliases, subtitle, mode, version, controls, theme } = {},
 ] of classics) {
   const genre = {
     board: ["Board", "Tablero"],
@@ -51,6 +52,10 @@ for (const [
     numbers: ["Numbers", "Números"],
     puzzles: ["Puzzles", "Ingenio"],
   }[group];
+  if (theme) {
+    if (!/^[a-z][a-z0-9-]+$/.test(theme)) throw Error("Invalid classic theme");
+    classicThemes.set(id, theme);
+  }
   if (!genre || !/^[a-z][a-z0-9-]+$/.test(engine))
     throw Error("Invalid classic");
   games.push({
@@ -213,9 +218,10 @@ for (const g of games) {
   };
   g.cover = await copy(g.cover);
   g.shots = await Promise.all(g.shots.map(copy));
-  const styleSource = g.family === "quick" ? g.family : g.source;
+  const theme = classicThemes.get(g.id);
+  const styleSource = theme ? "classics/" + theme : g.family === "quick" ? g.family : g.source;
   let css = await read("arcade/" + styleSource + "/style.css").catch((e) => {
-    if (e.code !== "ENOENT") throw e;
+    if (theme || e.code !== "ENOENT") throw e;
   });
   if (g.opponent) {
     for (const file of [
@@ -229,7 +235,7 @@ for (const g of games) {
   }
   if (css) {
     const name =
-      (g.opponent ? "boards" : needsCapture(g) ? styleSource : g.id) +
+      (g.opponent ? "boards" : needsCapture(g) && !theme ? styleSource : g.mode?.parent ?? g.id) +
       "-" +
       createHash("sha256").update(css).digest("hex").slice(0, 10) +
       ".css";
