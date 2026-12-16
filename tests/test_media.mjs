@@ -132,3 +132,17 @@ test("Spanish landing metadata matches its visible description", async () => {
   assert.match(localized, /<p>Elijan un juego para dos/);
   assert.doesNotMatch(localized, /Two-Player Games on One Device/);
 });
+
+test("meeting tools are unlisted with a dedicated script policy on both entry paths", async () => {
+  for (const path of ["/meetings", "/meetings/"]) {
+    const response = await worker.fetch(new Request(new URL(path, url)), {
+      ASSETS: {fetch(request) {
+        assert.equal(new URL(request.url).pathname, "/meetings/");
+        return new Response("board");
+      }}
+    });
+    assert.match(response.headers.get("X-Robots-Tag"), /noindex/);
+    assert.match(response.headers.get("Content-Security-Policy"), /script-src 'self';/);
+    assert.equal(await response.text(), "board");
+  }
+});

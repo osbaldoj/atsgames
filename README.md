@@ -8,7 +8,7 @@ Static website for **After The Singularity Games Limited**, built for Cloudflare
 - `content/apps/*-legal.json`: imported snapshots of each app's canonical legal content. Do not maintain a separate policy by hand.
 - `templates/page.html`: shared HTML shell.
 - `assets/site.css`: responsive design and shared tokens. Local assets include the studio artwork and app artwork.
-- `scripts/build.py`: generates the static corporate pages, sitemap, robots and Cloudflare headers. Only the arcade uses JavaScript in the browser.
+- `scripts/build.py`: generates the static corporate pages, sitemap, robots and Cloudflare headers. Only the Arcade and Meeting Playground use JavaScript in the browser.
 - `scripts/check.py`: verifies local links, scoped script policy and placeholders and the unfinished-policy publication boundary.
 
 ```sh
@@ -26,6 +26,14 @@ python3 -m http.server 4178 --bind 127.0.0.1 --directory dist-preview
 ```
 
 Never upload `dist-preview`. It contains draft notices and `noindex`, which is not an access-control mechanism. Wrangler points exclusively at `dist`.
+
+## Meeting Playground beta
+
+The independent English host tools live in `meetings/`. Build with `npm run build` and open `/meetings` via Wrangler. Keep the route out of navigation, sitemaps, search and offline manifests. The Worker sets a scoped script policy and a noindex header. Anyone with the URL can open it. Never embed team names or a private roster in these files.
+
+The soundboard loads the local WAVs in `sounds.json`. Names stay in memory unless the host selects browser storage. Import and export use newline-delimited text. Only the optional Pro mix opens the microphone. It routes a selected mic and effects to a supported virtual output and leaves call playback on the host's headphones.
+
+Run `node tests/meetings.mjs`, `ENGINE=webkit node tests/meetings.mjs` and `node tests/meeting-audio.mjs` with the local Worker on port 8792, or set `BASE` to its origin. The audio tests simulate the two cable types and use synthetic signals. A live call still requires a separate listening check.
 
 ## Languages
 

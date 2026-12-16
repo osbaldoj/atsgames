@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow,noarchive" />
+    <meta name="theme-color" content="#111118" />
+    <title>Meeting Playground · ATS Games</title>
+    <link rel="icon" href="/assets/ats-icon.png" />
+    <link rel="stylesheet" href="/meetings/@css" />
+    <script type="module" src="/meetings/@js"></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div class="brand">
+          <img src="/assets/ats-icon.png" width="38" height="38" alt="" />ATS
+          Games <span class="beta">Beta</span>
+        </div>
+        <div class="row">
+          <button id="mini" hidden>
+            @icon(picture-in-picture-2) <span>Mini player</span>
+          </button>
+          <button id="setup">@icon(audio-lines) Audio setup</button>
+        </div>
+      </header>
+      <h1>Meeting <em>Playground</em></h1>
+      <nav aria-label="Host tools">
+        <button data-view="board" aria-pressed="true">
+          @icon(layout-grid) Soundboard
+        </button>
+        <button data-view="draw" aria-pressed="false">
+          @icon(disc-3) Wheel of Names
+        </button>
+        <button data-view="timer" aria-pressed="false">
+          @icon(timer) Timer <span id="remaining"></span>
+        </button>
+      </nav>
+      <div id="board">
+        <div id="grid"></div>
+        <p id="pinned" hidden>
+          Playing in the mini player. <button id="restore">Bring back</button>
+        </p>
+      </div>
+      <section id="draw" hidden>
+        <div class="wheelText">
+          <span class="eyebrow">Random draw</span>
+          <h2>Who’s <br />up <em>next?</em></h2>
+          <button class="primary" id="spin">Spin the wheel ↗</button>
+          <div class="row">
+            <button id="edit">@icon(pencil) Edit names</button
+            ><label><input type="checkbox" id="fx" checked /> Sounds</label>
+          </div>
+        </div>
+        <figure>
+          <svg
+            id="wheel"
+            role="img"
+            viewBox="-332 -332 664 664"
+            preserveAspectRatio="xMidYMid meet"
+          >
+            <defs>
+              <linearGradient id="bezel" x2="0" y2="1">
+                <stop stop-color="#394c69" />
+                <stop offset="1" stop-color="#17253c" />
+              </linearGradient>
+              <linearGradient id="glaze" x2="0" y2="1">
+                <stop stop-color="#fff" stop-opacity=".19" />
+                <stop offset=".55" stop-color="#fff" stop-opacity="0" />
+                <stop offset="1" stop-color="#43247b" stop-opacity=".09" />
+              </linearGradient>
+            </defs>
+            <circle r="308" cy="9" fill="#142338" />
+            <circle
+              r="305"
+              fill="url(#bezel)"
+              stroke="#142338"
+              stroke-width="6"
+            />
+            <circle
+              r="293"
+              fill="none"
+              stroke="#ffefa8"
+              stroke-width="8"
+              pathLength="36"
+              stroke-dasharray=".001 .999"
+              stroke-linecap="round"
+            />
+            <circle r="283" fill="#142338" />
+            <g id="disc"></g>
+            <circle
+              r="278"
+              fill="url(#glaze)"
+              stroke="#142338"
+              stroke-width="3"
+            />
+            <circle
+              r="267"
+              fill="none"
+              stroke="white"
+              opacity=".4"
+              stroke-width="3"
+            />
+            <g id="hub" fill="#142338">
+              <circle cy="5" r="60" opacity=".35" />
+              <circle r="57" fill="#fff9ec" stroke="#142338" stroke-width="7" />
+              <circle r="45" fill="#ffcf52" stroke="#142338" stroke-width="3" />
+              <path d="M0 -35 Q5 -5 34 0 Q5 5 0 35 Q-5 5 -34 0 Q-5 -5 0 -35" />
+              <circle r="6" fill="white" />
+            </g>
+            <g id="pin" transform="translate(0 -297)">
+              <path
+                d="M-30 9 A31 31 0 1 1 30 9 L5 57 Q0 65 -5 57Z"
+                fill="#142338"
+                opacity=".3"
+                transform="translate(0 6)"
+              />
+              <path
+                d="M-30 9 A31 31 0 1 1 30 9 L5 57 Q0 65 -5 57Z"
+                fill="#fff9ec"
+                stroke="#142338"
+                stroke-width="6"
+              />
+              <circle r="14" fill="#ff7967" stroke="#142338" stroke-width="5" />
+              <circle cx="-4" cy="-4" r="4" fill="#fff9ec" />
+            </g>
+          </svg>
+        </figure>
+      </section>
+      <section id="timer" hidden>
+        <div class="row presets" aria-label="Set timer"></div>
+        <div id="time" role="timer">05:00</div>
+        <div class="row">
+          <button id="start" class="primary">Start</button
+          ><button id="reset">@icon(rotate-ccw) Reset</button>
+        </div>
+        <div class="row">
+          <label
+            >Minutes
+            <input
+              id="minutes"
+              type="number"
+              min="1"
+              max="120"
+              value="5" /></label
+          ><label
+            ><input type="checkbox" id="alarm" checked /> Chime at zero</label
+          >
+        </div>
+      </section>
+      <div id="dock">
+        <div class="player">
+          <div class="status">
+            <span class="bars" aria-hidden="true"
+              ><i></i><i></i><i></i><i></i><i></i></span
+            ><span id="playing" role="status">Ready</span>
+          </div>
+          <div class="controls">
+            @icon(volume-2)<input
+              id="volume"
+              aria-label="Effects volume"
+              type="range"
+              min="0"
+              max="100"
+              value="25"
+            /><output id="percent" for="volume">25%</output>
+          </div>
+          <button id="stop" aria-label="Stop all sounds">
+            Stop all <kbd>Esc</kbd>
+          </button>
+        </div>
+      </div>
+      <div class="row" id="live" hidden>
+        <meter
+          id="level"
+          min="0"
+          max="1"
+          value="0"
+          aria-label="Virtual mic level"
+        ></meter
+        ><span id="route"></span><button id="disconnect">End mix</button>
+      </div>
+      <footer>
+        <span>Press 1–8 to play. Press again to stop.</span
+        ><button id="prefs">@icon(settings-2) Settings</button>
+      </footer>
+      <noscript>Enable JavaScript to use the host tools.</noscript>
+    </main>
+    <dialog id="editor" aria-labelledby="editorTitle">
+      <h2 id="editorTitle">Edit names</h2>
+      <p>
+        One name per line. Each person gets one equal slice. Use initials to
+        tell namesakes apart.
+      </p>
+      <textarea
+        id="names"
+        rows="8"
+        maxlength="5000"
+        spellcheck="false"
+        aria-label="Wheel names"
+      ></textarea>
+      <div class="row">
+        <button id="import">@icon(upload) Import .txt</button
+        ><input id="file" type="file" accept=".txt,text/plain" hidden />
+        <button id="export">@icon(download) Export .txt</button>
+      </div>
+      <label
+        ><input type="checkbox" id="remember" /> Remember names on this
+        browser</label
+      >
+      <p id="nameIssue" role="alert"></p>
+      <div class="end row">
+        <button data-close>Cancel</button
+        ><button id="apply" class="primary">Apply names</button>
+      </div>
+    </dialog>
+    <dialog id="result" aria-labelledby="winner">
+      <div id="spark"></div>
+      <span class="eyebrow">The wheel picked</span>
+      <h2 id="winner"></h2>
+      <div class="row">
+        <button id="copy">@icon(copy) Copy name</button
+        ><button id="remove">Remove winner</button>
+      </div>
+      <button class="primary" data-close>Back to wheel</button>
+    </dialog>
+    <dialog id="audio" aria-labelledby="audioTitle">
+      <div class="row title">
+        <h2 id="audioTitle">Audio setup</h2>
+        <button data-close aria-label="Close audio setup">@icon(x)</button>
+      </div>
+      <h3>Share with sound</h3>
+      <p>
+        In Teams, choose <strong>Share → Include sound</strong> and share a
+        window. Keep this board in a separate window if you want the controls
+        off screen. Silence notifications first.
+      </p>
+      <h3>Pro mix · No screen sharing</h3>
+      <p>
+        Use desktop Chrome or Edge with headphones. Set your headphones as both
+        the system and Teams speakers. Install a virtual cable if you don’t have
+        one.
+      </p>
+      <ul>
+        <li>
+          Mac ·
+          <a
+            target="_blank"
+            rel="noopener noreferrer"
+            href="https://existential.audio/blackhole/"
+            >BlackHole 2ch</a
+          >
+          for both the mix output and Teams microphone.
+        </li>
+        <li>
+          Windows ·
+          <a
+            target="_blank"
+            rel="noopener noreferrer"
+            href="https://vb-audio.com/Cable/"
+            >VB-CABLE</a
+          >. Mix to <b>CABLE Input</b> and choose <b>CABLE Output</b> as the
+          Teams microphone.
+        </li>
+      </ul>
+      <div class="row">
+        <button id="detect">@icon(mic) Detect devices</button
+        ><button id="connect" class="primary" disabled>Start mix</button>
+      </div>
+      <div id="devices" hidden>
+        <label>Microphone<select id="input"></select></label
+        ><label>Mix output<select id="output"></select></label>
+      </div>
+      <p id="audioNote" role="status">
+        Detection briefly uses your microphone to list devices. Audio stays on
+        your device.
+      </p>
+      <p>
+        Once the mix starts, select the virtual microphone in Teams and turn off
+        noise suppression. Keep this tab open. Switch Teams back to your usual
+        microphone before ending the mix.
+      </p>
+      <button data-close>Done</button>
+    </dialog>
+    <dialog id="settings" aria-labelledby="settingsTitle">
+      <div class="row title">
+        <h2 id="settingsTitle">Settings</h2>
+        <button data-close aria-label="Close settings">@icon(x)</button>
+      </div>
+      <h3>On this browser</h3>
+      <p>
+        Volume, timer length and sound preferences are saved here when storage
+        is available. Names are only saved if you opt in. Export a text file
+        under Edit names to pass the list to another host.
+      </p>
+      <label><input id="motion" type="checkbox" /> Skip wheel animation</label>
+      <button id="clear">Forget saved names &amp; reset wheel</button>
+      <p id="saved" role="status"></p>
+      <a href="/meetings/credits.txt" target="_blank" rel="noopener"
+        >Audio, font and icon credits</a
+      >
+    </dialog>
+  </body>
+</html>

@@ -1,0 +1,66 @@
+[
+  {
+    "key": "1",
+    "title": "Applause",
+    "icon": "clap",
+    "color": "mint",
+    "loop": false,
+    "seconds": 4.5
+  },
+  {
+    "key": "2",
+    "title": "Crickets",
+    "icon": "bug",
+    "color": "lemon",
+    "loop": false,
+    "seconds": 2.8
+  },
+  {
+    "key": "3",
+    "title": "Sad trombone",
+    "icon": "horn",
+    "color": "pink",
+    "loop": false,
+    "seconds": 3.3
+  },
+  {
+    "key": "4",
+    "title": "Drumroll",
+    "icon": "drum",
+    "color": "lilac",
+    "loop": false,
+    "seconds": 3.9
+  },
+  {
+    "key": "5",
+    "title": "Victory",
+    "icon": "cup",
+    "color": "lemon",
+    "loop": false,
+    "seconds": 2.9
+  },
+  {
+    "key": "6",
+    "title": "Level up",
+    "icon": "star",
+    "color": "mint",
+    "loop": false,
+    "seconds": 1.0
+  },
+  {
+    "key": "7",
+    "title": "Time check",
+    "icon": "clock",
+    "color": "lilac",
+    "loop": false,
+    "seconds": 1.4
+  },
+  {
+    "key": "8",
+    "title": "Lobby jazz",
+    "icon": "music",
+    "color": "pink",
+    "loop": true,
+    "seconds": 40.0
+  }
+]

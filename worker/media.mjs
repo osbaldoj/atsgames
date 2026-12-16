@@ -66,6 +66,16 @@ export default {
   async fetch(request, env, ctx) {
     const { ASSETS } = env;
     const { pathname } = new URL(request.url);
+    if (pathname === "/meetings" || pathname === "/meetings/") {
+      const url = new URL(request.url);
+      url.pathname = "/meetings/";
+      const asset = await ASSETS.fetch(new Request(url, request));
+      const headers = new Headers(asset.headers);
+      headers.set("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
+      headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
+      headers.set("Cache-Control", "no-cache");
+      return new Response(asset.body, { status: asset.status, headers });
+    }
     if (pathname === snakeRoute) return snakeRankings(request,env);
     if (pathname === fruitRoute) return rankings(request,env);
     if (["/games/ratings","/games/discovery"].includes(pathname)) return community(request,env,ctx);

@@ -1,0 +1,5 @@
+Applause uses two edited CC0 field recordings by issalcake, sourced via ESC-50.
+1-115920-B-22.wav — https://freesound.org/people/issalcake/sounds/115920/
+1-115921-A-22.wav — https://freesound.org/people/issalcake/sounds/115921/
+Source clips https://github.com/karolpiczak/ESC-50/tree/master/audio
+The other seven cues are original synthesized audio.

@@ -8,7 +8,7 @@
     "not_found_handling": "404-page",
     "binding": "ASSETS",
     "run_worker_first": [
-      "/", "/es/", "/assets/video/*", "/games/*",
+      "/", "/es/", "/meetings", "/meetings/", "/assets/video/*", "/games/*",
       "!/games/art/*", "!/games/style.css",
       "!/games/sans.woff2", "!/games/display.woff2", "!/games/icon-*"
     ]
