@@ -1,6 +1,6 @@
 {
   "id": "water-sort",
-  "title": "Water Sort",
+  "title": "Color Sort",
   "family": "quick",
   "description": [
     "Pour colored layers into matching tubes across four rounds.",
@@ -33,5 +33,34 @@
     "shot1.webp",
     "shot2.webp",
     "shot3.webp"
+  ],
+  "mode": {
+    "key": "water",
+    "label": [
+      "Water",
+      "Agua"
+    ]
+  },
+  "names": [
+    "Color Sort",
+    "Ordena colores"
+  ],
+  "aliases": [
+    "Color Sort",
+    "Water Sort",
+    "Ball Sort",
+    "Ordena colores",
+    "Ordenar agua",
+    "Canicas",
+    "Bolas",
+    "Tubos"
+  ],
+  "modeLabel": [
+    "Mode",
+    "Modo"
+  ],
+  "switchLabel": [
+    "Change mode",
+    "Cambiar modo"
   ]
 }

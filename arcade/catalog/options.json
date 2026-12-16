@@ -50,7 +50,7 @@
     "missile-defense": "2026-12-15",
     "hanoi": "2026-12-15"
   },
-  "featured": ["highway-outlaws", "honey-dash", "voxel-golf", "railway-manager", "kart-racing", "drift-king"],
+  "featured": ["highway-outlaws", "honey-dash", "voxel-golf", "fruit-merge", "chess", "drift-king"],
   "shelfSize": 6,
   "mix": { "preferences": 60, "popular": 25, "discovery": 15, "perGenre": 2 },
   "newDays": 7,
@@ -73,12 +73,8 @@
     "highway-outlaws",
     "honey-dash",
     "last-signal",
-    "kart-racing",
     "fruit-merge",
     "drift-king",
-    "skate-rush",
-    "space-miner",
-    "island-tycoon",
     "chess",
     "number-grid"
   ],

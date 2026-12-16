@@ -33,5 +33,13 @@
     "shot1.webp",
     "shot2.webp",
     "shot3.webp"
-  ]
+  ],
+  "mode": {
+    "key": "balls",
+    "label": [
+      "Balls",
+      "Canicas"
+    ],
+    "parent": "water-sort"
+  }
 }

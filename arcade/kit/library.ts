@@ -38,7 +38,13 @@ export type Listing = {
   names?: string[];
   aliases?: string[];
   subtitle?: string[];
+  modeLabel?: string[];
+  switchLabel?: string[];
   modes?: {
+    controls?: string[];
+    description?: string[];
+    thumbnail?: string;
+    preview?: string;
     id: string;
     key: string;
     label: string[];

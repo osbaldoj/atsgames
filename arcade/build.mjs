@@ -29,6 +29,8 @@ for (const source of sources) {
   games.push({ offline: true, ...g, source, status: "live" });
 }
 const collections = JSON.parse(await read("arcade/collections.json"));
+const visibility = JSON.parse(await read("arcade/catalog/visibility.json"));
+const unlisted = new Set(visibility.unlisted);
 const boardModes = JSON.parse(await read("arcade/boards/manifest.json"));
 const classics = JSON.parse(await read("arcade/classics/catalog.json"));
 const classicThemes = new Map();
@@ -352,15 +354,27 @@ for (const g of games) {
         .map(async (file) => (await fs.stat(process.argv[2] + file + (file.endsWith("/") ? "index.html" : ""))).size),
     )
   ).reduce((a, b) => a + b, 0);
-  shell.push("/games/art/" + g.thumbnail);
+  if (!unlisted.has(g.id)) shell.push("/games/art/" + g.thumbnail);
 
   delete g.source;
 }
 // Index all playable entries before alternate modes are folded into parents.
 await fs.writeFile(process.argv[2] + indexPath, JSON.stringify(indexEntries(games)));
 // Each playable mode keeps its own module and save ID. Only the parent is listed.
-const catalog = games.filter((g) => !g.mode?.parent);
-await fs.writeFile(root + "/bin/titles.json",JSON.stringify(Object.fromEntries(catalog.map(g=>[g.id,{title:g.title,version:String(g.version ?? "1.0")}]))))
+const playable = games.filter((g) => !g.mode?.parent);
+const byId = new Map(games.map(g => [g.id,g]));
+const catalog = playable.filter(g => !unlisted.has(g.id));
+const visible = new Set(catalog.map(g => g.id));
+for (const id of unlisted)
+  if (!byId.has(id) || byId.get(id).mode)
+    throw Error("Invalid unlisted title: " + id);
+for (const id of [...options.featured, ...options.order, ...featured])
+  if (!visible.has(id)) throw Error("Invalid pick: " + id);
+if (visibility.closedCollections.some(id => seen.has(id) || !/^[a-z0-9-]+$/.test(id)))
+  throw Error("Invalid collection redirect");
+await fs.writeFile(process.argv[2]+"/_redirects", visibility.closedCollections.flatMap(id =>
+  ["/games/"+id+" /games/ 302", "/games/"+id+"/ /games/ 302"]).join("\n")+"\n");
+await fs.writeFile(root + "/bin/titles.json",JSON.stringify(Object.fromEntries(playable.map(g=>[g.id,{title:g.title,version:String(g.version ?? "1.0")}]))))
 for (const child of games.filter((g) => g.mode?.parent)) {
   const parent = catalog.find((g) => g.id === child.mode.parent);
   if (
@@ -369,7 +383,8 @@ for (const child of games.filter((g) => g.mode?.parent)) {
     parent.css !== child.css
   )
     throw Error("Invalid mode parent: " + child.id);
-  const modeOf = ({ id, url, mode: { key, label }, cover, shots }) => ({
+  const modeOf = ({ id, url, mode: { key, label }, cover, shots, controls, description, thumbnail }) => ({
+    controls, description, thumbnail,
     id,
     url,
     key,
@@ -409,7 +424,7 @@ for (const edition of editions) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(edition.date))
     throw Error("Bad release date");
   for (const id of edition.games) {
-    if (!catalog.some((g) => g.id === id) || releaseOrder.has(id))
+    if (!byId.has(id) || releaseOrder.has(id))
       throw Error("Invalid release " + id);
     releaseOrder.set(id, {
       added: edition.date,
@@ -419,17 +434,29 @@ for (const edition of editions) {
 }
 const videos = await fs.readdir("arcade/previews").catch(() => []);
 await fs.mkdir(root + "/previews", { recursive: true });
-for (const game of catalog) {
+async function copyPreview(id) {
+  const file = id + ".mp4";
+  if (capture || !videos.includes(file)) return;
+  const source = "arcade/previews/" + file;
+  if ((await fs.stat(source)).size > 1024 * 1024)
+    throw Error("Preview exceeds budget: " + file);
+  await fs.copyFile(source, root + "/previews/" + file);
+  return "/games/previews/" + file;
+}
+for (const game of playable) {
   const info = editorial[game.id];
   if (
     !info?.tags?.length ||
     !["board", "canvas", "webgl2"].includes(info.engine) ||
     info.similar?.some(
-      (id) => id === game.id || !catalog.some((g) => g.id === id),
+      (id) => id === game.id || !byId.has(id),
     )
   )
     throw Error("Bad discovery row: " + game.id);
   Object.assign(game, info, releaseOrder.get(game.id));
+  // A related title may now be a mode, a private bookmark or the current game.
+  game.similar = [...new Set((info.similar ?? []).map(id => byId.get(id).mode?.parent ?? id))]
+    .filter(id => id !== game.id && visible.has(id));
   game.aliases = [
     ...new Set([...(game.aliases ?? []), ...(searchAliases[game.id] ?? [])]),
   ];
@@ -452,14 +479,10 @@ for (const game of catalog) {
         (!h.offline || game.offline),
     )
     .map((h) => h.id);
-  const file = game.id + ".mp4";
-  if (!capture && videos.includes(file)) {
-    const source = "arcade/previews/" + file;
-    if ((await fs.stat(source)).size > 1024 * 1024)
-      throw Error("Preview exceeds budget: " + file);
-    await fs.copyFile(source, root + "/previews/" + file);
-    game.preview = "/games/previews/" + file;
-  }
+  if (unlisted.has(game.id)) game.hubs = [];
+  game.preview = await copyPreview(game.id);
+  for (const mode of game.modes ?? [])
+    if (mode.id !== game.id) mode.preview = await copyPreview(mode.id);
 }
 const hubs = collections.map(({ id, names, searchNames, copy, picks, members: curated }) => {
   const members = catalog.filter((g) => g.hubs.includes(id));
@@ -490,6 +513,7 @@ const hreflang = [...homeEditions, { ...primary, code: "x-default" }]
       `<link rel="alternate" hreflang="${code}" href="${site.domain + path}">`,
   )
   .join("\n");
+const encodeData = value => JSON.stringify(value).replaceAll("&", "&amp;").replaceAll("'", "&#39;");
 function staticCatalog(g, edition) {
   const { path, index } = edition;
   const studio = path + site.studioPath + "/";
@@ -539,7 +563,11 @@ for (const { path, edition, g } of pages) {
   await fs.mkdir(folder, { recursive: true });
   const home = homeMetadata(catalog.length, edition.index);
   const title = !g ? home.title : hubs.includes(g) ? collectionTitle(g, edition.index) : gameTitle(g.title, edition.index);
+  // Unlisted games retain their own playable pages, never the public index.
+  const direct = unlisted.has(g?.id);
   const html = template
+    .replace("</head>", (direct ? '<meta name="robots" content="noindex, follow">' : "") + "</head>")
+    .replace("<body ", direct ? "<body data-direct='" + encodeData(g) + "' " : "<body ")
     .replace('<html lang="en">', `<html lang="${edition.code}">`)
     .replace("</head>", (g ? "" : hreflang) + "</head>")
     .replaceAll("$title", encode(title))
@@ -555,7 +583,7 @@ for (const { path, edition, g } of pages) {
     )
     .replace(
       "$catalog",
-      JSON.stringify(catalog).replaceAll("&", "&amp;").replaceAll("'", "&#39;"),
+      encodeData(catalog),
     );
   await fs.writeFile(folder + "index.html", html);
 }
@@ -590,7 +618,8 @@ await save(
     JSON.stringify(shell) +
     ", games=" +
     JSON.stringify(
-      catalog.map(({ id, cover, thumbnail, assets, modes }) => ({
+      playable.map(({ id, cover, thumbnail, assets, modes, title, names, downloadBytes }) => ({
+        direct: unlisted.has(id) ? { id, title, names, bytes: downloadBytes } : undefined,
         id,
         cover,
         thumbnail,

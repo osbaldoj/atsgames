@@ -1,7 +1,11 @@
 import { type Copy, q } from "./core";
 import type { Listing } from "./library";
 
-type Reply = { ids?: string[]; error?: boolean };
+type Download = Pick<
+  Listing,
+  "id" | "title" | "names" | "bytes" | "downloadBytes"
+>;
+type Reply = { ids?: string[]; direct?: Download[]; error?: boolean };
 export async function ask(action: string, id?: string): Promise<Reply> {
   const registration = await navigator.serviceWorker.getRegistration("/games/");
   if (!registration?.active) throw Error("Worker unavailable");
@@ -33,12 +37,20 @@ export async function downloads(
   );
   const slot = q("#downloads");
   const format = (bytes: number) => (bytes / 1e6).toFixed(1) + " MB";
-  const bytes = (g: Listing) => g.downloadBytes ?? g.bytes;
+  const bytes = (g: Download) => g.downloadBytes ?? g.bytes;
   async function draw() {
     try {
-      const { ids } = await ask("inventory");
+      const { ids, direct = [] } = await ask("inventory");
       if (!ids) throw Error();
-      const local = catalog.filter((g) => ids.includes(g.id));
+      const local: Download[] = catalog.filter((g) => ids.includes(g.id));
+      // Only include retired games that are actually installed on this device.
+      for (const g of direct) {
+        if (local.some((entry) => entry.id === g.id)) continue;
+        local.push({
+          ...g,
+          title: g.names ? t(g.names[0], g.names[1]) : g.title,
+        });
+      }
       slot.innerHTML = `<p>${local.length ? t("Games saved in this browser", "Juegos en este navegador") + " · " + local.length + " · ≈ " + format(local.reduce((n, g) => n + bytes(g), 0)) : t("No games downloaded yet.", "Todavía no hay descargas.")}</p>
  ${local.map((g) => `<div class="download-row"><a href="/games/${g.id}/">${g.title}<small>${format(bytes(g))}</small></a><button data-remove="${g.id}">${t("Remove", "Quitar")}</button></div>`).join("")}
  <p>${t("Removing a download keeps your scores and saves. Sizes are estimates and exclude the catalog.", "Quitar una descarga conserva las marcas y partidas. El tamaño es aproximado y excluye el catálogo.")}</p><a href="/games/offline-games/">${t("Explore offline games", "Ver juegos sin conexión")} →</a>`;
@@ -50,7 +62,8 @@ export async function downloads(
           button.disabled = true;
           try {
             await ask("remove", g.id);
-            refresh(g);
+            const original = catalog.find((entry) => entry.id === g.id);
+            if (original) refresh(original);
             await draw();
           } catch {
             button.disabled = false;

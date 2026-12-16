@@ -67,6 +67,10 @@ import { notify } from "./kit/feedback";
 const previousStudio = legacyStudioTarget(new URL(location.href));
 if (previousStudio) location.replace(previousStudio);
 const catalog: Listing[] = JSON.parse(document.body.dataset.games!);
+// Only a bookmarked unlisted page includes a separate launch descriptor.
+const routes: Listing[] = document.body.dataset.direct
+  ? [...catalog, JSON.parse(document.body.dataset.direct)]
+  : catalog;
 const main = q("main"),
   dialog = q<HTMLDialogElement>("dialog");
 let raw: string | null = null;
@@ -113,7 +117,7 @@ const es = state.language === "es",
   i = +es,
   t: Copy = (a, b) => (es ? b : a);
 document.documentElement.lang = state.language;
-for (const g of catalog) {
+for (const g of routes) {
   if (g.names) g.title = g.names[i];
   if (/^ja(?:-|$)|-JP$/i.test(navigator.language))
     g.title = g.title.replaceAll("Sudoku", "Number Place");
@@ -157,7 +161,7 @@ const homePath = () => (standalone() || !navigator.onLine ? appScope : entry);
 window.addEventListener("online", () => {
   if (phase === "browse") void registration?.update().catch(() => {});
 });
-let selected = findListing(catalog, location.pathname.split("/")[2]);
+let selected = findListing(routes, location.pathname.split("/")[2]);
 let game: Game | undefined,
   phase = "browse",
   beforeInstall: (Event & { prompt?: () => Promise<void> }) | undefined;
@@ -222,7 +226,7 @@ function settings() {
   const manager = q("#manage-downloads");
   if (manager)
     manager.onclick = () =>
-      void downloads(catalog, t, modal, (g) => {
+      void downloads(routes, t, modal, (g) => {
         const offline = q<HTMLButtonElement>("#offline");
         if (offline && selected && owns(g, selected.id))
           void storage(g, offline);
@@ -323,7 +327,7 @@ if ("serviceWorker" in navigator) {
         const button = q<HTMLButtonElement>("#offline");
         if (button && selected && r.active && button.hidden) {
           button.hidden = false;
-          void storage(findListing(catalog, selected.id) ?? selected, button);
+          void storage(findListing(routes, selected.id) ?? selected, button);
         }
       };
       refreshOffline();
@@ -554,7 +558,7 @@ main.addEventListener("click", (e) => {
     !e.altKey &&
     !e.shiftKey
   ) {
-    const item = findListing(catalog, pick.pathname.split("/")[2]);
+    const item = findListing(routes, pick.pathname.split("/")[2]);
     if (item) {
       e.preventDefault();
       history.pushState(
@@ -572,12 +576,12 @@ main.addEventListener("click", (e) => {
   const { quick, save } = button.dataset;
   if (quick) {
     const next = new URL(quick, location.href);
-    const item = findListing(catalog, next.pathname.split("/")[2]);
+    const item = findListing(routes, next.pathname.split("/")[2]);
     if (!item) return;
     history.pushState({ fromArcade: isHome(), arcadeHome: entry }, "", next);
     list(item, e);
   } else if (save) {
-    const item = findListing(catalog, save)!;
+    const item = findListing(routes, save)!;
     const on = isFavorite(item, state);
     state.favorites = on
       ? state.favorites.filter((id) => !owns(item, id))
@@ -650,7 +654,7 @@ function list(item: Listing, quick?: MouseEvent) {
  <h1>${g.classic ? g.title : g.title.split(" ").join(" <br>")}</h1>
  <p>${g.description[i]}</p>
  ${mission ? `<div class="mission">${mission} <a href="${modeUrl(item, g.id)}">${t("Normal game", "Partida normal")}</a></div>` : ""}
- ${item.modes ? `<div class="mode-switch" role="group" aria-label="${t("Board size", "Tamaño del tablero")}">${item.modes.map((m) => `<button data-mode="${m.key}" aria-pressed="${mode === m}">${m.label[i]}</button>`).join("")}</div>` : ""}
+ ${item.modes ? `<div class="mode-switch" role="group" aria-label="${item.modeLabel?.[i] ?? t("Board size", "Tamaño del tablero")}">${item.modes.map((m) => `<button data-mode="${m.key}" aria-pressed="${mode === m}">${m.label[i]}</button>`).join("")}</div>` : ""}
  <div class="row">${action("play", special ? t("Play challenge", "Jugar reto") : checkpoint(item, state, t)?.id === g.id ? t("Continue", "Continuar") : t("Play now", "Jugar ahora"), true)}${btn("favorite", "heart", t("Favorite", "Favorito"))}</div>
  </div></section>
  <div class="below game-social"><div>${deviceBadges(g,t)}<small>${labels(t).time[duration(g)]}</small><span>${svg("pad")}${g.opponent ? t("1–2 players · Vs. computer or local", "1–2 jugadores · Contra la máquina o en local") : g.classic && g.players === 2 ? t("2 local players", "2 jugadores locales") : g.players === 1 || ((typeof __ROOMS__ === "undefined" || !__ROOMS__) && !g.local) ? t("1 player", "1 jugador") : t("1–2 players", "1–2 jugadores")}</span></div>${"serviceWorker" in navigator && g.offline ? '<button id="offline" disabled hidden></button>' : ""}</div>
@@ -865,7 +869,7 @@ window.onpopstate = () => {
   party?.dispose();
   party = undefined;
   stop();
-  list(findListing(catalog, location.pathname.split("/")[2]) ?? catalog[0]);
+  list(findListing(routes, location.pathname.split("/")[2]) ?? catalog[0]);
 };
 window.addEventListener("pagehide", () => {
   if (phase === "running") pause();
@@ -896,7 +900,7 @@ function panel(title: string, body: string, mode: "end" | "paused" | "error") {
   if (mode === "end" && selected)
     rating(
       q("#panel section"),
-      findListing(catalog, selected.id)!.id,
+      findListing(routes, selected.id)!.id,
       t,
       true,
       track,
@@ -904,10 +908,10 @@ function panel(title: string, body: string, mode: "end" | "paused" | "error") {
     );
   q("#exit").onclick = home;
   if (selected?.modes) {
-    const item = findListing(catalog, selected.id)!;
+    const item = findListing(routes, selected.id)!;
     q("#exit").insertAdjacentHTML(
       "beforebegin",
-      action("change-mode", t("Change size", "Cambiar tamaño")),
+      action("change-mode", item.switchLabel?.[i] ?? t("Change size", "Cambiar tamaño")),
     );
     q("#change-mode").onclick = () => {
       stop();
@@ -1018,7 +1022,7 @@ async function start(g: Listing, restart = false, gesture?: Event) {
     return;
   }
   stop(true);
-  reports.begin(findListing(catalog, g.id)?.id ?? g.id, restart);
+  reports.begin(findListing(routes, g.id)?.id ?? g.id, restart);
   const token = generation,
     loadingAt = performance.now();
   selected = g;
@@ -1072,9 +1076,9 @@ async function start(g: Listing, restart = false, gesture?: Event) {
     replay = false;
   roundActive = true;
   function beginRound() {
-    if (replay) reports.begin(findListing(catalog, g.id)?.id ?? g.id, true);
+    if (replay) reports.begin(findListing(routes, g.id)?.id ?? g.id, true);
     ended = false;
-    if (!restart && !replay) track("start", findListing(catalog, g.id)!.id);
+    if (!restart && !replay) track("start", findListing(routes, g.id)!.id);
     event("game_start", {
       id: g.id,
       loadMs: replay ? 0 : loadMs,
@@ -1091,7 +1095,7 @@ async function start(g: Listing, restart = false, gesture?: Event) {
           "achievement",
         );
       },
-      (id) => findListing(catalog, id)?.id ?? id,
+      (id) => findListing(routes, id)?.id ?? id,
     );
   }
   function round(state: "play" | "pause" | "end" | "reset") {

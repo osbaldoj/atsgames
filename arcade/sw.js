@@ -69,7 +69,7 @@ self.addEventListener("fetch", (e) => {
         req.mode === "navigate" &&
         games.some(
           (g) =>
-            g.assets[0] === path ||
+            (!g.direct && g.assets[0] === path) ||
             g.legacy?.some((id) => path === "/games/" + id + "/"),
         )
       ) {
@@ -118,8 +118,10 @@ self.addEventListener("message", (event) => {
           const keys = new Set(await caches.keys());
           const candidates = games.filter((g) => keys.has(local(g)));
           const valid = await Promise.all(candidates.map(installed));
+          const saved = candidates.filter((_, i) => valid[i]);
           event.ports[0].postMessage({
-            ids: candidates.filter((_, i) => valid[i]).map((g) => g.id),
+            ids: saved.map((g) => g.id),
+            direct: saved.filter((g) => g.direct).map((g) => g.direct),
           });
         } catch {
           event.ports[0].postMessage({ error: true });
