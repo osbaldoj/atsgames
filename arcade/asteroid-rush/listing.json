@@ -1,10 +1,9 @@
 {
   "id": "asteroid-rush",
   "title": "Asteroid Rush",
-  "family": "quick",
   "description": [
-    "Shatter rocks into fragments and slip through the gaps with a shield pulse.",
-    "Fragmenta asteroides y esquiva los restos con un pulso de escudo."
+    "Dive for crystals, split amber cores and turn incoming blasts into points with a well-timed pulse.",
+    "Recoge cristales, rompe núcleos ámbar y devuelve los impactos con el pulso para sumar puntos."
   ],
   "genre": [
     "Space flight",
@@ -23,14 +22,14 @@
     "gamepad"
   ],
   "controls": [
-    "Drag or use arrows. Auto-fire targets the nearest rock. Press Space to shield.",
-    "Arrastra o usa las flechas. Disparas al asteroide más cercano. Espacio activa el escudo."
+    "Drag, steer with arrows or use the stick. Fire is automatic. Press Space, gamepad A or Pulse just before impact.",
+    "Arrastra, usa las flechas o la palanca. Tu nave dispara sola. Usa Espacio, A del mando o Pulso justo antes del impacto."
   ],
   "orientations": [
     "portrait",
     "landscape"
   ],
-  "version": "1.0",
+  "version": "2.0",
   "readySelector": ".quick-play",
   "cover": "cover.webp",
   "shots": [

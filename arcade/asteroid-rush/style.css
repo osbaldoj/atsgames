@@ -1,0 +1,302 @@
+.ar-shell {
+  --ion: #67f4ef;
+  position: absolute;
+  inset: var(--top) var(--x) var(--bottom);
+  pointer-events: auto;
+  display: grid;
+  grid-template-areas: "info" "well" "bar";
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 10px;
+  font-variant-numeric: tabular-nums;
+  color: #f2faff;
+  touch-action: none;
+}
+.ar-info {
+  grid-area: info;
+  display: grid;
+  gap: 5px;
+}
+.ar-title {
+  display: none;
+  font:
+    italic 800 clamp(25px, 4vw, 58px)/0.98 Race,
+    sans-serif;
+  text-transform: uppercase;
+}
+.ar-title em {
+  color: var(--ion);
+}
+.ar-stats {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-right: 152px;
+}
+.ar-stats strong {
+  font:
+    800 clamp(22px, 6vw, 32px)/1.12 Inter,
+    sans-serif;
+  letter-spacing: -0.04em;
+}
+.ar-stats small {
+  font-size: 12px;
+  color: #b8cce1;
+}
+.ar-health {
+  font-size: 19px;
+  letter-spacing: 2px;
+  color: #ff7685;
+  line-height: 1;
+}
+.ar-row,
+.ar-telemetry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: 800;
+  gap: 6px;
+}
+.ar-wave {
+  color: var(--ion);
+  font-size: 14px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.ar-track {
+  height: 4px;
+  overflow: hidden;
+  background: #2d435b;
+  border-radius: 10px;
+}
+.ar-track i {
+  display: block;
+  height: 100%;
+  background: var(--ion);
+}
+.ar-telemetry {
+  color: #b6cced;
+  font-size: 13px;
+  line-height: 1.1;
+}
+.ar-telemetry b {
+  color: #ffce68;
+}
+.ar-well {
+  grid-area: well;
+  touch-action: none;
+  min-width: 0;
+  min-height: 0;
+  cursor: crosshair;
+}
+.ar-bar {
+  grid-area: bar;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ar-guide {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  color: #e0ebff;
+  font-size: clamp(12px, 3.6vw, 16px);
+  line-height: 1.3;
+  font-weight: 600;
+  min-height: 4em;
+}
+.ar-guide .warn {
+  color: #ffb6ac;
+}
+.ar-shell button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  min-width: 44px;
+  padding: 0 10px;
+  border: 0;
+  color: #f5faff;
+  background: #192e4b;
+  font: inherit;
+  font-weight: 750;
+  text-align: center;
+  border-radius: 13px;
+}
+.ar-shell .ar-skip {
+  background: none;
+  font-size: 22px;
+  color: #adbfdd;
+  padding: 0;
+}
+.ar-shell [data-act] {
+  flex-direction: column;
+  min-height: 62px;
+  min-width: 100px;
+  color: #02202c;
+  background: var(--ion);
+  font-size: 18px;
+  box-shadow:
+    inset 0 -4px #0002,
+    0 4px 24px #00ced22b;
+}
+.ar-shell [data-act].charging {
+  background: linear-gradient(
+    90deg,
+    #185968 var(--energy),
+    #193248 var(--energy)
+  );
+  color: #fff;
+}
+.ar-shell [data-act] small {
+  font:
+    700 12px Inter,
+    sans-serif;
+  opacity: 0.85;
+}
+.ar-shell button:focus-visible {
+  outline: 3px solid #ffcf68;
+  outline-offset: 2px;
+}
+.ar-shell button:active {
+  filter: brightness(1.22);
+}
+.ar-menu {
+  color: #e8faff;
+  border-radius: 22px;
+  border: 1px solid #488893;
+  padding: 22px;
+  max-width: min(360px, 92vw);
+  max-height: 90dvh;
+  overflow: auto;
+  background: linear-gradient(145deg, #142844, #071225);
+  text-align: center;
+  overscroll-behavior: contain;
+}
+.ar-menu::backdrop {
+  background: #02091ac9;
+}
+.ar-menu h2 {
+  font:
+    italic 800 34px/1 Race,
+    sans-serif;
+  margin: 0;
+  text-transform: uppercase;
+}
+.ar-menu p {
+  margin: 15px 0;
+  line-height: 1.45;
+  color: #c0d7ee;
+}
+.ar-menu button {
+  width: 100%;
+  margin-top: 9px;
+  min-height: 48px;
+}
+.ar-menu button:first-of-type {
+  background: var(--ion);
+  color: #002633;
+}
+@media (max-width: 430px) {
+  .ar-stats {
+    flex-direction: column;
+    gap: 2px;
+  }
+}
+@media (min-aspect-ratio: 1/1) and (min-width: 510px) {
+  .ar-shell {
+    grid-template-columns: minmax(170px, 32%) minmax(0, 1fr);
+    grid-template-areas: "info well" "bar well";
+    grid-template-rows: 1fr 1fr;
+    max-width: 1200px;
+    margin: auto;
+    column-gap: clamp(12px, 3vw, 50px);
+  }
+  .ar-info {
+    align-self: end;
+    gap: 12px;
+    padding-top: 54px;
+  }
+  .ar-title {
+    display: block;
+  }
+  .ar-stats {
+    margin: 0;
+    gap: 7px;
+  }
+  .ar-stats strong {
+    font-size: clamp(30px, 4vw, 54px);
+  }
+  .ar-stats small,
+  .ar-telemetry,
+  .ar-wave {
+    font-size: clamp(13px, 1.7vw, 18px);
+  }
+  .ar-health {
+    font-size: clamp(19px, 2.3vw, 30px);
+  }
+  .ar-bar {
+    flex-direction: column;
+    align-items: stretch;
+    align-self: start;
+  }
+  .ar-guide {
+    font-size: clamp(13px, 1.65vw, 17px);
+  }
+  body:has(.ar-shell) #tools {
+    left: max(var(--x), 50vw - 600px);
+    right: auto;
+  }
+}
+@media (max-height: 550px) and (orientation: landscape) {
+  .ar-title {
+    display: none;
+  }
+  .ar-info {
+    gap: 5px;
+  }
+  .ar-bar {
+    gap: 4px;
+  }
+  .ar-shell {
+    gap: 6px;
+    grid-template-rows: auto 1fr;
+  }
+  .ar-shell [data-act] {
+    min-height: 46px;
+    flex-direction: row;
+    gap: 12px;
+    font-size: 16px;
+  }
+  .ar-stats strong {
+    font-size: 24px;
+  }
+  .ar-guide {
+    font-size: 13px;
+    min-height: 3.8em;
+  }
+  .ar-menu {
+    padding: 12px;
+    max-width: min(450px, 90vw);
+  }
+  .ar-menu h2 {
+    font-size: 23px;
+  }
+  .ar-menu p {
+    margin: 5px 0;
+    font-size: 14px;
+  }
+  .ar-menu button {
+    min-height: 44px;
+    margin-top: 5px;
+  }
+}
+
+.ar-stats {
+  min-height: 46px;
+}
+@media (min-aspect-ratio: 1/1) and (min-width: 510px) {
+  .ar-stats {
+    min-height: 0;
+  }
+}
