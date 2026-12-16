@@ -1,3 +1,5 @@
+import { bodies } from "./body";
+import type { DriveAudio } from "./audio";
 import type { WebGLRenderer } from "three";
 import type { GameContext } from "../kit/core";
 import { cars } from "./garage";
@@ -12,6 +14,7 @@ import {
   requirement,
   slots,
   stock,
+  tint,
   type Part,
 } from "./custom";
 import { Studio } from "./studio";
@@ -31,11 +34,32 @@ function icon(i: number) {
     '"/></svg>'
   );
 }
+// Use the actual chassis dimensions for the six selector silhouettes.
+function profile(index: number) {
+  const {
+    cabin: [a, b, c, e],
+    axle,
+    r,
+    roof,
+    nose,
+    deck,
+    length: l,
+  } = bodies[index];
+  const color = tint(stock(index), "paint").toString(16).padStart(6, "0");
+  return `<svg aria-hidden="true" viewBox="-2.45 -2.08 4.9 2.25">
+ <g transform="scale(1 -1)">
+ <path fill="#${color}" d="M-${l} .24V${nose * 0.77}Q-${l} ${nose} ${a} .89 L${b} ${roof} H${c} L${e} ${deck} H${l} V.24Z"/>
+ <path fill="#121828" d="M${a + 0.16} .94L${b + 0.04} ${roof - 0.08} H${c - 0.05} L${e - 0.17} .94Z"/>
+ <path stroke="#fff" stroke-width=".052" d="M-${l} .65h.35"/>
+ ${[-axle, axle].map((x) => `<circle cx="${x}" cy="${r}" r="${r}" fill="#080914"/><circle cx="${x}" cy="${r}" r="${r * 0.58}" fill="#a2b6d1"/>`).join("")}
+ </g></svg>`;
+}
 export function workshop(
   ctx: GameContext,
   renderer: WebGLRenderer,
   shop: HTMLElement,
   challenge: string,
+  mix: DriveAudio,
   apply: (car: number) => void,
   exit: () => void,
 ) {
@@ -43,8 +67,9 @@ export function workshop(
   const get = <T extends HTMLElement = HTMLButtonElement>(id: string) =>
     shop.querySelector<T>("#" + id)!;
   shop.innerHTML = `<div id="preview"><div class="shopTop"><div><h2 id="garageTitle">${t("Custom Garage", "Taller")}</h2><span id="currentRun"></span></div><b id="wallet"></b></div>
- <div class="viewControls"><button id="sun"></button><span>${t("Drag to orbit", "Arrastra para girar")}</span><button id="compare"></button></div></div>
+ <div class="orbitHint">${t("Drag to rotate", "Arrastra para girar")}</div><div class="viewControls"><button id="sun"></button><button id="angle" title="${t("Camera angle", "Ángulo de cámara")}">${t("View", "Vista")}</button><button id="rev">${t("Rev", "Acelerar")}</button><button id="compare"></button></div></div>
  <div class="bench"><div class="selection"><button id="prevCar" aria-label="${t("Previous car", "Auto anterior")}">‹</button><button id="swap"></button><button id="nextModel" aria-label="${t("Next car", "Auto siguiente")}">›</button></div>
+ <div id="lineup" ${challenge ? "hidden" : ""}>${cars.map((model, i) => `<button data-model="${i}" title="${model.name}" aria-label="${model.name}">${profile(i)}</button>`).join("")}</div>
  <div id="progression"><span id="nextCar"></span><progress id="garageGoal" aria-labelledby="nextCar"></progress></div>
  <div class="rackScroll"><div id="overview">
  <div id="builds"><b>${t("Design", "Diseño")}</b>${Array.from({ length: slots }, (_, i) => `<button data-slot="${i}">${String.fromCharCode(65 + i)}</button>`).join("")}</div>
@@ -73,6 +98,7 @@ export function workshop(
     get("compare").textContent = compare
       ? t("My design", "Mi diseño")
       : t("Compare", "Comparar");
+    shop.classList.toggle("comparing", compare);
     get("compare").setAttribute("aria-pressed", String(compare));
     studio!.show(car, compare ? stock(car) : draft, !compare && tab === 5);
   }
@@ -93,6 +119,18 @@ export function workshop(
       locked = best < model.record;
     const next = locked ? model : cars.find((c) => c.record > best);
     shop.dataset.car = String(car);
+    shop.classList.toggle("lockedModel", locked);
+    get("lineup")
+      .querySelectorAll("button")
+      .forEach((button, i) => {
+        button.setAttribute("aria-pressed", String(i === car));
+        button.classList.toggle("locked", best < cars[i].record);
+        button.setAttribute(
+          "aria-label",
+          cars[i].name +
+            (best < cars[i].record ? " · " + cars[i].record + " m" : ""),
+        );
+      });
     get("wallet").textContent = "◆ " + (saved.coins || 0);
     get("swap").innerHTML =
       `<small>${challenge || t(model.type[0], model.type[1]) + " · 0" + (car + 1) + " / 0" + cars.length}</small>${model.name}`;
@@ -118,7 +156,7 @@ export function workshop(
     ]
       .map(
         ([label, value]) =>
-          `<div>${label}<progress value="${value}"></progress></div>`,
+          `<div>${label} <b>${Math.round(Number(value) * 100)}</b><progress aria-label="${label}" value="${value}"></progress></div>`,
       )
       .join("");
     get("overview").hidden = tab >= 0;
@@ -181,6 +219,7 @@ export function workshop(
   function edit(i: number) {
     tab = i;
     shop.classList.toggle("editing", i >= 0);
+    shop.classList.toggle("fxTab", i === 5);
     if (i >= 0) {
       pickers.innerHTML = categories[i].parts
         .map(
@@ -192,11 +231,15 @@ export function workshop(
                 const price = cost(saved, car, p, j),
                   label = t(...o.label),
                   tag = price === Infinity ? "◈" : price ? price + " ◆" : "";
-                return `<button data-part="${p}" data-i="${j}" aria-label="${label} ${tag}" title="${label} ${tag}" ${o.color ? 'style="--swatch:#' + o.color.toString(16).padStart(6, "0") + '"' : ""}>${p === "paint" ? "" : label}${tag ? "<small>" + tag + "</small>" : ""}</button>`;
+                return `<button data-part="${p}" data-i="${j}" aria-label="${label} ${tag}" title="${label} ${tag}" ${o.color !== undefined ? 'data-color="' + o.color.toString(16).padStart(6, "0") + '"' : ""}>${p === "paint" ? "" : label}${tag ? "<small>" + tag + "</small>" : ""}</button>`;
               })
               .join("")}</div>`,
         )
         .join("");
+      for (const swatch of pickers.querySelectorAll<HTMLElement>(
+        "[data-color]",
+      ))
+        swatch.style.setProperty("--swatch", "#" + swatch.dataset.color);
       if (i === 4) lighting(2);
     }
     rack.scrollTop = 0;
@@ -204,6 +247,8 @@ export function workshop(
     refresh();
   }
   function select(index: number, target = active(saved, index)) {
+    angle = remaining = rev = 0;
+    get("rev").classList.remove("revving");
     car = index;
     slot = target;
     draft = drafts.get(index + "_" + target) ?? design(saved, index, target);
@@ -212,6 +257,30 @@ export function workshop(
   function cycle(n: number) {
     if (!challenge) select((car + n + cars.length) % cars.length);
   }
+  let angle = 0,
+    remaining = 0,
+    rev = 0;
+  const views = [0.95, 1.57, 2.48, Math.PI, 0];
+  shop.addEventListener(
+    "click",
+    (e) => {
+      if ((e.target as Element).closest("button:not([data-part]):not(#rev)"))
+        mix.play("tap");
+    },
+    true,
+  );
+  get("angle").onclick = () =>
+    studio!.focus(views[(angle = (angle + 1) % views.length)]);
+  get("rev").onclick = () => {
+    remaining = 1.55;
+    mix.play("shift", 0, 0.45);
+  };
+  get("lineup").onclick = (e) => {
+    const item = (e.target as Element).closest<HTMLButtonElement>(
+      "[data-model]",
+    );
+    if (!challenge && item) select(+item.dataset.model!);
+  };
   get("prevCar").onclick = () => cycle(-1);
   get("nextModel").onclick = get("swap").onclick = () => cycle(1);
   get("sun").onclick = () => lighting((studio!.light + 1) % 3);
@@ -222,6 +291,7 @@ export function workshop(
       return;
     }
     compare = true;
+    drive.disabled = false;
     drive.textContent = t("My design", "Mi diseño");
     get("saveDesign").hidden = true;
     display();
@@ -257,7 +327,7 @@ export function workshop(
     if (!el) return;
     draft[el.dataset.part! as Part] = +el.dataset.i!;
     refresh();
-    ctx.audio.tone(560, 790, 0.066, 0.052, "triangle");
+    mix.play("install");
   };
   function commit(stay: boolean) {
     if (compare) {
@@ -274,6 +344,7 @@ export function workshop(
         t("Confirm", "Confirmar") + " · " + total + " ◆";
       return;
     }
+    mix.play(total ? "unlock" : "install");
     ctx.save(update);
     apply(car);
     if (stay) {
@@ -290,6 +361,12 @@ export function workshop(
   drive.onclick = () => commit(false);
   get("saveDesign").onclick = () => commit(true);
   return {
+    get car() {
+      return car;
+    },
+    get rev() {
+      return rev;
+    },
     open(index: number, running: boolean) {
       drafts.clear();
       source = index;
@@ -306,7 +383,13 @@ export function workshop(
       else exit();
     },
     draw(dt: number) {
-      studio?.draw(dt);
+      const old = remaining;
+      remaining = Math.max(0, remaining - dt);
+      rev = Math.min(1, (1.55 - remaining) * 3.4, remaining * 1.22);
+      if (old > 0.68 && remaining <= 0.68) mix.play("vent");
+      if (old !== remaining)
+        get("rev").classList.toggle("revving", remaining > 0);
+      studio?.draw(dt, rev);
     },
     resize() {
       if (studio) studio.dirty = true;

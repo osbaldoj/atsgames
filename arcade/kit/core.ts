@@ -56,6 +56,7 @@ export interface Game {
     resume: () => void,
   ) => void;
   shareResult?: () => { text: string; url: string } | undefined;
+  resultSound?: (won: boolean) => void;
   canChallenge?: () => boolean;
   recordKey?: () => string;
   replay?: () => { seed: number; level: number; race?: RaceSetup };

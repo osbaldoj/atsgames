@@ -1230,7 +1230,8 @@ async function start(g: Listing, restart = false, gesture?: Event) {
         }
       };
     }
-    audio.result(victory || record);
+    if (game?.resultSound) game.resultSound(victory || record);
+    else audio.result(victory || record);
   }
   try {
     if (

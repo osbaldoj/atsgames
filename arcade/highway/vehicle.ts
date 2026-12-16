@@ -1,6 +1,7 @@
 import * as T from "three";
 import { Model, ink } from "../kit/scene";
 import type { Kind } from "./sim";
+import { contactShadow } from "./finish";
 import { paints } from "./garage";
 const orange = 0xff480c,
   cream = 0xffeaca;
@@ -29,8 +30,11 @@ export function vehicle(
         : traffic[index],
     glass = 0x222844;
   if (kind === "coin") {
-    m.cylinder(0xff9d00, 0, 0.97, 0, 0.47, 0.47, 0.16, 10, 0, Math.PI / 2);
-    m.cylinder(0xffea58, 0, 0.97, 0, 0.38, 0.38, 0.18, 10, 0, Math.PI / 2);
+    for (const z of [-0.084, 0.084])
+      m.add(new T.TorusGeometry(0.402, 0.039, 5, 22), 0xffda57, 0, 0.97, z);
+
+    m.cylinder(0xff9d00, 0, 0.97, 0, 0.47, 0.47, 0.16, 22, 0, Math.PI / 2);
+    m.cylinder(0xffea58, 0, 0.97, 0, 0.38, 0.38, 0.18, 22, 0, Math.PI / 2);
     m.box(0xff8c00, 0, 0.97, 0, 0.25, 0.25, 0.21, 0, 0, 0.785);
   } else if (kind === "cone") {
     m.box(ink, 0, 0.07, 0, 0.66, 0.14, 0.66);
@@ -43,6 +47,64 @@ export function vehicle(
       m.box(orange, i * 0.47, 0.65, 0, 0.26, 0.73, 0.44, 0, 0, -0.41);
   } else {
     const wide = hero ? 2.08 : 1.94;
+    if (!hero) {
+      // Fewer stations and no separate glass draw for pooled road traffic.
+      const tint = new T.Color(paint)
+        .lerp(new T.Color(0xffecd5), 0.26)
+        .getHex();
+      m.box(ink, 0, 0.31, 2.028, 1.92, 0.13, 0.114);
+      m.box(0x343246, 0, 0.421, 2.067, 1.87, 0.065, 0.04);
+      m.box(0x8e91a7, 0, 0.881, 2.085, 1.7, 0.025, 0.034);
+      m.box(0xbb2335, 0, 1.412, 0.832, 0.57, 0.027, 0.036);
+      for (const s of [-1, 1]) {
+        m.box(tint, s * 0.94, 0.903, 0.04, 0.091, 0.056, 3.87, 0, 0, s * 0.32);
+        m.box(ink, s * 0.936, 0.31, 0, 0.1, 0.122, 1.89);
+        m.box(0x9899a7, s * 0.98, 0.796, 0.116, 0.024, 0.031, 0.162);
+        m.box(0x9899a7, s * 0.98, 0.796, 0.778, 0.024, 0.031, 0.162);
+        m.box(0x201e35, s * 0.968, 0.658, 0.34, 0.031, 0.483, 0.021);
+        m.box(0xc4c4cd, s * 0.686, 0.265, 2.076, 0.238, 0.116, 0.16);
+        m.box(0x141529, s * 0.686, 0.266, 2.17, 0.201, 0.077, 0.012);
+        m.box(0xff2a16, s * 0.779, 0.438, 2.092, 0.247, 0.042, 0.026);
+        m.box(0x12131e, s * 0.621, 0.48, -2.006, 0.47, 0.129, 0.101);
+        if (taxi)
+          for (let i = 0; i < 10; i++)
+            m.box(
+              ink,
+              s * 0.982,
+              0.689 + (i % 2) * 0.089,
+              0.162 * i - 0.74,
+              0.036,
+              0.089,
+              0.157,
+            );
+        if (van) {
+          m.box(0x333348, s * 0.036, 1.577, 2.156, 0.031, 1.321, 0.042);
+          m.box(0xbcbdc9, s * 0.128, 1.083, 2.165, 0.137, 0.041, 0.051);
+          m.box(0xe63928, s * 0.829, 2.168, 2.14, 0.215, 0.077, 0.063);
+        } else if (!suv && !pickup) {
+          m.box(
+            0x384363,
+            s * 0.681,
+            1.203,
+            1.059,
+            0.118,
+            0.014,
+            0.593,
+            0.56,
+            0,
+            s * 0.12,
+          );
+          m.box(ink, s * 0.875, 1.18, 0.917, 0.046, 0.074, 0.954, 0.565);
+          if (cop) {
+            m.box(ink, s * 0.82, 0.496, -2.046, 0.073, 0.56, 0.124);
+            m.box(0x363d56, s * 0.773, 0.687, -2.061, 0.243, 0.04, 0.067);
+            m.box(0xfbc86e, s * 0.902, 1.071, 1.214, 0.057, 0.081, 0.348, 0.56);
+            m.box(0x17192a, s * 0.572, 1.68, 0.497, 0.023, 0.483, 0.024, -0.37);
+            m.box(ink, s * 0.583, 0.956, 1.737, 0.114, 0.078, 0.492);
+          }
+        }
+      }
+    }
     m.box(ink, 0, 0.34, 0, wide - 0.09, 0.32, 4.03);
     m.box(paint, 0, 0.64, 0.04, wide, 0.51, 3.98);
     if (hero && !index) {
@@ -208,6 +270,10 @@ export function vehicle(
   const body = m.mesh();
   body.name = "body";
   root.add(body);
+  if (!hero && kind !== "barrier" && kind !== "cone" && kind !== "coin") {
+    root.add(contactShadow(1, 2.15));
+    return root;
+  }
   const shadow = new T.Mesh(
     new T.CircleGeometry(1, 14),
     new T.MeshBasicMaterial({

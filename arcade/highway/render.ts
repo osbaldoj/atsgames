@@ -1,3 +1,4 @@
+import { Exhaust, sprite } from "./exhaust";
 import { bodies, buildCar, reflection } from "./body";
 import { tint, type Design } from "./custom";
 import { Skid } from "./trail";
@@ -24,8 +25,11 @@ function sky() {
  float d=length(p.xy-vec2(.093,.124));
  c+=vec3(.6,.28,.04)*exp(-d*7.);
  if(d<.098 && (h>.115 || mod(h,.017)>.003)) c=vec3(1.,.91,.48);
- float star=step(.996,fract(sin(dot(floor(p.xy*175.),vec2(73.15,98.87)))*7492.));
- c=mix(c,star>.5?vec3(.89,.92,.95):d<.05?vec3(.71,.89,1.):mix(vec3(.17,.055,.32),vec3(.006,.014,.064),smoothstep(.04,.32,h)),night);
+ vec2 cells=p.xy*128.;
+ float star=step(.989,fract(sin(dot(floor(cells),vec2(73.15,98.87)))*7492.))*(1.-smoothstep(.04,.238,length(fract(cells)-.5)));
+ c+=vec3(.088,.031,.013)*smoothstep(.72,.96,.55+.22*sin(78.*h+p.x*4.)+.23*sin(165.*h-7.*p.x))*(1.-smoothstep(.2,.43,h));
+
+ c=mix(c,d<.05?vec3(.71,.89,1.):mix(vec3(.17,.055,.32),vec3(.006,.014,.064),smoothstep(.04,.32,h))+vec3(star*.61),night);
  gl_FragColor=vec4(c,1.);
  #include <colorspace_fragment>
  }`,
@@ -36,17 +40,9 @@ export class DriveView {
   scene = new T.Scene();
   camera = new T.PerspectiveCamera(60, 1, 0.12, 410);
   trail = new Skid(this.scene);
-  smoke = new T.Points(
-    new T.BufferGeometry(),
-    new T.PointsMaterial({
-      size: 0.22,
-      transparent: true,
-      opacity: 0.43,
-      depthWrite: false,
-    }),
-  );
+  smoke = sprite(true);
   radius = 0.4;
-  tailZ = 0;
+
   smokeColor = 0;
   tail!: T.Mesh<T.BufferGeometry, T.MeshLambertMaterial>;
   head = new T.Mesh(
@@ -99,10 +95,7 @@ export class DriveView {
   fogTint = districts.map((d) => new T.Color(d.sky));
   road = Array.from({ length: districts.length * span }, (_, i) => road(i));
   models = new Map<string, T.Group[]>();
-  sparks = new T.Points(
-    new T.BufferGeometry(),
-    new T.PointsMaterial({ color: 0xffbe52, size: 0.14 }),
-  );
+  sparks = sprite(false);
   spin = 0;
   turn = 0;
   side = 1;
@@ -158,7 +151,7 @@ export class DriveView {
   flash = 0;
   shake = 0;
   camX = 0;
-  jets = new T.Group();
+  jets = new Exhaust();
   acceleration = 0;
   previousSpeed = 24;
   elapsed = 0;
@@ -186,33 +179,29 @@ export class DriveView {
       this.sparks,
       ...this.patrolLights,
     );
-    for (const side of [-1, 1]) {
-      const plume = new T.Mesh(
-        new T.ConeGeometry(0.142, 1.75, 10, 6, true),
-        new T.MeshBasicMaterial({
-          vertexColors: true,
-          transparent: true,
-          depthWrite: false,
-        }),
-      );
-      plume.rotation.x = Math.PI / 2;
-      plume.position.set(0.62 * side, 0.34, 3.02);
-      this.jets.add(plume);
-    }
     this.hero.add(this.jets);
     const rng = random(11),
       city = new Model();
     for (let i = 0; i < 63; i++) {
-      const h = 7 + rng() * 29;
-      city.box(
-        0x684d75,
-        (rng() - 0.5) * 260,
-        h / 2 - 2,
-        -142 - rng() * 16,
-        8,
-        h + 4,
-        7,
-      );
+      const h = 7 + rng() * 29,
+        x = (rng() - 0.5) * 260,
+        z = -142 - rng() * 16;
+      city.box(0x523e67, x, h + 0.3, z, 4.9, 1.8, 4.3);
+      if (i % 3 === 0) {
+        city.box(0x46315d, x, h + 2.5, z, 0.26, 4.9, 0.26);
+        city.box(0xff534f, x, h + 4.95, z, 0.52, 0.52, 0.52);
+      }
+      for (let j = 0; j < 5; j++)
+        city.box(
+          j % 2 ? 0x985b75 : 0x573b62,
+          x,
+          h - 1.23 - j * 1.41,
+          z + 3.57,
+          7.49,
+          0.29,
+          0.14,
+        );
+      city.box(0x684d75, x, h / 2 - 2, z, 8, h + 4, 7);
     }
     const skyline = city.mesh();
     scene.add(skyline);
@@ -236,28 +225,10 @@ export class DriveView {
     this.tail = this.hero.getObjectByName("tail") as typeof this.tail;
     const body = bodies[car];
     this.radius = body.r;
-    this.tailZ = body.length;
+
     this.head.material.uniforms.tint.value.setHex(tint(d, "lamp"));
     this.smokeColor = tint(d, "smoke");
-    for (const plume of this.jets.children) {
-      const geometry = (plume as T.Mesh<T.ConeGeometry>).geometry;
-      const vertices = geometry.getAttribute("position");
-      const colors = new T.BufferAttribute(
-        new Float32Array(4 * vertices.count),
-        4,
-      );
-      const hot = new T.Color(0xfffada),
-        fuel = new T.Color(tint(d, "flame")),
-        color = new T.Color();
-      for (let i = 0; i < vertices.count; i++) {
-        const fraction = vertices.getY(i) / geometry.parameters.height + 0.5;
-        color.copy(hot).lerp(fuel, Math.min(1, fraction * 3.6));
-        colors.setXYZW(i, color.r, color.g, color.b, 1 - fraction * fraction);
-      }
-      geometry.setAttribute("color", colors);
-      plume.position.y = car === 2 ? 0.58 : 0.324;
-      plume.position.z = body.length + 0.99;
-    }
+    this.jets.setDesign(car, d);
     this.hero.add(this.jets, this.head);
     this.scene.add(this.hero);
   }
@@ -417,13 +388,7 @@ export class DriveView {
         dt,
         r.distance,
       );
-    this.jets.visible = boost;
-    if (boost && !this.reduced)
-      for (const plume of this.jets.children) {
-        const pulse = 0.09 * Math.sin(r.time * 57 + plume.position.x);
-        plume.scale.y = 1 + pulse;
-        plume.position.z = this.tailZ + 0.99 + pulse * 0.875;
-      }
+    this.jets.step(dt, boost ? 1 : 0, this.reduced);
     this.acceleration +=
       (clamp((r.speed - this.previousSpeed) / Math.max(0.004, dt), -20, 20) -
         this.acceleration) *
@@ -460,7 +425,7 @@ export class DriveView {
       portrait ? 9.35 : 8.85,
     );
     cam.rotation.order = "YXZ";
-    cam.rotation.x = portrait ? -0.294 : -0.247;
+    cam.rotation.x = portrait ? (cam.aspect > 0.5 ? -0.345 : -0.294) : -0.247;
     cam.rotation.z = this.reduced ? 0 : steer * 0.043 + sway * 0.07;
     const base = portrait ? 69 : 57;
     cam.fov +=

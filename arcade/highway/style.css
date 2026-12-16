@@ -526,7 +526,7 @@ body:has(.drive #shop:not([hidden])) #tools {
   text-align: left;
   text-shadow: none;
   line-height: 1.25;
-  --steel: #242d47;
+  --steel: #1a243a;
   --mint: #70f3eb;
   --pad: clamp(14px, 2vw, 26px);
   --gap: clamp(7px, 1.6dvh, 17px);
@@ -638,13 +638,15 @@ body:has(.drive #shop:not([hidden])) #tools {
   border-color: #ffffff42;
   color: white;
   backdrop-filter: blur(8px);
-  min-width: 85px;
+  min-width: 44px;
 }
 #shop .bench {
   display: flex;
   flex-direction: column;
   gap: var(--gap);
-  background: linear-gradient(165deg, #1c2540, #0f1427 75%);
+  background:
+    radial-gradient(ellipse at 12% 0%, #2a3550, transparent 53%),
+    linear-gradient(166deg, #121a2c, #080e19 79%);
   padding: var(--top) max(var(--x), var(--pad)) var(--bottom) var(--pad);
   min-height: 0;
   border-left: 1px solid #fff2;
@@ -714,14 +716,14 @@ body:has(.drive #shop:not([hidden])) #tools {
 #shop .categories {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
+  gap: 7px;
 }
 #shop .categories button {
   flex-direction: column;
   font-size: 13px;
   height: clamp(60px, 11dvh, 98px);
-  background: linear-gradient(145deg, #2d395c, #202945);
-  border-radius: 13px;
+  background: linear-gradient(126deg, #283654, #131b30 84%);
+  border-radius: 9px;
 }
 #shop .categories svg {
   width: 27px;
@@ -924,7 +926,7 @@ body:has(.drive #shop:not([hidden])) #tools {
     gap: 4px;
   }
   #shop .viewControls button {
-    min-width: 72px;
+    min-width: 44px;
     font-size: 12px;
   }
 }
@@ -1023,4 +1025,300 @@ body:has(.drive #shop:not([hidden])) #tools {
 .drive .flank b {
   color: #ffec9f;
   font-variant-numeric: tabular-nums;
+}
+
+/* Instrument cluster and event priorities. Reserve the center for pursuit. */
+.drive .dash {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 2px;
+}
+.drive #gear {
+  min-width: 16px;
+  padding: 1px 3px;
+  background: var(--lemon);
+  color: #161121;
+  font: italic 900 13px/1 Race;
+  border-radius: 3px;
+}
+.drive #rpm {
+  flex: 1;
+  height: 7px;
+  transform: skewX(-12deg);
+  background: #ffffff35;
+  mask: repeating-linear-gradient(90deg, black 0 8%, transparent 8% 10%);
+}
+.drive #rpm:after {
+  content: "";
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #70f3eb 55%, #ffcd5e 78%, #ff4d33 94%);
+  clip-path: inset(0 calc(100% - var(--rpm, 0%)) 0 0);
+}
+.drive .speed #speed.redline {
+  color: #79f9ff;
+}
+.drive .score #loss:not(:empty) {
+  display: block;
+  margin: 6px -6px -4px;
+  padding: 5px 4px;
+  background: #962342;
+  font-size: 11px;
+  border-radius: 5px;
+  color: #fff;
+}
+.drive .notice[data-cue]:not(:empty) {
+  color: #ffda78;
+  border-color: #ffc456aa;
+  box-shadow: 0 4px 14px #11152c42;
+}
+.drive .notice[data-cue="boost"]:not(:empty) {
+  color: #76ffff;
+  border-color: currentColor;
+}
+.drive .notice[data-cue="warning"]:not(:empty) {
+  color: #ffb398;
+}
+.drive .controls button.burning {
+  background: linear-gradient(145deg, #126c81, #102439);
+  color: #b9ffff;
+  border-color: #6df9ff;
+  box-shadow: 0 0 24px #09dcee52;
+}
+.drive .controls button.burning:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 3px #77fbff;
+  clip-path: inset(calc(100% - var(--time)) 0 0);
+  pointer-events: none;
+}
+.drive .speed,
+.drive .score {
+  background: linear-gradient(153deg, #202a46f7, #090d1bf7);
+  border-radius: 10px;
+}
+@media (max-height: 550px) and (orientation: landscape) {
+  .drive .dash {
+    display: none;
+  }
+}
+@media (max-width: 370px) {
+  .drive .speed {
+    padding: 4px;
+    min-width: 72px;
+    font-size: 10px;
+  }
+  .drive .speed #speed {
+    font-size: 20px;
+  }
+  .drive .speed #dist {
+    font-size: 10px;
+  }
+}
+#shop .orbitHint {
+  position: absolute;
+  bottom: calc(var(--bottom) + 55px);
+  text-align: center;
+  left: 0;
+  right: 0;
+  font-size: 12px;
+  color: #bec6d8;
+  text-shadow: 0 1px 4px #000;
+  pointer-events: none;
+}
+#shop .viewControls {
+  justify-content: center;
+}
+#shop .viewControls button {
+  flex: 1;
+  max-width: 139px;
+  padding: 4px 5px;
+}
+#shop #rev {
+  background: linear-gradient(145deg, #ffaf58, #ff6b32);
+  color: #161424;
+  border-color: #ffcc8b;
+}
+#shop #rev.revving {
+  color: #012630;
+  background: #72f6ff;
+  box-shadow: 0 0 20px #00ccea66;
+}
+#shop #lineup {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 5px;
+}
+#shop.editing #lineup {
+  display: none;
+}
+#shop #lineup button {
+  padding: 4px;
+  position: relative;
+  border-radius: 7px;
+  min-height: clamp(44px, 7dvh, 61px);
+}
+#shop #lineup button[aria-pressed="true"] {
+  background: #3d3330;
+  border-color: #ffae64;
+  box-shadow: inset 0 -2px #ff8436;
+}
+#shop #lineup svg {
+  width: 100%;
+  max-height: 34px;
+  fill: none;
+  stroke: none;
+}
+#shop #lineup .locked svg {
+  opacity: 0.57;
+}
+#shop #lineup .locked:after {
+  content: "";
+  position: absolute;
+  top: 4px;
+  right: 5px;
+  width: 6px;
+  height: 5px;
+  background: #b4bfd7;
+  border-radius: 1px;
+  box-shadow:
+    0 -2px 0 -1px #131b30,
+    0 -3px 0 0 #b4bfd7;
+}
+#shop #overview {
+  gap: clamp(10px, 2.35dvh, 25px);
+}
+#shop .specs b {
+  float: right;
+  color: white;
+  font-variant-numeric: tabular-nums;
+}
+#shop .specs progress {
+  border-radius: 0;
+  mask: repeating-linear-gradient(90deg, #000 0 8%, transparent 8% 10%);
+  height: 7px;
+}
+#shop .specs progress::-webkit-progress-value {
+  background: linear-gradient(90deg, #1896b3, #70f3eb);
+}
+#shop .categories button {
+  position: relative;
+  overflow: hidden;
+}
+#shop .categories button:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    112deg,
+    transparent 64%,
+    #fff06a08 64% 71%,
+    transparent 71% 74%,
+    #fff06a08 74% 81%,
+    transparent 81%
+  );
+  pointer-events: none;
+}
+#shop .categories button:hover {
+  background: #2c4163;
+}
+#shop .categories svg {
+  filter: drop-shadow(0 2px 7px #60e5ed50);
+}
+#shop #goDrive {
+  letter-spacing: 0.015em;
+  box-shadow:
+    inset 0 -3px #b4493155,
+    0 4px 16px #0004;
+}
+@media (orientation: portrait), (max-height: 620px) {
+  #shop #overview {
+    gap: var(--gap);
+  }
+  #shop .orbitHint {
+    display: none;
+  }
+}
+@media (max-height: 710px) and (orientation: portrait),
+  (max-height: 605px) and (orientation: landscape) {
+  #shop #lineup {
+    display: none;
+  }
+}
+@media (max-width: 719px) {
+  #shop .viewControls {
+    gap: 4px;
+    left: 7px;
+    right: 7px;
+  }
+  #shop .viewControls button {
+    font-size: clamp(10px, 3.1vw, 12px);
+    padding: 1px 2px;
+  }
+}
+@media (max-width: 655px) and (orientation: landscape) {
+  #shop .viewControls button {
+    font-size: 10px;
+  }
+  #shop .viewControls #angle {
+    flex: 0.75;
+  }
+  #shop .viewControls #compare {
+    flex: 1.35;
+  }
+}
+
+#shop .viewControls #compare[aria-pressed="true"] {
+  border-color: var(--mint);
+  color: var(--mint);
+}
+#shop.fxTab .orbitHint {
+  display: none;
+}
+#shop #swap small {
+  letter-spacing: 0.105em;
+}
+#shop .opts:has([data-part="smoke"]),
+#shop .opts:has([data-part="flame"]) {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+@media (max-height: 395px) and (orientation: landscape) {
+  #shop #swap small {
+    font-size: 10px;
+    letter-spacing: 0.024em;
+    white-space: nowrap;
+  }
+  #shop.lockedModel #progression {
+    display: none;
+  }
+  #shop .selection {
+    gap: 3px;
+  }
+  #shop #swap {
+    padding: 0;
+  }
+  #shop .outlets button {
+    font-size: 11px;
+  }
+}
+@media (max-width: 460px) and (orientation: portrait) {
+  #shop .opts:has([data-part="smoke"]) button,
+  #shop .opts:has([data-part="flame"]) button {
+    font-size: 11px;
+    padding: 3px 1px;
+  }
+}
+@media (max-width: 850px) and (orientation: portrait) {
+  .drive:has(#loss:not(:empty))
+    :is(.notice:not(:empty), #alert:not(:empty), .hint) {
+    top: calc(var(--top) + 109px);
+  }
+}
+/* On the first mobile visit, the driving instructions need the same space
+   as the browser installation suggestion. Keep the roadway unobstructed. */
+body:has(.drive) .home-hint {
+  display: none;
 }

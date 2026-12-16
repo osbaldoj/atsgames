@@ -2,6 +2,9 @@
 export const cars = [
   {
     name: "Vega",
+    cylinders: 8,
+    uneven: 0.24,
+    voice: 0.94,
     record: 0,
     push: 13,
     grip: 1,
@@ -11,6 +14,9 @@ export const cars = [
   },
   {
     name: "Corsa",
+    cylinders: 10,
+    uneven: 0.02,
+    voice: 1.49,
     record: 360,
     push: 15,
     grip: 1.1,
@@ -20,6 +26,9 @@ export const cars = [
   },
   {
     name: "Bison",
+    cylinders: 8,
+    uneven: 0.38,
+    voice: 0.82,
     record: 1000,
     push: 11,
     grip: 0.92,
@@ -29,6 +38,9 @@ export const cars = [
   },
   {
     name: "Phantom",
+    cylinders: 6,
+    uneven: 0.08,
+    voice: 1.16,
     record: 1500,
     push: 13,
     grip: 1.12,
@@ -38,6 +50,9 @@ export const cars = [
   },
   {
     name: "Vortex",
+    cylinders: 12,
+    uneven: 0.04,
+    voice: 1.7,
     record: 2200,
     push: 12,
     grip: 0.97,
@@ -47,6 +62,9 @@ export const cars = [
   },
   {
     name: "Bandit",
+    cylinders: 4,
+    uneven: 0.15,
+    voice: 1.27,
     record: 3000,
     push: 15,
     grip: 1.04,

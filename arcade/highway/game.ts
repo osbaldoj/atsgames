@@ -1,3 +1,4 @@
+import { DriveAudio } from "./audio";
 import { chase } from "./interceptor";
 import { steering } from "./steering";
 import {
@@ -21,6 +22,7 @@ import { q, svg, type GameContext, type Game } from "../kit/core";
 export async function create(ctx: GameContext): Promise<Game> {
   await ready;
   const { hud, canvas, seed, audio, input, t } = ctx;
+  const mix = new DriveAudio(audio);
   const challenge =
     ctx.variant === "daily"
       ? t("Daily challenge", "Reto diario")
@@ -39,18 +41,22 @@ export async function create(ctx: GameContext): Promise<Game> {
     new URLSearchParams(location.search).has("collisions")
       ? footprints(view.scene)
       : null;
-  hud.innerHTML = `<div class="drive"><div class="score"><small>${t("SCORE", "PUNTOS")}</small><strong id="score">000000</strong><b id="chain"></b><div id="health" role="img"></div></div>
- <div class="speed"><strong id="speed"></strong> km/h <span id="dist"></span><div class="lanes" role="img"><i></i><i></i><i></i></div></div>
+  hud.innerHTML = `<div class="drive"><div class="score"><small>${t("SCORE", "PUNTOS")}</small><strong id="score">000000</strong><b id="chain"></b><div id="health" role="img"></div><b id="loss" role="status"></b></div>
+ <div class="speed"><div class="dash"><b id="gear"></b><i id="rpm" aria-hidden="true"></i></div><strong id="speed"></strong> km/h <span id="dist"></span><div class="lanes" role="img"><i></i><i></i><i></i></div></div>
  <div class="notice" aria-live="polite"></div><div id="alert"></div>
  <div class="controls"><div class="turns"><button data-act="left" aria-label="${t("Left", "Izquierda")}">${svg("left")}</button><button data-act="right" aria-label="${t("Right", "Derecha")}">${svg("right")}</button></div>
- <div><button data-act="brake">${t("Brake", "Freno")}</button><button data-act="boost">${svg("boost")}Nitro<progress max="100"></progress></button></div></div>
+ <div><button data-act="brake">${t("Brake", "Freno")}</button><button data-act="boost">${svg("boost")}Nitro<progress aria-label="${t("Nitro charge", "Carga de nitro")}" max="100"></progress></button></div></div>
  <div class="hint"></div>
  <button id="garage" aria-label="${t("Garage", "Taller")}"><svg viewBox="0 0 24 24"><path d="M2 11L5 5H19L22 11V18H2ZM3 11H21M6 14H8M16 14H18M5 18V20M19 18V20"/></svg><progress id="garageMeter" aria-hidden="true"></progress></button>
  <div id="shop" role="dialog" aria-modal="true" aria-labelledby="garageTitle" hidden></div></div>`;
   let highlightUntil = 0;
-  let msg = 0,
+  let damageTime = 0,
+    msg = 0,
     delay = 0;
   const notice = q(".notice"),
+    gear = q("#gear"),
+    rpm = q("#rpm"),
+    lossLabel = q("#loss"),
     speed = q("#speed"),
     score = q("#score"),
     health = q("#health"),
@@ -72,8 +78,9 @@ export async function create(ctx: GameContext): Promise<Game> {
       "← → / A D girar · S frenar · Espacio nitro",
     ),
   };
-  const show = (text: string, time = 1.1) => {
+  const show = (text: string, time = 1.1, kind = "reward") => {
     if (r.time < highlightUntil) return;
+    notice.dataset.cue = kind;
     notice.textContent = text;
     msg = time;
   };
@@ -86,9 +93,21 @@ export async function create(ctx: GameContext): Promise<Game> {
       kind === "scrape"
         ? t("Sideswipe", "Roce lateral")
         : t("Impact", "Choque");
-    show(label + " · −" + amount + t(" heart", " corazón"));
+    lossLabel.textContent = label + "  −" + amount + " ♥";
+    damageTime = 1.2;
+    msg = 0;
+    notice.textContent = "";
   }
   const emit = (s: Signal) => {
+    mix.play(
+      s,
+      s === "outfoxed" || s === "patrolCrash" || s === "siren"
+        ? r.copLane
+        : ["debris", "scrape", "near", "hit"].includes(s)
+          ? r.lastSide
+          : 0,
+    );
+
     if (s === "hit" || s === "scrape") {
       highlightUntil = 0;
       lastImpact = s;
@@ -96,8 +115,10 @@ export async function create(ctx: GameContext): Promise<Game> {
     }
     switch (s) {
       case "coin":
-        audio.tone(890 + (r.coins % 3) * 130, 1510, 0.14);
-        audio.tone(1350, 1840, 0.21, 0.06, "triangle", 0.06);
+        if (!ctx.reducedMotion)
+          dist.animate([{ color: "#ffcf52", scale: "1.15" }, { scale: "1" }], {
+            duration: 285,
+          });
         break;
       case "near":
         if (
@@ -108,7 +129,7 @@ export async function create(ctx: GameContext): Promise<Game> {
           earned.push(t("Neon paint", "Pintura neón"));
           show(t("Neon paint unlocked!", "¡Pintura neón disponible!"), 1.6);
           garage.classList.add("unlocked");
-          audio.tone(880, 1320, 0.4, 0.11, "sine", 0.15);
+          mix.play("unlock");
         } else
           show(
             t("Close call", "¡Por poco!") +
@@ -118,32 +139,19 @@ export async function create(ctx: GameContext): Promise<Game> {
               "Nitro",
           );
         view.pass(r.lastSide);
-        audio.noise(0.25, 0.16, 1500, r.lastSide * 0.76);
-        audio.tone(380, 890, 0.29);
         break;
       case "nitro":
         count("bursts");
-        show("Nitro!");
-        audio.noise(0.89, 0.24, 990);
-        audio.tone(93, 632, 0.71, 0.16, "sawtooth");
+        show("Nitro!", 0.69, "boost");
         break;
-      case "siren":
-        for (let i = 0; i < 3; i++)
-          audio.tone(560, 1010, 0.62, 0.18, "sine", i * 0.52);
-        break;
-      case "pileup":
-        audio.noise(0.25, 0.12, 1050);
-        break;
+
       case "outfoxed":
       case "patrolCrash": {
         const clutch = s === "outfoxed";
         count("crashes");
         count("escaped");
         if (clutch) count("dodges");
-        audio.noise(0.32, 0.23, 870, r.copLane * 0.68);
-        audio.tone(155, 46, 0.22, 0.17, "triangle");
-        audio.tone(570, 790, 0.19, 0.1, "triangle", 0.12);
-        if (clutch) audio.tone(800, 1320, 0.28, 0.12, "triangle", 0.26);
+
         const label = clutch
           ? t("Last-second dodge!", "¡Esquiva al límite!")
           : t("Patrol crashed", "¡Patrulla chocó!");
@@ -161,24 +169,21 @@ export async function create(ctx: GameContext): Promise<Game> {
       case "escape":
         count("escaped");
         show(t("Escaped", "Escapaste") + " +" + pursuit.escapeBonus);
-        audio.tone(420, 940);
         break;
       case "debris":
         view.impact(r.lastSide, 0.22);
-        audio.noise(0.105, 0.15, 1100, r.lastSide * 0.55);
-        audio.tone(160, 72, 0.13, 0.1, "triangle");
-        show(t("Debris · slowed", "Objeto · pierdes velocidad"), 0.86);
+
+        show(
+          t("Debris · slowed", "Objeto · pierdes velocidad"),
+          0.86,
+          "warning",
+        );
         break;
       case "scrape":
         view.impact(r.lastSide, 0.53);
-        audio.noise(0.32, 0.17, 3600, r.lastSide * 0.75);
-        audio.tone(540, 180, 0.16, 0.055, "sawtooth");
         break;
       case "hit":
         view.impact(r.lastSide, 1);
-        audio.noise(0.48, 0.31, 680, r.lastSide * 0.45);
-        audio.noise(0.19, 0.18, 2900, -r.lastSide * 0.35);
-        audio.tone(116, 29, 0.38, 0.36, "sawtooth");
         break;
     }
   };
@@ -209,8 +214,8 @@ export async function create(ctx: GameContext): Promise<Game> {
         t("Unlocked", "Disponible") + " · " + earned[earned.length - 1],
         2.1,
       );
-      audio.tone(392, 601, 0.23, 0.13, "triangle");
-      audio.tone(660, 886, 0.37, 0.14, "triangle", 0.11);
+      mix.play("unlock");
+
       garage.classList.add("unlocked");
     }
     const target = cars[lineup.length];
@@ -253,7 +258,7 @@ export async function create(ctx: GameContext): Promise<Game> {
   }
   apply(car);
   unlockProgress(true);
-  const bench = workshop(ctx, renderer, shop, challenge, apply, () =>
+  const bench = workshop(ctx, renderer, shop, challenge, mix, apply, () =>
     toggleShop(false),
   );
   const steer = steering(ctx, () => shop.hidden && r.armor > 0);
@@ -278,6 +283,7 @@ export async function create(ctx: GameContext): Promise<Game> {
         Math.floor(r.distance) + " m · " + r.score + " " + t("pts", "pts");
       drive.focus({ preventScroll: true });
     }
+    if (visible) mix.play("tap");
   }
   const menuButtons = () =>
     Array.from(
@@ -450,8 +456,7 @@ export async function create(ctx: GameContext): Promise<Game> {
     mirror.classList.toggle("flank", flank);
     const attack = flank || !!ai?.pressing;
     if (attack && !attackWarned && shop.hidden && delay <= 0) {
-      audio.tone(580, 320, 0.18, 0.15, "triangle");
-      audio.tone(800, 410, 0.24, 0.14, "triangle", 0.15);
+      mix.play("attack", r.copLane);
     }
     attackWarned = attack;
     if (r.time < highlightUntil) {
@@ -508,8 +513,7 @@ export async function create(ctx: GameContext): Promise<Game> {
     mirror.classList.toggle("danger", atRisk || flank);
     if (atRisk && !warned && shop.hidden && delay <= 0) {
       warned = true;
-      audio.tone(735, 980, 0.12, 0.085, "triangle");
-      audio.tone(735, 1110, 0.12, 0.085, "triangle", 0.14);
+      mix.play("risk", r.copLane);
     }
   }
   // Keep the same icons across frames. Only the affected heart pulses.
@@ -600,8 +604,7 @@ export async function create(ctx: GameContext): Promise<Game> {
           key.animate([{ filter: "brightness(1.7)" }, { filter: "none" }], {
             duration: 145,
           });
-        if (Math.abs(r.lane + move) <= 1)
-          audio.noise(0.19, 0.09, 1900, move * 0.52);
+        if (Math.abs(r.lane + move) <= 1) mix.play("lane", move);
       }
       if (car !== 0) usedUpgrade = true;
       recordClean();
@@ -627,6 +630,10 @@ export async function create(ctx: GameContext): Promise<Game> {
         checkpoint();
         garage.hidden = true;
       }
+      if (damageTime > 0) {
+        damageTime -= dt;
+        if (damageTime <= 0) lossLabel.textContent = "";
+      }
       msg -= dt;
       if (msg <= 0) notice.textContent = "";
     },
@@ -634,7 +641,14 @@ export async function create(ctx: GameContext): Promise<Game> {
       debug?.draw(r);
       if (!shop.hidden) bench.draw(dt);
       else view.draw(r, delay <= 0 ? dt : 0);
-      audio.engine(shop.hidden ? r.speed : 0, r.model.pitch);
+      mix.update(
+        shop.hidden ? car : bench.car,
+        r,
+        shop.hidden ? null : bench.rev,
+      );
+      if (gear.textContent !== String(mix.gear))
+        gear.textContent = String(mix.gear);
+      rpm.style.setProperty("--rpm", Math.round(mix.rpm * 100) + "%");
       speed.textContent = String(Math.round(r.speed * 3.6));
       score.textContent = String(r.score).padStart(6, "0");
       chain.textContent = r.chain > 1 ? " ×" + r.chain : "";
@@ -655,11 +669,17 @@ export async function create(ctx: GameContext): Promise<Game> {
       updateHearts(r.armor);
       const pursuing = r.chaser;
       updateMirror(pursuing);
+      boost.classList.toggle("burning", r.boost > 0);
       bar.value = r.charge;
+      if (r.boost > 0)
+        boost.style.setProperty(
+          "--time",
+          (100 * r.boost) / tune.duration + "%",
+        );
       boost.classList.toggle("charged", r.charge >= 50);
       if (r.charge >= 50 && !charged) {
-        audio.tone(440, 660, 0.12, 0.07, "triangle");
-        audio.tone(660, 880, 0.15, 0.06, "triangle", 0.08);
+        mix.play("ready");
+
         if (msg <= 0) show(t("Nitro ready", "Nitro listo"));
       }
       charged = r.charge >= 50;
@@ -685,7 +705,11 @@ export async function create(ctx: GameContext): Promise<Game> {
       finish();
       return true;
     },
+    resultSound(won) {
+      mix.result(won);
+    },
     pause() {
+      mix.stop();
       resetConfirm();
       checkpoint();
       brakeTap = gasTap = 0;
@@ -699,6 +723,7 @@ export async function create(ctx: GameContext): Promise<Game> {
     destroy() {
       if (!garage.hidden) checkpoint();
       hud.classList.remove("chase", "impact", "turbo");
+      mix.stop();
       steer.destroy();
       r.destroy();
       debug?.destroy();

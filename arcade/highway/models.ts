@@ -232,5 +232,32 @@ export function road(index: number) {
     }
     m.box(0x252338, 0, 0.005, 0, 11, 0.005, 24);
   }
-  return m.mesh();
+  const road = m.mesh();
+  road.material.onBeforeCompile = (shader) => {
+    shader.vertexShader =
+      "varying vec3 local;\n" +
+      shader.vertexShader.replace(
+        "#include <begin_vertex>",
+        "#include <begin_vertex>\nlocal=position;",
+      );
+    shader.fragmentShader =
+      "varying vec3 local;\n" +
+      shader.fragmentShader.replace(
+        "#include <color_fragment>",
+        `
+    #include <color_fragment>
+    if(abs(local.y)<.004 && abs(local.x)<5.55){
+      float lateral=abs(local.x);
+      float lane=fract((local.x+1.85)/3.7);
+      float grain=fract(52.982*fract(dot(floor(local.xz*45.),vec2(.06711,.00584))));
+      float wear=1.-smoothstep(.038,.144,abs(abs(lane-.5)-.217));
+      float light=pow(smoothstep(3.68,5.56,lateral),2.);
+      float falloff=1.-smoothstep(9.,42.,vViewPosition.z);
+      diffuseColor.rgb*=.995-.146*wear+.137*(grain-.5)*falloff;
+      diffuseColor.rgb+=light*vec3(.052,.021,.012)+.016*vec3(.61,.68,1.)*pow(max(0.,1.-abs(local.x-.34)/4.2),2.);
+    }
+    `,
+      );
+  };
+  return road;
 }
