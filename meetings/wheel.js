@@ -22,7 +22,7 @@ function parse(text, fixed) {
     throw Error("Two names match. Add initials or remove the duplicate.");
   return names;
 }
-export function installWheel({ get, storage, play }) {
+export function installWheel({ get, storage, play, team }) {
   const editor = get("editor"),
     names = get("names"),
     remember = get("remember"),
@@ -37,14 +37,15 @@ export function installWheel({ get, storage, play }) {
     rotation = 0,
     winner,
     keep = false;
-  const initialSecret = wheelLink();
+  const initialSecret = team ? null : wheelLink();
   const note = get("syncNote"),
     share = get("share"),
     reload = get("reloadWheel"),
     sharing = get("sharing");
   let fixed,
     shortcut,
-    session,
+    session = team?.session,
+    firstSnapshot = team?.snapshot,
     loading = false,
     synced = false,
     removing = false;
@@ -56,7 +57,12 @@ export function installWheel({ get, storage, play }) {
     get("editReminder").hidden = !linked;
     get("apply").textContent = linked ? "Save for everyone" : "Apply names";
     get("clear").hidden = linked;
-    get("manageShared").hidden = !linked;
+    get("manageShared").hidden = !linked || !!team;
+    if (team) {
+      get("drawKind").textContent = "Team wheel";
+      get("shareAccess").textContent =
+        "Hosts also need the team code to view or edit the names. Share the code separately.";
+    }
     reload.hidden = !linked;
     get("makeLink").hidden = linked;
     get("copyLink").hidden = !linked;
@@ -82,14 +88,15 @@ export function installWheel({ get, storage, play }) {
   const summary = () =>
     !active.length
       ? "Round complete. Edit names to begin again."
-      : "Saved for everyone with this link.";
+      : "Shared list saved.";
   async function refreshShared() {
     if (loading) return false;
     busy(true);
     note.textContent = "Checking shared list…";
     try {
       session ??= await sharedList(initialSecret);
-      const { text, changed, policy } = await session.load();
+      const { text, changed, policy } = firstSnapshot ?? (await session.load());
+      firstSnapshot = null;
       fixed = policy?.name;
       shortcut = policy?.shortcut;
       active = text || fixed ? parse(text, fixed) : [];
@@ -157,18 +164,20 @@ export function installWheel({ get, storage, play }) {
     }
   };
   get("copyLink").onclick = async () => {
+    const link = team?.link ?? session.link;
     try {
-      await navigator.clipboard.writeText(session.link);
+      await navigator.clipboard.writeText(link);
       get("linkNote").textContent = "Link copied!";
     } catch {
       const field = get("linkValue");
-      field.value = session.link;
+      field.value = link;
       field.hidden = false;
       field.select();
       get("linkNote").textContent = "Copy the selected link.";
     }
   };
   get("deleteWheel").onclick = async () => {
+    if (team) return;
     if (
       !confirm(
         "Permanently delete this wheel for everyone? The shared link will stop working.",

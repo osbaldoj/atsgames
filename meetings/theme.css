@@ -608,6 +608,9 @@ textarea {
     font-size: 10px;
     padding: 3px 4px;
   }
+  header {
+    flex-wrap: wrap;
+  }
   header button {
     font-size: 13px;
     padding: 8px;
@@ -710,6 +713,25 @@ textarea {
 #shareTitle {
   font-size: 26px;
 }
+#teamGate {
+  width: min(92%, 420px);
+}
+#teamGate .brand {
+  font-size: 17px;
+  margin-bottom: 28px;
+}
+#teamGate label {
+  margin: 24px 0 8px;
+}
+#teamStatus {
+  color: var(--lemon);
+}
+#unlockTeam {
+  width: 100%;
+  padding: 14px;
+  margin-top: 20px;
+}
+#teamCode,
 #linkValue {
   width: 100%;
   padding: 12px;

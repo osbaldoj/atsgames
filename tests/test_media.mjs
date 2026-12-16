@@ -133,8 +133,8 @@ test("Spanish landing metadata matches its visible description", async () => {
   assert.doesNotMatch(localized, /Two-Player Games on One Device/);
 });
 
-test("meeting tools are unlisted with a dedicated script policy on both entry paths", async () => {
-  for (const path of ["/meetings", "/meetings/"]) {
+test("meeting tools are unlisted with a dedicated script policy on public and team entry paths", async () => {
+  for (const path of ["/meetings", "/meetings/", "/meetings-Example", "/meetings-example/"]) {
     const response = await worker.fetch(new Request(new URL(path, url)), {
       ASSETS: {fetch(request) {
         assert.equal(new URL(request.url).pathname, "/meetings/");

@@ -35,7 +35,9 @@ The soundboard loads the local WAVs in `sounds.json`. Local names stay in memory
 
 A shared link carries its secret in the URL fragment. Anyone with the full link can read, edit or delete that wheel. Only a derived capability and encrypted snapshot go to the API. Each successful change increments the revision. Reload the list after a conflict. Do not log or commit shared links.
 
-For local shared-wheel tests, initialize the schema with `npx wrangler d1 execute ats-meeting-wheels --local --file worker/meeting-wheels.sql` and run `node tests/shared-wheels.mjs` against the local Worker. This test creates and deletes a synthetic wheel across isolated browser contexts.
+Team wheels open at `/meetings-<slug>`. The case-insensitive slug and a separately distributed, high-entropy random team code derive the wheel secret in the browser via `teamSecret`. Provision each team with a unique random code and `sharedList` before sharing the URL. The code grants access to anyone who has it and does not authenticate employee identity. Never commit a code or put it in a URL. Refresh or select Lock to end the session. Rotating a code requires re-encrypting the current roster and its policy under the new secret.
+
+For local shared-wheel tests, initialize the schema with `npx wrangler d1 execute ats-meeting-wheels --local --file worker/meeting-wheels.sql` and run `node tests/shared-wheels.mjs` and `node tests/team-wheel.mjs` against the local Worker. Each test creates and deletes a synthetic wheel across isolated browser contexts.
 
 Run `node tests/meetings.mjs`, `ENGINE=webkit node tests/meetings.mjs` and `node tests/meeting-audio.mjs` with the local Worker on port 8792, or set `BASE` to its origin. The audio tests simulate the two cable types and use synthetic signals. A live call still requires a separate listening check.
 

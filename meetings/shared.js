@@ -1,4 +1,4 @@
-// The random fragment is the only copy of the secret. Send a separate, derived
+// Keep fragment and team secrets in the browser. Send a separate, derived
 // capability to the Worker, never the decryption key or the plaintext list.
 const prefix = "#wheel=";
 const utf8 = new TextEncoder();
@@ -58,8 +58,11 @@ export async function sharedList(
       throw Error("Connection lost. Reopen the link to check the latest list.");
     }
     if (response.status === 404)
-      throw Error(
-        "Wheel not found. Check your link or ask the host for a new one.",
+      throw Object.assign(
+        Error(
+          "Wheel not found. Check your link or ask the host for a new one.",
+        ),
+        { status: response.status },
       );
     if (response.status === 409)
       throw Error(

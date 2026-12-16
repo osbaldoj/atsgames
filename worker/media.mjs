@@ -1,3 +1,4 @@
+import { teamSlug } from "../meetings/team-path.mjs";
 import { wheelRequest, wheelRoute } from "./meeting-wheels.mjs";
 import { audience } from "./metrics/audience.mjs";
 import { snakeRankings, snakeRoute } from "./snake-rankings.mjs";
@@ -68,7 +69,7 @@ export default {
     const { ASSETS } = env;
     const { pathname } = new URL(request.url);
     if (pathname === wheelRoute) return wheelRequest(request, env);
-    if (pathname === "/meetings" || pathname === "/meetings/") {
+    if (pathname === "/meetings" || pathname === "/meetings/" || teamSlug(pathname)) {
       const url = new URL(request.url);
       url.pathname = "/meetings/";
       const asset = await ASSETS.fetch(new Request(url, request));

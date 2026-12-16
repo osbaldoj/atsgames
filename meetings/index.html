@@ -11,7 +11,30 @@
     <script type="module" src="/meetings/@js"></script>
   </head>
   <body>
-    <main>
+    <dialog id="teamGate" aria-labelledby="teamTitle">
+      <form id="teamForm">
+        <div class="brand">
+          <img src="/assets/ats-icon.png" width="32" height="32" alt="" />ATS
+          Games <span class="beta">Beta</span>
+        </div>
+        <h2 id="teamTitle">Meeting <em>Playground</em></h2>
+        <p>Enter the code from your host to open the shared wheel.</p>
+        <label for="teamCode">Team code</label>
+        <input
+          type="password"
+          id="teamCode"
+          required
+          maxlength="128"
+          autocomplete="off"
+          autofocus
+        />
+        <p role="status" id="teamStatus"></p>
+        <button class="primary" id="unlockTeam" type="submit">
+          @icon(lock-keyhole) Open team wheel
+        </button>
+      </form>
+    </dialog>
+    <main hidden>
       <header>
         <div class="brand">
           <img src="/assets/ats-icon.png" width="38" height="38" alt="" />ATS
@@ -21,6 +44,7 @@
           <button id="mini" hidden>
             @icon(picture-in-picture-2) <span>Mini player</span>
           </button>
+          <button id="lockTeam" hidden>@icon(lock-keyhole) Lock</button>
           <button id="setup">@icon(audio-lines) Audio setup</button>
         </div>
       </header>
@@ -197,7 +221,7 @@
         Create a shared copy of the current names. Future edits and winner
         removals will update the same link.
       </p>
-      <p>
+      <p id="shareAccess">
         Anyone with this link can see the names, edit the list or delete the
         shared wheel. Keep it within your team.
       </p>

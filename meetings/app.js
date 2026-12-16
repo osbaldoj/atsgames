@@ -2,7 +2,18 @@ import { ready, play } from "./sound.js";
 import { installMixer } from "./mixer.js";
 import { installWheel } from "./wheel.js";
 import { installTimer } from "./timer.js";
+import { teamSlug } from "./team-path.mjs";
+import { unlockTeam } from "./team.js";
 const get = (id) => document.getElementById(id);
+const team = teamSlug(location.pathname) ? await unlockTeam(get) : null;
+document.querySelector("main").hidden = false;
+if (team) {
+  get("lockTeam").hidden = false;
+  get("lockTeam").onclick = () => location.reload();
+  window.addEventListener("pagehide", () => {
+    document.querySelector("main").hidden = true;
+  });
+}
 const key = (name) => "ats.meetings.v1." + name;
 const storage = {
   read(name) {
@@ -45,7 +56,7 @@ for (const b of document.querySelectorAll("[data-close]"))
   b.onclick = () => b.closest("dialog").close();
 get("setup").onclick = () => get("audio").showModal();
 get("prefs").onclick = () => get("settings").showModal();
-const wheel = installWheel({ get, storage, play });
+const wheel = installWheel({ get, storage, play, team });
 installTimer({ get, ready, play });
 installMixer({ get, ready });
 const tabs = document.querySelectorAll("[data-view]");
@@ -61,5 +72,7 @@ for (const tab of tabs)
 if (wheel.shared) document.querySelector('[data-view="draw"]').click();
 window.addEventListener("hashchange", () => location.reload());
 window.addEventListener("pageshow", (e) => {
-  if (e.persisted && wheel.shared) wheel.refresh();
+  if (!e.persisted) return;
+  if (team) location.reload();
+  else if (wheel.shared) wheel.refresh();
 });
