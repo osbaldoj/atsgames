@@ -1,10 +1,9 @@
 {
   "id": "dark-matter",
   "title": "Dark Matter",
-  "family": "quick",
   "description": [
-    "Shift polarity to absorb streams of light before they hit the core.",
-    "Cambia la polaridad para absorber los rayos antes de que alcancen el núcleo."
+    "Match the light, time perfect switches and master 12 sectors or chase an endless streak.",
+    "Iguala las figuras y cambia en el último instante. Domina 12 sectores o busca tu mejor racha en Infinito."
   ],
   "genre": [
     "Singularity Collection",
@@ -19,14 +18,14 @@
     "gamepad"
   ],
   "controls": [
-    "Tap or press Space to match the incoming shape and color.",
-    "Toca o pulsa Espacio para igualar la forma y el color entrantes."
+    "Tap, press Space or gamepad A to switch. Wait when shapes match. Switch in the dotted ring for a perfect.",
+    "Toca, pulsa Espacio o A del mando para cambiar. Si las figuras coinciden, espera. Cambia dentro del aro punteado para un perfecto."
   ],
   "orientations": [
     "portrait",
     "landscape"
   ],
-  "version": "1.0",
+  "version": "2.0",
   "readySelector": ".quick-play",
   "cover": "cover.webp",
   "shots": [

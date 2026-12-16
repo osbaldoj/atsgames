@@ -1,0 +1,327 @@
+.dm-shell {
+  --violet: #c3adff;
+  --gold: #ffbf77;
+  position: absolute;
+  inset: var(--top) var(--x) var(--bottom);
+  display: grid;
+  grid-template-areas: "info" "well" "actions";
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 10px;
+  pointer-events: auto;
+  touch-action: none;
+  color: #fafaff;
+  font-variant-numeric: tabular-nums;
+}
+.dm-info {
+  display: grid;
+  gap: 6px;
+  grid-area: info;
+}
+.dm-title {
+  display: none;
+  font:
+    italic 800 clamp(27px, 4.2vw, 62px)/1 Race,
+    sans-serif;
+  text-transform: uppercase;
+  letter-spacing: -0.018em;
+}
+.dm-title i {
+  color: var(--violet);
+}
+.dm-score {
+  display: flex;
+  align-items: baseline;
+  gap: 4px 12px;
+  flex-wrap: wrap;
+  min-height: 46px;
+  margin-right: 150px;
+}
+.dm-score strong {
+  font:
+    800 25px/1.08 Inter,
+    sans-serif;
+  letter-spacing: -0.035em;
+}
+.dm-score small {
+  font-size: 13px;
+  color: #d6cbff;
+}
+.dm-line,
+.dm-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 5px;
+  line-height: 1.06;
+}
+.dm-line b {
+  font-size: clamp(13px, 3.6vw, 17px);
+  color: var(--violet);
+}
+.dm-line span {
+  font-weight: 800;
+  font-size: 19px;
+  color: #ff8cb9;
+  letter-spacing: 1px;
+  white-space: nowrap;
+}
+.dm-meter {
+  border-radius: 20px;
+  overflow: hidden;
+  background: #37324c;
+  height: 5px;
+}
+.dm-meter i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #8b71ff, #ecb7ff);
+}
+.dm-row {
+  color: #d9daf9;
+  font-size: 14px;
+}
+.dm-row span {
+  color: #ffe5ad;
+}
+.dm-well {
+  grid-area: well;
+  min-height: 0;
+  min-width: 0;
+  cursor: pointer;
+  touch-action: none;
+}
+.dm-actions {
+  grid-area: actions;
+  display: grid;
+  gap: 7px;
+}
+.dm-tip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #e5e2ff;
+  min-height: 46px;
+  font-weight: 600;
+  font-size: clamp(13px, 3.65vw, 16px);
+  line-height: 1.28;
+}
+.dm-keys {
+  display: grid;
+  grid-template-columns: 1.65fr 1fr;
+  gap: 9px;
+}
+.dm-shell button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #c3adff38;
+  background: #211e3d;
+  color: #f7f5ff;
+  text-align: center;
+  font-weight: 750;
+  font-size: 15px;
+  border-radius: 14px;
+  min-height: 46px;
+  min-width: 46px;
+  padding: 5px 9px;
+}
+.dm-shell .dm-skip {
+  background: none;
+  border: none;
+  color: #c8bef9;
+  font-size: 21px;
+}
+.dm-shell button:focus-visible {
+  outline: 3px solid white;
+  outline-offset: 2px;
+}
+.dm-shell button:active {
+  filter: brightness(1.2);
+}
+.dm-shell [data-act] {
+  flex-direction: column;
+  background: #62ecff;
+  color: #10132a;
+  text-shadow: none;
+  font-size: 18px;
+  min-height: 60px;
+  box-shadow: inset 0 -4px #02032329;
+}
+.dm-shell [data-act].dm-diamond {
+  background: var(--gold);
+}
+.dm-shell [data-act] small {
+  font-size: 12px;
+  font-weight: 650;
+}
+.dm-modal {
+  background: linear-gradient(160deg, #252044, #0d0c20);
+  color: #f7f4ff;
+  overscroll-behavior: contain;
+  border: 1px solid #b49bfc8c;
+  border-radius: 22px;
+  max-width: min(92vw, 390px);
+  max-height: 92dvh;
+  padding: 20px 22px;
+  text-align: center;
+}
+.dm-modal::backdrop {
+  background: #020214cf;
+}
+.dm-modal h2 {
+  font:
+    italic 800 33px/1 Race,
+    sans-serif;
+  text-transform: uppercase;
+  margin: 0;
+}
+.dm-modal p {
+  font-size: 15px;
+  color: #d9d2f6;
+  margin: 13px 0;
+  line-height: 1.42;
+}
+.dm-modal > button {
+  width: 100%;
+  margin-top: 8px;
+}
+.dm-modal > button:first-of-type:not(#dm-back) {
+  color: #160e2d;
+  background: #c4adff;
+}
+.dm-map {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+.dm-map button {
+  flex-direction: column;
+  min-height: 54px;
+  font-size: 18px;
+}
+.dm-map small {
+  font-size: 13px;
+  color: #ffd495;
+}
+.dm-map button:disabled {
+  opacity: 0.52;
+}
+.dm-map [aria-current] {
+  border-color: #d5a8ff;
+  background: #3b2d65;
+}
+@media (max-width: 470px) {
+  .dm-score {
+    flex-direction: column;
+    gap: 1px;
+  }
+}
+@media (min-aspect-ratio: 1/1) and (min-width: 510px) {
+  .dm-shell {
+    max-width: 1160px;
+    margin: auto;
+    grid-template-columns: minmax(178px, 32%) minmax(0, 1fr);
+    grid-template-areas: "info well" "actions well";
+    grid-template-rows: 1fr 1fr;
+    column-gap: clamp(12px, 3vw, 50px);
+    row-gap: 15px;
+  }
+  .dm-info {
+    align-self: end;
+    padding-top: 54px;
+    gap: 14px;
+  }
+  .dm-title {
+    display: block;
+  }
+  .dm-score {
+    margin: 0;
+    min-height: 0;
+  }
+  .dm-score strong {
+    font-size: clamp(28px, 4.2vw, 55px);
+  }
+  .dm-score small,
+  .dm-line b,
+  .dm-row,
+  .dm-tip {
+    font-size: clamp(14px, 1.54vw, 18px);
+  }
+  .dm-line span {
+    font-size: clamp(20px, 2vw, 28px);
+  }
+  .dm-actions {
+    align-self: start;
+    gap: 12px;
+  }
+  .dm-tip {
+    min-height: 4em;
+  }
+  body:has(.dm-shell) #tools {
+    left: max(var(--x), 50vw - 580px);
+    right: auto;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .dm-title {
+    display: none;
+  }
+  .dm-info {
+    gap: 6px;
+  }
+  .dm-shell {
+    grid-template-rows: auto 1fr;
+    row-gap: 5px;
+  }
+  .dm-score strong {
+    font-size: 23px;
+  }
+  .dm-tip {
+    font-size: 13px;
+    min-height: 3.7em;
+  }
+  .dm-actions {
+    gap: 3px;
+  }
+  .dm-keys {
+    grid-template-columns: 1.5fr 1fr;
+    gap: 4px;
+  }
+  .dm-shell .dm-keys button {
+    min-height: 48px;
+    font-size: 13px;
+    padding: 4px;
+  }
+  .dm-shell [data-act] small {
+    font-size: 10px;
+  }
+  .dm-modal {
+    max-width: min(450px, 92vw);
+    padding: 10px 14px;
+  }
+  .dm-modal h2 {
+    font-size: 24px;
+  }
+  .dm-modal p {
+    font-size: 14px;
+    margin: 5px 0;
+  }
+  .dm-modal > button {
+    margin-top: 4px;
+  }
+  .dm-map {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .dm-map button {
+    padding: 3px;
+  }
+}
+
+@media (orientation: portrait) {
+  body:has(.dm-shell) .home-hint {
+    top: calc(var(--top) + 148px);
+    font-size: 12px;
+    padding: 7px 10px;
+  }
+}
