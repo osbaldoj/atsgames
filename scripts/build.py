@@ -38,6 +38,8 @@ class SiteBuilder:
         ui = text['ui']
         home = route(locale, self.studio)
         nav_items = [(home + '#apps', ui['apps']), (home + '#contact', ui['contact'])]
+        if self.games and path == self.studio:
+            nav_items.insert(0, (home + '#games', 'Steam'))
         nav_items.insert(0, (route(locale) + '?lang=' + locale['code'], ui['games']))
         if app:
             nav_items = [(home, 'ATS'), (route(locale, app['id'] + '/index.html'), app['name']),
@@ -66,7 +68,33 @@ class SiteBuilder:
             year=self.config['year'], email=esc(self.config['email'], quote=True)), encoding='utf-8')
         self.pages.append({'path': relative, 'logicalPath': path, 'locale': locale['code'], 'url': canonical})
 
-    def game(self, game, copy, ui, index):
+    def game(self, game, copy, ui, index, locale):
+        if game.get('trailer'):
+            media = game['trailer']
+            tracks = ''.join(
+                f'<track kind="captions" srclang="{loc["code"]}" label="{esc(loc["label"])}" '
+                f'src="{esc(media["captions"][loc["code"]])}"'
+                + (' default' if loc['code'] == locale['code'] else '') + '>'
+                for loc in self.config['locales']
+            )
+            features = ''.join(f'<li>{esc(item)}</li>' for item in copy['features'])
+            title = esc(game['name'])
+            return f'''<article class="game game-feature" id="{esc(game['id'])}">
+              <video controls playsinline preload="none" poster="{esc(media['poster'])}"
+                     aria-label="{esc(copy['trailer'])} · {title}" width="960" height="540">
+                <source src="{esc(media['src'])}" type="video/mp4">
+                {tracks}
+                {link(media['src'], copy['trailer'])}
+              </video>
+              <div class="game-body">
+                <div class="eyebrow"><span>{esc(copy['status'])}</span> / Steam</div>
+                <h3>{title}</h3>
+                <p>{esc(copy['description'])}</p>
+                <h4>{esc(copy['progress'])}</h4>
+                <ul>{features}</ul>
+                {link(game['url'], copy['cta'] + ' ↗', 'button primary', 'rel="noreferrer"')}
+              </div>
+            </article>'''
         name = esc(game['name'])
         image = f'<img src="{esc(game["image"], quote=True)}" alt="{name}" width="460" height="215" loading="lazy">'
         return f'''<article class="game"><a class="game-image" href="{esc(game['url'])}" rel="noreferrer" aria-label="{esc(ui['onSteam'].format(name=game['name']))}">{image}<span class="image-arrow" aria-hidden="true">↗</span></a><div class="game-body"><div class="project-meta"><span>{index:02d} / {esc(ui['game'])}</span><span class="badge">{esc(copy['status'])}</span></div><h3>{name}</h3><p>{esc(copy['description'])}</p><div class="tags">{' / '.join(map(esc, copy['tags']))}</div>{link(game['url'], ui['exploreSteam'] + ' ↗', 'text-link', 'rel="noreferrer"')}</div></article>'''
@@ -145,7 +173,7 @@ class SiteBuilder:
     def locale(self, locale):
         text = read_json(ROOT / 'content' / locale['catalog'])
         ui, home = text['ui'], text['home']
-        games = ''.join(self.game(g, text['games'][g['id']], ui, i+1) for i, g in enumerate(self.games))
+        games = ''.join(self.game(g, text['games'][g['id']], ui, i+1, locale) for i, g in enumerate(self.games))
         apps = ''.join(self.app(a, locale, text) for a in self.config['apps'])
         games_section = f'<section id="games" class="work-section"><div class="games">{games}</div></section>' if self.games else ''
         headline = '<br>'.join('<span>'+esc(line)+'</span>' for line in home['headline'])

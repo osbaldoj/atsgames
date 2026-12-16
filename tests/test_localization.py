@@ -67,6 +67,31 @@ class LocalizationTests(unittest.TestCase):
         self.assertEqual(manifest['start_url'], '/games/')
         self.assertEqual(manifest.get('scope', '/games/'), '/games/')
 
+    def test_studio_steam_feature_and_local_captions(self):
+        games = self.config['games']
+        feature = next(g for g in games if g['id'] == 'lost-galaxy-survivors')
+        self.assertEqual(feature['url'], 'https://store.steampowered.com/app/4019660/')
+        for locale in self.config['locales']:
+            slug = self.config['studioPath'] + '/index.html'
+            path = ROOT / 'dist' / localization.output_path(locale, slug)
+            page = Page(path)
+            urls = [a['href'] for tag, a in page.links if tag == 'a']
+            for game in games:
+                self.assertEqual(game['url'] in urls, game.get('published', True))
+            copy = read_json(ROOT / 'content' / locale['catalog'])['games'][feature['id']]
+            for field in ('status', 'cta'):
+                self.assertIn(copy[field], path.read_text())
+            trailer = feature['trailer']
+            video = next(a for tag, a in page.media if tag == 'video' and a['poster'] == trailer['poster'])
+            self.assertIn('controls', video)
+            self.assertIn('playsinline', video)
+            self.assertNotIn('autoplay', video)
+            self.assertEqual(video['preload'], 'none')
+            self.assertIn(trailer['src'], [a['src'] for tag, a in page.media if tag == 'source'])
+            tracks = [a for tag, a in page.media if tag == 'track' and a['src'] in trailer['captions'].values()]
+            self.assertEqual({a['srclang']: a['src'] for a in tracks}, trailer['captions'])
+            self.assertEqual([a['srclang'] for a in tracks if 'default' in a], [locale['code']])
+
     def test_changed_source_blocks_outdated_legal_translation(self):
         app = self.config['apps'][0]
         actual = localization.read_json

@@ -1,6 +1,6 @@
 # ATS Games & Apps
 
-Static website for **After The Singularity Games Limited**, built for Cloudflare Workers Static Assets. ATS Arcade opens directly at `/`. The studio and app catalogue are available at `/studio/` and `/es/studio/`. Unreleased Steam listings remain hidden. **Swipe to Clean Up Photos** is listed as preparing for launch.
+Static website for **After The Singularity Games Limited**, built for Cloudflare Workers Static Assets. ATS Arcade opens directly at `/`. The studio and app catalogue are available at `/studio/` and `/es/studio/`. **Lost Galaxy: Survivors** is featured in development with a gameplay trailer and a Steam wishlist link. Other Steam listings remain hidden. **Swipe to Clean Up Photos** is listed as preparing for launch.
 
 ## Content and generation
 

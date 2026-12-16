@@ -44,13 +44,21 @@
     ],
     "description": "Apps para iPhone / Juegos para iOS y Steam",
     "workTitle": "Algunas de nuestras creaciones.",
-    "workLabel": "Nuestras apps",
+    "workLabel": "Juegos y apps",
     "aboutTitle": "Un pequeño estudio.\nEspacio para explorar.",
     "aboutText": "After The Singularity Games Limited es un estudio independiente con sede en Hong Kong. Creamos apps útiles y desarrollamos juegos para iOS y Steam.",
     "contactTitle": "Hablemos.",
     "contactText": "¿Tienes alguna pregunta sobre nuestras apps? Nos encantará escucharte."
   },
   "games": {
+    "lost-galaxy-survivors": {
+      "status": "En desarrollo",
+      "description": "Elige dos armas y un dron. Sobrevive a las hordas alienígenas en cuatro mundos, desde el hielo de Frostline hasta los ríos de lava de Cinder.",
+      "progress": "En la versión actual",
+      "features": ["8 armas", "5 drones", "Cooperativo para 2"],
+      "trailer": "Tráiler de jugabilidad",
+      "cta": "Añadir a mi lista de deseados en Steam"
+    },
     "invasion": {
       "description": "Construye tus defensas, mejora tus torres y enfréntate a oleadas interminables en mapas generados de forma procedural.",
       "status": "Disponible en Steam",
