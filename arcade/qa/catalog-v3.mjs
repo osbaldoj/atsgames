@@ -199,7 +199,10 @@ async function flows(mobile) {
   await p.waitForSelector(".poster");
   await p.evaluate(() => window.scrollTo(0, 1100));
   const chosen = p.locator(".poster .game-link").nth(18);
-  await chosen.scrollIntoViewIfNeeded();
+  // Keep the target clear of the fixed header before measuring return position.
+  await chosen.evaluate((el) =>
+    el.scrollIntoView({ block: "center", inline: "center" }),
+  );
   const y = await p.evaluate(() => scrollY);
   await chosen.click();
   await p.waitForSelector("#play");

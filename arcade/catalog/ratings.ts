@@ -44,10 +44,10 @@ export async function aggregate() {
       loading = undefined;
     }));
 }
-export function summary(id: string, t: Copy) {
-  const v = totals[id],
-    empty = t("Not rated yet", "Sin valoraciones");
-  return `<span class="stars" title="${v?.count ? v.avg.toFixed(1) + " / 5" : empty}">${icon("star")}${v?.count ? `<b>${v.avg.toFixed(1)}</b> <small>(${v.count})</small>` : `<small class="unrated">${empty}</small>`}</span>`;
+export function summary(id: string, fallback = "") {
+  const v = totals[id];
+  if (!v?.count) return `<span class="stars muted">${fallback}</span>`;
+  return `<span class="stars" title="${v.avg.toFixed(1)} / 5">${icon("star")}<b>${v.avg.toFixed(1)}</b> <small>(${v.count})</small></span>`;
 }
 export function rating(
   root: Element,
@@ -64,7 +64,7 @@ export function rating(
   function draw(note = "") {
     const v = totals[id],
       mine = Number(read(id));
-    box.innerHTML = `${!after ? `<details><summary>${summary(id, t)}</summary>${[5, 4, 3, 2, 1].map((n) => `<div>${n} ★ <meter min="0" max="${v?.count || 1}" value="${v?.bins[n - 1] || 0}"></meter> ${v?.bins[n - 1] || 0}</div>`).join("")}</details>` : ""}
+    box.innerHTML = `${!after && v?.count ? `<details><summary>${summary(id)}</summary>${[5, 4, 3, 2, 1].map((n) => `<div>${n} ★ <meter min="0" max="${v?.count || 1}" value="${v?.bins[n - 1] || 0}"></meter> ${v?.bins[n - 1] || 0}</div>`).join("")}</details>` : ""}
 ${
   eligible || mine
     ? `<div><b>${mine ? t("Your rating", "Tu valoración") : t("Rate this game", "Valora el juego")}</b>

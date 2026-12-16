@@ -42,12 +42,14 @@ export function bindPreviews(root: HTMLElement, automatic: boolean) {
       return;
     current = el;
     const v = (video = document.createElement("video"));
-    v.loop = el !== lead;
+    v.loop = false;
     v.muted = true;
     v.playsInline = true;
     v.setAttribute("aria-hidden", "true");
     v.onplaying = () => {
-      if (v === video) v.classList.add("ready");
+      if (v !== video) return;
+      v.classList.add("ready");
+      if (el !== lead) timer = window.setTimeout(clear, 4500);
     };
     v.onended = v.onerror = () => {
       if (v === video) clear();

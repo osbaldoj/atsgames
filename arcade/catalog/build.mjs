@@ -7,7 +7,10 @@ export async function design(root, shell) {
   const dest = root + "/art/ui";
   await fs.cp("arcade/catalog/media", dest, { recursive: true });
   let sprite = "";
-  for (const id of icons) {
+  const { icons: genres } = JSON.parse(
+    await fs.readFile("arcade/catalog/options.json", "utf8"),
+  );
+  for (const id of new Set([...icons, ...Object.values(genres)])) {
     const file = await fs.readFile(
       "node_modules/lucide-static/icons/" + id + ".svg",
       "utf8",

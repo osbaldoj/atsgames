@@ -244,6 +244,7 @@ for (const g of games) {
   }
 }
 for (const [family, file, local] of [
+  ["@fontsource-variable/inter", "inter-latin-wght-normal", "interface"],
   [
     "@fontsource/barlow-condensed",
     `barlow-condensed-latin-${weights.display}-italic`,
@@ -288,6 +289,7 @@ const shell = [
     "style.css",
     "display.woff2",
     "sans.woff2",
+    "interface.woff2",
   ].map((n) => "/games/" + n),
 ];
 await design(root,shell);

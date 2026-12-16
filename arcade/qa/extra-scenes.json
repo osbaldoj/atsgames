@@ -1,0 +1,101 @@
+{
+  "snake": {
+    "speed": 0.44,
+    "actions": [
+      {
+        "tap": "[data-go=modes]"
+      },
+      {
+        "tap": "[data-go='mode:5']"
+      },
+      "ArrowRight"
+    ]
+  },
+  "fusion-2048": [
+    "ArrowLeft",
+    "ArrowUp",
+    "ArrowRight",
+    "ArrowDown",
+    "ArrowLeft",
+    "ArrowUp",
+    "ArrowRight",
+    "ArrowDown",
+    "ArrowLeft",
+    "ArrowUp",
+    "ArrowRight",
+    "ArrowDown"
+  ],
+  "brick-breaker": ["Space", "ArrowLeft", "ArrowRight", "ArrowLeft"],
+  "asteroid-rush": [
+    "Space",
+    "ArrowLeft",
+    "Space",
+    "ArrowUp",
+    "Space",
+    "ArrowRight",
+    "Space"
+  ],
+  "minesweeper": [
+    [181, 205],
+    [28, 52],
+    [332, 52]
+  ],
+  "bubble-shooter": [
+    [140, 90],
+    [240, 100],
+    [100, 120],
+    [290, 80]
+  ],
+  "falling-blocks": [
+    "ArrowLeft",
+    "ArrowLeft",
+    "Space",
+    "ArrowRight",
+    "Space",
+    "ArrowUp",
+    "ArrowRight",
+    "Space"
+  ],
+  "gravity-flip": ["Space", 450, "Space", 450, "Space"],
+  "block-puzzle": [
+    [61, 35],
+    [180, 35],
+    [54, 225],
+    [250, 199]
+  ],
+  "space-invasion": [
+    "Space",
+    "ArrowLeft",
+    "Space",
+    "ArrowRight",
+    "Space",
+    "ArrowRight",
+    "Space"
+  ],
+  "orbit": {
+    "speed": 0.32,
+    "actions": [50, "Space", 250, "Space"]
+  },
+  "singularity": [
+    [155, 200, 240, 320],
+    [240, 320, 48, 190],
+    [48, 190, 165, 127]
+  ],
+  "missile-defense": [[138, 225], 650, [220, 130], 550, [120, 200], [180, 100]],
+  "color-gate": {
+    "speed": 0.43,
+    "actions": [100, "Space", 425, "Space", 345]
+  },
+  "zig-zag": {
+    "speed": 0.32,
+    "actions": [50, "Space", 250, "Space"]
+  },
+  "cave-escape": {
+    "speed": 0.43,
+    "actions": ["Space", 320, "Space", 260]
+  },
+  "skip-stones": {
+    "speed": 0.42,
+    "actions": [80, "Space", 290, "Space"]
+  }
+}

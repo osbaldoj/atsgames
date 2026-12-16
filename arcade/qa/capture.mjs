@@ -38,7 +38,7 @@ try {
   await p.reload();
   await p.waitForSelector("#play");
   assert(
-    (await p.textContent(".below")).includes(
+    (await p.textContent(".progress-line")).includes(
       String(data.games["highway-outlaws"].best),
     ),
   );

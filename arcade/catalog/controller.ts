@@ -6,6 +6,7 @@ import { ask } from "../kit/downloads";
 import { notify } from "../kit/feedback";
 import {
   indexGames,
+  duration,
   select,
   genres,
   genreOrder,
@@ -18,6 +19,12 @@ import {
 } from "./model";
 import { read, write, aggregate, totals, summary } from "./ratings";
 import { icon, esc, toy, badges } from "./ui";
+import {
+  discover,
+  searchResults,
+  favoriteUpdates,
+  acknowledge,
+} from "./sections";
 import { shell, card } from "./view";
 
 type Context = {
@@ -170,8 +177,39 @@ export function mountCatalog({
     suggestions.hidden = !suggestions.children.length;
     search.setAttribute("aria-expanded", String(!suggestions.hidden));
   }
+  let ranked = false;
   function refresh() {
-    matches = select(rows, params, p, t);
+    ranked = Object.values(totals).some((x) => x.trend > 0);
+    const filteredRows = select(rows, params, p, t);
+    const term = params.get("q")?.trim();
+    const global = term
+      ? select(
+          rows,
+          new URLSearchParams({
+            q: term,
+            sort: params.get("sort") || "recommended",
+          }),
+          p,
+          t,
+        )
+      : filteredRows;
+    matches = global;
+    const home = !params.size;
+    const lanes = home
+      ? discover(matches, p, t)
+      : searchResults(filteredRows, global, t);
+    get(".cosmos").hidden = !home;
+    get("h1").textContent = home
+      ? (lanes[0]?.title ?? "")
+      : term
+        ? t("Results", "Resultados")
+        : t("Explore games", "Explorar juegos");
+    const updates = home ? favoriteUpdates(rows, p) : [];
+    const news = get(".news");
+    news.hidden = !updates.length;
+    news.innerHTML = updates.length
+      ? `${icon("sparkles")}<button data-act="updates">${t("Updated favorites", "Favoritos actualizados")} · ${updates.length}</button><button data-act="dismiss-updates" aria-label="${t("Dismiss", "Descartar")}">${icon("x")}</button>`
+      : "";
     search.value = params.get("q") || "";
     sort.value = params.get("sort") || "recommended";
     const conditions = [...params].filter(([k]) => !["sort", "q"].includes(k));
@@ -191,9 +229,9 @@ export function mountCatalog({
         k === "all"
           ? !conditions.length
           : k === "home"
-            ? !params.has("genre") && glyph(state) === "home"
-            : k === "explore"
-              ? params.has("genre")
+            ? home
+            : k === "catalog"
+              ? !home && glyph(state) === "home"
               : k === "filters"
                 ? conditions.some(
                     ([a]) => !["device", "input", "genre"].includes(a),
@@ -221,12 +259,50 @@ export function mountCatalog({
         ? `<small>${t("Not enough data yet · Editor’s picks", "Aún faltan datos · Selección editorial")}</small>`
         : "");
     observer.disconnect();
+    let position = 0;
     grid.innerHTML =
-      matches
-        .map((r, i) => card(r, p, t, i, params.has("other", "saved")))
+      lanes
+        .map(({ key, title, items }, index) => {
+          const rail = home && key !== "library";
+          const header =
+            title && (!home || index > 0)
+              ? `<div class="shelf-heading"><h2>${title}</h2>${key === "library" ? `<button data-act="catalog">${t("See all", "Ver todos")} · ${matches.length}${icon("chevron-right")}</button>` : ""}</div>`
+              : "";
+          const posters = items
+            .map((r) =>
+              card(
+                r,
+                p,
+                t,
+                position++,
+                key === "saved" || params.has("other", "saved"),
+              ),
+            )
+            .join("");
+          const arrows = rail
+            ? [-1, 1]
+                .map(
+                  (dir) =>
+                    `<button class="slide" data-slide="${dir}" aria-label="${dir < 0 ? t("Previous", "Anterior") : t("Next", "Siguiente")}" hidden>${icon("chevron-right")}</button>`,
+                )
+                .join("")
+            : "";
+          return `<section class="shelf-row" data-section="${key}">${header}<div class="shelf-track"><div class="posters${rail ? " strip" : ""}">${posters}</div>${arrows}</div></section>`;
+        })
         .join("") ||
       `<div class="empty">${toy(search.value ? "search" : "sleep")}<h2>${t("No games found", "No encontramos juegos")}</h2><p>${t("Try another search or clear the filters.", "Prueba otra búsqueda o quita los filtros.")}</p><button data-act="home">${t("Show all", "Ver todos")}</button></div>`;
+    for (const strip of image(".strip")) {
+      strip.onscroll = () => arrows(strip);
+      arrows(strip);
+    }
     grid.querySelectorAll(".poster").forEach((el) => observer.observe(el));
+  }
+  function arrows(strip: HTMLElement) {
+    const wrap = strip.parentElement!;
+    wrap.querySelector<HTMLButtonElement>('[data-slide="-1"]')!.hidden =
+      strip.scrollLeft < 2;
+    wrap.querySelector<HTMLButtonElement>('[data-slide="1"]')!.hidden =
+      strip.scrollLeft + strip.clientWidth >= strip.scrollWidth - 2;
   }
   function change(replace = false) {
     const url = new URL(location.href);
@@ -282,7 +358,12 @@ export function mountCatalog({
     count();
   }
   function count() {
-    const n = select(rows, draft, p, t).length;
+    const n = select(
+      rows,
+      draft.has("q") ? new URLSearchParams({ q: draft.get("q")! }) : draft,
+      p,
+      t,
+    ).length;
     get("[data-act=apply]").textContent =
       t("Show ", "Ver ") +
       n +
@@ -367,6 +448,16 @@ export function mountCatalog({
     if (btn?.dataset.act !== "menu") account(false);
     if (!btn) return;
     const { act, genre, group, key, remove, value, term, quick } = btn.dataset;
+    if (btn.dataset.slide) {
+      const strip = btn.parentElement!.querySelector<HTMLElement>(".strip")!;
+      strip.scrollBy({
+        left: Number(btn.dataset.slide) * strip.clientWidth,
+        behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+          ? "instant"
+          : "smooth",
+      });
+      return;
+    }
     if (term) {
       search.value = term;
       query();
@@ -377,7 +468,8 @@ export function mountCatalog({
       const id = (quick || btn.getAttribute("href")!).split("/")[2];
       remember();
       log("click", id, 0, btn.dataset.pick || source());
-      if (params.has("other", "saved")) log("continue", id);
+      if (params.has("other", "saved") || btn.closest('[data-section="saved"]'))
+        log("continue", id);
       return;
     }
     if (genre) {
@@ -407,6 +499,22 @@ export function mountCatalog({
       ).indexOf(act),
     );
     switch (act) {
+      case "updates":
+      case "dismiss-updates":
+        acknowledge(favoriteUpdates(rows, p));
+        if (act === "updates") {
+          clear();
+          params.append("other", "favorites");
+          params.append("other", "updated");
+        } else {
+          get(".news").hidden = true;
+          return;
+        }
+        break;
+      case "catalog":
+        clear();
+        params.set("sort", "recommended");
+        break;
       case "collapse":
         collapse(!root.classList.contains("compact"));
         write("collapsed", root.classList.contains("compact") ? "yes" : "no");
@@ -464,10 +572,7 @@ export function mountCatalog({
         link.click();
         return;
       }
-      case "explore":
-        search.focus();
-        suggest();
-        return;
+
       case "home":
         clear();
         bar.scrollLeft = 0;
@@ -530,10 +635,34 @@ export function mountCatalog({
       (_, j) => `<i class="${i === j ? "active" : ""}"></i>`,
     ).join("");
   }
-  const resize = new ResizeObserver(pages);
+  const resize = new ResizeObserver(() => {
+    pages();
+    image(".strip").forEach(arrows);
+  });
+  resize.observe(grid);
   resize.observe(bar);
   bar.onscroll = pages;
   const channel = new AbortController();
+  window.addEventListener(
+    "keydown",
+    (e) => {
+      if (
+        e.key !== "/" ||
+        e.ctrlKey ||
+        e.metaKey ||
+        e.altKey ||
+        document.querySelector("dialog[open]") ||
+        (e.target as Element)?.closest?.(
+          "input,textarea,select,[contenteditable]",
+        )
+      )
+        return;
+      e.preventDefault();
+      search.focus();
+      search.select();
+    },
+    { signal: channel.signal },
+  );
   window.addEventListener(
     "gamepadconnected",
     (e) => {
@@ -557,6 +686,9 @@ export function mountCatalog({
   function enhance() {
     if (!root.isConnected) return;
     if (
+      (!params.size &&
+        !ranked &&
+        Object.values(totals).some((x) => x.trend > 0)) ||
       params.has("rating") ||
       params.has("network", "downloaded") ||
       ["best", "votes", "played", "trend"].includes(sort.value)
@@ -564,8 +696,12 @@ export function mountCatalog({
       refresh();
       return;
     }
-    for (const el of image(".poster"))
-      el.querySelector(".stars")!.outerHTML = summary(el.dataset.id!, t);
+    const times = labels(t).time;
+    const byId = new Map(rows.map((r) => [r.g.id, r.g]));
+    for (const el of image(".poster")) {
+      const g = byId.get(el.dataset.id!)!;
+      el.querySelector(".stars")!.outerHTML = summary(g.id, times[duration(g)]);
+    }
   }
   void aggregate().then(enhance);
   if ("serviceWorker" in navigator)
@@ -577,11 +713,25 @@ export function mountCatalog({
         enhance();
       })
       .catch(() => {});
+  function offsets() {
+    return Object.fromEntries(
+      Array.from(image(".strip")).map((el) => [
+        el.closest<HTMLElement>("[data-section]")!.dataset.section!,
+        el.scrollLeft,
+      ]),
+    );
+  }
+  for (const el of image(".strip")) {
+    const name = el.closest<HTMLElement>("[data-section]")!.dataset.section!;
+    el.scrollLeft = history.state?.shelves?.[name] ?? 0;
+  }
   const y = history.state?.scroll;
   if (y) window.scrollTo(0, y);
   return {
+    offsets,
     favorite() {
       if (params.has("other", "favorites")) refresh();
+      else if (!favoriteUpdates(rows, p).length) get(".news").hidden = true;
     },
     dispose() {
       observer.disconnect();

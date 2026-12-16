@@ -2,7 +2,7 @@ import options from "./options.json";
 import type { Listing } from "../kit/library";
 import type { Profile } from "../kit/profile";
 import type { Copy } from "../kit/core";
-import { ordered, recommend, isFavorite, newGames } from "../kit/discovery";
+import { ordered, recommend, isFavorite } from "../kit/discovery";
 import { checkpoint } from "../kit/progress";
 import { schedule, extras, boardTasks, mateTask, today } from "../kit/daily";
 import { prefersTouch } from "../kit/input";
@@ -151,7 +151,7 @@ export function indexGames(
 ) {
   const recent = ordered(catalog, p.recent),
     interests = ordered(catalog, [...p.favorites, ...p.recent]);
-  const fresh = newGames(catalog),
+  const now = Date.now(),
     day = today(),
     daily = [
       ...schedule(day),
@@ -159,13 +159,27 @@ export function indexGames(
       ...boardTasks(day),
       mateTask(day),
     ].map((a) => a.id);
-  const picks = interests.length
+  const primary = interests.length
     ? recommend(catalog, interests[0], interests, prefersTouch(), p)
-    : ordered(catalog, options.order);
+    : ordered(catalog, [...options.featured, ...options.order]);
+  // Preserve editorial order, then mix genres even when many titles have the same rank.
+  const counts = new Map<string, number>();
+  const rest = catalog
+    .filter((g) => !primary.includes(g))
+    .sort((a, b) => (a.feature ?? 100) - (b.feature ?? 100))
+    .map((g) => {
+      const priority = counts.get(g.category) ?? 0;
+      counts.set(g.category, priority + 1);
+      return { g, priority };
+    })
+    .sort((a, b) => a.priority - b.priority)
+    .map(({ g }) => g);
+  const picks = [...primary, ...rest];
   const edits: Record<string, string> = options.edits;
   return catalog.map((g) => {
     const flags = extra.filter((x) => x.ids.has(g.id)).map((x) => x.key);
     const saved = checkpoint(g, p, t),
+      added = Date.parse(g.added ?? "") || 0,
       updated = Date.parse(edits[g.id]) || 0,
       played =
         recent.includes(g) || !!p.games[g.id]?.lastPlayed || !!p.activity[g.id];
@@ -185,10 +199,14 @@ export function indexGames(
       !g.local || g.opponent || !g.classic ? "solo" : "",
       duration(g),
       played ? "recent" : "unplayed",
-      fresh.includes(g) ? "new" : "",
+      added && added <= now && now - added < options.newDays * 864e5
+        ? "new"
+        : "",
       daily.includes(g.id) ? "daily" : "",
       saved ? "saved" : "",
-      updated && Date.now() - updated < 30 * 864e5 ? "updated" : "",
+      updated && updated <= now && now - updated < options.updatedDays * 864e5
+        ? "updated"
+        : "",
     ]);
     const title = tidy(
       [
@@ -215,12 +233,13 @@ export function indexGames(
     return {
       g,
       saved,
+      added,
       updated,
       facets,
       title,
       text,
       words: text.split(/[\s-]+/),
-      rank: rank < 0 ? catalog.length + (g.feature ?? 100) : rank,
+      rank,
       recency: recent.indexOf(g),
     };
   });

@@ -1,0 +1,136 @@
+{
+  "games": {
+    "highway-outlaws": [
+      "steer",
+      "nitro",
+      "brake"
+    ],
+    "kart-racing": [
+      "steer",
+      "gas",
+      "brake",
+      "drift",
+      "item"
+    ],
+    "drift-king": [
+      "steer",
+      "gas",
+      "brake",
+      "drift"
+    ],
+    "honey-dash": [
+      "fly",
+      "route"
+    ],
+    "voxel-golf": [
+      "aim",
+      "putt",
+      "courses"
+    ],
+    "railway-manager": [
+      "select",
+      "dispatch",
+      "menu"
+    ]
+  },
+  "actions": {
+    "steer": [
+      "Steer",
+      "Dirección",
+      "← → · A D",
+      "Stick",
+      "← →"
+    ],
+    "nitro": [
+      "Nitro",
+      "Nitro",
+      "Space|Espacio",
+      "A",
+      "Nitro"
+    ],
+    "brake": [
+      "Brake",
+      "Frenar",
+      "S · ↓",
+      "LT",
+      "Brake|Freno"
+    ],
+    "gas": [
+      "Accelerate",
+      "Acelerar",
+      "W · ↑",
+      "RT",
+      "Gas"
+    ],
+    "drift": [
+      "Drift",
+      "Derrapar",
+      "Space|Espacio",
+      "A",
+      "Drift"
+    ],
+    "item": [
+      "Use item",
+      "Usar objeto",
+      "E",
+      "Y",
+      "Item|Objeto"
+    ],
+    "fly": [
+      "Hold to climb",
+      "Mantén para subir",
+      "Space|Espacio",
+      "A",
+      "Hold|Mantener"
+    ],
+    "route": [
+      "Change route",
+      "Cambiar ruta",
+      "← →",
+      "Stick",
+      "← →"
+    ],
+    "aim": [
+      "Aim",
+      "Apuntar",
+      "← →",
+      "Stick",
+      "Drag|Arrastrar"
+    ],
+    "putt": [
+      "Putt",
+      "Golpear",
+      "Space|Espacio",
+      "A",
+      "Release|Soltar"
+    ],
+    "courses": [
+      "Courses",
+      "Campos",
+      "E",
+      "Y",
+      "Courses|Campos"
+    ],
+    "select": [
+      "Select train",
+      "Elegir tren",
+      "← →",
+      "",
+      "Tap train|Toca el tren"
+    ],
+    "dispatch": [
+      "Dispatch",
+      "Dar paso",
+      "Enter",
+      "",
+      "Tap card|Toca la tarjeta"
+    ],
+    "menu": [
+      "Menu",
+      "Menú",
+      "X",
+      "",
+      "Dispatch|Despacho"
+    ]
+  }
+}

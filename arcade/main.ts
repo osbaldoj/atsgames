@@ -31,7 +31,8 @@ import {
 } from "./kit/daily";
 import { downloads } from "./kit/downloads";
 import { stats } from "./kit/progress";
-import { controls, recommend, isFavorite } from "./kit/discovery";
+import { mountControls,reportLink } from "./catalog/detail";
+import { recommend, isFavorite } from "./kit/discovery";
 import { bindPreviews, stopPreview } from "./kit/preview";
 import collections from "./collections.json";
 import { monitor } from "./kit/diagnostics";
@@ -376,10 +377,11 @@ function header() {
  <button id="profile" class="icon" aria-label="${t("Player", "Jugador")}">${avatar(state.avatar)}</button>
  ${btn("settings", "settings", t("Settings", "Ajustes"))}</nav></header>`;
 }
+let detailScope:AbortController|undefined;
 function wireHeader() {
   q("#settings").onclick = settings;
   const anchor =
-    main.querySelector(".below, .arcade-categories") ?? q("#library");
+    main.querySelector(".game-more, .arcade-categories") ?? q("#library");
   if (anchor) {
     const slot = document.createElement("div");
     anchor.after(slot);
@@ -527,7 +529,7 @@ function collection() {
 }
 main.addEventListener("click", (e) => {
   if (discovery && (e.target as Element).closest(".game-link,[data-quick]"))
-    history.replaceState({ ...history.state, scroll: scrollY }, "");
+    history.replaceState({ ...history.state, scroll: scrollY, shelves: discovery.offsets() }, "");
   if (
     phase === "browse" &&
     history.state?.fromArcade &&
@@ -585,6 +587,7 @@ main.addEventListener("click", (e) => {
   }
 });
 function list(item: Listing, quick?: MouseEvent) {
+  detailScope?.abort();
   discovery?.dispose();
   discovery = undefined;
   if (inHub() || isHome()) {
@@ -647,12 +650,23 @@ function list(item: Listing, quick?: MouseEvent) {
  ${item.modes ? `<div class="mode-switch" role="group" aria-label="${t("Board size", "Tamaño del tablero")}">${item.modes.map((m) => `<button data-mode="${m.key}" aria-pressed="${mode === m}">${m.label[i]}</button>`).join("")}</div>` : ""}
  <div class="row">${action("play", special ? t("Play challenge", "Jugar reto") : checkpoint(item, state, t)?.id === g.id ? t("Continue", "Continuar") : t("Play now", "Jugar ahora"), true)}${btn("favorite", "heart", t("Favorite", "Favorito"))}</div>
  </div></section>
- <div class="below"><span>${svg("pad")}${g.opponent ? t("1–2 players · Vs. computer or local", "1–2 jugadores · Contra la máquina o en local") : g.classic && g.players === 2 ? t("2 local players", "2 jugadores locales") : g.players === 1 || ((typeof __ROOMS__ === "undefined" || !__ROOMS__) && !g.local) ? t("1 player", "1 jugador") : t("1–2 players", "1–2 jugadores")}${best ? " · " + t("Best ", "Récord ") + best : ""}</span>${"serviceWorker" in navigator && g.offline ? '<button id="offline" disabled hidden></button>' : ""}</div>
- <div class="game-meta"><div><b>${t("Controls", "Controles")}</b> · ${controls(g, t)}<p>${g.controls?.[i] ?? g.genre[i]}</p>${g.playPath ? "" : `<small>${stats(g, state, t)}</small>`}${!g.playPath && !best ? "<small>" + t("Personal best", "Récord personal") + " · —</small>" : ""}</div><div class="row">${g.playPath ? "" : btn("game-options", "settings", t("Game settings", "Ajustes del juego"))}${action("share", t("Share", "Compartir"))}</div></div>
+ <div class="below"><span>${svg("pad")}${g.opponent ? t("1–2 players · Vs. computer or local", "1–2 jugadores · Contra la máquina o en local") : g.classic && g.players === 2 ? t("2 local players", "2 jugadores locales") : g.players === 1 || ((typeof __ROOMS__ === "undefined" || !__ROOMS__) && !g.local) ? t("1 player", "1 jugador") : t("1–2 players", "1–2 jugadores")}</span>${"serviceWorker" in navigator && g.offline ? '<button id="offline" disabled hidden></button>' : ""}</div>
+ <section class="media-gallery"><h2>${t("Gameplay", "En partida")}</h2>
+ <div class="shots">${g.preview&&navigator.onLine?`<button class="watch" aria-label="${t("Play preview","Ver video")}"><img src="${art(g.thumbnail||g.cover)}" alt="">${svg("play")}</button>`:""}${g.shots.map((s, j) => `<button><img loading="lazy" src="${art(s)}" alt="${g.title} · ${j + 1}"></button>`).join("")}</div></section>
+ <div class="game-meta"><div id="bindings"></div><div class="row">${g.playPath ? "" : btn("game-options", "settings", t("Game settings", "Ajustes del juego"))}${action("share", t("Share", "Compartir"))}</div></div>
+ ${g.playPath?"":`<div class="progress-line"><div><b>${t("Personal best","Récord personal")} · ${best||"—"}</b><small>${stats(g,state,t)}</small></div>${action("view-achievements",t("Achievements","Logros"))}</div>`}
  <span id="update" role="status"></span>
  <div id="library"></div>
- ${g.shots.length ? `<section><h2>${t("Gameplay", "En partida")}</h2><div class="shots">${g.shots.map((s, j) => `<button><img loading="lazy" src="${art(s)}" alt="${g.title} · ${j + 1}"></button>`).join("")}</div></section>` : ""}
+ <div class="game-more">${reportLink(g,t)}<button id="privacy-options">${t("Privacy and statistics","Privacidad y estadísticas")}</button></div>
  `;
+  detailScope=new AbortController();
+  mountControls(q("#bindings"),g,t,detailScope.signal);
+  q("#privacy-options").onclick=settings;
+  if(!g.playPath)q("#view-achievements").onclick=()=>{
+    profile(state,t,modal,store,catalog);
+    dialog.querySelector("#achievements")?.scrollIntoView();
+  };
+  if(!g.shots.length && !g.preview)q(".media-gallery").remove();
   q(".below").insertAdjacentHTML(
     "afterend",
     `<div class="game-social"><div>${deviceBadges(g, t)}<small>${labels(t).time[duration(g)]}</small></div></div>`,
@@ -768,7 +782,13 @@ function list(item: Listing, quick?: MouseEvent) {
   }
   document
     .querySelectorAll<HTMLButtonElement>(".shots button")
-    .forEach((b) => (b.onclick = () => modal(b.innerHTML)));
+    .forEach((b) => (b.onclick = () => {
+      if(!b.classList.contains("watch")) return modal(b.innerHTML);
+      if(q("#preview")?.getAttribute("aria-pressed")==="true") q("#preview").click();
+      modal(`<video src="${g.preview}" controls autoplay muted playsinline></video>`);
+      const movie = dialog.querySelector("video")!;
+      dialog.addEventListener("close",()=>movie.pause(),{once:true});
+    }));
   const offline = q<HTMLButtonElement>("#offline");
   if (offline && registration?.active) {
     offline.hidden = false;
@@ -804,6 +824,7 @@ window.visualViewport?.addEventListener("resize", () => {
 document.addEventListener("fullscreenchange", scheduleResize);
 document.addEventListener("webkitfullscreenchange", scheduleResize);
 function stop(keepArea = false) {
+  detailScope?.abort();
   if (!keepArea) area.leave();
   stripObserver.disconnect();
   stopPreview();
@@ -872,6 +893,7 @@ function panel(title: string, body: string, mode: "end" | "paused" | "error") {
   const paused = mode === "paused";
   q("#panel").innerHTML =
     `<section aria-labelledby="panel-title"><h2 id="panel-title">${title}</h2><p>${body}</p><div class="panel-actions">${paused ? action("resume", t("Resume", "Continuar"), true) : ""}${action("restart", t("Restart", "Reiniciar"), !paused)}${action("exit", t("Back to Arcade", "Volver al catálogo"))}</div></section>`;
+  if(selected)q("#panel section").insertAdjacentHTML("beforeend",reportLink(selected,t));
   if (mode === "end" && selected)
     rating(
       q("#panel section"),

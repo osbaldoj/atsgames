@@ -4,6 +4,14 @@ Consulta [Tableros, IA, práctica, salas y validación](BOARD_ARCADE.md) para lo
 
 Fast guest play, original games and local progress. No ads, accounts or payments. Daily first-party totals depend on the regional policy. Detailed measurement requires affirmative adult opt-in. See the bilingual notice in Settings. The existing corporate generator, video handler and Cloudflare deployment remain authoritative.
 
+## Catalog and game pages
+
+The bilingual home groups titles once per page. Continue uses actual checkpoints, History shows past visits to games and Explore opens the ungrouped catalog. The editorial list, grouped genres, icon names, label windows and update dates are in `arcade/catalog/options.json`. Maintain `edits` when releasing game improvements. New titles use the dates in `arcade/editions.json`. Only public qualifying activity from the ratings endpoint can populate Trending. Search includes matches outside active filters in a separate section.
+
+Keep controller mappings in `arcade/catalog/actions.json` aligned with each game's real controls. Other titles show their existing control notes. The support link opens an email draft without transmitting game data automatically. Inter is bundled for the catalog and game pages. Games retain their rendering fonts.
+
+Run `BASE=http://localhost:8918 node arcade/qa/experience.mjs` against a local Worker with the metrics schema initialized. It verifies layout, search, previews, gamepad changes, saved games and the report link. The HTTPS path skips the local ratings fixture. Use the separate local QA build to record gameplay with `ATS_QA=1 npm run preview:build` followed by `BASE=http://127.0.0.1:8927 FFMPEG=/path/to/ffmpeg node arcade/qa/record-scenes.mjs` with the preview served on that port. Supply game IDs to refresh existing scenes. Check the output before publishing. Some short scenes use reduced playback speed.
+
 ## Development and release
 
 - Install with `npm ci` and `npx playwright install chromium webkit`. Use `npm run validate`, then `npx wrangler dev --port 8792` and run `npm run test:e2e` separately. Set BASE to target another origin. Check both CSP variants, links, real mobile layouts, controls, screenshots, storage and cold offline reload before releasing. Keep local artifacts in ignored arcade-results. Capture a real run and verify the high score with `npm run capture:gameplay`.

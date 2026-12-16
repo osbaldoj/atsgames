@@ -37,8 +37,35 @@
     "procedural": "minesweeper number-grid"
   },
   "edits": {
-    "voxel-golf": "2026-12-14"
+    "voxel-golf": "2026-12-14",
+    "highway-outlaws": "2026-12-15",
+    "chess": "2026-12-16",
+    "number-grid": "2026-12-16",
+    "island-tycoon": "2026-12-16",
+    "fruit-merge": "2026-12-15",
+    "traffic-cross": "2026-12-15",
+    "honey-dash": "2026-12-15",
+    "railway-manager": "2026-12-15",
+    "tiny-airport": "2026-12-15",
+    "missile-defense": "2026-12-15",
+    "hanoi": "2026-12-15"
   },
+  "featured": ["highway-outlaws", "honey-dash", "voxel-golf", "railway-manager", "kart-racing", "drift-king"],
+  "shelfSize": 6,
+  "newDays": 7,
+  "updatedDays": 30,
+  "icons": {
+    "racing":"flag-triangle-right", "sports":"volleyball", "puzzles":"puzzle",
+    "strategy":"castle", "classic":"landmark", "action":"zap",
+    "adventure":"compass", "simulation":"blocks", "arcade":"joystick",
+    "casual":"flower-2", "board":"dices", "cards":"club", "numbers":"calculator",
+    "management":"factory", "platform":"mountain", "toddlers":"baby"
+  },
+  "genreGroups": [
+    {"label":["Play","Jugar"],"genres":["racing","sports","action","arcade","adventure","platform"]},
+    {"label":["Think","Pensar"],"genres":["puzzles","numbers","strategy","board","cards","classic"]},
+    {"label":["Explore","Descubrir"],"genres":["simulation","management","casual","toddlers"]}
+  ],
   "order": [
     "voxel-golf",
     "burbujitas",
