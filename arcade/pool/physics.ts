@@ -43,6 +43,8 @@ export type Signal = (
   kind: "clack" | "rail" | "sink" | "strike",
   speed: number,
   x: number,
+  y: number,
+  id: number,
 ) => void;
 export const distance = (a: Point, b: Point) =>
   Math.hypot(a.x - b.x, a.y - b.y);
@@ -167,7 +169,7 @@ export class Table {
     q.vy = this.dy * v;
     this.english = side;
     this.follow = top;
-    this.signal("strike", v, q.x);
+    this.signal("strike", v, q.x, q.y, q.id);
     this.rolling = true;
   }
   private sub(dt: number) {
@@ -194,7 +196,7 @@ export class Table {
         b.down = true;
         b.vx = b.vy = 0;
         this.shot.sunk.push(b.id);
-        this.signal("sink", v, b.x);
+        this.signal("sink", v, b.x, b.y, b.id);
         continue;
       }
       if (b.x > R && b.x < W - R && b.y > R && b.y < H - R) continue;
@@ -216,7 +218,7 @@ export class Table {
         if (!b.id) this.english *= 0.6;
         if (this.shot.first) this.shot.railAfter = true;
         if (b.id) this.shot.rails.add(b.id);
-        this.signal("rail", -normal, b.x);
+        this.signal("rail", -normal, b.x, b.y, b.id);
       }
     }
     for (let i = 0; i < this.balls.length - 1; i++) {
@@ -250,7 +252,7 @@ export class Table {
           a.vx += spin * this.dx;
           a.vy += spin * this.dy;
         }
-        this.signal("clack", v, b.x);
+        this.signal("clack", v, b.x, b.y, b.id);
       }
     }
     this.follow *= 1 - dt * 0.75;

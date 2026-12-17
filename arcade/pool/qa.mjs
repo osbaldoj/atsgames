@@ -108,6 +108,7 @@ else if (process.argv.includes("--art")) {
           await p.waitForTimeout(100);
         };
         await p.goto(base);
+        await p.click("#pb-start");
         await ready();
         for (const [width, height] of [
           [375, 667],
@@ -202,6 +203,7 @@ else if (process.argv.includes("--art")) {
           const k = "ats.billiards.1",
             s = JSON.parse(localStorage.getItem(k));
           s.mode = "local";
+          delete s.stroke; // Legacy rack did not include the cue setup.
           s.turn = 0;
           s.solids = 0;
           s.shots = 12;

@@ -1,13 +1,15 @@
 {
   "id": "eight-ball-pool",
   "source": "pool",
-  "title": "8 Ball Pool",
+  "title": "ATS Billiards",
+  "names": ["ATS Billiards", "Billar ATS"],
+  "aliases": ["8 Ball Pool", "Bola 8", "Bola 9", "9 Ball Pool", "Rotación", "Rotation"],
   "genre": ["Billiards", "Billar"],
   "category": "sports",
   "players": 2,
   "description": [
-    "Line up the break, play with spin and clear your group. Take on three CPU levels, play a friend locally or practice.",
-    "Ajusta el saque, pon efecto y vacía tu grupo. Elige tres niveles de CPU, juega con alguien en la misma mesa o practica."
+    "Play 8-Ball, 9-Ball or Rotation against a friend or the CPU. Practise 24 shots and take the daily challenge.",
+    "Juega Bola 8, Bola 9 o Rotación contra otra persona o la CPU. Practica 24 tiros y prueba el reto diario."
   ],
   "inputs": ["touch", "mouse", "keyboard"],
   "controls": [
@@ -17,7 +19,7 @@
   "orientations": ["portrait", "landscape"],
   "offline": true,
   "status": "live",
-  "version": "1.0",
+  "version": "2.0",
   "readySelector": ".pool-game",
   "cover": "cover.webp",
   "shots": ["shot1.webp", "shot2.webp", "shot3.webp"]

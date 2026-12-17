@@ -45,6 +45,7 @@ async function record(g) {
       return document.fonts.ready;
     });
     let seq = g.classic ? await sample(p, id, actions) : [];
+    if (id === "eight-ball-pool" && await p.isVisible("#pb-start")) await p.click("#pb-start");
     if (id === "kingdom-defense") {
       await p.click('[data-rune="3"]');
       await p.click('[data-site="23"]');

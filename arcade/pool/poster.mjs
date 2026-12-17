@@ -23,19 +23,26 @@ export async function art(base, out) {
       window.advance(1);
       return document.fonts.ready;
     });
-    await p.click("#pb-options");
+    await p.waitForSelector("#pb-start");
     await p.selectOption("#pb-mode", "1");
     await p.click("#pb-start");
     await p.evaluate(() => window.advance(1));
     await snap("shot1");
     await p.click("#pb-shoot");
-    await p.evaluate(() => window.advance(32));
+    await p.evaluate(() => window.advance(600));
+    await p.click("#pb-options");
+    await p.click('[data-variant="nine"]');
+    await p.selectOption("#pb-theme", "1");
+    await p.click("#pb-start");
+    await p.click("#pb-shoot");
+    await p.evaluate(() => window.advance(40));
     await snap("shot2");
     await p.evaluate(() => window.advance(600));
     await p.click("#pb-options");
-    await p.selectOption("#pb-theme", "1");
-    await p.click("#pb-close");
-    await p.mouse.click(956, 399);
+    await p.selectOption("#pb-theme", "2");
+    await p.click("#pb-school");
+    await p.click('[data-lesson="13"]');
+    await p.click("#pb-guide");
     await p.evaluate(() => window.advance(1));
     await snap("shot3");
     const code = await build({
@@ -52,10 +59,10 @@ export async function art(base, out) {
       c.shadowBlur=r*.2;c.shadowColor="#00111acc";c.shadowOffsetY=r*.11;
       sphere(c,id,0,0,r);c.restore();
     }
-    orb(10,1250,91,103,.31);orb(3,1227,481,146,-.38);
-    orb(1,762,541,119,.28);orb(8,935,245,222,-.17);
-    orb(0,478,368,174,.1);
-    c.save();c.translate(478,368);c.scale(5.3,5.3);cue(c,0,0,.24,.25);c.restore();
+    orb(12,1330,87,90,.31);orb(15,1210,470,161,-.38);
+    orb(9,699,532,148,.28);orb(8,900,228,216,-.09);
+    orb(0,391,307,166,.1);
+    c.save();c.translate(391,307);c.scale(5.3,5.3);cue(c,0,0,.24,.25);c.restore();
   `,
         resolveDir: process.cwd(),
       },
