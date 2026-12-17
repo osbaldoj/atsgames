@@ -7,6 +7,7 @@ import {
 } from "./metadata.mjs";
 import { mountCatalog } from "./catalog/controller";
 import { rating } from "./catalog/ratings";
+import { rateButton } from "./kit/rate";
 import { badges as deviceBadges, brand } from "./catalog/ui";
 import { checkpoint } from "./kit/progress";
 import { labels, duration } from "./catalog/model";
@@ -189,6 +190,26 @@ let diagnostics: ReturnType<typeof monitor> | undefined;
 if (__QA__) Object.assign(window, { atsSnapshot: () => game?.snapshot() });
 const preference = (g: Listing) =>
   (state.options[g.id] ??= { sensitivity: 1 });
+function showRating() {
+  if (!selected || dialog.open) return;
+  const item = findListing(routes, selected.id) ?? selected;
+  modal('<div class="rating-sheet"><h2></h2></div>');
+  const sheet = dialog.querySelector<HTMLElement>(".rating-sheet")!;
+  sheet.querySelector("h2")!.textContent = item.title;
+  rating(sheet, item.id, t, track, true);
+  input.reset();
+  dialog.addEventListener("close", () => {
+    input.reset();
+    last = performance.now();
+  }, { once: true });
+}
+// Handle the shared action before game-specific menu navigation.
+main.addEventListener("click", (e) => {
+  if (!(e.target instanceof Element) || !e.target.closest("[data-rate-game]")) return;
+  e.preventDefault();
+  e.stopPropagation();
+  showRating();
+}, true);
 function gameSettings(g: Listing) {
   const pref = preference(g);
   modal(`<h2>${g.title}</h2><p>${g.controls?.[i] ?? g.genre[i]}</p>
@@ -200,7 +221,7 @@ function gameSettings(g: Listing) {
 }
 function modal(body: string) {
   dialog.innerHTML = btn("close", "close", t("Close", "Cerrar")) + body;
-  q("#close").onclick = () => dialog.close();
+  dialog.querySelector<HTMLButtonElement>("#close")!.onclick = () => dialog.close();
   if (!dialog.open) dialog.showModal();
 }
 function myActivity() {
@@ -674,15 +695,12 @@ function list(item: Listing, quick?: MouseEvent) {
     dialog.querySelector("#achievements")?.scrollIntoView();
   };
   if(!g.shots.length && !g.preview)q(".media-gallery").remove();
-  if (!g.playPath) rating(
-    q(".game-social"),
-    item.id,
-    t,
-    !!state.activity[g.id] ||
-      state.games[g.id]?.activeSeconds >= 20 ||
-      !!state.games[g.id]?.victories,
-    track,
-  );
+  rating(q(".game-social"), item.id, t, track);
+  if (location.hash === "#rate") {
+    const box = q(".game-social .community");
+    box.scrollIntoView({ block: "center" });
+    box.querySelector("button")?.focus({ preventScroll: true });
+  }
   metadata(gameTitle(g.title, i), g.description[i], url(item), g.cover);
   for (const button of main.querySelectorAll<HTMLButtonElement>(
     "[data-mode]",
@@ -902,7 +920,6 @@ function panel(title: string, body: string, mode: "end" | "paused" | "error") {
       q("#panel section"),
       findListing(routes, selected.id)!.id,
       t,
-      true,
       track,
       true,
     );
@@ -934,6 +951,7 @@ function panel(title: string, body: string, mode: "end" | "paused" | "error") {
       resume();
     };
   if (mode !== "error") game?.panel?.(q("#panel"), mode, resume);
+  if (paused) q("#exit").insertAdjacentHTML("beforebegin", rateButton(t));
   q("#hud").inert = true;
   q("#tools").inert = true;
   q("#panel").scrollTop = 0;
@@ -1283,6 +1301,7 @@ async function start(g: Listing, restart = false, gesture?: Event) {
       listing: { id: g.id, title: g.title, description: g.description[i] },
       brain: g.brain,
       quit: home,
+      rate: showRating,
       round,
       openGameMenu: () => {
         if (token !== generation) return;
@@ -1363,6 +1382,10 @@ async function start(g: Listing, restart = false, gesture?: Event) {
 }
 function navigate() {
   if (input.tap("back") || input.tap("pause")) {
+    if (dialog.open && dialog.querySelector(".rating-sheet")) {
+      dialog.close();
+      return;
+    }
     const sheet = document.querySelector<HTMLDialogElement>(".sheet[open]");
     if (sheet) {
       sheet.close();
@@ -1378,14 +1401,13 @@ function navigate() {
     Number(input.tap("up") || input.tap("left"));
   const confirm = input.tap("boost");
   if (!confirm && !dir) return;
+  const surface = dialog.open
+    ? dialog
+    : document.querySelector("dialog[open]") ??
+      (phase === "browse" ? main : document.querySelector("#panel"));
+  if (!surface) return;
   const focus = [
-    ...document.querySelectorAll<HTMLElement>(
-      (document.querySelector("dialog[open]")
-        ? "dialog[open]"
-        : phase === "browse"
-          ? "main"
-          : "#panel") + " :is(button,a,input,select)",
-    ),
+    ...surface.querySelectorAll<HTMLElement>("button,a,input,select"),
   ].filter((x) => x.offsetWidth && !x.hasAttribute("disabled"));
   const at = focus.indexOf(document.activeElement as HTMLElement);
   const target =
@@ -1400,7 +1422,7 @@ function frame(now: number) {
   requestAnimationFrame(frame);
   if (document.hidden) return;
   input.poll();
-  if (!game || phase !== "running") {
+  if (dialog.open || !game || phase !== "running") {
     navigate();
     input.edges.clear();
     return;

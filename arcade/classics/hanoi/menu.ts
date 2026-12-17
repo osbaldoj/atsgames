@@ -1,3 +1,4 @@
+import { rateButton } from "../../kit/rate";
 import type { GameContext } from "../../kit/core";
 import { hasMoves } from "../../kit/progress";
 import { minimum, modes, stages, standard, type Stage } from "./puzzle";
@@ -78,7 +79,7 @@ export function challengeMenu(
  ${
    variant
      ? `<p>${active.mode.description[lang]}</p><button id="hn-leave">${t("Leave challenge", "Salir del reto")}</button>`
-     : `<div class="hn-tabs">${tabs.map((name, i) => `<button data-tab="${i}">${name}</button>`).join("")}</div><div class="hn-page"></div>
+     : `<div class="hn-tabs">${tabs.map((name, i) => `<button data-tab="${i}">${name}</button>`).join("")}</div><div class="hn-page"></div>${rateButton(t)}
  <footer>${t("● Saved · ✓ Solved · ★ Optimal", "● Guardado · ✓ Resuelto · ★ Óptimo")}</footer>`
  }`;
   const primary = sheet.querySelector<HTMLButtonElement>("#hn-continue")!;

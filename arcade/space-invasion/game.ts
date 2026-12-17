@@ -1,3 +1,4 @@
+import { rateButton } from "../kit/rate";
 import type { GameContext, Game } from "../kit/core";
 import { adaptLegacyPause, clearChallengeRoute } from "../kit/pause";
 import { mount } from "../quick/runtime";
@@ -49,12 +50,13 @@ export async function create(ctx: GameContext): Promise<Game> {
       : variant === "friend"
         ? t("Friend challenge", "Duelo")
         : "";
-  menu.innerHTML = `<div><canvas aria-hidden="true" width="680" height="152"></canvas><small></small><h2 id="invasionTitle">SPACE <em>INVASION</em></h2><p id="invasionRun"></p><button id="invasionContinue"></button><button id="invasionMode"></button><button id="invasionHelp">${t("How to play", "Cómo jugar")}</button><button id="invasionExit">${t("Back to Arcade", "Volver al catálogo")}</button></div>`;
+  menu.innerHTML = `<div><canvas aria-hidden="true" width="680" height="152"></canvas><small></small><h2 id="invasionTitle">SPACE <em>INVASION</em></h2><p id="invasionRun"></p><button id="invasionContinue"></button><button id="invasionMode"></button><button id="invasionHelp">${t("How to play", "Cómo jugar")}</button>${rateButton(t)}<button id="invasionExit">${t("Back to Arcade", "Volver al catálogo")}</button></div>`;
   hud.append(menu);
   const btn = (id: string) => menu.querySelector<HTMLButtonElement>("#" + id)!;
   const primary = btn("invasionContinue"),
     mode = btn("invasionMode"),
     help = btn("invasionHelp"),
+    vote = menu.querySelector<HTMLButtonElement>("[data-rate-game]")!,
     exit = btn("invasionExit");
   const guide = document.createElement("div");
   guide.className = "siGuide";
@@ -288,7 +290,7 @@ export async function create(ctx: GameContext): Promise<Game> {
   }
   function showHelp(on: boolean) {
     guide.hidden = !on;
-    for (const el of [primary, mode, exit, btn("invasionRun")]) el.hidden = on;
+    for (const el of [primary, mode, vote, exit, btn("invasionRun")]) el.hidden = on;
     help.textContent = on
       ? t("Back", "Volver")
       : t("How to play", "Cómo jugar");
@@ -348,7 +350,7 @@ export async function create(ctx: GameContext): Promise<Game> {
     else ctx.quit?.();
   };
   function menuInput() {
-    const buttons = [primary, mode, help, exit].filter((b) => !b.hidden);
+    const buttons = [primary, mode, help, vote, exit].filter((b) => !b.hidden);
     const step =
       +(input.tap("down") || input.tap("brake") || input.tap("right")) -
       +(input.tap("gas") || input.tap("up") || input.tap("left"));
@@ -361,7 +363,7 @@ export async function create(ctx: GameContext): Promise<Game> {
   menu.onkeydown = (e) => {
     if (e.key !== "Tab") return;
     e.preventDefault();
-    const items = [primary, mode, help, exit].filter((b) => !b.hidden);
+    const items = [primary, mode, help, vote, exit].filter((b) => !b.hidden);
     items[
       (items.indexOf(document.activeElement as HTMLButtonElement) +
         (e.shiftKey ? -1 : 1) +

@@ -1,3 +1,4 @@
+import { rateButton } from "../kit/rate";
 import { type GameContext } from "../kit/core";
 import {
   classic,
@@ -126,7 +127,7 @@ export function clubhouse(ctx: GameContext, actions: Actions) {
  ${btn("tours", t("Campaign", "Campaña"), "flag")}${btn("map", t("Practice", "Práctica"), "map")}
  ${btn("trio", modeName("trio", t), "day")}${btn("play:duo", modeName("duo", t), "duo", "", 'id="players"')}
  ${btn("gear", t("Collection", "Colección"), "ball")}${btn("stats", t("Statistics", "Estadísticas"), "cup")}
- </div><footer>${btn("exit", t("Arcade", "Catálogo"), "exit")}${btn("help", t("How to play", "Cómo jugar"), "help")}</footer></div>`;
+ </div><footer>${btn("exit", t("Arcade", "Catálogo"), "exit")}${rateButton(t)}${btn("help", t("How to play", "Cómo jugar"), "help")}</footer></div>`;
       case "tours":
         return title(
           t("Campaign", "Campaña"),

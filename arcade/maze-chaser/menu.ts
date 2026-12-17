@@ -1,3 +1,4 @@
+import { rateButton } from "../kit/rate";
 import { day } from "./progress";
 import type { GameContext } from "../kit/core";
 import {
@@ -303,6 +304,7 @@ export function navigation(
           "M9 8a3 3 0 1 1 5 2l-2 2v2M12 17v.1M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0",
         ) + t("Guide", "Guía"),
       ) +
+      rateButton(t) +
       button("exit", t("Catalog", "Catálogo")) +
       "</div>";
     dialog.dataset.world = String(tab);

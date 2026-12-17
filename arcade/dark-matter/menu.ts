@@ -1,3 +1,4 @@
+import { rateLabel } from "../kit/rate";
 import type { GameContext } from "../kit/core";
 import type { Play } from "./run";
 import { tracks } from "./sequence";
@@ -107,6 +108,7 @@ export function navigation(
         if (p.level)
           button("endless", t("Endless", "Infinito"), () => commands.select(0));
       }
+      if (ctx.rate) button("rate", rateLabel(t), ctx.rate);
       button("help", t("How to play", "Cómo jugar"), () => show("guide"));
       if (ctx.variant || p.active)
         button(

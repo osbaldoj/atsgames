@@ -1,3 +1,4 @@
+import { rateButton } from "../../kit/rate";
 import type { Copy } from "../../kit/core";
 import { stages, skies, daily, make, seedFor } from "./puzzle";
 import { starKey, bestKey, storedCount, type Run } from "./run";
@@ -66,7 +67,7 @@ export function chart(
       })
       .join("");
     d.innerHTML = `<header><h2 id="msTitle">${t("Star map", "Mapa estelar")}</h2><strong>★ ${total}/${stages.length * 3}</strong></header>
- <button id="msContinue">${t("Continue", "Continuar")} · ${title(active, t)} · ${run.steps}</button>
+ <button id="msContinue">${t("Continue", "Continuar")} · ${title(active, t)} · ${run.steps}</button>${rateButton(t)}
  <div class="ms-switch"><button data-stage="0">${title(0, t)}${storedCount(0) ? " ▶" : ""}</button><button data-stage="${daily}">${title(daily, t)}${storedCount(daily) ? " ▶" : ""}</button><button id="msTeach">${t("Guide", "Guía")}</button></div>
  <div class="ms-zone"><button data-dir="-1" aria-label="${t("Previous", "Anterior")}">‹</button><div><b>${zone + 1}/${skies.length} · ${skyName(zone, t)}</b><small>${sky.size}×${sky.size} · ${"finalLocks" in sky ? t("Free + fixed", "Libres y fijas") : sky.seals ? t("Pairs", "Parejas") : sky.locks ? t("Fixed", "Fijas") : t("Free", "Libres")}</small></div><button data-dir="1" aria-label="${t("Next", "Siguiente")}">›</button></div>
  <div class="ms-levels">${slots}</div>

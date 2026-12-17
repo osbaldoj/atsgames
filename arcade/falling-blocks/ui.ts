@@ -1,3 +1,4 @@
+import { rateButton } from "../kit/rate";
 import type { Copy } from "../kit/core";
 import {
   turns,
@@ -175,5 +176,5 @@ export function mapHTML(
    return `<button data-stage="${level}" aria-current="${level === r.level}">${level}<small>${rank(level) ? "★".repeat(rank(level)) : saved["skyOpen" + level] ? "◆" : "·"}</small></button>`;
  }).join("")}</div>
  <footer><button data-stage="0">${name(0, t)}</button><button data-stage="${daily}">${name(daily, t)} · ${saved.skyStreak || 0}</button><button id="fbTeach">${t("Guide", "Guía")}</button></footer>
- <button class="fb-primary" id="fbContinue">${t("Continue", "Continuar")} · ${name(r.level, t)}</button>`;
+ <button class="fb-primary" id="fbContinue">${t("Continue", "Continuar")} · ${name(r.level, t)}</button>${rateButton(t)}`;
 }

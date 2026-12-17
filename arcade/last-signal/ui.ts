@@ -1,3 +1,4 @@
+import { rateLabel } from "../kit/rate";
 import type { Game, GameContext } from "../kit/core";
 import { today } from "../kit/daily";
 import type { Play } from "./game";
@@ -402,6 +403,7 @@ export function attach(ctx: GameContext, run: Play, game: Game) {
       if (j.mode === "custom")
         share(new URL(link(j.custom), location.href).href);
     }
+    if (ctx.rate) opt("rate", rateLabel(t), ctx.rate);
     opt("guide", t("Field guide", "Guía de juego"), guide);
   }
   const menuKey = button("menu", t("Menu", "Menú"), menu);

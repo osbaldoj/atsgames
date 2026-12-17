@@ -631,3 +631,10 @@ body:has(.snShade:not([hidden])) #tools {
     transition: none;
   }
 }
+
+.snHome .snLinks {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}

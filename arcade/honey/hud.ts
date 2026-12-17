@@ -1,3 +1,4 @@
+import { rateButton } from "../kit/rate";
 import { cues, warningEdge } from "./feedback";
 import { beeFrame, copySprite, icons } from "./sprites";
 import { worldFor } from "./worlds";
@@ -53,7 +54,7 @@ export function briefing(
     <div class="bee-card">
       <div class="bee-chapter"></div>
       <strong></strong><div class="bee-goal"></div>
-      <div class="bee-launch-action"><button id="bee-continue"></button></div>
+      <div class="bee-launch-action"><button id="bee-continue"></button>${rateButton(t)}</div>
       <div class="bee-buttons">
         <button class="bee-map">${t("Routes", "Rutas")}</button>
         <button class="bee-mode"></button><button class="bee-leave" hidden>${t("Back to routes", "Volver a rutas")}</button><button class="bee-skin"></button>

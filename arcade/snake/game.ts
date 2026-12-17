@@ -1,3 +1,4 @@
+import { rateButton } from "../kit/rate";
 import type { Game, GameContext } from "../kit/core";
 import { adaptLegacyPause, clearChallengeRoute } from "../kit/pause";
 import { Play, modes, directions, recordKey, type Cause } from "./rules";
@@ -67,7 +68,7 @@ export async function create(ctx: GameContext): Promise<Game> {
  <p id="snHint"></p>
  <div class="snHome"><button class="snGo" data-go="play">${icon("play")}<span></span></button>
  <div class="snActions"><button data-go="modes">${icon("modes")}${t("Modes", "Modos")}</button><button data-go="skins">${icon("skins")}${t("Skins", "Aspectos")}</button><button data-go="ranking">${icon("ranking")}${t("Ranking", "Ranking")}</button></div>
- <button data-go="exit" class="snExit">${icon("exit")}${t("Arcade", "Catálogo")}</button></div>
+ <div class="snLinks">${rateButton(t)}<button data-go="exit" class="snExit">${icon("exit")}${t("Arcade", "Catálogo")}</button></div></div>
  <div class="snPad">${directions.map((d, i) => `<button aria-label="${names[i]}" data-act="${d}">${icon(d as "left")}</button>`).join("")}<span>✦</span></div></section>
  <div class="snShade" hidden><section class="snSheet" role="dialog" aria-modal="true" aria-labelledby="snHeading"></section></div>
  <div class="snToast" role="status"></div>`;

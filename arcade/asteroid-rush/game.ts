@@ -1,3 +1,4 @@
+import { rateLabel } from "../kit/rate";
 import type { Game, GameContext } from "../kit/core";
 import { ensureInteractiveStyle } from "../kit/game-style";
 import { adaptLegacyPause } from "../kit/pause";
@@ -325,6 +326,7 @@ export async function create(ctx: GameContext): Promise<Game> {
           [t("How to play", "Cómo jugar"), () => menu("guide")],
           [t("Back to Arcade", "Volver al catálogo"), () => ctx.quit?.()],
         );
+      if (ctx.rate) options.push([rateLabel(t), ctx.rate]);
     } else if (next === "guide") {
       title = t("How to play", "Cómo jugar");
       body = t(

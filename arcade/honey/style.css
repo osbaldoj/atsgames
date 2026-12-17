@@ -708,3 +708,12 @@ body:has(#honey) .reward:has(~ .reward) {
     transform: scale(0.86);
   }
 }
+
+.bee-launch-action {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.bee-launch-action [data-rate-game] {
+  flex: none;
+}

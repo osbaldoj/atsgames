@@ -1,3 +1,4 @@
+import { rateButton } from "../kit/rate";
 import type { GameContext } from "../kit/core";
 import { clearChallengeRoute } from "../kit/pause";
 import { checkpoints, eclipse, rules } from "./table";
@@ -23,17 +24,18 @@ export function navigation(
   menu.innerHTML = `<div><canvas width="640" height="160" aria-hidden="true"></canvas><small></small><h2 id="novaTitle"></h2>
   <p id="novaRun"></p><article hidden></article>
   <button id="novaContinue"></button><button id="novaMode"></button>
-  <button id="novaHelp"></button><button id="novaExit">${t("Back to Arcade", "Volver al catálogo")}</button></div>`;
+  <button id="novaHelp"></button>${rateButton(t)}<button id="novaExit">${t("Back to Arcade", "Volver al catálogo")}</button></div>`;
   hud.append(menu);
   const button = (id: string) =>
     menu.querySelector<HTMLButtonElement>("#nova" + id)!;
   const primary = button("Continue"),
     mode = button("Mode"),
     help = button("Help"),
+    vote = menu.querySelector<HTMLButtonElement>("[data-rate-game]")!,
     exit = button("Exit");
   const guide = menu.querySelector("article")!,
     summary = menu.querySelector("p")!;
-  const controls = [primary, mode, help, exit];
+  const controls = [primary, mode, help, vote, exit];
   let reset: (() => void) | undefined;
   function confirmAction(b: HTMLButtonElement, action: () => void) {
     if (b.hasAttribute("data-sure")) {
@@ -66,7 +68,7 @@ export function navigation(
   function showHelp(on: boolean) {
     reset?.();
     guide.hidden = !on;
-    for (const item of [primary, mode, exit, summary]) item.hidden = on;
+    for (const item of [primary, mode, vote, exit, summary]) item.hidden = on;
     help.textContent = on
       ? t("Back", "Volver")
       : t("How to play", "Cómo jugar");

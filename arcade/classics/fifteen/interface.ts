@@ -1,3 +1,4 @@
+import { rateButton } from "../../kit/rate";
 import type { Copy } from "../../kit/core";
 import { chapters, seas, tide } from "./levels";
 import { starKey, bestKey, storedCount, type Run } from "./run";
@@ -66,7 +67,7 @@ export function chart(
       })
       .join("");
     d.innerHTML = `<header><h2 id="ftTitle">${t("Dive log", "Bitácora")}</h2><strong>★ ${total}/${chapters.length * 3}</strong></header>
- <button id="ftContinue">${t("Continue", "Continuar")} · ${title(active, t)} · ${run.log.length}</button>
+ <button id="ftContinue">${t("Continue", "Continuar")} · ${title(active, t)} · ${run.log.length}</button>${rateButton(t)}
  <div class="ft-switch"><button data-stage="0">${title(0, t)}${storedCount(0) ? " ▶" : ""}</button><button data-stage="${tide}">${title(tide, t)}${storedCount(tide) ? " ▶" : ""}</button><button id="ftTeach">${t("Guide", "Guía")}</button></div>
  <div class="ft-zone"><button data-dir="-1" aria-label="${t("Previous", "Anterior")}">‹</button><div><b>${zone + 1}/${seas.length} · ${seaName(zone, t)}</b><small>${sea.size}×${sea.size} · ${pattern(sea.shape, t)}</small></div><button data-dir="1" aria-label="${t("Next", "Siguiente")}">›</button></div>
  <div class="ft-levels">${slots}</div>

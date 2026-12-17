@@ -1,3 +1,4 @@
+import { rateButton } from "../../kit/rate";
 import type { GameContext } from "../../kit/core";
 import {
   classic,
@@ -54,6 +55,7 @@ export function navigation(
         " ↗</small>",
       "g-main",
     );
+    html += rateButton(t);
     if (!ctx.variant) {
       html +=
         '<div class="g-modes">' +

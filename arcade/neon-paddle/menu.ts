@@ -1,3 +1,4 @@
+import { rateLabel } from "../kit/rate";
 import type { GameContext } from "../kit/core";
 import type { Play } from "./run";
 import { rivals } from "./courts";
@@ -105,6 +106,7 @@ export function navigation(
         if (p.level)
           button("classic", t("Classic", "Clásico"), () => commands.select(0));
       }
+      if (ctx.rate) button("rate", rateLabel(t), ctx.rate);
       button("help", t("How to play", "Cómo jugar"), () => show("guide"));
       if (ctx.variant || p.started)
         button(

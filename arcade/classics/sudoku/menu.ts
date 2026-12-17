@@ -1,3 +1,4 @@
+import { rateButton } from "../../kit/rate";
 import type { GameContext } from "../../kit/core";
 import { course, levels } from "./logic";
 
@@ -95,6 +96,7 @@ export function menu(
               ? t("Stage ", "Reto ") + slot
               : t("Free play", "Libre")),
     );
+    body += rateButton(t);
     const actions: Record<string, () => void> = { "sdk-continue": close };
     if (variant) {
       body += action(

@@ -1,3 +1,4 @@
+import { rateLabel } from "../kit/rate";
 import { landscape } from "./wide";
 import type { Game, GameContext } from "../kit/core";
 import { mountGame } from "./main";
@@ -143,6 +144,7 @@ export async function create(ctx: GameContext): Promise<Game> {
   const full = document.getElementById("full");
   const game = await mountGame(root, webBridge(ctx, scope.signal), {
     quit: () => ctx.quit?.(),
+    rating: ctx.rate && [rateLabel(ctx.t), ctx.rate],
     round: ctx.round,
     fullscreen:
       full && document.fullscreenEnabled ? () => full.click() : undefined,

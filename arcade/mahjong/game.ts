@@ -1,3 +1,4 @@
+import { rateButton } from "../kit/rate";
 import type { GameContext, Game } from "../kit/core";
 import {
   Board,
@@ -70,6 +71,7 @@ export async function create(ctx: GameContext): Promise<Game> {
  <label>${t("Layout", "Diseño")}<select data-choice="layout">${gardens.map((g, i) => option(i, `${i + 1} · ${t(g.en, g.es)} (${g.slots.length})`)).join("")}</select></label>
  <label>${t("Theme", "Tema")}<select data-choice="theme">${themes.map(([en, es], i) => option(i, t(en, es))).join("")}</select></label>
  <small class="mj-best"></small>
+ ${rateButton(t)}
  <div class="mj-confirm"><button data-op="close">${t("Back", "Volver")}</button><button data-op="apply"></button></div></section></div></section>`;
   const root = q(".mj"),
     arena = q(".mj-arena"),

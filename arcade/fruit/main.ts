@@ -31,6 +31,7 @@ import {
 } from "./bridge";
 import { Rankings, boards, type Board, type Entry } from "./rankings";
 type WebHost = {
+  rating?: [string, () => void];
   quit: () => void;
   round?: (state: "play" | "pause" | "end" | "reset") => void;
   fullscreen?: () => void;
@@ -688,13 +689,14 @@ export async function mountGame(
   }
   function menu() {
     const b = board();
+    const settingsAction: Action = [l.settings, settings];
     const list: (Action | Action[])[] = [
       [l.continue, resume, "green"],
       [
         [l.restart, () => confirmNew(b.daily)],
         [b.daily ? l.classic : l.daily, () => confirmNew(!b.daily)],
       ],
-      [l.settings, settings],
+      web?.rating ? [settingsAction, web.rating] : settingsAction,
       [l.tutorial, () => startTutorial(true)],
       trophy(menu),
       ...shareActions(menu),
@@ -971,6 +973,7 @@ export async function mountGame(
       [
         [l.again, () => start(b.daily), "green"],
         [b.daily ? l.classic : l.daily, () => start(!b.daily)],
+        ...(web?.rating ? [web.rating] : []),
         trophy(results),
         ...shareActions(results),
         ...(web ? [[l.library, web.quit, "plain"] as Action] : []),

@@ -1,3 +1,4 @@
+import { rateButton } from "../../kit/rate";
 import type { Copy } from "../../kit/core";
 import { stages, gardens, daily, make, seedFor } from "./puzzle";
 import { starKey, bestKey, storedCount, type Run } from "./run";
@@ -66,7 +67,7 @@ export function chart(
       })
       .join("");
     d.innerHTML = `<header><h2 id="slTitle">${t("Gardens", "Jardines")}</h2><strong>★ ${total}/${stages.length * 3}</strong></header>
- <button id="slContinue">${t("Continue", "Continuar")} · ${title(active, t)} · ${run.steps}</button>
+ <button id="slContinue">${t("Continue", "Continuar")} · ${title(active, t)} · ${run.steps}</button>${rateButton(t)}
  <div class="sl-switch"><button data-stage="0">${title(0, t)}${storedCount(0) ? " ▶" : ""}</button><button data-stage="${daily}">${title(daily, t)}${storedCount(daily) ? " ▶" : ""}</button><button id="slTeach">${t("Guide", "Guía")}</button></div>
  <div class="sl-zone"><button data-dir="-1" aria-label="${t("Previous", "Anterior")}">‹</button><div><b>${zone + 1}/${gardens.length} · ${gardenName(zone, t)}</b><small>${sky.size}×${sky.size} · ${sky.count ? t("Keep count", "Cantidad") : sky.signed ? t("Signed", "Con signo") : t("Sums", "Sumas")}</small></div><button data-dir="1" aria-label="${t("Next", "Siguiente")}">›</button></div>
  <div class="sl-levels">${slots}</div>

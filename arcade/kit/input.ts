@@ -96,7 +96,7 @@ export class Input {
         // Let board forms and native button controls handle typing and keyboard activation.
         if (
           e.target instanceof HTMLElement &&
-          e.target.closest(".board-room button, #tools button") &&
+          e.target.closest(".board-room button, #tools button, [data-rate-game]") &&
           ["Enter", "Space"].includes(code)
         )
           return;

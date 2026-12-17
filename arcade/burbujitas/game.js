@@ -19,8 +19,9 @@ if (!es) {
   panel.querySelector("p").textContent = "Grown-up settings";
   el("back").textContent = "Back to play";
   el("exit").textContent = "Leave game";
+  el("rate").textContent = "★ Rate game";
 }
-el("exit").search = "?lang=" + document.documentElement.lang;
+el("rate").search = el("exit").search = "?lang=" + document.documentElement.lang;
 const reduced = matchMedia("(prefers-reduced-motion:reduce)");
 const options = {
   sound: true,

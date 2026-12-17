@@ -1,3 +1,4 @@
+import { rateButton } from "../kit/rate";
 import type { GameContext } from "../kit/core";
 import {
   remix,
@@ -163,7 +164,7 @@ export function districtMenu(
  <small>${progress?.built ? progress.built + "/" : ""}${plan.floors} ${t("floors", "pisos")} · ◎ ${plan.minimum}</small><span>${"★".repeat(stars) + "☆".repeat(3 - stars)}</span></button>`;
     });
     dialog.innerHTML = `<header><h2 id="tw-title">Tower Builder</h2><b>★ ${starTotal}/${stageCount * 3}</b></header>
- <button id="towerContinue">${t("Continue", "Continuar")} · ${text(s.district)} · ${s.built}</button>
+ <button id="towerContinue">${t("Continue", "Continuar")} · ${text(s.district)} · ${s.built}</button>${rateButton(t)}
  <div class="tw-modes"><button data-stage="0">${t("Endless", "Sin fin")}</button><button data-stage="${remix}">${t("Shuffle", "Mezcla")}</button><button id="towerTeach">${t("Guide", "Guía")}</button></div>
  <nav><button data-dir="-1" aria-label="${t("Previous district", "Distrito anterior")}">‹</button><strong>${text(zone)} · ${zone + 1}/${zones.length}</strong><button data-dir="1" aria-label="${t("Next district", "Distrito siguiente")}">›</button></nav>
  <div class="tw-jobs">${entries.join("")}</div>

@@ -200,7 +200,7 @@ section button:active {
   animation: none;
 }
 
-#exit {
+#rate, #exit {
   display: grid;
   place-items: center;
   color: #075584;
@@ -221,7 +221,7 @@ section button:active {
     grid-template-columns: 1fr 1fr;
     gap: 0 8px;
   }
-  #exit {
+  #rate, #exit {
     margin-top: 3px;
   }
 }

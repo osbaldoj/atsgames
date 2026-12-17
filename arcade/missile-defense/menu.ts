@@ -1,3 +1,4 @@
+import { rateButton } from "../kit/rate";
 import type { GameContext } from "../kit/core";
 import { clearChallengeRoute } from "../kit/pause";
 import { checkpoints, waves, rules, cityX } from "./balance";
@@ -23,17 +24,18 @@ export function navigation(
   menu.innerHTML = `<div><canvas width="640" height="160" aria-hidden="true"></canvas><small></small><h2 id="lunaTitle"></h2>
   <p id="lunaRun"></p><article hidden></article>
   <button id="lunaContinue"></button><button id="lunaMode"></button>
-  <button id="lunaHelp"></button><button id="lunaExit">${t("Back to Arcade", "Volver al catálogo")}</button></div>`;
+  <button id="lunaHelp"></button>${rateButton(t)}<button id="lunaExit">${t("Back to Arcade", "Volver al catálogo")}</button></div>`;
   hud.append(menu);
   const button = (id: string) =>
     menu.querySelector<HTMLButtonElement>("#luna" + id)!;
   const primary = button("Continue"),
     mode = button("Mode"),
     help = button("Help"),
+    vote = menu.querySelector<HTMLButtonElement>("[data-rate-game]")!,
     exit = button("Exit");
   const guide = menu.querySelector("article")!,
     summary = menu.querySelector("p")!;
-  const controls = [primary, mode, help, exit];
+  const controls = [primary, mode, help, vote, exit];
   let reset: (() => void) | undefined;
   function confirmAction(b: HTMLButtonElement, action: () => void) {
     if (b.hasAttribute("data-sure")) {
@@ -73,7 +75,7 @@ export function navigation(
   function showHelp(on: boolean) {
     reset?.();
     guide.hidden = !on;
-    for (const item of [primary, mode, exit, summary]) item.hidden = on;
+    for (const item of [primary, mode, vote, exit, summary]) item.hidden = on;
     help.textContent = on
       ? t("Back", "Volver")
       : t("How to play", "Cómo jugar");

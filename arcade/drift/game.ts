@@ -1,3 +1,4 @@
+import { rateButton } from "../kit/rate";
 import { WebGLRenderer } from "three";
 import { q, svg, type GameContext, type Game } from "../kit/core";
 import { Circuit, wrap, clamp } from "./circuit";
@@ -24,7 +25,7 @@ export async function create(ctx: GameContext): Promise<Game> {
     ambience = 0;
   hud.innerHTML = `<div id="drift"><div class="dkScore"></div><div class="dkRead"></div><div class="dkRoute"></div>
  <div class="dkSetup"><h2>Drift King</h2><p>${t("Slide in gold corners. Release to bank.", "Derrapa en las curvas doradas. Suelta para sumar.")}</p>
- <button id="selectTrack"></button><div class="dkGoal"></div><button id="selectCar"></button><button id="selectTune"></button><button id="launch">${svg("play")}${t("Start", "Empezar")} · 75 s</button></div>
+ <button id="selectTrack"></button><div class="dkGoal"></div><button id="selectCar"></button><button id="selectTune"></button><button id="launch">${svg("play")}${t("Start", "Empezar")} · 75 s</button>${rateButton(t)}</div>
  <div class="dkButtons" hidden><div><button data-act="left" aria-label="${t("Left", "Izquierda")}">${svg("left")}</button><button data-act="right" aria-label="${t("Right", "Derecha")}">${svg("right")}</button></div><div><button data-act="brake">${t("Brake", "Freno")}</button><button data-act="gas">${t("Gas", "Gas")}</button><button data-act="boost">Drift</button></div></div></div>`;
   const modal = q(".dkSetup"),
     buttons = q(".dkButtons"),

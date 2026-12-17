@@ -2162,3 +2162,86 @@ main > .hero ~ .game-meta {
     padding: 6px 8px;
   }
 }
+
+/* Visible voting controls on detail pages, in the rating dialog and at game over. */
+.community .vote {
+  display: grid;
+  width: min(100%, 310px);
+  gap: 6px;
+  justify-items: center;
+}
+.community .vote > b {
+  font: 600 15px/1.3 Inter, system-ui;
+}
+.community .vote > small {
+  max-width: 34ch;
+  line-height: 1.35;
+}
+.community .vote [role="status"] {
+  font-size: 14px;
+  color: #ffbd85;
+}
+.community .vote [role="status"]:empty {
+  display: none;
+}
+.community .vote .measure-rating {
+  width: min(100%, 236px);
+  gap: 3px;
+}
+.community .vote .measure-rating button,
+#panel .community .vote .measure-rating button {
+  min-width: 0;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  font: 26px/1 system-ui;
+  border-radius: 10px;
+  border: 1px solid #ffffff29;
+  background: #ffffff09;
+  color: #ffca49;
+}
+.community .measure-rating button[aria-disabled="true"] {
+  cursor: wait;
+}
+@media (hover: hover) {
+  .community .vote .measure-rating button:is(:hover,:has(~ button:hover)) {
+    background: #ffb84228;
+  }
+}
+.game-social .community {
+  justify-content: space-evenly;
+  column-gap: 18px;
+  max-width: 100%;
+}
+@media (max-width: 720px) {
+  .game-social .community {
+    width: 100%;
+    border-top: 1px solid #ffffff1f;
+    padding-top: 12px;
+  }
+}
+#hud button[data-rate-game],
+#panel .panel-actions [data-rate-game] {
+  pointer-events: auto;
+  cursor: pointer;
+  color: #ffcf67;
+  background: #272333;
+  border: 1px solid #ffbf473d;
+  font: 600 14px/1.15 Inter, system-ui;
+  padding: 6px 12px;
+  min-height: 40px;
+  border-radius: 12px;
+}
+dialog:has(.rating-sheet) {
+  width: min(92%, 390px);
+  max-height: 92dvh;
+  overflow: auto;
+  text-align: center;
+}
+.rating-sheet h2 {
+  font: 600 21px/1.2 Inter, system-ui;
+  margin: 8px 24px 20px;
+}
+.rating-sheet .community {
+  justify-content: center;
+}

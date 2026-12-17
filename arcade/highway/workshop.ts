@@ -1,3 +1,4 @@
+import { rateButton } from "../kit/rate";
 import { bodies } from "./body";
 import type { DriveAudio } from "./audio";
 import type { WebGLRenderer } from "three";
@@ -77,7 +78,7 @@ export function workshop(
  <div class="specs"></div>
  </div><div id="editor" hidden><div class="editorTop"><button id="done">‹ ${t("Garage", "Taller")}</button><strong></strong></div><div id="pickers"></div></div></div>
  <div class="checkout"><span id="detail" role="status"></span><div class="checkoutRow"><button id="undo">${t("Cancel", "Cancelar")}</button><button id="saveDesign">${t("Save", "Guardar")}</button><button id="goDrive"></button></div>
- <div class="outlets">${challenge ? `<button id="leaveRace">${t("Leave challenge", "Salir del reto")}</button>` : ""}<button id="backArcade">${t("Back to Arcade", "Volver al catálogo")}</button></div></div></div>`;
+ <div class="outlets">${challenge ? `<button id="leaveRace">${t("Leave challenge", "Salir del reto")}</button>` : ""}${rateButton(t)}<button id="backArcade">${t("Back to Arcade", "Volver al catálogo")}</button></div></div></div>`;
   let studio: Studio | undefined,
     car = 0,
     slot = 0,

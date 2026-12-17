@@ -1,3 +1,4 @@
+import { rateLabel } from "../kit/rate";
 import type { GameContext } from "../kit/core";
 import { clearChallengeRoute } from "../kit/pause";
 import {
@@ -178,6 +179,7 @@ export function menu(
       button(actions, "txHelp", t("How to play", "Cómo jugar"), () =>
         show("help", true),
       );
+      if (ctx.rate) button(actions, "txRate", rateLabel(t), ctx.rate);
       const exit = button(
         actions,
         "txExit",

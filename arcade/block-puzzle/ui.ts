@@ -1,3 +1,4 @@
+import { rateButton } from "../kit/rate";
 import type { Copy } from "../kit/core";
 import { shapes, span } from "../quick/shapes";
 import { daily, room, perRoom, workshops, firstFit } from "./mosaic";
@@ -203,5 +204,5 @@ export function mapHTML(
    return `<button data-stage="${level}" aria-current="${level === r.level}">${level}<small>${rank(level) ? star.repeat(rank(level)) : saved["glassOpen" + level] ? "◆" : "·"}</small></button>`;
  }).join("")}</div>
  <footer><button data-stage="0">${name(0, t)}</button><button data-stage="${daily}">${name(daily, t)} · ${saved.glassStreak || 0}</button><button id="bpTeach">${t("Guide", "Guía")}</button></footer>
- <button class="bp-primary" id="bpContinue">${t("Continue", "Continuar")} · ${name(r.level, t)}</button>`;
+ <button class="bp-primary" id="bpContinue">${t("Continue", "Continuar")} · ${name(r.level, t)}</button>${rateButton(t)}`;
 }

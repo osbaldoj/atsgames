@@ -1,3 +1,4 @@
+import { rateButton } from "../../kit/rate";
 import type { Copy } from "../../kit/core";
 import type { Book } from "./progress";
 import { dayAt, todaySlot, trail } from "./strategy";
@@ -33,7 +34,7 @@ export function menu(
     );
     const label = t("Expedition", "Expedición");
     dialog.innerHTML = `<h2 id="py-heading">${label}<small>★ ${book.stars.reduce((a, b) => a + b, 0)} / ${trail.length * 3}</small></h2>
- <button id="pyContinue">${complete ? t("Replay", "Repetir") : t("Continue", "Continuar")} · ${nameOf(slot, t)}</button>
+ <button id="pyContinue">${complete ? t("Replay", "Repetir") : t("Continue", "Continuar")} · ${nameOf(slot, t)}</button>${rateButton(t)}
  <nav>${chapters(t)
    .map(
      (title, i) =>

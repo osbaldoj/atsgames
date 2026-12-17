@@ -1,3 +1,4 @@
+import { rateButton } from "../kit/rate";
 import type { GameContext, Game } from "../kit/core";
 import { adaptLegacyPause, clearChallengeRoute } from "../kit/pause";
 import { mount } from "../quick/runtime";
@@ -55,12 +56,13 @@ export async function create(ctx: GameContext): Promise<Game> {
       : variant === "friend"
         ? t("Friend challenge", "Duelo")
         : "";
-  menu.innerHTML = `<div><small></small><h2 id="bubbleTitle">BUBBLE <em>SHOOTER</em></h2><p id="bubbleRun"></p><button id="bubbleContinue"></button><button id="bubbleMode"></button><button id="bubbleHelp">${t("How to play", "Cómo jugar")}</button><button id="bubbleExit">${t("Back to Arcade", "Volver al catálogo")}</button></div>`;
+  menu.innerHTML = `<div><small></small><h2 id="bubbleTitle">BUBBLE <em>SHOOTER</em></h2><p id="bubbleRun"></p><button id="bubbleContinue"></button><button id="bubbleMode"></button><button id="bubbleHelp">${t("How to play", "Cómo jugar")}</button>${rateButton(t)}<button id="bubbleExit">${t("Back to Arcade", "Volver al catálogo")}</button></div>`;
   hud.append(menu);
   const btn = (id: string) => menu.querySelector<HTMLButtonElement>("#" + id)!;
   const primary = btn("bubbleContinue"),
     mode = btn("bubbleMode"),
     help = btn("bubbleHelp"),
+    vote = menu.querySelector<HTMLButtonElement>("[data-rate-game]")!,
     exit = btn("bubbleExit");
   const guide = document.createElement("div");
   guide.className = "bsGuide";
@@ -237,7 +239,7 @@ export async function create(ctx: GameContext): Promise<Game> {
   function showHelp(on: boolean) {
     guide.hidden = !on;
     picker.hidden = on || !game.level;
-    for (const el of [primary, mode, exit, btn("bubbleRun")]) el.hidden = on;
+    for (const el of [primary, mode, vote, exit, btn("bubbleRun")]) el.hidden = on;
     help.textContent = on
       ? t("Back", "Volver")
       : t("How to play", "Cómo jugar");
@@ -294,7 +296,7 @@ export async function create(ctx: GameContext): Promise<Game> {
   previous.onclick = () => browse(-1);
   next.onclick = () => browse(1);
   const choices = () =>
-    [previous, next, primary, mode, help, exit].filter(
+    [previous, next, primary, mode, help, vote, exit].filter(
       (b) => !b.hidden && !b.disabled && !b.closest("[hidden]"),
     );
   help.onclick = () => {

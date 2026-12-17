@@ -1,3 +1,4 @@
+import { rateButton } from "../../kit/rate";
 import type { Copy } from "../../kit/core";
 import { stages, forests, daily, make, seedFor } from "./puzzle";
 import { starKey, bestKey, storedCount, type Run } from "./run";
@@ -66,7 +67,7 @@ export function chart(
       })
       .join("");
     d.innerHTML = `<header><h2 id="pmTitle">${t("Trails", "Senderos")}</h2><strong>★ ${total}/${stages.length * 3}</strong></header>
- <button id="pmContinue">${t("Continue", "Continuar")} · ${title(active, t)} · ${run.steps}</button>
+ <button id="pmContinue">${t("Continue", "Continuar")} · ${title(active, t)} · ${run.steps}</button>${rateButton(t)}
  <div class="pm-switch"><button data-stage="0">${title(0, t)}${storedCount(0) ? " ▶" : ""}</button><button data-stage="${daily}">${title(daily, t)}${storedCount(daily) ? " ▶" : ""}</button><button id="pmTeach">${t("Guide", "Guía")}</button></div>
  <div class="pm-zone"><button data-dir="-1" aria-label="${t("Previous", "Anterior")}">‹</button><div><b>${zone + 1}/${forests.length} · ${forestName(zone, t)}</b><small>${sky.size === 3 ? t("Trios", "Tríos") : t("Pairs", "Parejas")}${sky.shade ? t(" · Shadows", " · Siluetas") : ""}${sky.wind ? t(" · Wind", " · Viento") : ""}</small></div><button data-dir="1" aria-label="${t("Next", "Siguiente")}">›</button></div>
  <div class="pm-levels">${slots}</div>
