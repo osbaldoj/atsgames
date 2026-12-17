@@ -116,7 +116,14 @@ function leaf(
   c.fill();
   c.restore();
 }
-function star(c: C, x: number, y: number, r: number, color: string, arms = 4) {
+export function star(
+  c: C,
+  x: number,
+  y: number,
+  r: number,
+  color: string,
+  arms = 4,
+) {
   c.fillStyle = color;
   c.beginPath();
   for (let k = 0; k < arms * 2; k++) {

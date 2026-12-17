@@ -1,3 +1,5 @@
+import { linkDevices } from "./link";
+import { scoreCard, prepareFile, downloadCard } from "./score-card";
 import { picker, readAlias } from "./aliases.mjs";
 import { Tutorial } from "./tutorial";
 import {
@@ -16,6 +18,7 @@ import {
   Session,
   profile,
   rules,
+  runOf,
   today,
   matches,
   type Choice,
@@ -54,6 +57,7 @@ export async function mountGame(
     () => {
       if (!disposed) save();
     },
+    () => player,
   );
   let screen = 0;
   const $ = <T extends HTMLElement = HTMLElement>(id: string) =>
@@ -124,7 +128,10 @@ export async function mountGame(
   function peaks(s: Session, p: typeof player) {
     if (s.board.daily) {
       if (s.day === p.day) p.dailyBest = Math.max(p.dailyBest, s.board.score);
-    } else p.best = Math.max(p.best, s.board.score);
+    } else if (s.board.score > p.best) {
+      p.best = s.board.score;
+      p.bestRun = runOf(s.board);
+    }
   }
   function encode(s = session, p = player) {
     peaks(s, p);
@@ -149,6 +156,7 @@ export async function mountGame(
     if (data.v !== 1) throw Error();
     player = { ...player, ...data.player };
     session = Session.restore(data.session, effect);
+    peaks(session, player);
     ranks.restore(data.ranks);
     restored = true;
     settled = data.settled === true;
@@ -337,7 +345,9 @@ export async function mountGame(
   ) {
     screen++;
     change(next);
-    root.querySelector("section")!.scrollTop = 0;
+    const panel = root.querySelector("section")!;
+    panel.classList.remove("sharing");
+    panel.scrollTop = 0;
     words("title", title);
     words("subtitle", message);
     const c = portrait.getContext("2d")!;
@@ -483,13 +493,29 @@ export async function mountGame(
         if (disposed || ticket !== screen) return;
         if (joining && settled && finishedDay === today())
           ranks.record(session);
-        rankings(id, back);
+        rankings(joining && player.best > 0 ? "classic" : id, back);
         save();
       } catch {
         if (!disposed && screen === ticket) show(true);
       }
     };
     show();
+  }
+  function pairDevices(back: () => void) {
+    let ticket = screen;
+    linkDevices(
+      ranks,
+      !!web,
+      l,
+      (message, actions, waiting) => {
+        dialog(waiting ? "waiting" : "menu", l.linkDevices, message, actions);
+        ticket = screen;
+        return $("actions");
+      },
+      () => !disposed && screen === ticket,
+      back,
+      () => rankings("classic", back),
+    );
   }
   function rankings(id: Board, back: () => void) {
     if (!ranks.state.enabled) return chooseAlias(id, back);
@@ -510,9 +536,15 @@ export async function mountGame(
       tabs,
       [l.back, back, "green"],
       [l.changeAlias, () => chooseAlias(id, back), "changeAlias"],
+      ...(id === "classic"
+        ? shareActions(() => rankings(id, back), false)
+        : []),
+      [l.linkDevices, () => pairDevices(back), "linkDevices"],
       leave,
     ]);
     const ticket = screen;
+    const link = $("actions").querySelector<HTMLButtonElement>(".linkDevices")!;
+    link.disabled = true;
     const bar = $("actions").firstElementChild!;
     bar.className = "rankTabs";
     Array.from(bar.children).forEach((el, i) =>
@@ -556,6 +588,8 @@ export async function mountGame(
             "\u2069" +
             (result.own ? "  #" + number(result.own.rank) : ""),
         );
+        link.disabled = !!result.linked;
+        if (result.linked) link.textContent = "✓ " + l.linked;
         if (!result.rows.length) list.textContent = l.empty;
         for (const entry of result.rows) list.append(row(entry));
         if (result.own && !result.rows.some((e) => e.me))
@@ -569,6 +603,81 @@ export async function mountGame(
         retry.onclick = () => rankings(id, back);
         list.replaceChildren(retry);
       });
+  }
+  function shareActions(back: () => void, daily = board().daily): Action[] {
+    const best = daily
+      ? player.day === today()
+        ? player.dailyBest
+        : 0
+      : player.best;
+    if (!best) return [];
+    const preview = () => {
+      const card = scoreCard(
+        {
+          score: number(best),
+          daily,
+          theme: player.theme,
+          rtl: html.dir === "rtl",
+        },
+        l,
+      );
+      const share = async () => {
+        try {
+          if (!web) {
+            const png = card.toDataURL("image/png").split(",")[1];
+            if (!(await send("shareImage", { png })))
+              throw Error("Share unavailable");
+          } else if (file) await navigator.share({ files: [file] });
+        } catch (error) {
+          if ((error as Error).name !== "AbortError") notify(l.shareError);
+        }
+      };
+      let file: File | undefined;
+      dialog("menu", l.shareBest, "", [
+        [l.shareImage, () => void share(), "green sendCard"],
+        ...(web
+          ? [
+              [
+                l.downloadImage,
+                () => {
+                  if (file) downloadCard(file);
+                },
+                "downloadCard",
+              ] as Action,
+            ]
+          : []),
+        [l.back, back, "plain"],
+      ]);
+      const ticket = screen;
+      root.querySelector("section")!.classList.add("sharing");
+      const actions = $("actions");
+      actions.prepend(card);
+      if (!web) return;
+      const sendButton = actions.querySelector<HTMLButtonElement>(".sendCard")!;
+      const download =
+        actions.querySelector<HTMLButtonElement>(".downloadCard")!;
+      sendButton.disabled = download.disabled = true;
+      // Prepare the file before the second tap to preserve Safari's user activation.
+      void prepareFile(card, best)
+        .then((result) => {
+          if (disposed || ticket !== screen) return;
+          file = result;
+          download.disabled = false;
+          if (
+            navigator.canShare?.({ files: [file] }) &&
+            typeof navigator.share === "function"
+          )
+            sendButton.disabled = false;
+          else {
+            sendButton.remove();
+            download.classList.add("green");
+          }
+        })
+        .catch(() => {
+          if (!disposed && ticket === screen) notify(l.shareError);
+        });
+    };
+    return [[l.shareBest, preview, "shareBest"]];
   }
   function trophy(back: () => void): Action {
     return [
@@ -588,6 +697,7 @@ export async function mountGame(
       [l.settings, settings],
       [l.tutorial, () => startTutorial(true)],
       trophy(menu),
+      ...shareActions(menu),
       [l.how, help, "plain"],
     ];
     if (mayUndo()) list.splice(-1, 0, undoAction());
@@ -862,6 +972,7 @@ export async function mountGame(
         [l.again, () => start(b.daily), "green"],
         [b.daily ? l.classic : l.daily, () => start(!b.daily)],
         trophy(results),
+        ...shareActions(results),
         ...(web ? [[l.library, web.quit, "plain"] as Action] : []),
       ],
     );
@@ -1144,7 +1255,17 @@ export async function mountGame(
     } else acc = 0;
     schedule(frame);
   }
-  if (ranks.state.enabled) void ranks.sync().catch(() => {});
+  const retryScores = () => {
+    if (ranks.state.enabled)
+      void ranks
+        .sync(ranks.state.linked ? "classic" : null)
+        .then(() => {
+          if (!disposed) hud();
+        })
+        .catch(() => {});
+  };
+  window.addEventListener("online", retryScores, { signal: scope.signal });
+  retryScores();
   if (board().finished) {
     if (settled) results();
     else over();

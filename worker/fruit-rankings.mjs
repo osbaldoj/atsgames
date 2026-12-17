@@ -1,3 +1,11 @@
+import {
+  rpc,
+  roomId,
+  digest,
+  registry,
+  newCode,
+  linkedCookie,
+} from "./fruit-link.mjs";
 // Player API only. No Unity service account, project secret, or player ID in the client.
 import { readAlias } from "../arcade/fruit/aliases.mjs";
 const project = "7cabcda2-5a4a-4a65-87bf-5c502fe91675";
@@ -14,9 +22,29 @@ const boards = {
   daily: "fruit_daily",
 };
 const week = (day) => Math.floor((day + 3) / 7);
+const maxDrops = 100000;
+const startingFruit = 6;
+const maxMerge = 9000;
 const valid = (board, run, today) => {
   if (!Object.hasOwn(boards, board) || !run) return false;
-  const { day, score, merges, drops } = run;
+  const { day, score, merges, drops, lifetimeMerges } = run;
+  // Pre-1.4 saves only retain the all-time maximum and cumulative merges.
+  // Never infer a competition date or pretend these are single-round counts.
+  if (lifetimeMerges !== undefined)
+    return (
+      board === "classic" &&
+      Object.keys(run).length === 2 &&
+      Number.isSafeInteger(score) &&
+      Number.isSafeInteger(lifetimeMerges) &&
+      lifetimeMerges >= 0 &&
+      score >= 10 &&
+      score <=
+        maxMerge *
+          Math.min(
+            lifetimeMerges || maxDrops + startingFruit,
+            maxDrops + startingFruit,
+          )
+    );
   return (
     [day, score, merges, drops].every(Number.isSafeInteger) &&
     day > 0 &&
@@ -24,11 +52,11 @@ const valid = (board, run, today) => {
     (board !== "daily" || (day === today && drops <= 30)) &&
     (board !== "weekly" || week(day) === week(today)) &&
     drops > 0 &&
-    drops <= 100000 &&
+    drops <= maxDrops &&
     merges > 0 &&
-    merges <= drops + 6 &&
+    merges <= drops + startingFruit &&
     score >= 10 * merges &&
-    score <= 9000 * merges
+    score <= maxMerge * merges
   );
 };
 // Only display known, versioned keys, including for names written outside ATS.
@@ -66,7 +94,7 @@ const response = (data, status = 200, session) => {
       (session ? 31536000 : 0);
   return Response.json(data, { status, headers });
 };
-export async function rankings(request, env, send = fetch) {
+export async function rankings(request, env, send = fetch, linked) {
   const { origin } = new URL(request.url);
   if (
     request.method !== "POST" ||
@@ -104,13 +132,38 @@ export async function rankings(request, env, send = fetch) {
   );
   let token;
   try {
-    const sessionToken = decodeURIComponent(
-      request.headers
-        .get("Cookie")
-        ?.split(/; */)
-        .find((v) => v.startsWith(cookie + "="))
-        ?.slice(cookie.length + 1) ?? "",
-    );
+    const sessionToken =
+      linked?.token ??
+      decodeURIComponent(
+        request.headers
+          .get("Cookie")
+          ?.split(/; */)
+          .find((v) => v.startsWith(cookie + "="))
+          ?.slice(cookie.length + 1) ?? "",
+      );
+    const device = linkedCookie.exec(sessionToken);
+    if (!linked && device) {
+      const result = await rpc(env, device[1], {
+        op: "rank",
+        key: device[2],
+        payload: data,
+      });
+      return response(
+        result.result ?? {},
+        result.status,
+        result.status === 401 ? "" : (result.single ?? sessionToken),
+      );
+    }
+    if (
+      "pair" in data &&
+      (linked ||
+        !env.FRUIT_LINKS ||
+        !sessionToken ||
+        data.board !== null ||
+        data.alias ||
+        data.runs)
+    )
+      return response({}, 400);
     const signal = AbortSignal.timeout(9500);
     const login = await send(
       auth + (sessionToken ? "session-token" : "anonymous"),
@@ -131,6 +184,7 @@ export async function rankings(request, env, send = fetch) {
     const { userId, idToken, sessionToken: renewed } = await login.json();
     if (!userId || !idToken || !renewed) throw Error("Missing session");
     token = renewed;
+    if (linked) await linked.update(renewed);
     // Only retry transient reads. A write whose response was lost is checked
     // against the profile instead of issuing a second mutation.
     const query = async (url, options) => {
@@ -187,31 +241,114 @@ export async function rankings(request, env, send = fetch) {
       return result;
     };
     const mine = "/players/" + encodeURIComponent(userId);
+    if ("pair" in data) {
+      const op = data.pair;
+      if (
+        !["open", "join", "review", "confirm", "finish", "cancel"].includes(op)
+      )
+        return response({}, 400, token);
+      const code = op === "open" ? newCode() : data.code;
+      const id = await roomId(code);
+      const who = await digest("player:" + userId);
+      const command = (action, fields = {}) =>
+        rpc(env, id, { op: action, who, ...fields });
+      let reply;
+      if (op === "open" || op === "join") {
+        const name = (await playerName())?.name ?? (await legacyAlias(userId));
+        if (op === "open") {
+          reply = await command(op, { name });
+          reply.code = code;
+        } else {
+          const current = await Promise.all(
+            Object.keys(boards).map(async (board) => [
+              board,
+              (await scores(board, mine))?.score ?? 0,
+            ]),
+          );
+          reply = await command(op, {
+            profile: { name, day: today, scores: Object.fromEntries(current) },
+          });
+        }
+      } else if (op === "confirm") {
+        const match = data.match;
+        const { profile } = await command("snapshot", { match });
+        if (!profile) return response({}, 409, token);
+        // Only scores read from the other authenticated Unity account may cross.
+        await Promise.all(
+          Object.keys(boards).map(async (board) => {
+            const value = profile.scores[board];
+            if (
+              !value ||
+              (board === "daily" && profile.day !== today) ||
+              (board === "weekly" && week(profile.day) !== week(today))
+            )
+              return;
+            const current = await scores(board, mine);
+            if ((current?.score ?? 0) >= value) return;
+            const saved = await scores(board, mine, value);
+            if (!(saved?.score >= value)) throw Error("Merge not confirmed");
+          }),
+        );
+        reply = await command("activate", { match, token });
+      } else reply = await command(op);
+      if (reply.error) return response({}, 409, token);
+      if (reply.key)
+        return response(
+          { ok: true, linked: true },
+          200,
+          "fm1." + id + "." + reply.key,
+        );
+      return response({ ok: true, ...reply }, 200, token);
+    }
+    // An HTTP success can cover several boards. Acknowledge each retained
+    // score independently so expired or rejected runs never count as saved.
+    const confirmed = {};
     await Promise.all(
-      submissions.map(([board, run]) => scores(board, mine, run.score)),
+      submissions.map(async ([board, run]) => {
+        // A restored backup must never replace a higher score under the same ID.
+        const previous = await scores(board, mine);
+        const saved =
+          previous?.score >= run.score
+            ? previous
+            : await scores(board, mine, run.score);
+        if (Number.isSafeInteger(saved?.score) && saved.score >= run.score)
+          confirmed[board] = saved.score;
+      }),
     );
-    if (!data.board) return response({ ok: true }, 200, token);
+    if (!data.board) return response({ ok: true, confirmed }, 200, token);
     const [profile, top, own] = await Promise.all([
       playerName(),
-      scores(data.board, "?limit=10"),
+      scores(data.board, env.FRUIT_LINKS ? "?limit=30" : "?limit=10"),
       scores(data.board, mine),
     ]);
     const name = profile?.name ?? (await legacyAlias(userId));
+    let visible = top.results;
+    let retiredRanks = [];
+    if (env.FRUIT_LINKS && visible.length) {
+      const keys = await Promise.all(
+        visible.map((r) => digest("player:" + r.playerId)),
+      );
+      const hidden = await rpc(env, registry, { op: "hidden", keys });
+      retiredRanks = visible.filter((_, i) => hidden[i]).map((row) => row.rank);
+      visible = visible.filter((_, i) => !hidden[i]).slice(0, 10);
+    }
     const entry = async (row) => ({
       name:
         row.playerId === userId
           ? name
           : (decode(row.playerName)?.name ?? (await legacyAlias(row.playerId))),
-      rank: row.rank + 1,
+      rank:
+        row.rank + 1 - retiredRanks.filter((rank) => rank < row.rank).length,
       score: row.score,
       me: row.playerId === userId,
     });
     return response(
       {
         ok: true,
+        confirmed,
         name,
         alias: profile?.key,
-        rows: await Promise.all(top.results.map(entry)),
+        rows: await Promise.all(visible.map(entry)),
         own: own ? await entry(own) : null,
       },
       200,

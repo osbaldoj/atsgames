@@ -3,7 +3,30 @@ export default {
   undoVideo: "Watch video to undo",
   undoHelp: "Undo the last drop and all its merges.",
   undone: "Move undone",
-  assisted: "Assisted games count only toward local records.",
+  assisted: "Assisted games count toward the rankings too.",
+  shareBest: "Share best score",
+  myBest: "My best score",
+  beatMe: "Can you beat it?",
+  shareImage: "Share image",
+  downloadImage: "Download image",
+  shareError: "Could not share the image.",
+  linkDevices: "Link web and iPhone",
+  linked: "Web and iPhone linked",
+  linkInfo:
+    "Both devices can edit your nickname and post scores. Keep the iPhone nickname and the highest scores. Only link your own devices.",
+  getCode: "Get code",
+  phoneCode:
+    "Enter this code on the web under World rankings → Link. It expires in 10 minutes. Then check the request here.",
+  webCode: "Enter the code from your iPhone.",
+  checkLink: "Check",
+  webCheck:
+    "Match this key on your iPhone. Confirm there, then come back to finish.",
+  phoneCheck:
+    "Merge only if you recognize this profile and see the same key in your browser. Then select Finish on the web.",
+  mergeProfiles: "Merge profiles",
+  finishLink: "Finish",
+  linkFailed:
+    "Check the code and your connection. If expired, get a new code on iPhone.",
   ranking: "World rankings",
   allTime: "All time",
   weekly: "Week",
@@ -12,7 +35,7 @@ export default {
   reroll: "Shuffle",
   changeAlias: "Change nickname",
   share:
-    "Your scores and nickname will be public through Unity. You can stop sharing at any time.",
+    "Unity will show your nickname and scores, including your saved best. You can stop sharing at any time.",
   renameHint: "Your new nickname will appear on existing scores too.",
   leave: "Stop sharing scores",
   empty: "No scores yet",

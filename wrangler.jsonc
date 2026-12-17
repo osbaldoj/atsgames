@@ -18,6 +18,8 @@
     { "pattern": "atsgames.com", "custom_domain": true },
     { "pattern": "www.atsgames.com", "custom_domain": true },
   ],
+  "durable_objects": { "bindings": [{ "name": "FRUIT_LINKS", "class_name": "FruitLinks" }] },
+  "migrations": [{ "tag": "fruit-pair-v1", "new_sqlite_classes": ["FruitLinks"] }],
   "d1_databases": [
     { "binding": "WHEELS", "database_name": "ats-meeting-wheels", "database_id": "5ecdf773-5968-4ef7-a227-7298b28ba7ad" },
     { "binding": "METRICS", "database_name": "ats-arcade-live", "database_id": "3a475796-0414-458b-90be-3aca7e897f83" }

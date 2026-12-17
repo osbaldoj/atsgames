@@ -3,7 +3,30 @@ export default {
   undoVideo: "Ver vídeo y deshacer",
   undoHelp: "Revierte el último lanzamiento y todas sus fusiones.",
   undone: "Movimiento deshecho",
-  assisted: "Las partidas con ayudas solo cuentan para el récord local.",
+  assisted: "Las partidas con ayudas también cuentan para la clasificación.",
+  shareBest: "Compartir récord",
+  myBest: "Mi récord",
+  beatMe: "¿Puedes superarlo?",
+  shareImage: "Compartir imagen",
+  downloadImage: "Descargar imagen",
+  shareError: "No se pudo compartir la imagen.",
+  linkDevices: "Vincular web y iPhone",
+  linked: "Web y iPhone vinculados",
+  linkInfo:
+    "Ambos podrán cambiar el alias y compartir puntos. Se conservarán el alias del iPhone y los mejores resultados. Vincula solo tus dispositivos.",
+  getCode: "Generar código",
+  phoneCode:
+    "Introduce este código en la web en Clasificación mundial → Vincular. Caduca en 10 minutos. Después, revisa la solicitud aquí.",
+  webCode: "Escribe el código de tu iPhone.",
+  checkLink: "Comprobar",
+  webCheck:
+    "Comprueba que esta clave coincida en el iPhone. Acepta allí y vuelve para terminar.",
+  phoneCheck:
+    "Fusiona solo si reconoces el perfil y ves esta misma clave en tu navegador. Después pulsa Finalizar en la web.",
+  mergeProfiles: "Fusionar perfiles",
+  finishLink: "Finalizar",
+  linkFailed:
+    "Revisa el código y la conexión. Si caducó, genera uno nuevo en el iPhone.",
   ranking: "Clasificación mundial",
   allTime: "Histórico",
   weekly: "Semana",
@@ -12,7 +35,7 @@ export default {
   reroll: "Cambiar",
   changeAlias: "Cambiar alias",
   share:
-    "Al participar, tu alias y tus puntos serán públicos a través de Unity. Puedes dejar de compartirlos cuando quieras.",
+    "Unity publicará tu alias y tus puntos, incluido tu récord guardado. Puedes dejar de compartirlos cuando quieras.",
   renameHint:
     "El nuevo alias también aparecerá en tus puntuaciones anteriores.",
   leave: "Dejar de compartir puntos",

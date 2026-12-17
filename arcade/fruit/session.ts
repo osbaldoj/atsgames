@@ -9,11 +9,16 @@ export const rules = {
   lastSmall: O.maxTierAtDrop,
 };
 export const today = () => Math.floor(Date.now() / 86400000);
+export type Run = { score: number; merges: number; drops: number; day: number };
+export function runOf({ score, merges, drops }: Basket): Run {
+  return { score, merges, drops, day: today() };
+}
 export const profile = () => ({
   tutorialDone: false,
   upgradeHintSeen: false,
   language: "auto" as Preference,
   best: 0,
+  bestRun: undefined as Run | undefined,
   day: today(),
   dailyBest: 0,
   total: 0,

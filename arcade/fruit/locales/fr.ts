@@ -3,7 +3,30 @@ export default {
   undoVideo: "Voir une vidéo pour annuler",
   undoHelp: "Annule le dernier lancer et toutes ses fusions.",
   undone: "Coup annulé",
-  assisted: "Les parties avec aide comptent uniquement pour le record local.",
+  assisted: "Les parties avec aides comptent aussi au classement.",
+  shareBest: "Partager mon record",
+  myBest: "Mon record",
+  beatMe: "Tu peux faire mieux ?",
+  shareImage: "Partager l’image",
+  downloadImage: "Télécharger l’image",
+  shareError: "Impossible de partager l’image.",
+  linkDevices: "Lier le web et l’iPhone",
+  linked: "Web et iPhone liés",
+  linkInfo:
+    "Les deux appareils pourront modifier le pseudo et publier les scores. Vous garderez le pseudo de l’iPhone et les meilleurs scores. Liez uniquement vos appareils.",
+  getCode: "Obtenir un code",
+  phoneCode:
+    "Saisissez ce code sur le web dans Classement → Lier. Il expire dans 10 minutes. Vérifiez ensuite la demande ici.",
+  webCode: "Saisissez le code de votre iPhone.",
+  checkLink: "Vérifier",
+  webCheck:
+    "Vérifiez la clé sur l’iPhone et confirmez. Revenez ici pour terminer.",
+  phoneCheck:
+    "Vérifiez le profil et la clé du navigateur avant de fusionner. Appuyez ensuite sur Terminer sur le web.",
+  mergeProfiles: "Fusionner les profils",
+  finishLink: "Terminer",
+  linkFailed:
+    "Vérifiez le code et la connexion. Si le code a expiré, créez-en un autre sur l’iPhone.",
   ranking: "Classement mondial",
   allTime: "Général",
   weekly: "Semaine",
@@ -12,7 +35,7 @@ export default {
   reroll: "Un autre",
   changeAlias: "Changer de pseudo",
   share:
-    "En participant, vous rendez votre pseudo et vos scores publics via Unity. Vous pouvez arrêter le partage à tout moment.",
+    "Unity publiera votre pseudo et vos scores, y compris votre record enregistré. Vous pouvez arrêter le partage à tout moment.",
   renameHint: "Votre nouveau pseudo figurera aussi sur vos anciens scores.",
   leave: "Ne plus partager mes scores",
   empty: "Pas encore de scores",

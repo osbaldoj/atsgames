@@ -27,7 +27,11 @@ const fake = async (url, options) => {
     retry = false;
     throw Error("Temporary failure");
   }
-  const row = { score: 380, playerId: "player", rank: 0 };
+  const row = {
+    score: options.method === "POST" ? 380 : 360,
+    playerId: "player",
+    rank: 0,
+  };
   if (options.method === "POST") {
     assert.equal(JSON.parse(options.body).score, 380);
     submissions++;
@@ -67,6 +71,7 @@ let r = await send({
 assert.equal(submissions, 2);
 assert.match(r.headers.get("Set-Cookie"), /HttpOnly; Secure; SameSite=Strict/);
 const body = await r.json();
+assert.deepEqual(body.confirmed, { classic: 380, weekly: 380 });
 assert.equal(body.own.rank, 1);
 assert.deepEqual(body.rows, [body.own]);
 assert(!JSON.stringify(body).match(/internal|private|player/));
@@ -115,4 +120,60 @@ assert.equal(board.own.score, body.own.score);
 assert.equal(submissions, 2);
 console.log(
   "PASS allowlist, suffix isolation, interrupted update readback, retry and unchanged scores",
+);
+
+const historical = { score: 190246, lifetimeMerges: 3000 };
+for (const runs of [
+  { weekly: historical, daily: historical },
+  { classic: { ...historical, day } },
+  { classic: { ...historical, score: -10 } },
+  { classic: { ...historical, score: 1e10 } },
+  { classic: { ...historical, lifetimeMerges: 1 } },
+]) {
+  assert.deepEqual(
+    (await (await send({ board: null, runs })).json()).confirmed,
+    {},
+  );
+}
+let maximum = 0,
+  mutations = 0;
+const simulator = async (url, opts) => {
+  if (!url.includes("/leaderboards/")) return fake(url, opts);
+  if (opts.method === "POST") {
+    maximum = JSON.parse(opts.body).score;
+    mutations++;
+  }
+  if (!maximum) return Response.json({ code: 27009 }, { status: 404 });
+  const row = { score: maximum, playerId: "player", rank: 0 };
+  return Response.json(url.includes("/players/") ? row : { results: [row] });
+};
+async function restore(classic) {
+  const result = await rankings(
+    new Request(origin + route, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ board: "classic", runs: { classic } }),
+    }),
+    {},
+    simulator,
+  );
+  assert.equal(result.status, 200);
+  const board = await result.json();
+  assert.equal(board.own.score, board.confirmed.classic);
+  return board;
+}
+assert.equal((await restore(historical)).own.score, 190246);
+const rename = await (await send({ board: null, alias: "F1_es_1_0" })).json();
+const updated = await restore({
+  score: 212678,
+  drops: 1700,
+  merges: 1680,
+  day,
+});
+assert.equal(updated.own.score, 212678);
+assert.equal(updated.own.name, rename.name);
+assert.equal((await restore(historical)).own.score, 212678);
+assert.equal(mutations, 2);
+console.log(
+  "PASS historical-only restoration, stale backup protection, alias + higher record",
 );

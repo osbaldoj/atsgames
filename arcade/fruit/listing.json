@@ -12,12 +12,12 @@
   "offline": true,
   "inputs": ["touch", "mouse", "keyboard", "gamepad"],
   "controls": [
-    "Drag to aim, release to drop. Arrows and Space or stick and A also work. Press X to upgrade after five merges or E to remove a fruit type in Classic. Use ↶ to undo the last drop in Classic. Assisted runs are local only.",
-    "Arrastra para apuntar y suelta. También puedes usar flechas y Espacio o el stick y A. Pulsa X para mejorar tras cinco fusiones o E para eliminar un tipo de fruta en Clásico. En Clásico, ↶ deshace el último tiro. Las partidas con ayudas son locales."
+    "Drag to aim, release to drop. Arrows and Space or stick and A also work. Press X to upgrade after five merges or E to remove a fruit type in Classic. Use ↶ to undo the last drop in Classic. Assisted runs count toward the rankings too.",
+    "Arrastra para apuntar y suelta. También puedes usar flechas y Espacio o el stick y A. Pulsa X para mejorar tras cinco fusiones o E para eliminar un tipo de fruta en Clásico. En Clásico, ↶ deshace el último tiro. Las partidas con ayudas también cuentan para la clasificación."
   ],
   "orientations": ["portrait", "landscape"],
   "status": "live",
-  "version": "1.3",
+  "version": "1.4",
   "readySelector": "#fruit-merge",
   "cover": "cover.webp",
   "shots": ["shot1.webp", "shot2.webp", "shot3.webp"]

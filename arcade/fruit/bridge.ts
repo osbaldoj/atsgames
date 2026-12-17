@@ -1,6 +1,7 @@
 import type { Ranking } from "./rankings";
 export type ReplyMap = {
   ranking: Ranking;
+  shareImage: boolean;
   boot: {
     save: string;
     lang: string;
