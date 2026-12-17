@@ -17,6 +17,16 @@ def link(url, label, classes='', attrs=''):
     return f'<a href="{esc(url, quote=True)}" class="{classes}" {attrs}>{esc(label)}</a>'
 
 
+def app_store_link(app, ui):
+    store_id = app.get('appStoreId')
+    if store_id is None:
+        return ''
+    if not re.fullmatch(r'[1-9][0-9]*', store_id):
+        raise ValueError(f"Invalid App Store ID for {app['id']}")
+    return link(f'https://apps.apple.com/app/id{store_id}', ui['appStore'],
+                'button primary app-store', 'rel="noreferrer"')
+
+
 class SiteBuilder:
     def __init__(self, preview=False):
         self.config = read_json(ROOT / 'content/site.json')
@@ -99,13 +109,23 @@ class SiteBuilder:
         image = f'<img src="{esc(game["image"], quote=True)}" alt="{name}" width="460" height="215" loading="lazy">'
         return f'''<article class="game"><a class="game-image" href="{esc(game['url'])}" rel="noreferrer" aria-label="{esc(ui['onSteam'].format(name=game['name']))}">{image}<span class="image-arrow" aria-hidden="true">↗</span></a><div class="game-body"><div class="project-meta"><span>{index:02d} / {esc(ui['game'])}</span><span class="badge">{esc(copy['status'])}</span></div><h3>{name}</h3><p>{esc(copy['description'])}</p><div class="tags">{' / '.join(map(esc, copy['tags']))}</div>{link(game['url'], ui['exploreSteam'] + ' ↗', 'text-link', 'rel="noreferrer"')}</div></article>'''
 
-    def app_card(self, app, copy, ui, details_link=''):
+    def app_card(self, app, copy, ui, details_url=''):
+        actions = app_store_link(app, ui)
+        if details_url:
+            name = ui['learnApp'].format(name=app['name'])
+            if actions:
+                actions += link(details_url, ui['appDetails'] + ' ↗', 'text-link',
+                                f'aria-label="{esc(ui["appDetails"] + " · " + app["name"])}"')
+            else:
+                actions = link(details_url, name + ' ↗', 'button')
+        if actions:
+            actions = f'<div class="app-actions">{actions}</div>'
         return f'''<article class="app-feature" id="{esc(app['id'])}">
           <div>
             <p class="eyebrow">{esc(ui['app'])} / {esc(copy['status'])}</p>
             <h3>{esc(app['name'])}</h3>
             <p>{esc(copy['description'])}</p>
-            {details_link}
+            {actions}
           </div>
           <div class="app-art" aria-hidden="true">
             <img src="{esc(app['icon'])}" alt="" width="256" height="256" loading="lazy">
@@ -122,6 +142,7 @@ class SiteBuilder:
         return self.app_template.substitute(
             icon=esc(app['icon']), name=esc(app['name']), headline=headline,
             description=esc(copy['description']), status=esc(copy['status']),
+            store_link=app_store_link(app, ui),
             workflow_title=esc(copy['workflowTitle']), video_title=esc(copy['videoTitle']),
             video_length=esc(copy['videoLength']), open_video=esc(copy['openVideo']),
             lang=esc(locale['code']), language=esc(locale['label']),
@@ -167,8 +188,7 @@ class SiteBuilder:
             if doc['id'] == 'terms':
                 body += '<p>' + link(data['eulaURL'], ui['appleEula']) + '</p>'
             self.page(locale, text, f'{slug}/{doc["id"]}.html', title + ' · ' + name, title, '<article class="document">'+body+'</article>', app)
-        details_link = link(route(locale, f'{slug}/index.html'), ui['learnApp'].format(name=name) + ' ↗', 'button')
-        return self.app_card(app, copy, ui, details_link)
+        return self.app_card(app, copy, ui, route(locale, f'{slug}/index.html'))
 
     def locale(self, locale):
         text = read_json(ROOT / 'content' / locale['catalog'])

@@ -67,6 +67,22 @@ class LocalizationTests(unittest.TestCase):
         self.assertEqual(manifest['start_url'], '/games/')
         self.assertEqual(manifest.get('scope', '/games/'), '/games/')
 
+    def test_store_links_match_published_apps(self):
+        def store_links(locale, slug):
+            page = Page(ROOT / 'dist' / localization.output_path(locale, slug + '/index.html'))
+            return [a['href'] for tag, a in page.links
+                    if tag == 'a' and urlsplit(a['href']).hostname == 'apps.apple.com']
+
+        published = {a['id']: 'https://apps.apple.com/app/id' + a['appStoreId']
+                     for a in self.config['apps'] if 'appStoreId' in a}
+        self.assertEqual(published['fotoswipe'], 'https://apps.apple.com/app/id6841862567')
+        for locale in self.config['locales']:
+            self.assertCountEqual(store_links(locale, self.config['studioPath']), published.values())
+            for app in self.config['apps']:
+                if not app.get('catalogOnly'):
+                    target = published.get(app['id'])
+                    self.assertEqual(store_links(locale, app['id']), [target] if target else [])
+
     def test_studio_steam_feature_and_local_captions(self):
         games = self.config['games']
         feature = next(g for g in games if g['id'] == 'lost-galaxy-survivors')

@@ -48,7 +48,7 @@ export function shell(p: Profile, t: Copy, rows: Row[], installed: boolean) {
     daily = t("Daily challenge", "Reto diario"),
     settings = t("Settings", "Ajustes"),
     random = t("Surprise me", "Sorpréndeme"),
-    find = t("What do you want to play?", "¿Qué quieres jugar?"),
+    find = t("What will you play?", "¿Qué quieres jugar?"),
     filters = t("Filters", "Filtros"),
     close = t("Close", "Cerrar"),
     all = t("All", "Todos"),
@@ -77,7 +77,8 @@ export function shell(p: Profile, t: Copy, rows: Row[], installed: boolean) {
   const primary = `${rows.some((r) => r.saved) ? nav("saved", "circle-play", other.saved) : ""}${nav("recent", "history", t("History", "Historial"))}${nav("favorites", "heart", favorite)}${dailyLink}`;
   return `<div class="catalog">
 <header class="mast"><div class="identity-bar">${nav("collapse", "menu", t("Toggle menu", "Alternar menú"), true)}<a href="${location.pathname}">${brand}</a></div>
-<div class="finder">${icon("search")}<input type="search" maxlength="70" id="search" placeholder="${find}" aria-label="${find}" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="suggestions" aria-autocomplete="list">${nav("reset-search", "x", t("Clear search", "Borrar búsqueda"), true)}<div id="suggestions" role="listbox" hidden></div></div>
+<div class="catalog-tools"><div class="finder">${icon("search")}<input type="search" maxlength="70" id="search" placeholder="${find}" aria-label="${find}" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="suggestions" aria-autocomplete="list">${nav("reset-search", "x", t("Clear search", "Borrar búsqueda"), true)}<div id="suggestions" role="listbox" hidden></div></div>
+<a class="studio-shortcut" href="${studio(p.language)}">${icon("building-2")}${t("Studio", "Estudio")}</a></div>
 <div class="personal"><a class="daily-shortcut" href="/games/daily/" aria-label="${daily}" title="${daily}">${icon("calendar-days")}</a>${nav("favorites", "heart", favorite, true)}<button id="profile" data-act="menu" aria-label="${player}" aria-expanded="false">${p.avatar ? avatar(p.avatar) : toy("controller")}</button>${nav("menu", "chevron-down", t("Account menu", "Menú de perfil"), true)}<div class="account" hidden>${account}${primary}</div></div></header>
 <aside class="side"><nav>${nav("home", "gamepad-2", home)}${nav("catalog", "compass", explore)}${primary}</nav>${options.genreGroups
     .map(

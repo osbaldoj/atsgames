@@ -295,11 +295,26 @@ nav a[aria-current="true"] {
   border-left: 2px solid var(--accent);
   padding-left: 8px;
 }
+.app-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 22px;
+}
+.app-actions .text-link {
+  min-height: 44px;
+  padding: 0;
+}
+.product-copy .app-store {
+  margin-top: 18px;
+}
+.button.primary.app-store,
 .game-feature .button.primary {
   text-align: center;
   background: var(--accent);
   border-color: transparent;
 }
+.button.primary.app-store:hover,
 .game-feature .button.primary:hover {
   background: var(--ink);
 }

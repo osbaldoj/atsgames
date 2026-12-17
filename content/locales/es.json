@@ -13,6 +13,8 @@
     "onSteam": "{name} en Steam",
     "exploreSteam": "Ver en Steam",
     "learnApp": "Conoce {name}",
+    "appDetails": "Conoce la app",
+    "appStore": "Descargar en la App Store",
     "helpSupport": "Ayuda y soporte",
     "privacy": "Privacidad",
     "needHelp": "¿Necesitas ayuda con {name}?",
@@ -78,7 +80,7 @@
   },
   "apps": {
     "fotoswipe": {
-      "status": "Próximamente para iPhone y iPad",
+      "status": "Disponible para iPhone y iPad",
       "summary": ["Quédate con", "lo bueno."],
       "description": "Desliza por tu biblioteca de Fotos y conserva las que te gustan. Revisa la bandeja de descartes antes de borrar nada.",
       "videoTitle": "Teaser",

@@ -39,6 +39,7 @@
     {
       "id": "fotoswipe",
       "name": "Swipe to Clean Up Photos",
+      "appStoreId": "6841862567",
       "icon": "/assets/swipe-to-clean-up-photos.png",
       "media": {
         "en": {

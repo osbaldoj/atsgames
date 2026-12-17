@@ -275,17 +275,18 @@ async function verify(engine) {
         const el = (s) => document.querySelector(s).getBoundingClientRect();
         return {
           overflow: document.documentElement.scrollWidth - innerWidth,
-          cta: el(".quick-filters").bottom,
+          cta: el(".mast .studio-shortcut").bottom,
           other: el(".poster").top,
-          studio: el(".end-links a[href*=studio]").height,
+          studio: el(".mast .studio-shortcut").height,
+          footerStudio: el(".end-links a[href*=studio]").height,
           header: el(".mast").height,
         };
       });
       assert(
         fit.overflow <= 1 &&
-          fit.cta <= height &&
+          fit.cta <= fit.header &&
           fit.other < height &&
-          fit.studio >= 42,
+          fit.studio >= 42 && fit.footerStudio >= 42,
         JSON.stringify({ width, height, fit }),
       );
       await snap("root-" + width);
@@ -299,14 +300,26 @@ async function verify(engine) {
       assert.equal(p.url(), scope);
       await nav("/", ".catalog");
     }
-    await click(".end-links a[href*=studio]");
+    // Home shows discovery shelves first. Explore puts filters above results.
+    await click('.catalog :is(.dock,.side) [data-act="catalog"]:visible');
+    await p.waitForSelector(".highlights", { state: "hidden" });
+    assert(await p.locator(".quick-filters").evaluate(
+      el => el.getBoundingClientRect().bottom <= innerHeight
+    ));
+    await click(".mast .studio-shortcut");
     await p.waitForSelector("#contact");
     assert.equal(
       new URL(p.url()).pathname,
       mobile ? "/es/studio/" : "/studio/",
     );
     assert(await p.locator('#apps a[href*="fotoswipe"]').count());
+    const download = p.locator("#fotoswipe .app-store");
+    assert.equal(await download.getAttribute("href"), "https://apps.apple.com/app/id6841862567");
+    await download.scrollIntoViewIfNeeded();
     await snap("studio");
+    await click("#fotoswipe .text-link");
+    await p.waitForSelector(".product-copy .app-store");
+    assert.equal(await p.getAttribute(".product-copy .app-store", "href"), "https://apps.apple.com/app/id6841862567");
     await nav("/#contact", "#contact");
     assert.equal(p.url(), base + "/studio/#contact");
     await nav("/es/#apps", "#apps");

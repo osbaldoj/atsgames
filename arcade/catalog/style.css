@@ -154,6 +154,34 @@ main:has(> .catalog) {
   width: 100%;
   height: 100%;
 }
+.catalog .catalog-tools {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  gap: clamp(8px, 1.2vw, 20px);
+}
+.catalog .studio-shortcut {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: 0 15px;
+  gap: 7px;
+  border-radius: 24px;
+  border: 1px solid #ff781f70;
+  background: #ff781f17;
+  color: #ffab70;
+  text-decoration: none;
+  font-size: 15px;
+  font-weight: 600;
+}
+.catalog .studio-shortcut:hover {
+  background: var(--orange);
+  color: var(--page);
+}
 .catalog .finder {
   position: relative;
   flex: 1;
@@ -847,9 +875,15 @@ body:not(.playing) .hero #play {
   .catalog .mast .personal {
     gap: 12px;
   }
-  .catalog .finder {
+  .catalog .catalog-tools {
     grid-column: 1/-1;
     grid-row: 2;
+  }
+  .catalog .studio-shortcut {
+    padding-inline: 12px;
+    font-size: 14px;
+  }
+  .catalog .finder {
     width: 100%;
     height: 42px;
     font-size: 17px;
@@ -1030,7 +1064,32 @@ body:not(.playing) .hero #play {
     display: none;
   }
 }
+@media (min-width: 640px) and (max-width: 767px) {
+  .catalog .mast .wordmark {
+    width: 122px;
+  }
+  .catalog .studio-shortcut .glyph {
+    display: none;
+  }
+  .catalog .finder {
+    padding-inline: 9px;
+    gap: 6px;
+  }
+}
+@media (max-width: 420px) {
+  .catalog .studio-shortcut {
+    padding-inline: 10px;
+    gap: 5px;
+  }
+  .catalog .finder {
+    padding-inline: 10px;
+    gap: 6px;
+  }
+}
 @media (max-width: 365px) {
+  .catalog .studio-shortcut .glyph {
+    display: none;
+  }
   .catalog {
     --pad: 9px;
     --gap: 9px;
@@ -1061,7 +1120,7 @@ body:not(.playing) .hero #play {
     padding: 6px var(--pad);
     gap: 14px;
   }
-  .catalog .finder {
+  .catalog .catalog-tools {
     grid-column: 2;
     grid-row: 1;
   }

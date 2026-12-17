@@ -13,6 +13,8 @@
     "onSteam": "{name} on Steam",
     "exploreSteam": "Explore on Steam",
     "learnApp": "Discover {name}",
+    "appDetails": "Learn more",
+    "appStore": "Download on the App Store",
     "helpSupport": "Help & support",
     "privacy": "Privacy",
     "needHelp": "Need help with {name}?",
@@ -78,7 +80,7 @@
   },
   "apps": {
     "fotoswipe": {
-      "status": "Coming to iPhone and iPad",
+      "status": "Available for iPhone and iPad",
       "summary": ["Keep the", "good stuff."],
       "description": "Swipe through your Photos library to keep the shots you love. Review what’s in the discard tray before you delete anything.",
       "videoTitle": "Teaser",
