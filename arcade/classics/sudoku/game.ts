@@ -6,17 +6,9 @@ import { course, geometry, levels, type SudokuRules } from "./logic";
 import { session, type Run } from "./session";
 import { view } from "./view";
 import { menu } from "./menu";
+import { sudokuAudio } from "./audio";
 
 let showMenu = false;
-const chords = {
-  place: [523],
-  note: [698],
-  clear: [375],
-  error: [185],
-  group: [523, 659, 784],
-  win: [523, 659, 784, 1047],
-  assist: [587, 740],
-};
 export function sudoku(rules: SudokuRules, height: number) {
   return async (ctx: GameContext): Promise<Game> => {
     const { hud, t, variant, input, saved } = ctx,
@@ -29,6 +21,7 @@ export function sudoku(rules: SudokuRules, height: number) {
     await ensureInteractiveStyle("number-grid", root);
     root.classList.add("tabletop");
     const ui = view(root, ctx, g);
+    const fx = sudokuAudio(ctx.audio);
     let run: Run,
       slot = 0,
       selected = 0,
@@ -55,6 +48,7 @@ export function sudoku(rules: SudokuRules, height: number) {
       seed = ctx.seed,
       level?: number,
     ) {
+      fx.stop();
       const stage = course[target - 1];
       slot = stage ? target : 0;
       const key =
@@ -104,17 +98,6 @@ export function sudoku(rules: SudokuRules, height: number) {
       ctx.round?.("play");
     });
     const open = () => nav.open(slot, choosing ? undefined : run.state);
-    const sound = (kind: keyof typeof chords) =>
-      chords[kind].forEach((hz, i) =>
-        ctx.audio.tone(
-          hz,
-          kind === "error" ? 125 : hz,
-          kind === "note" ? 0.052 : 0.14,
-          kind === "note" ? 0.036 : 0.058,
-          "triangle",
-          i * 0.08,
-        ),
-      );
     function finish() {
       if (awarded || !run.state.end) return;
       awarded = true;
@@ -162,7 +145,7 @@ export function sudoku(rules: SudokuRules, height: number) {
           ),
           [selected],
         );
-        sound("error");
+        fx.play("error");
         return;
       }
       const old = s.b.slice();
@@ -177,7 +160,7 @@ export function sudoku(rules: SudokuRules, height: number) {
             [s.pick],
           );
         } else return;
-        sound("error");
+        fx.play("error");
         return;
       }
       if (i === HINT) selected = s.pick;
@@ -211,19 +194,13 @@ export function sudoku(rules: SudokuRules, height: number) {
         effect = g.cells;
         delay = ctx.reducedMotion ? 0.45 : 1.35;
       }
-      sound(
-        s.end
-          ? "win"
-          : effect.length
-            ? "group"
-            : i === HINT
-              ? "assist"
-              : i === base
-                ? "clear"
-                : s.pencil
-                  ? "note"
-                  : "place",
-      );
+      // The host plays the single closing chord once the result opens.
+      if (s.end) fx.play("place");
+      else if (i === NOTES) fx.play("switch");
+      else if (effect.length) fx.play("group");
+      else if (i === HINT) fx.play("assist");
+      else if (i === base) fx.play("clear");
+      else fx.play(s.pencil ? "note" : "place");
       paint(msg, [], effect, changed);
       save();
     }
@@ -244,7 +221,7 @@ export function sudoku(rules: SudokuRules, height: number) {
             : t("No repeated digits", "No hay cifras repetidas"),
           conflicts,
         );
-        sound(conflicts.length ? "error" : "note");
+        fx.play(conflicts.length ? "error" : "check");
         return;
       }
       if (id === "logic") {
@@ -255,7 +232,7 @@ export function sudoku(rules: SudokuRules, height: number) {
         for (const i of step.group ?? []) ui.squares[i].classList.add("scope");
         for (const i of step.evidence ?? [])
           ui.squares[i].classList.add("evidence");
-        sound("assist");
+        fx.play("assist");
         return;
       }
       if (id === "undo" || id === "redo") {
@@ -263,7 +240,7 @@ export function sudoku(rules: SudokuRules, height: number) {
         selected = run.state.pick;
         paint();
         save();
-        sound("clear");
+        fx.play("clear");
       }
     }
     root.onclick = (e) => {
@@ -412,6 +389,7 @@ export function sudoku(rules: SudokuRules, height: number) {
         return true;
       },
       pause() {
+        fx.stop();
         paused = true;
         adaptLegacyPause(hud, panel);
       },
@@ -463,7 +441,9 @@ export function sudoku(rules: SudokuRules, height: number) {
       },
       draw() {},
       resize() {},
+      resultSound: fx.result,
       destroy() {
+        fx.stop();
         window.removeEventListener("keydown", keyboard, true);
         nav.sheet.remove();
         root.remove();

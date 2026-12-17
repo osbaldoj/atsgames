@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import * as classic from "../rules/number-grid";
 import * as mini from "../rules/mini-grid";
 import { course, geometry } from "./logic";
+import { clips, renderClip, sampleRate } from "./audio";
 import { session } from "./session";
 import { LEVEL, NOTES, HINT } from "../latin";
 
@@ -115,3 +116,16 @@ for (const { rules, build } of [classic, mini]) {
 console.log(
   "24 distinct stages solved by single deductions, legacy notes, undo/redo, corrupt data and locked seeds OK",
 );
+
+// Keep tactile cues short, click-free at both ends and safe even at the voice cap.
+for (const cue of Object.keys(clips) as (keyof typeof clips)[]) {
+  const spec = clips[cue];
+  const samples = renderClip(cue);
+  assert.equal(samples.length, Math.ceil(spec.length * sampleRate));
+  assert(samples[0] === 0 && samples.at(-1) === 0);
+  let peak = 0;
+  for (const v of samples) peak = Math.max(peak, Math.abs(v));
+  assert(peak > 0 && peak < 0.05 && Math.abs(peak - spec.peak) < 1e-6, cue);
+  if (spec.strokes) assert.notDeepEqual(samples, renderClip(cue, 1));
+}
+console.log("Sudoku audio clips, envelopes, peak limits and variations OK");
