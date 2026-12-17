@@ -1,10 +1,9 @@
 {
   "id": "flow-lines",
   "title": "Flow Lines",
-  "family": "quick",
   "description": [
-    "Join matching endpoints and fill every space without crossing paths.",
-    "Une los extremos de cada color y cubre todas las casillas sin cruzar caminos."
+    "Light the reef in 60 puzzles. Thread matching rings, fill every space, then try the daily dive.",
+    "Ilumina el arrecife en 60 puzles. Pasa por los aros, llena el tablero y prueba el reto diario."
   ],
   "genre": [
     "Brain Games",
@@ -19,14 +18,14 @@
     "gamepad"
   ],
   "controls": [
-    "Drag between matching dots. Tap a dot to redraw its path.",
-    "Arrastra entre puntos iguales. Toca un extremo para rehacer su camino."
+    "Drag or tap to link matching pearls without crossing. Fill the board. Arrows move, Space draws and X undoes.",
+    "Une perlas iguales sin cruzarte y llena el tablero. Arrastra o toca. Usa flechas, Espacio para trazar y X para deshacer."
   ],
   "orientations": [
     "portrait",
     "landscape"
   ],
-  "version": "1.0",
+  "version": "2.0",
   "readySelector": ".quick-play",
   "cover": "cover.webp",
   "shots": [

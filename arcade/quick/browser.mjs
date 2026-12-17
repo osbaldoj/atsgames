@@ -111,7 +111,8 @@ for (const engine of offline ? [chromium] : [chromium, webkit]) {
       } else if (id === "railway-manager") {
         await p.tap('[data-rail="east"]');
         assert.match(await p.innerText(".rm-stats"), /1 \/ 6/);
-      } else await p.touchscreen.tap(160, 280);
+      } else if (id === "flow-lines") await p.keyboard.press("Space");
+      else await p.touchscreen.tap(160, 280);
       await p.waitForTimeout(120);
       await p.tap("#pause");
       await p.tap("#resume");
@@ -120,6 +121,7 @@ for (const engine of offline ? [chromium] : [chromium, webkit]) {
       if (id === "snake") await p.tap("#restart[data-sure]");
       if (id === "block-puzzle") await p.tap("#bpAccept");
       if (id === "falling-blocks") await p.tap("#fbAccept");
+      if (id === "flow-lines") await p.tap("#flAccept");
       await p.waitForSelector(".quick-play");
       assert.equal(await p.locator("canvas").count(), 1);
       if (id === "tiny-airport")
