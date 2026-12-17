@@ -97,7 +97,8 @@ for (const engine of [chromium, webkit]) {
     await p.waitForSelector('[data-mode="6x6"][aria-pressed="true"]');
     await p.tap("#play");
     await p.waitForSelector('.digits[data-size="6"]');
-    for (const i of [110, 102]) await p.tap('[data-move="' + i + '"]');
+    await p.tap("#sdk-level-0");
+    await p.tap("#hint");
     await p.tap("#pause");
     await p.tap("#exit");
     const resume = p.locator("[data-rail=resume]");

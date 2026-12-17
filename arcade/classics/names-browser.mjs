@@ -123,7 +123,7 @@ for (const [engine, lang] of [
     await page.click("#play");
     await page.waitForSelector(".digits");
     await size(9);
-    await page.click('[data-move="112"]');
+    await page.click("#sdk-level-2");
     await page.click('[data-move="102"]');
     await page.click("#pause");
     await page.click("#change-mode");
@@ -132,7 +132,7 @@ for (const [engine, lang] of [
     await page.click("#play");
     await page.waitForSelector(".digits");
     await size(6);
-    await page.click('[data-move="110"]');
+    await page.click("#sdk-level-0");
     await page.click('[data-move="102"]');
     await page.goto(root + "mini-grid/");
     await page.waitForSelector("#play");

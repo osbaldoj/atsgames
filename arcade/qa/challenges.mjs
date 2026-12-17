@@ -45,7 +45,7 @@ const daily = schedule(today())[0];
 const id = "number-grid",
   key = "ats.classic.1." + id;
 const seed = daily.seed;
-const { board, solution } = build(seed, 2);
+const { board, solution } = build(seed, 1);
 const taps = solution.flatMap((d, i) =>
   board[i] ? [] : [i, board.length + d],
 );
@@ -71,7 +71,7 @@ for (const engine of [chromium, webkit]) {
     );
     const errors = [];
     p.on("pageerror", (e) => errors.push(e.message));
-    await p.goto(root + "?lang=es");
+    await p.goto(root + "daily/?lang=es");
     await p.waitForSelector(".daily");
     const original = JSON.stringify({ seed: 4455, log: [111, 102] });
     await p.evaluate(
@@ -87,13 +87,14 @@ for (const engine of [chromium, webkit]) {
     const move = async (n) => p.tap(`[data-move="${n}"]`);
     const read = async (k) => p.evaluate((k) => localStorage.getItem(k), k);
     await play();
-    await move(112);
+    assert.equal(await p.textContent(".level-meter"), "Medio");
+    assert.equal(await p.locator(".tier button").count(), 0);
     assert.equal(JSON.parse(await read(key + ".daily")).seed, seed);
     await move(taps[0]);
     await move(taps[1]);
     await p.reload();
     await play();
-    assert.equal(await p.textContent(".level-meter"), "Difícil");
+    assert.equal(await p.textContent(".level-meter"), "Medio");
     await p.evaluate((seq) => {
       for (const m of seq)
         document.querySelector('[data-move="' + m + '"]').click();
@@ -110,7 +111,7 @@ for (const engine of [chromium, webkit]) {
           { id, modes: [{ id, key: "9x9" }] },
           seed,
           1000 - taps.length / 2,
-          2,
+          1,
         ),
         root,
       ).href,
@@ -118,17 +119,16 @@ for (const engine of [chromium, webkit]) {
     await p.goto(shared);
     await p.waitForSelector(".mission");
     await play();
-    assert.equal(
-      await p.getAttribute('[data-move="112"]', "aria-pressed"),
-      "true",
-    );
+    assert.equal(await p.textContent(".level-meter"), "Medio");
+    assert.equal(await p.locator(".tier button").count(), 0);
     await move(taps[0]);
     await move(taps[1]);
     assert.equal(JSON.parse(await read(key + ".friend")).seed, seed);
     assert.equal(await read(key), original);
     await p.goto(dailyUrl);
     await play();
-    await move(112);
+    assert.equal(await p.textContent(".level-meter"), "Medio");
+    assert.equal(await p.locator(".tier button").count(), 0);
     await p.evaluate((seq) => {
       for (const m of seq)
         document.querySelector('[data-move="' + m + '"]').click();
@@ -136,9 +136,11 @@ for (const engine of [chromium, webkit]) {
     await p.waitForSelector("#challenge");
     assert(!/100 XP/.test(await p.textContent("#panel")));
     await p.click("#exit");
+    await p.waitForSelector("#search,.daily-main");
+    await p.goto(root + "daily/");
     await p.waitForSelector(".daily");
     assert.match(await p.textContent(".daily"), /1\/3/);
-    await p.click("#profile");
+
     assert.equal(await p.locator(".calendar .active").count(), 1);
     console.log(
       engine.name(),

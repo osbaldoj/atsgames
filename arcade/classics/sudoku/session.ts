@@ -15,13 +15,14 @@ export function session(
   reset = false,
 ) {
   let s: Puzzle,
+    restored = false,
     usedHelp = false;
   type Step = { before: Puzzle; after: Puzzle; commands: number[] };
   const undo: Step[] = [],
     redo: Step[] = [];
   let log: number[] = [],
     committedPencil = false;
-  function execute(move: number) {
+  function execute(move: number, legacy = false) {
     if ((move >= 0 && move < s.b.length) || move === NOTES)
       return rules.play(s, move, t);
     const before = structuredClone(s);
@@ -31,6 +32,9 @@ export function session(
       log = [move];
       undo.length = redo.length = 0;
     } else if (result === 1) {
+      // Old compact logs can rely on Latin's auto-advance. New edits always
+      // record the cell explicitly so a digit never moves the cursor.
+      if (!legacy && move !== HINT) s.pick = before.pick;
       s.steps++;
       const commands = [before.pick, move];
       if (before.pencil !== committedPencil) commands.unshift(NOTES);
@@ -69,13 +73,14 @@ export function session(
           i < 0 ||
           i > LEVEL + 2 ||
           (i >= LEVEL && log.length > 0) ||
-          execute(i) < 0 ||
+          execute(i, data.pick === undefined) < 0 ||
           s.end
         )
           throw Error("Invalid grid");
       }
       if (locked && level !== undefined && level !== s.level) start();
       else {
+        restored = true;
         usedHelp ||= data.help === true;
         if (Number.isInteger(data.pick) && s.given[data.pick] === 0)
           s.pick = data.pick;
@@ -94,6 +99,7 @@ export function session(
           JSON.stringify({
             seed: s.seed,
             log,
+            committedMoves: s.steps,
             pick: s.pick,
             pencil: s.pencil,
             help: usedHelp,
@@ -105,6 +111,7 @@ export function session(
     }
   }
   return {
+    restored,
     get state() {
       return s;
     },

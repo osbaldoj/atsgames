@@ -33,6 +33,7 @@ async function record(g) {
     await p.goto(base + id + "/?seed=1324");
     await p.click("#play");
     await p.waitForSelector(g.readySelector);
+    if (id === "number-grid") await p.click("#sdk-level-1");
     const go = p
       .locator("#launch:visible,#gs-begin:visible,#sk-start:visible")
       .first();

@@ -6,8 +6,8 @@ export const { rules, build, solutions } = latin({
   boxRows: 3,
   holes: [32, 42, 53],
   help: [
-    "Use 1–9 once in each row, column and 3×3 box. Pick a level before the first move. Tap a cell and a digit. Pencil (N) toggles candidates. Hint corrects an error first, then helps with the selected cell. Restart to change levels.",
-    "Usa del 1 al 9 una vez en cada fila, columna y bloque de 3×3. Elige nivel antes de jugar. Toca una casilla y una cifra. Lápiz (N) activa los candidatos. Pista corrige primero errores y luego ayuda en la casilla elegida. Reinicia para cambiar de nivel.",
+    "Use 1–9 once in each row, column and 3×3 box. Start a new game to choose difficulty. Tap a cell and a digit. Pencil (N) adds notes. Check (V) shows repeats.",
+    "Usa del 1 al 9 una vez en cada fila, columna y bloque de 3×3. Elige la dificultad al crear una partida. Toca una casilla y una cifra. Lápiz (N) añade notas. Revisar (V) señala repeticiones.",
   ],
 });
 export const create = sudoku(rules, 3);

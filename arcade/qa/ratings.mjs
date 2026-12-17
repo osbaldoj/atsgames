@@ -150,6 +150,7 @@ try {
           await p.locator(".game-social .community details summary").waitFor();
           if (id === "fruit-merge") await shot("saved");
           await p.click("#play");
+          if (id === "number-grid") await p.tap("#sdk-level-1");
           let location;
           if (g.playPath) {
             // The lock is visible before the game module registers its hold handler.

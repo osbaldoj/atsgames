@@ -1,6 +1,6 @@
 import type { GameContext } from "../../kit/core";
 import { button } from "../table";
-import { NOTES, HINT, LEVEL } from "../latin";
+import { NOTES, HINT } from "../latin";
 import { levels, type Grid } from "./logic";
 import type { Run } from "./session";
 
@@ -44,7 +44,7 @@ export function view(
  <div class="digits" data-size="${n}">${cells.map((i) => button(i, "")).join("")}</div>
  <div class="console">
  <div class="readout"><b></b><small></small></div>
- <div class="tier"></div>
+ <div class="tier"><span class="level-meter"></span><progress aria-label="${t("Your progress", "Tu progreso")}"></progress><b></b></div>
  <div class="sdk-notice" role="status" aria-live="polite"></div>
  <div class="digit-keys">${digits.map((d) => button(base + d, d + "<small></small>")).join("")}</div>
  <div class="helpers">${control("notes", t("Pencil", "Lápiz"), NOTES)}${control("ink", t("Number", "Cifra"))}${control("erase", t("Erase", "Borrar"), base)}${control("logic", t("Logic", "Lógica"))}${control("hint", t("Hint", "Pista"), HINT)}</div>
@@ -64,7 +64,6 @@ export function view(
   function paint(
     run: Run,
     slot: number,
-    locked: boolean,
     selected: number,
     message = "",
     errors: number[] = [],
@@ -80,29 +79,11 @@ export function view(
       remaining +
       t(" left", " pendientes");
     find(".readout small").textContent = t("Moves ", "Jugadas ") + s.steps;
-    const level = t(...levels[s.level]);
-    const mode = s.steps ? "meter" : "choose";
-    if (tier.dataset.mode !== mode) {
-      tier.dataset.mode = mode;
-      tier.classList.toggle("levels", mode === "choose");
-      tier.innerHTML =
-        mode === "meter"
-          ? '<div class="level-meter"></div><progress max="' +
-            base +
-            '" aria-label="' +
-            t("Filled", "Rellenas") +
-            '"></progress><b></b>'
-          : levels.map((v, i) => button(LEVEL + i, t(...v))).join("");
-    }
-    if (mode === "meter") {
-      find(".level-meter").textContent = level;
-      tier.querySelector("progress")!.value = base - remaining;
-      find(".tier b").textContent = t("Hints ", "Pistas ") + s.hints;
-    } else
-      tier.querySelectorAll("button").forEach((el, i) => {
-        el.disabled = locked;
-        el.setAttribute("aria-pressed", String(s.level === i));
-      });
+    find(".level-meter").textContent = t(...levels[s.level]);
+    const progress = tier.querySelector("progress")!;
+    progress.max = s.given.filter((x) => !x).length;
+    progress.value = progress.max - remaining;
+    find(".tier b").textContent = t("Hints ", "Pistas ") + s.hints;
     const feedback =
       message ||
       (s.given[selected]
@@ -135,10 +116,7 @@ export function view(
                     "Tap a cell · try Pencil for small notes",
                     "Elige una casilla · usa Lápiz para anotar",
                   )
-                : t(
-                    "Check highlights repeated digits",
-                    "Revisar señala cifras repetidas",
-                  ));
+                : "");
     root.classList.toggle("pencil", s.pencil);
     find("#ink").setAttribute("aria-pressed", String(!s.pencil));
     status.textContent = feedback;

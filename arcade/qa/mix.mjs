@@ -77,7 +77,8 @@ async function checkGame(page, base) {
   assert.equal(await page.inputValue("#sense"), "112");
   await page.click("#close");
   await page.click("#play");
-  const move = page.locator(".tabletop [data-move]:enabled").first();
+  await page.click("#sdk-level-1");
+  const move = page.locator("#hint");
   await move.waitFor();
   await page.waitForTimeout(1500);
   assert.equal(await count(), 0, "idle board");

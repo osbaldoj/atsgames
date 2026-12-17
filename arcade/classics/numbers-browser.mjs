@@ -41,15 +41,14 @@ for (const engine of [chromium, webkit]) {
       await p.waitForSelector(".tabletop");
     };
     await p.goto(root + "?lang=es");
-    await p.waitForSelector("#explore");
+    await p.waitForSelector("#search", { state: "attached" });
     await shot("home");
-    await tap('a[href="/games/numbers/"]');
-    await p.waitForURL(root + "numbers/");
-    await p.waitForSelector("#explore");
-    await shot("numbers");
     await p.fill("#search", "SuDoKu");
-    assert.equal(await p.locator(".tile").count(), 1);
-    await tap('.tile[href="/games/number-grid/"]');
+    await p.waitForSelector('#library [data-id="number-grid"]');
+    assert.equal(await p.locator("#library .poster").count(), 1);
+    await shot("numbers");
+    await p.press("#search", "ArrowDown");
+    await p.press("#search", "Enter");
     await p.waitForSelector("#play");
     const seed = 12345;
     const saved = async (id, log) =>
@@ -65,7 +64,35 @@ for (const engine of [chromium, webkit]) {
     await start();
     assert.equal(await p.getAttribute('[data-move="2"]', "data-value"), "1");
     await tap("#undo");
-    await move(112);
+    const pick = () => p.getAttribute(".digits .chosen", "data-move");
+    await tap("#sdk-menu");
+    await tap("#sdk-new");
+    await tap("#sdk-level-2");
+    const read = () =>
+      p.evaluate(() =>
+        JSON.parse(localStorage.getItem("ats.classic.1.number-grid")),
+      );
+    const free = await read();
+    assert.notEqual(free.seed, seed);
+    assert.deepEqual(free.log, [112]);
+    const cell = await pick();
+    await move(82);
+    assert.equal(await pick(), cell);
+    await p.keyboard.press("4");
+    assert.equal(await pick(), cell);
+    assert.equal(await p.getAttribute(".chosen", "data-value"), "4");
+    await tap("#sdk-menu");
+    await tap("#sdk-new");
+    await tap("#sdk-level-0");
+    await tap("#sdk-cancel");
+    assert.equal((await read()).seed, free.seed);
+    assert.equal(await p.getAttribute(".chosen", "data-value"), "4");
+    await tap("#undo");
+    await tap("#undo");
+    assert.equal(await p.locator(".tier button").count(), 0);
+    await saved("number-grid", [112]);
+    await p.reload();
+    await start();
     const hard = build(seed, 2),
       index = hard.board.indexOf(0),
       d = hard.solution[index];
@@ -85,16 +112,12 @@ for (const engine of [chromium, webkit]) {
     await tap("#undo");
     assert.equal(await p.textContent(".candidates"), String(d));
     await tap("#undo");
-    assert.equal(
-      await p.getAttribute('[data-move="112"]', "aria-pressed"),
-      "true",
-    );
+    assert.equal(await p.textContent(".level-meter"), "Difícil");
+    assert.equal(await p.locator(".tier button").count(), 0);
     await p.reload();
     await start();
-    assert.equal(
-      await p.getAttribute('[data-move="112"]', "aria-pressed"),
-      "true",
-    );
+    assert.equal(await p.textContent(".level-meter"), "Difícil");
+    assert.equal(await p.locator(".tier button").count(), 0);
     console.log(
       engine.name(),
       "legacy save, hard level, keyboard, notes, resume, hint and undo OK",

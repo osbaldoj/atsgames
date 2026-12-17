@@ -35,13 +35,13 @@ export function sudoku(rules: SudokuRules, height: number) {
       paused = false,
       delay = 0,
       awarded = false;
-    const locked = () => !!(slot || variant === "friend");
+    let choosing = false;
     const paint = (
       msg = "",
       errors: number[] = [],
       effects: number[] = [],
       placed = -1,
-    ) => ui.paint(run, slot, locked(), selected, msg, errors, effects, placed);
+    ) => ui.paint(run, slot, selected, msg, errors, effects, placed);
     function save() {
       if (!run.save())
         ui.status.textContent = t(
@@ -70,6 +70,11 @@ export function sudoku(rules: SudokuRules, height: number) {
         !!(slot || variant),
         fresh,
       );
+      choosing = !slot && !variant && !fresh && !run.restored;
+      if (choosing) {
+        nav.open(0);
+        return;
+      }
       selected = run.state.pick;
       if (!variant && saved.classicSlot !== slot)
         ctx.save({ classicSlot: slot });
@@ -86,26 +91,26 @@ export function sudoku(rules: SudokuRules, height: number) {
         location.reload();
       }
     };
-    const nav = menu(ctx, root, g.n, (target, fresh) => {
+    const nav = menu(ctx, root, g.n, (target, level) => {
       if (variant) return leave();
-      if (!fresh && target === slot) return;
+      if (!choosing && level === undefined && target === slot) return;
       ctx.round?.("reset");
       start(
         target,
-        fresh,
+        level !== undefined,
         crypto.getRandomValues(new Uint32Array(1))[0],
-        run.state.level,
+        level,
       );
       ctx.round?.("play");
     });
-    const open = () => nav.open(slot, !!run.state.steps);
+    const open = () => nav.open(slot, choosing ? undefined : run.state);
     const sound = (kind: keyof typeof chords) =>
       chords[kind].forEach((hz, i) =>
         ctx.audio.tone(
           hz,
           kind === "error" ? 125 : hz,
-          kind === "note" ? 0.065 : 0.16,
-          0.095,
+          kind === "note" ? 0.052 : 0.14,
+          kind === "note" ? 0.036 : 0.058,
           "triangle",
           i * 0.08,
         ),
@@ -147,7 +152,7 @@ export function sudoku(rules: SudokuRules, height: number) {
         return;
       }
       if (i < base) return select(i);
-      if (i >= LEVEL && locked()) return;
+      if (i >= LEVEL) return;
 
       if (s.given[selected] && i <= base + g.n) {
         paint(
@@ -175,7 +180,7 @@ export function sudoku(rules: SudokuRules, height: number) {
         sound("error");
         return;
       }
-      selected = s.pick;
+      if (i === HINT) selected = s.pick;
       const changed = s.b.findIndex((v, j) => old[j] !== v);
       let msg = "",
         effect: number[] = [];
@@ -397,10 +402,11 @@ export function sudoku(rules: SudokuRules, height: number) {
         window.addEventListener("keydown", keyboard, true);
         if (showMenu) {
           showMenu = false;
-          open();
+          if (!choosing) open();
         }
       },
       suspend() {
+        if (!nav.sheet.hidden) return true;
         if (!run.state.end) return false;
         finish();
         return true;

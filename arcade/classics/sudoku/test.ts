@@ -56,12 +56,28 @@ for (const { rules, build } of [classic, mini]) {
   assert(marks & 1 && marks & 8);
   draft.execute(NOTES);
   assert.equal(draft.execute(length + repeated), 1);
+  assert.equal(draft.state.pick, at);
   assert.equal(draft.state.marks[at], 0);
   assert(g.duplicates(draft.state.b).includes(conflict));
   assert(g.duplicates(draft.state.b).includes(at));
   draft.history(false);
   assert.equal(draft.state.marks[at], marks);
+  assert.equal(draft.state.pick, at);
   draft.history(true);
+  assert.equal(draft.state.pick, at);
+  draft.save();
+  assert.equal(JSON.parse(storage.get(key)!).committedMoves, draft.state.steps);
+  assert.equal(session(rules, en, key, 0).state.pick, at);
+  const old = board.findIndex((d, i) => i > at && !d);
+  storage.set(
+    key,
+    JSON.stringify({ seed, log: [LEVEL + 2, length + 1, length + 2] }),
+  );
+  const legacy = session(rules, en, key, 0);
+  assert.equal(legacy.state.b[at], 1);
+  assert.equal(legacy.state.b[old], 2);
+  legacy.save();
+  assert.deepEqual(session(rules, en, key, 0).state.b, legacy.state.b);
   for (const i of g.cells)
     if (!draft.state.b[i]) {
       draft.execute(i);

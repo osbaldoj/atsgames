@@ -117,6 +117,7 @@ for (const engine of [chromium, webkit]) {
     assert.equal(await p.locator('[data-rail="recent"] .pick-card').count(), 6);
     await p.click('[data-rail="recent"] [data-quick]');
     await p.waitForSelector(".digits");
+    await p.click("#sdk-level-1");
     await p.click("#pause");
     await p.click("#exit");
     await p.waitForSelector("#search");

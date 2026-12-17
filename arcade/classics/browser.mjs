@@ -133,10 +133,12 @@ async function run(engine, width, height) {
         await act('[data-mode-choice="local"]');
         await act("#launch");
       }
+      const sudoku = id === "number-grid" || id === "mini-grid";
+      if (sudoku) await act("#sdk-level-1");
       await act("#rules");
-      await p.waitForSelector(".rule-sheet");
+      await p.waitForSelector(sudoku ? ".sdk-example" : ".rule-sheet");
       await act(
-        (await p.locator(".board-pop").count())
+        sudoku ? "#sdk-back" : (await p.locator(".board-pop").count())
           ? '[data-action="close"]'
           : "#rules",
       );
@@ -213,6 +215,7 @@ async function run(engine, width, height) {
       assert.notEqual(await count(), n, id + " undo");
       await act("#pause");
       await act("#restart");
+      if (sudoku && await p.locator("#restart[data-sure]").count()) await act("#restart");
       if (id === "pyramid") await act("#pyRetry");
       if (id === "fifteen") await act("#ftAccept");
       if (id === "magic-square") await act("#msAccept");

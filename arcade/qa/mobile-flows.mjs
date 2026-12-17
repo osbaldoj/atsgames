@@ -71,11 +71,19 @@ for (const engine of engines) {
         await p.goto(root + "/games/?lang=" + lang, {
           waitUntil: "domcontentloaded",
         });
-        await p.tap("#find-games");
-        await p.fill("#search", title);
-        await p.tap('#library [data-quick*="' + id + '"]');
-        if (id === "voxel-golf") await p.tap("#launch");
+        if (id === "number-grid") {
+          await p.fill("#search", title);
+          await p.press("#search", "ArrowDown");
+          await p.press("#search", "Enter");
+          await p.tap("#play");
+        } else {
+          await p.tap("#find-games");
+          await p.fill("#search", title);
+          await p.tap('#library [data-quick*="' + id + '"]');
+          if (id === "voxel-golf") await p.tap("#launch");
+        }
         await p.waitForSelector(ready);
+        if (id === "number-grid") await p.tap("#sdk-level-1");
         await p.evaluate(() => document.fonts.ready);
         for (const [w, h] of sizes) {
           await p.setViewportSize({ width: w, height: h });
@@ -151,13 +159,17 @@ for (const engine of engines) {
         await p.tap("#pause");
         await p.tap("#exit");
         const rail = id === "number-grid" ? "resume" : "recent";
-        await p.waitForSelector(
-          '[data-rail="' + rail + '"] [data-quick*="' + id + '"]',
-        );
         if (filled) {
-          await p.tap('[data-rail="resume"] [data-quick*="' + id + '"]');
-          await p.waitForSelector(".digits");
+          await p.tap("#profile");
+          await p.tap('.account [data-act="saved"]');
+          await p.tap('[data-id="number-grid"] .game-link');
+          await p.tap("#play");
+          await p.waitForSelector(".digits .edit:not([data-value='0'])");
           assert.equal(await p.locator(".digits").innerText(), filled);
+        } else {
+          await p.waitForSelector(
+            '[data-rail="' + rail + '"] [data-quick*="' + id + '"]',
+          );
         }
         record.rail = rail;
         assert.equal(record.layouts.flatMap((l) => l.bad).length, 0);

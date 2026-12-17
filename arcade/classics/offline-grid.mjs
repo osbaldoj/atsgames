@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import { build } from "./rules/number-grid.ts";
 import { mkdirSync } from "node:fs";
-import { LEVEL } from "./latin.ts";
 mkdirSync("arcade-results/classics", { recursive: true });
 const b = await chromium.launch({ channel: "chromium" });
 try {
@@ -28,7 +27,7 @@ try {
   await p.tap(".picks a");
   await p.tap("#play");
   const move = (i) => p.tap('[data-move="' + i + '"]');
-  await move(LEVEL + 2);
+  await p.tap("#sdk-level-2");
   const saved = () =>
     p.evaluate(() =>
       JSON.parse(localStorage.getItem("ats.classic.1.number-grid")),
@@ -61,7 +60,7 @@ try {
     quality: 90,
   });
   await p.tap("#restart");
-  await p.waitForSelector(".levels");
+  await p.waitForSelector(".level-meter");
   assert.equal(await p.textContent(".readout small"), "Moves 0");
   console.log(
     base,
