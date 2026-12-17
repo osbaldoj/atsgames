@@ -152,12 +152,14 @@ try {
           await p.click("#play");
           let location;
           if (g.playPath) {
-            await p.waitForSelector("#lock");
+            // The lock is visible before the game module registers its hold handler.
+            await p.waitForSelector("#options button", { state: "attached" });
             const pos = await p.locator("#lock").boundingBox();
             await p.mouse.move(pos.x + 20, pos.y + 20);
             await p.mouse.down();
             await p.waitForSelector("#rate");
             await p.mouse.up();
+            await shot("adult");
             await p.tap("#rate");
             await p.waitForSelector(".game-social .measure-rating");
             await vote(".game-social", 4);
