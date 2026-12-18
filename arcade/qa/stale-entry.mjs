@@ -36,8 +36,9 @@ const assets = {
       if (!old && !deployed && src.endsWith(".html"))
         data = data
           .toString()
+          // Keep the shell and its module preloads intact. Only game entries retire.
           .replaceAll(
-            /(\/games\/bin\/(?!main-)[a-z0-9-]+-)[A-Z0-9]{8}\.js/g,
+            /(\/games\/bin\/(?!main-|chunk-)[a-z0-9-]+-)[A-Z0-9]{8}\.js/g,
             "$1AAAAAAAA.js",
           )
           .replaceAll(

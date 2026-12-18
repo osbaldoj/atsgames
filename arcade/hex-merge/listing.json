@@ -1,10 +1,9 @@
 {
   "id": "hex-merge",
   "title": "Hex Merge",
-  "family": "quick",
   "description": [
-    "Place numbered gems on a honeycomb. Fuse groups of three and trigger cascades.",
-    "Coloca gemas en un panal. Fusiona grupos de tres y provoca cascadas."
+    "Forge gems on a honeycomb in 60 challenges. Set up cascades, solve the daily board or play Classic.",
+    "Forja gemas en un panal con 60 retos. Prepara cascadas, resuelve el tablero diario o juega al clásico."
   ],
   "genre": [
     "Brain Games",
@@ -19,14 +18,14 @@
     "gamepad"
   ],
   "controls": [
-    "Tap an empty hex. Three touching equals become a double.",
-    "Toca un hexágono vacío. Tres valores iguales contiguos se duplican."
+    "Tap to place. Three matching neighbors double at the last hex. Hold to preview. Arrows aim and Space places.",
+    "Toca para colocar. Tres iguales se duplican en la última casilla. Mantén para prever. Usa flechas y Espacio."
   ],
   "orientations": [
     "portrait",
     "landscape"
   ],
-  "version": "1.0",
+  "version": "2.0",
   "readySelector": ".quick-play",
   "cover": "cover.webp",
   "shots": [
