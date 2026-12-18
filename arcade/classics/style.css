@@ -415,7 +415,16 @@
 .hanoi .table-bar .history-buttons {
   gap: 8px;
 }
+.hanoi {
+  --hn-ink: #122f33;
+  --hn-cream: #fff5d5;
+  --hn-gold: #ffdb8a;
+  --hn-mint: #a6f9d2;
+}
 .hanoi .posts {
+  --base-top: 81.5%;
+  --pole-top: 26%;
+  --edge: clamp(1px, min(0.36cqi, 0.7cqh), 2.6px);
   height: clamp(180px, min(43dvh, 86vw), 390px);
   background:
     linear-gradient(transparent 36%, #06101944 64%, #061019c9),
@@ -427,27 +436,16 @@
   box-shadow:
     inset 0 0 0 1px #ffe1a88c,
     0 10px 25px #020e16a8;
-  container-type: inline-size;
+  container-type: size;
 }
 .hanoi .posts:before {
   content: "";
   position: absolute;
-  inset: 80% 0 0;
+  inset: 85% 0 0;
   z-index: -1;
   border-radius: 0 0 20px 20px;
-  background:
-    repeating-linear-gradient(177deg, #13080720 0 2px, transparent 2px 5px),
-    linear-gradient(
-      #efa962,
-      #88462d 14%,
-      #462020 18%,
-      #2b1516 88%,
-      #874629 91%,
-      #251311
-    );
-  border-top: 1px solid #ffdc91;
+  background: #0d242b;
 }
-
 .hanoi .posts button {
   min-height: 0;
   flex: 1 1 0%;
@@ -467,234 +465,152 @@
 html[data-input="mouse"] .hanoi .posts button:hover:not(.hn-tip, .hn-drop) {
   background: #bcf5ff13;
 }
-.hanoi .posts button:is(.lifted, .legal, .blocked) .hn-base {
-  font-weight: 700;
-}
-
-.hanoi .posts .blocked .hn-base {
-  color: #d4def3;
-  box-shadow:
-    inset 0 3px #8c8da7,
-    0 3px #222640;
-  background: #37445d;
-}
-.hn-pole {
+/* Flat silhouettes share a baseline and a palette with the expedition model. */
+.hanoi .hn-pole {
   position: absolute;
-  width: 7.5%;
-  height: 63%;
-  bottom: 17%;
-  border-radius: 12px 12px 0 0;
-  background: linear-gradient(
-    90deg,
-    #28110f,
-    #ba7041 28%,
-    #ffca80 36%,
-    #995233 55%,
-    #452020 90%
-  );
-  box-shadow:
-    0 2px 4px #100b1477,
-    inset 0 1px 1px #ffedc7;
+  top: var(--pole-top);
+  bottom: calc(100% - var(--base-top));
+  width: clamp(5px, 1.4cqi, 10px);
+  background: var(--hn-ink);
 }
-.hn-pole:before {
+.hanoi .hn-pole:before {
   content: "";
   position: absolute;
-  inset: 0 -28% auto;
-  height: 7%;
-  border-radius: 50% 50% 22% 22%;
-  background: radial-gradient(
-    ellipse at 35% 25%,
-    #fff9c6,
-    #eeae43 37%,
-    #984422 70%,
-    #502115
-  );
-  box-shadow:
-    0 2px #5e281b,
-    0 4px #efb557;
+  left: 50%;
+  top: 0;
+  transform: translate(-50%, -50%);
+  width: clamp(11px, min(3.34cqi, 7cqh), 24px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--hn-cream);
+  box-sizing: border-box;
+  border: clamp(2px, min(0.56cqi, 1cqh), 4px) solid var(--hn-ink);
 }
-.hn-cap {
+.hanoi [data-goal="true"] .hn-cap {
   position: absolute;
-  bottom: 83%;
+  bottom: calc(100% - var(--pole-top) + 6.7%);
+  display: grid;
+  place-items: center;
+  width: max(33.33%, 51px);
+  height: max(8%, 16px);
+  font-size: clamp(10px, min(3.1cqi, 4cqh), 15px);
   font-weight: 700;
-  letter-spacing: 0.05em;
-  font-size: clamp(11px, 3.1cqi, 15px);
+  letter-spacing: 0.04em;
+  background: var(--hn-ink);
+  border-radius: 999px;
+  color: var(--hn-gold);
 }
-.hanoi .posts button[data-goal="true"] .hn-cap {
-  color: #ffe9ac;
-  background: #4e2b31e0;
-  border: 1px solid #ffdba7;
-  padding: 3px 8px;
-  border-radius: 9px;
-}
-.hanoi .posts button[data-goal="true"] .hn-pole {
-  background: linear-gradient(
-    90deg,
-    #d58338,
-    #fff5b7 36%,
-    #ffcd5c 68%,
-    #a15129
-  );
-  box-shadow: 0 0 14px #ffde6baa;
-}
-.hn-base {
+.hanoi .hn-cap:not(:empty):after {
+  content: "";
   position: absolute;
-  width: 94%;
-  bottom: 4%;
-  height: 13%;
+  top: calc(100% + 0.9cqh);
+  border: clamp(3px, 0.7cqi, 5px) solid transparent;
+  border-top-color: currentColor;
+}
+.hanoi .hn-base {
+  position: absolute;
+  width: 92%;
+  top: var(--base-top);
+  height: 13.6%;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: clamp(14px, 4cqi, 22px);
+  font-size: clamp(13px, min(4.3cqi, 7cqh), 22px);
   font-weight: 700;
-  color: white;
-  background: linear-gradient(#864832, #4e271c 60%, #3b1f1a);
-  color: #ffedc8;
-  border: 1px solid #efa75d;
-  border-radius: 7px 7px 12px 12px;
-  box-shadow:
-    inset 0 2px #ffdf9255,
-    0 3px #281214;
+  color: var(--hn-cream);
+  background: var(--hn-ink);
+  border: clamp(1px, 0.28cqi, 2px) solid #d5eee4;
+  border-radius: clamp(6px, min(2.2cqi, 4.1cqh), 16px);
 }
-.hanoi
-  .posts
-  button[data-goal="true"]:not(.legal, .blocked, .hn-drop)
-  .hn-base {
-  background: linear-gradient(#aa602d, #764325);
-  color: #fff4c7;
-  box-shadow:
-    inset 0 3px 0 #ffda82,
-    0 4px 0 #512d24;
+.hanoi [data-goal="true"] .hn-base {
+  color: var(--hn-gold);
+  border-color: currentColor;
 }
-.hn-pile {
+.hanoi .hn-pile {
   position: absolute;
   display: flex;
   flex-direction: column-reverse;
   align-items: center;
   width: 100%;
-  height: 61%;
-  bottom: 17%;
+  height: 57.4%;
+  bottom: calc(100% - var(--base-top));
   pointer-events: none;
 }
 .hanoi .ring {
   position: relative;
   display: grid;
   place-items: center;
-  border-radius: 50% / 23%;
-  height: var(--rh, 21%);
-  width: calc(30% + var(--disc) * var(--step, 16%));
-  background:
-    linear-gradient(
-      90deg,
-      #1a060a9c,
-      transparent 10%,
-      #ffffff4d 16%,
-      transparent 27% 68%,
-      #ffedd738 82%,
-      #28091992
-    ),
-    linear-gradient(#fff5, #fff1 42%, #0805201f 70%, #2808198a 98%),
-    var(--disc-color);
-  box-shadow:
-    inset 0 -1px 1px #371524b8,
-    0 3px 4px #1408148a;
-  color: #251325;
-  font-size: clamp(12px, min(4cqi, 3dvh), 19px);
+  grid-template-rows: minmax(0, 1fr);
+  height: var(--rh, 19%);
+  width: calc(27% + var(--disc) * var(--step, 16%));
+  border-radius: 999px;
+  background: var(--disc-color);
+  border: var(--edge) solid var(--hn-ink);
+  color: var(--hn-ink);
+  font-size: clamp(10px, min(4cqi, 6cqh), 20px);
   line-height: 1;
   cursor: grab;
 }
-/* Curved lacquer lip, recessed top and brass edge. */
-.hanoi .ring:before,
-.hanoi .ring:after {
-  position: absolute;
-  content: "";
-  pointer-events: none;
-}
-.hanoi .ring:before {
-  inset: -5% 0 65%;
-  border-radius: 50%;
-  background:
-    linear-gradient(125deg, #fffb, #fff1 50%, #49181126), var(--disc-color);
-  box-shadow:
-    inset 0 0 0 1px #fff6cd99,
-    0 1px 1px #41192270;
-}
-.hanoi .posts button:not(.lifted) .ring:last-child:not(.hn-drag):before {
-  background:
-    radial-gradient(ellipse 1.6cqi 36% at 50% 47%, #351511cc, transparent),
-    linear-gradient(90deg, #471e13, #fdc67f 32%, #883620 72%, #33190d) center
-      top / 2.5cqi 50% no-repeat,
-    linear-gradient(125deg, #fffb, #fff1 50%, #49181126),
-    var(--disc-color);
-}
-.hanoi .ring:after {
-  inset: 36% 2% 10%;
-  border-bottom: 1px solid #ffe5a3b0;
-  border-radius: 50%;
-}
 .hanoi .ring b {
-  position: relative;
-  top: 7%;
-  z-index: 1;
   font-weight: 700;
-  text-shadow: 0 1px 1px #fff7;
 }
-.hn-size-2,
-.hn-size-3 {
-  --rh: 24%;
+.hanoi :is(.hn-size-2, .hn-size-3) {
   --step: 21%;
 }
-.hn-size-5 {
-  --rh: 19%;
+.hanoi .hn-size-5 {
+  --rh: 17%;
   --step: 13%;
 }
-.hn-size-6 {
-  --rh: 16%;
+.hanoi .hn-size-6 {
+  --rh: 15.5%;
   --step: 11%;
+  --pole-top: 22%;
 }
-.hn-size-7 {
-  --rh: 14%;
-  --step: 9.3%;
+.hanoi .hn-size-7 {
+  --rh: calc(100% / 7);
+  --step: 9.2%;
+  --pole-top: 19%;
 }
 .hanoi .r1 {
   --disc: 1;
-  --disc-color: #ffe476;
+  --disc-color: #ffda66;
 }
 .hanoi .r2 {
   --disc: 2;
-  --disc-color: #ff976a;
+  --disc-color: #ff996c;
 }
 .hanoi .r3 {
   --disc: 3;
-  --disc-color: #65e8cf;
+  --disc-color: #fa929d;
 }
 .hanoi .r4 {
   --disc: 4;
-  --disc-color: #85b8ff;
+  --disc-color: #d7adf6;
 }
 .hanoi .r5 {
   --disc: 5;
-  --disc-color: #c4a3ff;
+  --disc-color: #91c7ff;
 }
 .hanoi .r6 {
   --disc: 6;
-  --disc-color: #ff94bc;
+  --disc-color: #68dfd1;
 }
 .hanoi .r7 {
   --disc: 7;
-  --disc-color: #b8ed7b;
+  --disc-color: #b8e67f;
 }
 .hanoi .lifted .ring:last-child {
-  transform: translateY(-29%);
-  outline: 2px solid #fff;
-  box-shadow: 0 0 18px #ffea8c;
+  transform: translateY(-32%);
+  outline: var(--edge) solid var(--hn-cream);
+}
+.hanoi .blocked .hn-base {
+  color: #b8c9cb;
+  border-color: #819496;
 }
 .hanoi .posts :is(.legal, .hn-drop, .hn-tip) .hn-base {
-  background: #95f7db;
-  color: #102f38;
-  box-shadow:
-    inset 0 3px #dbfff4,
-    0 3px #247579;
+  background: var(--hn-mint);
+  color: var(--hn-ink);
+  border-color: var(--hn-ink);
 }
 .hn-base i {
   position: absolute;
@@ -1009,8 +925,8 @@ html[data-input="mouse"] .hanoi .posts button:hover:not(.hn-tip, .hn-drop) {
   display: grid;
   place-items: center;
   background: var(--disc-color);
-  border-radius: 5px;
-  color: #172031;
+  border-radius: 999px;
+  color: var(--hn-ink);
   height: 1.35em;
   aspect-ratio: 1;
 }
@@ -1094,10 +1010,7 @@ html[data-input="mouse"] .hanoi .posts button:hover:not(.hn-tip, .hn-drop) {
 }
 @keyframes hn-tip {
   to {
-    box-shadow:
-      inset 0 3px #fff,
-      0 3px #247579,
-      0 0 18px #73ffde;
+    background-color: var(--hn-cream);
   }
 }
 .hanoi #hn-stages,

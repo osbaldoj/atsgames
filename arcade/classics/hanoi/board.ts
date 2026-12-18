@@ -157,7 +157,7 @@ export function towerRules(stage: Stage): Rules<Tower> {
             .join("");
           return button(
             i,
-            `<span class="hn-cap">${i === goal ? "⚑ " + t("GOAL", "META") : ""}</span><span class="hn-pole"></span><span class="hn-pile">${rings}</span><span class="hn-base">${posts[i]}<i></i></span>`,
+            `<span class="hn-cap">${i === goal ? t("GOAL", "META") : ""}</span><span class="hn-pole"></span><span class="hn-pile">${rings}</span><span class="hn-base">${posts[i]}<i></i></span>`,
             state,
             label,
             `aria-pressed="${selected}" data-goal="${i === goal}"`,
