@@ -2,8 +2,8 @@
   "id": "falling-blocks",
   "title": "Falling Blocks",
   "description": [
-    "Rebuild a neon skyline across 60 falling-block missions, play the daily board or chase a high score in Classic.",
-    "Reconstruye la ciudad en 60 misiones, prueba el tablero diario o supera tu récord en el clásico."
+    "Choose your pieces in Classic, rebuild the skyline across 60 missions or take on a daily challenge.",
+    "Elige tus piezas en el Clásico, reconstruye la ciudad en 60 misiones o juega el reto diario."
   ],
   "genre": [
     "Stacking",
@@ -28,7 +28,7 @@
     "portrait",
     "landscape"
   ],
-  "version": "2.0",
+  "version": "2.1",
   "readySelector": ".quick-play",
   "cover": "cover.webp",
   "shots": [

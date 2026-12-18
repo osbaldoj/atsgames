@@ -1,5 +1,7 @@
 import { random } from "../quick/model";
-import { rotate, shapes, span } from "../quick/shapes";
+import { turns } from "./pieces";
+export { turns };
+import { span } from "../quick/shapes";
 export const width = 9,
   height = 15,
   perRoom = 10;
@@ -50,11 +52,6 @@ export const room = (n: number) =>
   n === daily
     ? districts.length - 1
     : Math.max(0, Math.floor((n - 1) / perRoom));
-export const turns = shapes.map((s) => {
-  const list = [s];
-  for (let j = 1; j < 4; j++) list.push(rotate(list[j - 1]));
-  return list;
-});
 export type Fit = { id: number; x: number; angle: number; depth?: number };
 function band(path: Fit[], rnd: () => number) {
   const rows = Math.max(

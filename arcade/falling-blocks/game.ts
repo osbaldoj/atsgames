@@ -1,3 +1,5 @@
+import { validMix, originalMask } from "./pieces";
+import { mixName, bindPicker, pickerHTML } from "./picker";
 import { mappings } from "../kit/input";
 import type { Game, GameContext } from "../kit/core";
 import { ensureInteractiveStyle } from "../kit/game-style";
@@ -18,7 +20,7 @@ export async function create(ctx: GameContext): Promise<Game> {
   await ensureInteractiveStyle(
     "falling-blocks",
     grid,
-    () => getComputedStyle(root).getPropertyValue("--sky-ready").trim() === "1",
+    () => getComputedStyle(root).getPropertyValue("--sky-ready").trim() === "2",
   );
   const intent = variant ? undefined : next;
   next = undefined;
@@ -30,8 +32,15 @@ export async function create(ctx: GameContext): Promise<Game> {
       : 1;
   const scope = new AbortController(),
     opts = { signal: scope.signal };
+  let mix = !variant && validMix(saved.skyMix) ? saved.skyMix : originalMask;
+  // Each mix owns its board. Preserve the original classic and invitation keys.
   const key = (n: number) =>
-    "ats.sky.2." + (variant ? variant + "." + (ctx.dailyDay ?? ctx.seed) : n);
+    "ats.sky.2." +
+    (variant
+      ? variant + "." + (ctx.dailyDay ?? ctx.seed)
+      : !n && mix !== originalMask
+        ? "mix." + mix
+        : n);
   let r: Play,
     paused = false,
     finished = false,
@@ -52,7 +61,9 @@ export async function create(ctx: GameContext): Promise<Game> {
         ? "ATS Daily"
         : variant
           ? t("Duel", "Duelo")
-          : name(r.level, t);
+          : r.level
+            ? name(r.level, t)
+            : mixName(r.mix, t);
   const save = () => {
     if (held || finished) return;
     try {
@@ -89,7 +100,7 @@ export async function create(ctx: GameContext): Promise<Game> {
       try {
         raw = localStorage.getItem(key(n));
       } catch {}
-    r = restore(raw, n, seed, t, !!variant);
+    r = restore(raw, n, seed, t, !!variant, mix);
     if (r.falling) r.wait = -0.42;
     if (!variant && saved.skyLevel !== n) ctx.save({ skyLevel: n });
     resetUI();
@@ -146,14 +157,7 @@ export async function create(ctx: GameContext): Promise<Game> {
           t(" · Move to the gold outline", " · Mueve al contorno dorado");
       else tip = t("Turn ↻ to fit the gap", "Gira ↻ para encajar");
     }
-    ui.paint(
-      r,
-      title(),
-      guide,
-      tip,
-      saved[r.level ? "skyBest" + r.level : "best"] || 0,
-      assist,
-    );
+    ui.paint(r, title(), guide, tip, saved[r.record] || 0, assist);
   }
   const grace = () => {
     if (r.falling) r.wait = -0.42;
@@ -188,7 +192,11 @@ export async function create(ctx: GameContext): Promise<Game> {
       if (!["ArrowUp", "ArrowLeft", "ArrowDown", "ArrowRight"].includes(e.code))
         return;
       e.preventDefault();
-      nav(el, ["ArrowUp", "ArrowLeft"].includes(e.code) ? -1 : 1);
+      nav(
+        el,
+        ["ArrowUp", "ArrowLeft"].includes(e.code) ? -1 : 1,
+        ["ArrowUp", "ArrowDown"].includes(e.code),
+      );
     };
     input.reset();
     pointer = undefined;
@@ -200,11 +208,34 @@ export async function create(ctx: GameContext): Promise<Game> {
     )?.focus();
     return el;
   }
-  function nav(el: HTMLElement, d: number) {
+  function nav(el: HTMLElement, d: number, vertical = false) {
     const all = Array.from(
       el.querySelectorAll<HTMLButtonElement>("button:not(:disabled)"),
     );
     const index = all.indexOf(document.activeElement as HTMLButtonElement);
+    const current = all[index];
+    if (vertical && current && el.querySelector(".fb-picker")) {
+      const center = (button: HTMLButtonElement) => {
+        const { x, y, width, height } = button.getBoundingClientRect();
+        return { x: x + width / 2, y: y + height / 2 };
+      };
+      const origin = center(current);
+      let closest: HTMLButtonElement | undefined,
+        best = Infinity;
+      for (const b of all) {
+        const p = center(b),
+          dy = d * (p.y - origin.y);
+        const cost = dy + Math.abs(p.x - origin.x);
+        if (dy > current.offsetHeight / 2 && cost < best) {
+          closest = b;
+          best = cost;
+        }
+      }
+      if (closest) {
+        closest.focus();
+        return;
+      }
+    }
     all[(index + d + all.length) % all.length]?.focus();
   }
   function ask(parent: HTMLElement, text: string, action: () => void) {
@@ -243,6 +274,36 @@ export async function create(ctx: GameContext): Promise<Game> {
       resetUI();
     }
   }
+  function choosePieces(group: number) {
+    const el = dialog(pickerHTML(t), t("Classic pieces", "Piezas del clásico"));
+    const back = () => {
+      open(group);
+      get("#fbPieces").focus();
+    };
+    el.oncancel = (e) => {
+      e.preventDefault();
+      back();
+    };
+    bindPicker(
+      el,
+      mix,
+      t,
+      back,
+      (selection) => {
+        fx.pick();
+        if (r.level || selection !== mix) {
+          save();
+          mix = selection;
+          ctx.save({ skyMix: mix });
+          ctx.round?.("reset");
+          load(0);
+          save();
+        }
+        close();
+      },
+      () => fx.move(false),
+    );
+  }
   function open(group?: number) {
     if (variant) {
       const d = dialog(
@@ -259,10 +320,17 @@ export async function create(ctx: GameContext): Promise<Game> {
     }
     restoreHeld();
     const z = group ?? room(r.level);
-    const el = dialog(mapHTML(z, r, saved, t), t("Districts", "Distritos"));
+    const el = dialog(
+      mapHTML(z, mix, r, saved, t),
+      t("Districts", "Distritos"),
+    );
     el.onclick = (e) => {
       const b = (e.target as HTMLElement).closest("button");
       if (!b) return;
+      if (b.id === "fbPieces") {
+        choosePieces(z);
+        return;
+      }
       if (b.dataset.dir) {
         const dir = Number(b.dataset.dir);
         open((z + dir + districts.length) % districts.length);
@@ -352,7 +420,9 @@ export async function create(ctx: GameContext): Promise<Game> {
           r.lines +
           "/" +
           r.mission!.target
-        : t("Skyline reached · Rows ", "Llegaste al techo · Filas ") + r.lines;
+        : (r.custom ? title() + " · " : "") +
+          t("Skyline reached · Rows ", "Llegaste al techo · Filas ") +
+          r.lines;
     ctx.finish(r.score, detail, r.won);
   }
   function enabled() {
@@ -627,10 +697,9 @@ export async function create(ctx: GameContext): Promise<Game> {
     },
     update(dt) {
       if (modal) {
-        const dir =
-          +(input.tap("down") || input.tap("right")) -
-          +(input.tap("left") || input.tap("up"));
-        if (dir) nav(modal, dir);
+        const y = Number(input.tap("down")) - Number(input.tap("up"));
+        const x = Number(input.tap("right")) - Number(input.tap("left"));
+        if (x || y) nav(modal, y || x, !!y);
         if (input.tap("boost"))
           (document.activeElement as HTMLElement)?.click();
         return;
@@ -663,7 +732,9 @@ export async function create(ctx: GameContext): Promise<Game> {
     },
     back() {
       if (modal) {
-        close();
+        const back = modal.querySelector<HTMLButtonElement>("#fbMixBack");
+        if (back) back.click();
+        else close();
         return true;
       }
       return false;
@@ -687,8 +758,8 @@ export async function create(ctx: GameContext): Promise<Game> {
       root.remove();
     },
     snapshot: () => ({ ...r.snapshot(), active: r.active, over: r.over }),
-    recordKey: () => (r.level ? "skyBest" + r.level : "best"),
-    canChallenge: () => !r.level,
+    recordKey: () => r.record,
+    canChallenge: () => !r.level && !r.custom,
     replay: () => ({ seed: r.seed, level: 1 }),
     panel,
     resultSound: fx.result,

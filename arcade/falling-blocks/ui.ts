@@ -1,3 +1,5 @@
+import { mini, preview, mixName } from "./picker";
+import { pieceColor } from "./pieces";
 import { rateButton } from "../kit/rate";
 import type { Copy } from "../kit/core";
 import {
@@ -17,10 +19,6 @@ export const name = (n: number, t: Copy) =>
     : n === daily
       ? t("Daily", "Diario")
       : n + " · " + t(...(districts[room(n)].name as [string, string]));
-const mini = (id: number) =>
-  id < 0
-    ? "—"
-    : `<svg viewBox="0 0 60 60" aria-hidden="true">${turns[id][0].map(([x, y]) => `<rect width="18" height="18" rx="3" x="${1 + x * 20}" y="${1 + y * 20}" fill="currentColor"/>`).join("")}</svg>`;
 export function mount(hud: HTMLElement, t: Copy, reduced: boolean) {
   const root = document.createElement("section");
   root.className = "quick-play fb";
@@ -78,7 +76,7 @@ export function mount(hud: HTMLElement, t: Copy, reduced: boolean) {
     if (next !== r.next) {
       next = r.next;
       get("#fbNextShape").innerHTML = mini(next);
-      get("#fbNextShape").className = "fb-c" + (1 + (next % 7));
+      get("#fbNextShape").className = "fb-c" + pieceColor(next);
     }
     put(".fb-tip", message);
     put("#fbHelp", guide ? t("Skip", "Omitir") : t("Rules", "Reglas"));
@@ -161,6 +159,7 @@ export function mount(hud: HTMLElement, t: Copy, reduced: boolean) {
 
 export function mapHTML(
   group: number,
+  mix: number,
   r: Play,
   saved: Record<string, number>,
   t: Copy,
@@ -175,6 +174,7 @@ export function mapHTML(
    const level = start + j;
    return `<button data-stage="${level}" aria-current="${level === r.level}">${level}<small>${rank(level) ? "★".repeat(rank(level)) : saved["skyOpen" + level] ? "◆" : "·"}</small></button>`;
  }).join("")}</div>
- <footer><button data-stage="0">${name(0, t)}</button><button data-stage="${daily}">${name(daily, t)} · ${saved.skyStreak || 0}</button><button id="fbTeach">${t("Guide", "Guía")}</button></footer>
- <button class="fb-primary" id="fbContinue">${t("Continue", "Continuar")} · ${name(r.level, t)}</button>${rateButton(t)}`;
+ ${preview(mix, t)}
+ <footer><button data-stage="0">${mixName(mix, t)}</button><button data-stage="${daily}">${name(daily, t)} · ${saved.skyStreak || 0}</button><button id="fbTeach">${t("Guide", "Guía")}</button></footer>
+ <div class="fb-return"><button class="fb-primary" id="fbContinue">${t("Continue", "Continuar")} · ${r.level ? name(r.level, t) : mixName(r.mix, t)}</button>${rateButton(t)}</div>`;
 }

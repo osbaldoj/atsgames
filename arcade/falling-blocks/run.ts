@@ -1,3 +1,4 @@
+import { createDraw, originalMask, pieceColor, validMix } from "./pieces";
 import { Round } from "../quick/model";
 import type { Copy } from "../kit/core";
 import { Grid, span } from "../quick/shapes";
@@ -29,22 +30,40 @@ export class Play extends Round {
   falling = false;
   impact?: Impact;
   readonly mission;
+  readonly mix: number;
+  readonly drawNext: () => number;
+  get custom() {
+    return this.mix !== originalMask;
+  }
+  get record() {
+    return this.level
+      ? "skyBest" + this.level
+      : this.custom
+        ? "skyMixBest" + this.mix
+        : "best";
+  }
   constructor(
     seed: number,
     t: Copy,
     accent: string,
     readonly level = 0,
+    mix = originalMask,
   ) {
     super(seed, t, accent);
+    this.mix = !level && validMix(mix) ? mix : originalMask;
+    this.drawNext = createDraw(this.mix, (n) => this.pick(n));
     this.mission = level ? district(level, seed) : undefined;
     if (this.mission) this.beginBand();
-    else this.next = this.pick(8);
+    else if (this.custom) {
+      this.spawn(this.drawNext());
+      this.falling = false; // Like Classic, wait for the first move.
+    } else this.next = this.drawNext();
   }
   get piece() {
     return turns[this.id][this.angle];
   }
   get color() {
-    return this.placed || this.level ? 1 + (this.id % 7) : 1;
+    return this.placed || this.level || this.custom ? pieceColor(this.id) : 1;
   }
   get speed() {
     return this.mission?.interval ?? Math.max(0.15, 0.84 - this.lines * 0.026);
@@ -91,7 +110,7 @@ export class Play extends Round {
     this.falling = !this.level;
     this.next = this.level
       ? (this.band!.path[this.index + 1]?.id ?? -1)
-      : this.pick(8);
+      : this.drawNext();
     if (!this.grid.fits(this.piece, this.x, 0)) this.end();
   }
   bottom() {
@@ -226,6 +245,7 @@ export class Play extends Round {
     } = this;
     return {
       version: 1,
+      ...(this.custom ? { mix: this.mix } : {}),
       seed,
       id,
       level,
@@ -255,19 +275,23 @@ export function restore(
   seed: number,
   t: Copy,
   locked = false,
+  selection = originalMask,
 ) {
-  const fresh = () => new Play(seed, t, "", level);
+  const mix =
+    !level && !locked && validMix(selection) ? selection : originalMask;
+  const fresh = () => new Play(seed, t, "", level, mix);
   if (!raw) return fresh();
   try {
     const s = JSON.parse(raw);
     if (
       s.version !== 1 ||
       s.level !== level ||
+      (s.mix ?? originalMask) !== mix ||
       !Number.isSafeInteger(s.seed) ||
       ((level || locked) && s.seed !== seed)
     )
       return fresh();
-    const r = new Play(s.seed, t, "", level);
+    const r = new Play(s.seed, t, "", level, mix);
     if (level) {
       if (!Array.isArray(s.log) || s.log.length > r.route.length)
         return fresh();
@@ -291,7 +315,7 @@ export function restore(
       r.grid.cells = s.cells;
       for (let j = 0; j < r.placed; j++) {
         r.id = r.next;
-        r.next = r.pick(8);
+        r.next = r.drawNext();
       }
     }
     if (
