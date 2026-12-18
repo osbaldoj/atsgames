@@ -1,3 +1,4 @@
+import { browsingPath } from "../metadata.mjs";
 import { isHome } from "./entry";
 import { prefersTouch } from "./input";
 import {
@@ -20,6 +21,8 @@ import {
   type Profile,
 } from "./profile";
 export type Listing = {
+  searchNames?: string[];
+  tip?: string[];
   classic?: boolean;
   opponent?: boolean;
   brain?: string;
@@ -73,7 +76,7 @@ export type Listing = {
   css?: string;
   readySelector: string;
 };
-export const url = (g: Listing) => "/games/" + g.id + "/";
+export const url = (g: Listing) => browsingPath(g.id);
 export const owns = (g: Listing, id: string) =>
   g.id === id || !!g.modes?.some((m) => m.id === id);
 export const findListing = (catalog: Listing[], id: string) =>
@@ -99,7 +102,7 @@ const genres: Record<string, string[]> = {
   adventure: ["Adventure", "Aventura"],
   sports: ["Sports", "Deportes"],
 };
-export const hubPath = (id: string) => "/games/" + id + "/";
+export const hubPath = (id: string) => browsingPath(id);
 export const currentHub = () =>
   collections.find((c) => hubPath(c.id) === location.pathname);
 export function library(

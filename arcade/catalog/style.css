@@ -1606,6 +1606,46 @@ main > .hero ~ .game-meta {
 .progress-line b {
   font-weight: 550;
 }
+/* The readable catalog also serves slow connections and browsers without JS. */
+main:has(> noscript) {
+  max-width: 70rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+main:has(> noscript) > h1 {
+  font: 600 clamp(1.55rem, 4vw, 2.5rem)/1.15 Inter, system-ui;
+  text-transform: none;
+  transform: none;
+}
+main:has(> noscript) > nav {
+  display: block;
+  line-height: 2;
+}
+main:has(> noscript) > ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr));
+  list-style: none;
+  padding: 0;
+  gap: .5rem;
+}
+main:has(> noscript) a {
+  color: #ffb372;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+
+.related-categories {
+  margin: 1rem auto;
+  line-height: 1.55;
+  font-size: 0.95rem;
+  color: #c5c7d4;
+}
+.related-categories p { max-width: 76ch; }
+.related-categories strong { display: block; color: white; }
+.related-categories nav { display: flex; flex-wrap: wrap; gap: .25rem 1.2rem; }
+.related-categories a { padding-block: .45rem; color: inherit; text-underline-offset: .2em; }
+.related-categories a:hover { color: #ff9d4e; }
+
 #bindings summary,
 .game-more a,
 .report-game,

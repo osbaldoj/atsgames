@@ -63,7 +63,10 @@ self.addEventListener("fetch", (e) => {
     return;
   e.respondWith(
     (async () => {
-      const path = url.pathname;
+      // Both languages use the same downloaded modules and offline shell.
+      const path = req.mode === "navigate"
+        ? url.pathname.replace(/^(\/games\/[a-z0-9-]+\/)es\/$/, "$1")
+        : url.pathname;
       // The shell includes the catalog. JS selects the correct route and updates its metadata.
       if (
         req.mode === "navigate" &&

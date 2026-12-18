@@ -1,0 +1,90 @@
+{
+  "number-grid": {
+    "title": [
+      "Free Sudoku Online · Classic 9×9 and Mini 6×6",
+      "Sudoku gratis online · Clásico 9×9 y mini 6×6"
+    ],
+    "description": [
+      "Solve a 9×9 Sudoku or try a quick 6×6 puzzle. Use pencil marks, check for repeated numbers and practice with 12 puzzles per board size.",
+      "Resuelve un sudoku clásico de 9×9 o una partida rápida de 6×6. Anota candidatos a lápiz, comprueba números repetidos y practica con 12 retos por tamaño."
+    ],
+    "tip": [
+      "Start with a row that has just one empty square. If two numbers are missing, check their columns and boxes before writing either one in ink.",
+      "Busca una fila con una sola casilla vacía. Si faltan dos números, revisa sus columnas y bloques antes de pasar las notas a tinta."
+    ]
+  },
+  "hanoi": {
+    "title": [
+      "Towers of Hanoi Online · Disc Puzzles and Expedition",
+      "Torres de Hanói online · Puzles de discos y expedición"
+    ],
+    "tip": [
+      "For a classic tower, move the smaller stack to the spare post first. Move the largest disc to the goal, then rebuild the stack on top.",
+      "En la torre clásica, pasa primero la pila de discos pequeños al poste auxiliar. Lleva el disco más grande a la meta y reconstruye la pila encima."
+    ]
+  },
+  "flow-lines": {
+    "title": [
+      "Flow Lines · Connect the Dots in 60 Reef Puzzles",
+      "Flow Lines · Une los puntos en 60 puzles de arrecife"
+    ],
+    "tip": [
+      "Start near the edges. A corner with no endpoint needs both neighboring squares for a path, so keep those exits free.",
+      "Empieza por los bordes. Si una esquina no tiene una perla, el camino necesita las dos casillas vecinas para entrar y salir."
+    ]
+  },
+  "falling-blocks": {
+    "title": [
+      "Falling Blocks · Free Online Block Puzzle",
+      "Falling Blocks · Juego de bloques gratis online"
+    ],
+    "tip": [
+      "Keep the top of the stack nearly level. Before dropping a piece, check whether its underside will trap an empty square.",
+      "Mantén la pila lo más nivelada posible. Antes de soltar una pieza, comprueba si dejaría un hueco atrapado debajo."
+    ]
+  },
+  "fruit-merge": {
+    "title": [
+      "Fruit Merge · Play the Fruit Drop Game Online",
+      "Fruit Merge · Combina frutas gratis online"
+    ],
+    "description": [
+      "Drop fruit into a glass crate and merge matching pairs into bigger fruit. Aim your next drop to set off a chain reaction before the crate fills up.",
+      "Suelta frutas en una caja de cristal y junta dos iguales para crear una más grande. Calcula dónde caerá la siguiente para encadenar fusiones antes de llenar la caja."
+    ],
+    "tip": [
+      "Leave space beside your biggest fruit for its next match. Let the pile settle before aiming a drop along the glass.",
+      "Deja espacio junto a la fruta más grande para su pareja. Espera a que la pila se asiente antes de apuntar junto al cristal."
+    ]
+  },
+  "chess": {
+    "title": [
+      "Play Chess Online vs Computer or a Friend",
+      "Ajedrez online contra la computadora o un amigo"
+    ],
+    "tip": [
+      "Before you move, look for checks and captures on both sides. In the opening, try to bring out a new piece each turn.",
+      "Antes de mover, busca jaques y capturas para ambos bandos. Durante la apertura, intenta desarrollar una pieza nueva en cada turno."
+    ]
+  },
+  "solitaire": {
+    "title": [
+      "Free Klondike Solitaire Online · Draw One",
+      "Solitario Klondike gratis online · Roba una carta"
+    ],
+    "tip": [
+      "If two moves are possible, uncover a face-down card first. Save an empty column for a king that frees another card.",
+      "Si puedes elegir entre dos jugadas, da prioridad a descubrir una carta. Reserva la columna vacía para un rey que libere otra carta."
+    ]
+  },
+  "snake": {
+    "title": [
+      "Play Snake Online · Classic Arcade Game",
+      "Snake online · Juego clásico de la serpiente"
+    ],
+    "tip": [
+      "Keep a path back towards your tail. If an apple sits inside a tight loop, wait until the tail clears an exit.",
+      "Conserva un camino hacia la cola. Si una manzana queda dentro de un bucle estrecho, espera a que la cola deje una salida libre."
+    ]
+  }
+}

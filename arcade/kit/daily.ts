@@ -1,3 +1,4 @@
+import { browsingPath } from "../metadata.mjs";
 import config from "../daily.json";
 import type { Listing } from "./library";
 import type { Profile } from "./profile";
@@ -82,7 +83,7 @@ export function daily(
  ${tasks
    .map((task) => {
      const g = catalog.find((g) => g.id === task.id)!;
-     return `<a href="/games/${g.id}/?daily=${day}"><img alt="" loading="lazy" src="/games/art/${g.thumbnail}"><div><b>${g.title}</b><small>${objective(task, t)}</small></div><strong>${done.includes(g.id) ? "✓" : "+" + task.xp + " XP"}</strong></a>`;
+     return `<a href="${browsingPath(g.id)}?daily=${day}"><img alt="" loading="lazy" src="/games/art/${g.thumbnail}"><div><b>${g.title}</b><small>${objective(task, t)}</small></div><strong>${done.includes(g.id) ? "✓" : "+" + task.xp + " XP"}</strong></a>`;
    })
    .join("")}</section>`;
 }
@@ -211,9 +212,7 @@ export function invitation(
   const name = playerName(nickname);
   const query = g.modes?.find((m) => m.id === g.id);
   return (
-    "/games/" +
-    (g.modes?.[0].id ?? g.id) +
-    "/" +
+    browsingPath(g.modes?.[0].id ?? g.id) +
     (query ? "?mode=" + query.key : "") +
     (race ? "#duel=2." : "#duel=1.") +
     (seed >>> 0) +

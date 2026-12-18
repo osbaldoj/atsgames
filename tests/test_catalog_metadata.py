@@ -44,3 +44,40 @@ class CatalogMetadataTests(unittest.TestCase):
             target = '/games/' + item['id'] + '/'
             self.assertIn(target, paths)
             self.assertIn(f'href="{target}"', home)
+            self.assertIn(target + 'es/', paths)
+        hub_ids = {item['id'] for item in collections}
+        for path in sorted(paths):
+            with self.subTest(path=path):
+                page = (DIST / path.lstrip('/') / 'index.html').read_text()
+                head = page.split('</head>')[0]
+                locale = 'es' if path.endswith('/es/') else 'en'
+                self.assertIn(f'<html lang="{locale}">', head)
+                self.assertNotIn('noindex', head)
+                alternates = dict(re.findall(r'hreflang="([^"]+)" href="([^"]+)"', head))
+                self.assertEqual(set(alternates), {'en', 'es', 'x-default'})
+                self.assertEqual(alternates['x-default'], alternates['en'])
+                english = path[:-3] if locale == 'es' else path
+                for code, target in [('en', english), ('es', english + 'es/')]:
+                    self.assertIn(target, paths)
+                    self.assertEqual(urlsplit(alternates[code]).path, target)
+                graph = json.loads(re.search(r'id="page-schema">(.+?)</script>', head)[1])['@graph']
+                entity = graph[0]
+                self.assertEqual(entity['url'], alternates[locale])
+                self.assertEqual(entity['inLanguage'], locale)
+                self.assertEqual(entity['description'], unescape(re.search(
+                    r'name="description" content="([^"]+)"', head)[1]))
+                if english == '/':
+                    self.assertEqual(entity['@type'], 'WebSite')
+                    continue
+                expected = 'CollectionPage' if path.split('/')[2] in hub_ids else 'VideoGame'
+                self.assertEqual(entity['@type'], expected)
+                self.assertEqual(graph[1]['@type'], 'BreadcrumbList')
+                self.assertEqual([urlsplit(step['item']).path for step in graph[1]['itemListElement']],
+                                 ['/es/' if locale == 'es' else '/', path])
+                if expected == 'VideoGame':
+                    self.assertIn('Cómo jugar' if locale == 'es' else 'How to play', page.split('<main>')[1])
+        hidden = json.loads((ROOT / 'arcade/catalog/visibility.json').read_text())['unlisted']
+        for slug in hidden:
+            self.assertNotIn('/games/' + slug + '/', paths)
+            self.assertNotIn('/games/' + slug + '/es/', paths)
+            self.assertIn('noindex', (DIST / 'games' / slug / 'index.html').read_text().split('</head>')[0])

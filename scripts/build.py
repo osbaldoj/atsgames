@@ -66,6 +66,14 @@ class SiteBuilder:
         canonical = self.config['domain'] + canonical_route(locale, path)
         seo = f'<link rel="canonical" href="{canonical}" />' + ''.join(alternates)
         seo += f'<link rel="alternate" hreflang="x-default" href="{self.config["domain"]}{canonical_route(default, path)}" />'
+        if path == self.studio or (app and path.endswith('/index.html')):
+            image = self.config['domain'] + (app['icon'] if app else '/assets/ats-singularity.jpg')
+            fields = {'type': 'website', 'site_name': self.config['brand'], 'url': canonical,
+                      'title': title, 'description': description, 'image': image}
+            seo += ''.join(f'<meta property="og:{key}" content="{esc(value, quote=True)}" />'
+                           for key, value in fields.items())
+            card = 'summary' if app else 'summary_large_image'
+            seo += f'<meta name="twitter:card" content="{card}" />'
         relative = output_path(locale, path)
         target = self.output / relative
         target.parent.mkdir(parents=True, exist_ok=True)

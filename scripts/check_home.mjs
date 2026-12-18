@@ -61,6 +61,7 @@ async function cache(upgrade) {
     viewport: { width: 1366, height: 768 },
   });
   try {
+    if (base.startsWith("https:")) await c.addInitScript(() => localStorage.setItem("ats.arcade.internal.v1", "1"));
     const p = c.pages()[0] || (await c.newPage());
     audit(p);
     await p.goto(scope + "hanoi/");
@@ -143,6 +144,10 @@ async function cache(upgrade) {
     assert.equal(p.url(), scope + "?other=saved");
     await p.reload();
     await p.waitForSelector(".catalog");
+    await p.goto(scope + "hanoi/es/");
+    await p.waitForSelector("#play");
+    assert.equal(await p.getAttribute("html", "lang"), "es");
+    assert.equal(new URL(await p.getAttribute("link[rel=canonical]", "href")).pathname, "/games/hanoi/es/");
     await c.setOffline(false);
     await p.goto(base + "/");
     await p.waitForSelector(".catalog");
@@ -185,6 +190,7 @@ async function verify(engine) {
       serviceWorkers: "block",
       extraHTTPHeaders: freshHeaders,
     });
+    if (base.startsWith("https:")) await c.addInitScript(() => localStorage.setItem("ats.arcade.internal.v1", "1"));
     const p = await c.newPage();
     audit(p);
     if (!mobile) {
@@ -220,7 +226,7 @@ async function verify(engine) {
           html.match(/rel="canonical" href="([^"]+)"/)[1],
         );
         assert.equal(canonical.pathname, path === "/games/" ? "/" : path);
-        if (arcade) assert.match(html, /href="\/games\/hanoi\/"/);
+        if (arcade) assert.ok(html.includes(`href="/games/hanoi/${path === "/es/" ? "es/" : ""}"`));
         results.push(path);
       }
       // Safari starts playback with this short byte probe.
@@ -243,6 +249,23 @@ async function verify(engine) {
       for (const path of results.filter((x) => x !== "/games/"))
         assert(paths.includes(path), path);
       assert(!paths.includes("/games/"));
+    }
+    const plain = await b.newContext({
+      ...(base.startsWith("https:") ? await qaAgent(b) : {}),
+      javaScriptEnabled: false,
+      viewport: { width: 320, height: 568 },
+    });
+    try {
+      const tab = await plain.newPage();
+      for (const path of ["/es/", "/games/numbers/es/", "/games/number-grid/es/"]) {
+        await tab.goto(base + path);
+        assert.equal(await tab.locator("main h1").count(), 1);
+        assert.ok(await tab.locator("main a").count());
+        assert.ok(await tab.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      }
+      assert.match(await tab.innerText("main"), /Cómo jugar/);
+    } finally {
+      await plain.close();
     }
     const click = (selector) => (mobile ? p.tap(selector) : p.click(selector));
     const nav = async (path, selector) => {
@@ -328,6 +351,43 @@ async function verify(engine) {
     assert.equal(p.url(), base + "/es/studio/#apps");
     await nav("/es/", ".catalog");
     assert.equal(await p.locator("html").getAttribute("lang"), "es");
+    const checkEdition = async (path, language, type) => {
+      const metadata = await p.evaluate(() => ({
+        canonical: new URL(document.querySelector('link[rel="canonical"]').href).pathname,
+        alternates: Object.fromEntries([...document.querySelectorAll("link[hreflang]")]
+          .map(a => [a.hreflang, new URL(a.href).pathname])),
+        entity: JSON.parse(document.querySelector("#page-schema").textContent)["@graph"][0],
+        title: document.title,
+        social: document.querySelector('meta[property="og:title"]').content,
+        lang: document.documentElement.lang,
+        overflow: document.documentElement.scrollWidth - innerWidth,
+      }));
+      assert.equal(metadata.lang, language);
+      assert.equal(metadata.canonical, path);
+      assert.equal(metadata.alternates[language], path);
+      assert.equal(metadata.alternates["x-default"], metadata.alternates.en);
+      assert.equal(metadata.entity["@type"], type);
+      assert.equal(metadata.entity.inLanguage, language);
+      assert.equal(new URL(metadata.entity.url).pathname, path);
+      assert.equal(metadata.title, metadata.social);
+      assert.ok(metadata.overflow < 2, path + " overflows by " + metadata.overflow);
+    };
+    await checkEdition("/es/", "es", "WebSite");
+    await p.fill("#search", "hanoi");
+    await p.keyboard.press("Escape");
+    await click('#library .game-link[href="/games/hanoi/es/"]');
+    await p.waitForSelector("#play");
+    await checkEdition("/games/hanoi/es/", "es", "VideoGame");
+    await nav("/games/numbers/es/", "#library");
+    await checkEdition("/games/numbers/es/", "es", "CollectionPage");
+    await nav("/games/number-grid/es/?mode=6x6", "#play");
+    await checkEdition("/games/number-grid/es/", "es", "VideoGame");
+    assert.ok(await p.locator(".related-categories p").count());
+    await click("#settings");
+    await p.selectOption("#lang", "en");
+    await p.waitForURL(base + "/games/number-grid/?mode=6x6");
+    await p.waitForSelector("#play");
+    await checkEdition("/games/number-grid/", "en", "VideoGame");
     await nav("/?lang=" + lang, "#search");
     await click("#search");
     await p.fill("#search", "hanoi");

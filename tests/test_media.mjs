@@ -52,8 +52,9 @@ test("handles HEAD without a response body", async () => {
 });
 
 test("arcade metadata localizes Spanish and applies the Japan naming rule only to HTML", async () => {
-  const assets = { ASSETS: { fetch() {
-    return new Response('<html lang="en"><title>Play Sudoku Online for Free | ATS Games</title><p>Sudoku mini</p>',{headers:{"Content-Type":"text/html","ETag":"original"}});
+  const assets = { ASSETS: { fetch(req) {
+    assert.equal(new URL(req.url).pathname, "/games/number-grid/es/");
+    return new Response('<html lang="es"><title>Juega a Sudoku gratis | ATS Games</title><p>Sudoku mini</p>',{headers:{"Content-Type":"text/html","ETag":"original"}});
   }}};
   for (const [country,language,name] of [["MX","es-MX","Sudoku"],["US","en-US","Sudoku"],["JP","en","Number Place"],["US","ja-JP","Number Place"]]) {
     const request = new Request("https://atsgames.com/games/number-grid/?lang=es",{headers:{"Accept-Language":language}});
@@ -123,7 +124,7 @@ test("retired game entries resolve only to the matching current script or styles
 test("Spanish landing metadata matches its visible description", async () => {
   const { readFile } = await import("node:fs/promises");
   const path = "/games/two-player-games/";
-  const html = await readFile("dist" + path + "index.html", "utf8");
+  const html = await readFile("dist" + path + "es/index.html", "utf8");
   const response = await worker.fetch(new Request("https://atsgames.com" + path + "?lang=es"), {
     ASSETS: { fetch: () => new Response(html, { headers: { "Content-Type": "text/html" } }) },
   });

@@ -1,3 +1,4 @@
+import { arcadePath } from "../metadata.mjs";
 import {
   locales,
   domain,
@@ -43,10 +44,10 @@ export function legacyStudioTarget(url: URL) {
   return next.href;
 }
 
-export function setAlternates(home: boolean) {
+export function setAlternates(id: string | null) {
   for (const node of document.head.querySelectorAll("link[hreflang]"))
     node.remove();
-  if (!home) return;
+  if (id === null) return;
   for (const { code, path } of [
     ...editions,
     { code: "x-default", path: primaryHome },
@@ -54,7 +55,7 @@ export function setAlternates(home: boolean) {
     const link = document.createElement("link");
     link.rel = "alternate";
     link.hreflang = code;
-    link.href = canonicalOrigin + path;
+    link.href = canonicalOrigin + (id ? arcadePath(id, code === 'x-default' ? defaultLocale : code) : path);
     document.head.append(link);
   }
 }

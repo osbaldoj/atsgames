@@ -3,26 +3,20 @@ import { teamSlug } from "../meetings/team-path.mjs";
 import { wheelRequest, wheelRoute } from "./meeting-wheels.mjs";
 import { audience } from "./metrics/audience.mjs";
 import { snakeRankings, snakeRoute } from "./snake-rankings.mjs";
-import { collectionTitle, gameTitle } from "../arcade/metadata.mjs";
+import { arcadePath } from "../arcade/metadata.mjs";
 import { rankings, route as fruitRoute } from "./fruit-rankings.mjs";
 import {community} from "./metrics/community.mjs";
 import { collect, popular, expire } from "./metrics/collector.mjs";
 import { retiredEntry } from "./arcade-entries.mjs";
 import site from "../content/site.json" with { type: "json" };
-import classics from "../arcade/classics/catalog.json" with { type: "json" };
-import collections from "../arcade/collections.json" with { type: "json" };
 
 const entryPaths = new Set(site.locales.map(({prefix}) => prefix ? "/" + prefix + "/" : "/"));
-const translations = new Map([
-  ...classics.map(([id,,en,es,summary,description])=>[id,[gameTitle(en,0),gameTitle(es,1),summary,description]]),
-  ...collections.map(c=>[c.id,[collectionTitle(c,0),collectionTitle(c,1),...c.copy]])
-]);
-const escaped = value=>value.replaceAll("&","&amp;").replaceAll('"',"&quot;");
 async function arcade(request,ASSETS) {
   const url = new URL(request.url);
   const language=request.headers.get("Accept-Language")?.split(/[;,]/)[0]??"";
   const jp=request.cf?.country==="JP" || /^ja(?:-|$)|-JP$/i.test(language);
-  const localized=url.searchParams.get("lang")==="es" && translations.get(url.pathname.split("/")[2]);
+  const localized=url.searchParams.get("lang")==="es" &&
+    ["GET","HEAD"].includes(request.method) && /^\/games\/[a-z0-9-]+\/$/.test(url.pathname);
   let asset=request;
   if((jp||localized)&&url.pathname.endsWith("/")){
     const headers=new Headers(request.headers);
@@ -30,7 +24,16 @@ async function arcade(request,ASSETS) {
     headers.delete("If-Modified-Since");
     asset=new Request(request,{headers});
   }
-  const response=await ASSETS.fetch(asset);
+  // Old shared URLs use ?lang=es. Use the same document as a direct visit,
+  // retaining the original asset for unlisted games and legacy mode aliases.
+  let response;
+  if (localized) {
+    const alternate = new URL(url);
+    alternate.pathname = arcadePath(url.pathname.split("/")[2], "es");
+    alternate.searchParams.delete("lang");
+    response = await ASSETS.fetch(new Request(alternate.href, asset));
+  }
+  if (!response || response.status === 404) response = await ASSETS.fetch(asset);
   if (response.status === 404 && ["GET", "HEAD"].includes(request.method)) {
     const redirect = await retiredEntry(url, ASSETS);
     if (redirect) return redirect;
@@ -45,13 +48,6 @@ async function arcade(request,ASSETS) {
   for(const key of ["Content-Length","Content-Encoding","ETag","Last-Modified"])headers.delete(key);
   if(request.method==="HEAD")return new Response(null,{headers});
   let html=await response.text();
-  if(localized){
-    const [en,es,summary,description]=localized;
-    html=html.replace('<html lang="en">','<html lang="es">')
-      .replaceAll(escaped(en),escaped(es))
-      .replaceAll('content="'+escaped(summary)+'"','content="'+escaped(description)+'"')
-      .replaceAll('<p>'+escaped(summary)+'</p>','<p>'+escaped(description)+'</p>');
-  }
   // Only the generated HTML carries the public titles and search index.
   if(jp) {
     html=html.replace(/sudoku/gi,"Number Place");

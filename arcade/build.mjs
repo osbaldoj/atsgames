@@ -1,4 +1,4 @@
-import { siteName, homeCover, homeMetadata, collectionTitle, gameTitle } from "./metadata.mjs";
+import { arcadePath, pageData, siteName, homeCover, homeMetadata, collectionTitle, gameTitle } from "./metadata.mjs";
 import {design} from "./catalog/build.mjs";
 import { build } from "esbuild";
 import { indexEntries, indexPath } from "../worker/arcade-entries.mjs";
@@ -411,7 +411,7 @@ for (const child of games.filter((g) => g.mode?.parent)) {
 }
 const site = JSON.parse(await read("content/site.json"));
 const encode = (value) =>
-  value.replaceAll("&", "&amp;").replaceAll('"', "&quot;");
+  value.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<","&lt;");
 const template = await read("arcade/page.html");
 const searchAliases = JSON.parse(await read("arcade/aliases.json"));
 const editorial = JSON.parse(await read("arcade/discovery.json"));
@@ -509,92 +509,160 @@ const homeEditions = site.locales.map(({ code, prefix }) => ({
   index: code === "es" ? 1 : 0,
 }));
 const primary = homeEditions.find((e) => e.code === site.defaultLocale);
-const hreflang = [...homeEditions, { ...primary, code: "x-default" }]
-  .map(
-    ({ code, path }) =>
-      `<link rel="alternate" hreflang="${code}" href="${site.domain + path}">`,
+const searchCopy = JSON.parse(await read("arcade/catalog/search-copy.json"));
+for (const g of catalog) {
+  const copy = searchCopy[g.id];
+  if (!copy) continue;
+  if (
+    ![copy.title, copy.tip, copy.description ?? g.description].every(
+      (pair) => pair.length === homeEditions.length && pair.every(Boolean),
+    )
   )
-  .join("\n");
-const encodeData = value => JSON.stringify(value).replaceAll("&", "&amp;").replaceAll("'", "&#39;");
-function staticCatalog(g, edition) {
-  const { path, index } = edition;
+    throw Error("Incomplete search copy: " + g.id);
+  g.searchNames = copy.title;
+  g.tip = copy.tip;
+  if (copy.description) {
+    g.description = copy.description;
+    const defaultMode = g.modes?.find((m) => m.id === g.id);
+    if (defaultMode) defaultMode.description = g.description;
+  }
+}
+const encodeData = (value) =>
+  JSON.stringify(value)
+    .replaceAll("&", "&amp;")
+    .replaceAll("'", "&#39;")
+    .replaceAll("<", "&lt;");
+const encodedCatalog = encodeData(catalog);
+const pathFor = (g, edition) =>
+  g ? arcadePath(g.mode?.parent ?? g.id, edition.code) : edition.path;
+const nameOf = (g, index) => g.names?.[index] ?? g.title;
+function alternates(g) {
+  return [...homeEditions, { ...primary, default: true }]
+    .map(
+      (e) =>
+        `<link rel="alternate" hreflang="${e.default ? "x-default" : e.code}" href="${site.domain + pathFor(g, e)}">`,
+    )
+    .join("\n");
+}
+function staticCatalog(g, edition, description) {
+  const { path, index, code } = edition;
   const studio = path + site.studioPath + "/";
   const hub = hubs.includes(g);
-  const listing = g?.mode?.parent
-    ? catalog.find((entry) => entry.id === g.mode.parent)
-    : g;
-  const gamesHere = !g
-    ? catalog
-    : hub
-      ? catalog.filter((entry) => entry.hubs.includes(g.id))
-      : [];
+  const listing = g?.mode?.parent ? byId.get(g.mode.parent) : g;
+  const gamesHere = hub
+    ? catalog.filter((entry) => entry.hubs.includes(g.id))
+    : catalog;
   const links = !g
     ? hubs
     : hub
-      ? gamesHere
+      ? []
       : hubs.filter((h) => listing.hubs?.includes(h.id));
   const link = (item) =>
-    `<a href="/games/${item.id}/">${encode(item.names?.[index] ?? item.title)}</a>`;
-  const summary = g?.description[index] ?? homeMetadata(catalog.length, index).description;
-  const details = !g
-    ? `<ul>${catalog.map((item) => `<li>${link(item)}</li>`).join("")}</ul>`
-    : hub
-      ? ""
-      : `<p>${encode(g.controls[0])}</p>`;
-  return `<nav><a href="${path}">${siteName}</a> · <a href="${studio}">${index ? "Estudio" : "Studio"}</a> · ${links.map(link).join(" · ")}</nav><p>${encode(summary)}</p>${details}`;
+    `<a href="${arcadePath(item.id, code)}">${encode(nameOf(item, index))}</a>`;
+  const nav = [
+    `<a href="${path}">${siteName}</a>`,
+    `<a href="${studio}">${index ? "Estudio" : "Studio"}</a>`,
+    ...links.map(link),
+  ];
+  const section = (label, items) =>
+    items.length
+      ? `<h2>${label}</h2><ul>${items.map((item) => "<li>" + link(item) + "</li>").join("")}</ul>`
+      : "";
+  let body = "";
+  if (!g || hub) body = section(index ? "Juegos" : "Games", gamesHere);
+  else {
+    const related = [
+      ...new Set([
+        ...(listing.similar ?? []).map((id) => byId.get(id)),
+        ...catalog.filter((x) => x.category === listing.category),
+      ]),
+    ]
+      .filter((x) => x && x.id !== listing.id && visible.has(x.id))
+      .slice(0, 4);
+    body = `<h2>${index ? "Cómo jugar" : "How to play"}</h2><p>${encode(g.controls[index])}</p>`;
+    if (listing.tip) body += "<p>" + encode(listing.tip[index]) + "</p>";
+    body += section(index ? "Juegos relacionados" : "Related games", related);
+  }
+  return `<nav>${nav.join(" · ")}</nav><p>${encode(description)}</p>${body}`;
 }
-// The installed app still starts at /games/. Serve that document directly so
-// its service worker and old bookmarks keep working, with one public canonical.
+// The installed app still starts at /games/. Keep the first two path segments
+// stable for existing bookmarks, challenges and offline downloads.
 const pages = [
-  ...homeEditions.map((edition) => ({ path: edition.path, edition })),
-  { path: "/games/", edition: primary },
-  ...[...hubs, ...games].map((g) => ({
-    path: "/games/" + g.id + "/",
-    edition: primary,
-    g,
-  })),
+  ...homeEditions.flatMap((edition) => [
+    { path: edition.path, edition },
+    ...[...hubs, ...catalog].map((g) => ({
+      path: pathFor(g, edition),
+      edition,
+      g,
+    })),
+  ]),
+  { path: "/games/", edition: primary, alias: true },
+  ...games
+    .filter((g) => g.mode?.parent || unlisted.has(g.id))
+    .map((g) => ({
+      path: arcadePath(g.id, primary.code),
+      edition: primary,
+      g,
+      alias: true,
+    })),
 ];
 for (const { path, edition, g } of pages) {
-  const canonical = !g
-    ? edition.path
-    : g.mode?.parent
-      ? "/games/" + g.mode.parent + "/"
-      : path;
-  const spanish = edition.code === "es";
+  const canonical = pathFor(g, edition);
+  const { code, index } = edition;
+  const direct = unlisted.has(g?.id);
+  const hub = hubs.includes(g);
   const folder = process.argv[2] + path;
   await fs.mkdir(folder, { recursive: true });
-  const home = homeMetadata(catalog.length, edition.index);
-  const title = !g ? home.title : hubs.includes(g) ? collectionTitle(g, edition.index) : gameTitle(g.title, edition.index);
-  // Unlisted games retain their own playable pages, never the public index.
-  const direct = unlisted.has(g?.id);
+  const home = homeMetadata(catalog.length, index);
+  const title = !g
+    ? home.title
+    : hub
+      ? collectionTitle(g, index)
+      : gameTitle(nameOf(g, index), index, g.searchNames);
+  const description = g?.description[index] ?? home.description;
+  const cover = g?.cover ?? homeCover;
+  const graph = pageData(
+    site.domain,
+    canonical,
+    edition.path,
+    code,
+    !g ? "WebSite" : hub ? "CollectionPage" : "VideoGame",
+    g ? nameOf(g, index) : siteName,
+    description,
+    cover,
+  );
+  const seo = direct
+    ? '<meta name="robots" content="noindex, follow">'
+    : g?.mode?.parent
+      ? ""
+      : alternates(g) +
+        '\n<script type="application/ld+json" id="page-schema">' +
+        graph +
+        "</script>";
   const html = template
-    .replace("</head>", (direct ? '<meta name="robots" content="noindex, follow">' : "") + "</head>")
-    .replace("<body ", direct ? "<body data-direct='" + encodeData(g) + "' " : "<body ")
-    .replace('<html lang="en">', `<html lang="${edition.code}">`)
-    .replace("</head>", (g ? "" : hreflang) + "</head>")
+    .replace("</head>", seo + "</head>")
+    .replace(
+      "<body ",
+      direct ? "<body data-direct='" + encodeData(g) + "' " : "<body ",
+    )
+    .replace('<html lang="en">', `<html lang="${code}">`)
     .replaceAll("$title", encode(title))
     .replaceAll("$siteName", siteName)
     .replaceAll("$canonical", site.domain + canonical)
-    .replaceAll("$summary", encode(g?.description[edition.index] ?? home.description))
-    .replaceAll("$image", site.domain + "/games/art/" + (g?.cover ?? homeCover))
+    .replaceAll("$summary", encode(description))
+    .replaceAll("$image", site.domain + "/games/art/" + cover)
     .replace("$main", url(entry("main")))
-    .replace("$browse", staticCatalog(g, edition))
+    .replace("$browse", () => staticCatalog(g, edition, description))
     .replace(
       "Enable JavaScript to play.",
-      spanish ? "Activa JavaScript para jugar." : "Enable JavaScript to play.",
+      index ? "Activa JavaScript para jugar." : "Enable JavaScript to play.",
     )
-    .replace(
-      "$catalog",
-      encodeData(catalog),
-    );
+    .replace("$catalog", () => encodedCatalog);
   await fs.writeFile(folder + "index.html", html);
 }
 const sitemap = process.argv[2] + "/sitemap.xml";
-for (const h of hubs) shell.push("/games/" + h.id + "/");
-const paths = [
-  ...homeEditions.map((e) => e.path),
-  ...[...hubs, ...catalog].map((g) => "/games/" + g.id + "/"),
-];
+for (const h of hubs) shell.push(pathFor(h, primary));
+const paths = pages.filter((p) => !p.alias).map((p) => p.path);
 await fs.writeFile(
   sitemap,
   (await read(sitemap)).replace(

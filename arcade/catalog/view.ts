@@ -65,7 +65,7 @@ export function shell(p: Profile, t: Copy, rows: Row[], installed: boolean) {
     return `<button data-genre="${k}" title="${t(a, b)}" aria-label="${t(a, b)}">${sidebar ? icon(options.icons[k as keyof typeof options.icons] ?? "gamepad-2") : `<i>${toy(k)}</i>`}<span>${t(a, b)}</span></button>`;
   };
   const account = `${nav("profile", "user-round", player)}${nav("achievements", "trophy", t("Achievements", "Logros"))}${nav("settings", "settings", settings)}${installed ? "" : nav("install", "arrow-down-to-line", t("Install", "Instalar"))}${nav("language", "languages", t("Language", "Idioma"))}<a href="${studio(p.language)}" title="${t("Studio", "Estudio")}">${icon("building-2")}<span>${t("Studio", "Estudio")}</span></a>${nav("help", "circle-help", t("Help", "Ayuda"))}`;
-  const dailyLink = `<a href="/games/daily/" title="${daily}">${icon("calendar-days")}<span>${daily}</span></a>`;
+  const dailyLink = `<a href="${hubPath("daily")}" title="${daily}">${icon("calendar-days")}<span>${daily}</span></a>`;
   const shortcuts = collections
     .filter((collection) => collection.footer)
     .map(({ id, names }) =>
@@ -79,7 +79,7 @@ export function shell(p: Profile, t: Copy, rows: Row[], installed: boolean) {
 <header class="mast"><div class="identity-bar">${nav("collapse", "menu", t("Toggle menu", "Alternar menú"), true)}<a href="${location.pathname}">${brand}</a></div>
 <div class="catalog-tools"><div class="finder">${icon("search")}<input type="search" maxlength="70" id="search" placeholder="${find}" aria-label="${find}" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="suggestions" aria-autocomplete="list">${nav("reset-search", "x", t("Clear search", "Borrar búsqueda"), true)}<div id="suggestions" role="listbox" hidden></div></div>
 <a class="studio-shortcut" href="${studio(p.language)}">${icon("building-2")}${t("Studio", "Estudio")}</a></div>
-<div class="personal"><a class="daily-shortcut" href="/games/daily/" aria-label="${daily}" title="${daily}">${icon("calendar-days")}</a>${nav("favorites", "heart", favorite, true)}<button id="profile" data-act="menu" aria-label="${player}" aria-expanded="false">${p.avatar ? avatar(p.avatar) : toy("controller")}</button>${nav("menu", "chevron-down", t("Account menu", "Menú de perfil"), true)}<div class="account" hidden>${account}${primary}</div></div></header>
+<div class="personal"><a class="daily-shortcut" href="${hubPath("daily")}" aria-label="${daily}" title="${daily}">${icon("calendar-days")}</a>${nav("favorites", "heart", favorite, true)}<button id="profile" data-act="menu" aria-label="${player}" aria-expanded="false">${p.avatar ? avatar(p.avatar) : toy("controller")}</button>${nav("menu", "chevron-down", t("Account menu", "Menú de perfil"), true)}<div class="account" hidden>${account}${primary}</div></div></header>
 <aside class="side"><nav>${nav("home", "gamepad-2", home)}${nav("catalog", "compass", explore)}${primary}</nav>${options.genreGroups
     .map(
       ({ label, genres: keys }) =>

@@ -11,14 +11,25 @@ MAX_VIDEO_BYTES = 8 * 1024 * 1024
 
 class Links(HTMLParser):
     def __init__(self):
-        super().__init__(); self.urls=[]; self.scripts=0; self.modules=[]
+        super().__init__(); self.urls=[]; self.scripts=0; self.modules=[]; self.schema=[]; self.reading_schema=False
     def handle_starttag(self, tag, attrs):
         if tag == 'script':
+            if len(attrs) == 2 and dict(attrs) == {'type': 'application/ld+json', 'id': 'page-schema'}:
+                self.schema.append('')
+                self.reading_schema = True
+                return
             self.scripts += 1
             if dict(attrs).get('type') == 'module':
                 self.modules.append(dict(attrs).get('src',''))
         for key,value in attrs:
             if key in ('href','src','poster') and value: self.urls.append(value)
+
+    def handle_data(self,data):
+        if self.reading_schema:
+            self.schema[-1] += data
+    def handle_endtag(self,tag):
+        if tag == 'script':
+            self.reading_schema=False
 
 # Arcade entry documents may run their generated same-origin module.
 ARCADE_HOMES = {Path(output_path(locale, 'index.html'))
@@ -30,6 +41,18 @@ STANDALONE = {item['id'] for folder in json.loads((ROOT / 'arcade/releases.json'
               if (item := json.loads((ROOT / 'arcade' / folder / 'listing.json').read_text())).get('standalone')}
 
 def allowed_scripts(parser, path):
+    # Only the generated, non-executable JSON data block is permitted.
+    if parser.schema:
+        if len(parser.schema) != 1 or not (path.parts[0] == 'games' or path in ARCADE_HOMES):
+            return False
+        try:
+            data=json.loads(parser.schema[0])
+            if data['@context'] != 'https://schema.org' or not data['@graph']:
+                return False
+            if any(item['@type'] not in {'WebSite','VideoGame','CollectionPage','BreadcrumbList'} for item in data['@graph']):
+                return False
+        except (ValueError, TypeError, KeyError):
+            return False
     if path == Path("meetings/index.html"):
         import re
         return parser.scripts == 1 and len(parser.modules) == 1 and bool(

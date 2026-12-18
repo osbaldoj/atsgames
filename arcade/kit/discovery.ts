@@ -1,3 +1,4 @@
+import { browsingPath } from "../metadata.mjs";
 import collections from "../collections.json";
 import {prefersTouch} from "./input";
 import weights from "../affinity.json";
@@ -83,9 +84,7 @@ export const href = (g: Listing, p: Profile) => {
     g.modes?.find((m) => p.recent[0] === m.id) ??
     g.modes?.find((m) => p.recent.includes(m.id));
   return (
-    "/games/" +
-    g.id +
-    "/" +
+    browsingPath(g.id) +
     (mode && mode.id !== g.id ? "?mode=" + mode.key : "")
   );
 };
@@ -125,7 +124,7 @@ export function rail(
   progress?: Map<Listing, ReturnType<typeof checkpoint>>,
 ) {
   if (!games.length) return "";
-  return `<section class="rail" data-rail="${id}"><div class="rail-head"><h2>${title}</h2>${link ? `<a href="/games/${link}/">${t("See all", "Ver todo")} →</a>` : ""}
+  return `<section class="rail" data-rail="${id}"><div class="rail-head"><h2>${title}</h2>${link ? `<a href="${browsingPath(link)}">${t("See all", "Ver todo")} →</a>` : ""}
  <div class="rail-nav" ${games.length < 2 ? "hidden" : ""}><button data-step="-1" aria-label="${t("Previous", "Anterior")} · ${title}">${svg("left")}</button><button data-step="1" aria-label="${t("Next", "Siguiente")} · ${title}">${svg("right")}</button></div></div>
  <div class="strip">${games
    .map((g) => {
@@ -139,7 +138,7 @@ export function rail(
        g.id;
      const mode = g.modes?.find((m) => m.id === key);
      const target = mode
-       ? "/games/" + g.id + "/" + (mode.id !== g.id ? "?mode=" + mode.key : "")
+       ? browsingPath(g.id) + (mode.id !== g.id ? "?mode=" + mode.key : "")
        : href(g, p);
      const best = p.games[key]?.best;
      const meta = history
@@ -161,7 +160,7 @@ export function browse(catalog:Listing[], t:Copy){
  const i=+ (t('en','es')==='es')
  return '<nav class="arcade-categories" aria-label="'+t('Categories','Categorías')+'">'+items.map(h=>{
   const count=catalog.filter(g=>g.hubs.includes(h.id)).length
-  return '<a href="/games/'+h.id+'/">'+h.names[i]+'<small>'+count+'</small></a>'
+  return '<a href="'+browsingPath(h.id)+'">'+h.names[i]+'<small>'+count+'</small></a>'
  }).join('')+'</nav>'
 }
 export function shelves(

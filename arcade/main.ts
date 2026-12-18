@@ -1,5 +1,7 @@
 import {
   siteName,
+  arcadePath,
+  pageData,
   homeCover,
   homeMetadata,
   gameTitle,
@@ -98,13 +100,14 @@ function store() {
   }
 }
 const lang = new URLSearchParams(location.search).get("lang");
-const edition = homeEdition();
-if (
-  edition &&
-  edition.path !== primaryHome &&
-  state.language !== edition.code
-) {
-  state.language = edition.code;
+function changeEdition(next: URL, language: string) {
+  const id = next.pathname.split("/")[2];
+  if (homeEdition(next.pathname)) next.pathname = siteHome(language);
+  else if (catalog.some(g => g.id === id) || collections.some(c => c.id === id))
+    next.pathname = arcadePath(id, language);
+}
+if (location.pathname.endsWith(siteHome("es")) && state.language !== "es") {
+  state.language = "es";
   store();
 }
 if (lang === "es" || lang === "en") {
@@ -112,8 +115,9 @@ if (lang === "es" || lang === "en") {
   store();
   const next = new URL(location.href);
   next.searchParams.delete("lang");
-  if (edition && edition.path !== primaryHome) next.pathname = siteHome(lang);
-  history.replaceState(null, "", next);
+  // Keep old campaign links on the root and the installed app's start page.
+  if (next.pathname !== primaryHome) changeEdition(next, lang);
+  history.replaceState(history.state, "", next);
 }
 const es = state.language === "es",
   i = +es,
@@ -129,10 +133,26 @@ function metadata(
   description: string,
   path: string,
   cover: string,
+  name = siteName,
+  type = "WebSite",
 ) {
   document.title = title;
   const href = canonicalOrigin + path;
-  setAlternates(isHome(path));
+  const id = path.split("/")[2] ?? "";
+  const hidden = type === "VideoGame" && !catalog.some(g => g.id === id);
+  setAlternates(hidden ? null : id);
+  const schema = document.querySelector<HTMLScriptElement>("#page-schema");
+  if (hidden) {
+    schema?.remove();
+  } else {
+    document.querySelector('meta[name="robots"][content="noindex, follow"]')?.remove();
+    const data = schema ?? document.createElement("script");
+    data.id = "page-schema";
+    data.type = "application/ld+json";
+    data.textContent = pageData(canonicalOrigin, path, siteHome(state.language),
+      state.language, type, name, description, cover);
+    if (!schema) document.head.append(data);
+  }
   q<HTMLLinkElement>('link[rel="canonical"]').href = href;
   for (const [selector, value] of [
     ['name="description"', description],
@@ -146,7 +166,7 @@ function metadata(
   ])
     q<HTMLMetaElement>("meta[" + selector + "]").content = value;
 }
-const hub = "/games/classics/";
+const hub = hubPath("classics");
 const inHub = currentHub;
 const classicLink = () =>
   `<a class="classics-link" href="${hub}">${t("Classics", "Clásicos")}</a>`;
@@ -158,7 +178,7 @@ const entry = isHome()
   ? location.pathname
   : history.state?.arcadeHome && isHome(history.state.arcadeHome)
     ? history.state.arcadeHome
-    : appScope;
+    : location.pathname.endsWith(siteHome("es")) ? siteHome("es") : appScope;
 const homePath = () => (standalone() || !navigator.onLine ? appScope : entry);
 window.addEventListener("online", () => {
   if (phase === "browse") void registration?.update().catch(() => {});
@@ -279,11 +299,10 @@ function settings() {
   q<HTMLSelectElement>("#lang").onchange = () => {
     state.language = es ? "en" : "es";
     store();
-    if (homeEdition()) {
-      const target = new URL(location.href);
-      target.pathname = siteHome(state.language);
-      location.replace(target);
-    } else location.reload();
+    const target = new URL(location.href);
+    changeEdition(target, state.language);
+    if (target.href === location.href) location.reload();
+    else location.replace(target);
   };
 }
 window.addEventListener("beforeinstallprompt", (e) => {
@@ -400,7 +419,7 @@ async function storage(
 }
 function header() {
   return `<header><a class="brand" aria-label="ats.Games" href="${homePath()}">${brand}</a>
- <nav class="site-links" aria-label="${t("Explore", "Explorar")}"><a class="studio-link" href="${studio(state.language)}">${t("Studio", "Estudio")}</a>${location.pathname !== hub ? classicLink() : ""}${isHome() ? '<a class="calendar-link" href="/games/daily/">ATS Daily</a>' : ""}</nav>
+ <nav class="site-links" aria-label="${t("Explore", "Explorar")}"><a class="studio-link" href="${studio(state.language)}">${t("Studio", "Estudio")}</a>${location.pathname !== hub ? classicLink() : ""}${isHome() ? '<a class="calendar-link" href="${hubPath("daily")}">ATS Daily</a>' : ""}</nav>
  <nav class="arcade-tools" aria-label="${t("Arcade tools", "Opciones de Arcade")}">
  ${isHome() ? btn("find-games", "search", t("Search games", "Buscar juegos")) : ""}
  ${!standalone() ? action("install", svg("download") + t("Install", "Instalar")) : ""}
@@ -506,6 +525,8 @@ function collection() {
     intro,
     classic ? location.pathname : (homeEdition()?.path ?? primaryHome),
     titles[0].cover,
+    name,
+    "CollectionPage",
   );
   main.innerHTML =
     header() +
@@ -672,7 +693,7 @@ function list(item: Listing, quick?: MouseEvent) {
   event("game_open", { id: g.id });
   main.innerHTML = `${header()}
  <a class="return" href="${parent ? hubPath(parent.id) : homePath()}">${svg("back")}${parent?.names[i] ?? t("All games", "Todos los juegos")}</a>
- <section data-preview="${g.preview ?? ""}" class="hero ${g.id} ${g.classic ? "classic-hero" : ""}"><img src="${art(g.cover)}" alt="">
+ <section data-preview="${g.preview ?? ""}" class="hero ${g.id} ${g.classic ? "classic-hero" : ""}"><img src="${art(g.cover)}" alt="${g.title}">
  ${g.preview ? `<button id="preview" aria-label="${t("Gameplay preview", "Vista previa")}">${svg("play")}</button>` : ""}
  <div class="info"><div class="eyebrow"><i></i>${mode ? g.genre[i] : (g.subtitle ?? g.genre)[i]}</div>
  <h1>${g.classic ? g.title : g.title.split(" ").join(" <br>")}</h1>
@@ -688,6 +709,10 @@ function list(item: Listing, quick?: MouseEvent) {
  ${g.playPath?"":`<div class="progress-line"><div><b>${t("Personal best","Récord personal")} · ${best||"—"}</b><small>${stats(g,state,t)}</small></div>${action("view-achievements",t("Achievements","Logros"))}</div>`}</div></div>
  <span id="update" role="status"></span>
  <div id="library"></div>
+ ${item.hubs.length ? `<aside class="related-categories">
+ ${item.tip ? `<p><strong>${t("Playing tip", "Consejo para jugar")}</strong> ${item.tip[i]}</p>` : ""}
+ <nav aria-label="${t("Categories","Categorías")}">${collections.filter(h => item.hubs.includes(h.id)).map(h => `<a href="${hubPath(h.id)}">${h.names[i]}</a>`).join("")}</nav>
+ </aside>` : ""}
  <div class="game-more">${reportLink(g,t)}<button id="privacy-options">${t("Privacy and statistics","Privacidad y estadísticas")}</button></div>
  `;
   detailScope=new AbortController();
@@ -704,7 +729,7 @@ function list(item: Listing, quick?: MouseEvent) {
     box.scrollIntoView({ block: "center" });
     box.querySelector("button")?.focus({ preventScroll: true });
   }
-  metadata(gameTitle(g.title, i), g.description[i], url(item), g.cover);
+  metadata(gameTitle(item.title, i, item.searchNames), item.description[i], url(item), item.cover, item.title, "VideoGame");
   for (const button of main.querySelectorAll<HTMLButtonElement>(
     "[data-mode]",
   )) {

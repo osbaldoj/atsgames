@@ -10,7 +10,11 @@
       "Descubre los últimos juegos que llegaron a la sala."
     ],
     "latest": true,
-    "browse": true
+    "browse": true,
+    "searchNames": [
+      "New Free Browser Games",
+      "Nuevos juegos gratis para navegador"
+    ]
   },
   {
     "id": "quick-games",
@@ -56,7 +60,11 @@
       "tower-builder",
       "traffic-cross"
     ],
-    "browse": true
+    "browse": true,
+    "searchNames": [
+      "One-Tap Games for Mobile and Desktop",
+      "Juegos de un toque para celular y computadora"
+    ]
   },
   {
     "id": "arcade-classics",
@@ -85,7 +93,11 @@
       "maze-chaser",
       "missile-defense"
     ],
-    "browse": true
+    "browse": true,
+    "searchNames": [
+      "Classic Arcade Games Online",
+      "Juegos clásicos de arcade online"
+    ]
   },
   {
     "id": "puzzle-games",
@@ -106,7 +118,11 @@
       "puzzles",
       "numbers"
     ],
-    "browse": true
+    "browse": true,
+    "searchNames": [
+      "Free Online Puzzle and Logic Games",
+      "Juegos de lógica y puzles gratis online"
+    ]
   },
   {
     "id": "numbers",
@@ -124,7 +140,11 @@
       "binary-grid",
       "magic-square"
     ],
-    "browse": true
+    "browse": true,
+    "searchNames": [
+      "Number Games and Math Puzzles Online",
+      "Juegos de números y retos de lógica online"
+    ]
   },
   {
     "id": "board-games",
@@ -142,7 +162,11 @@
       "go"
     ],
     "category": "board",
-    "browse": true
+    "browse": true,
+    "searchNames": [
+      "Free Board Games Online",
+      "Juegos de mesa gratis online"
+    ]
   },
   {
     "id": "card-games",
@@ -160,7 +184,11 @@
       "cells"
     ],
     "category": "cards",
-    "browse": true
+    "browse": true,
+    "searchNames": [
+      "Free Online Card Games and Solitaire",
+      "Juegos de cartas y solitarios gratis online"
+    ]
   },
   {
     "id": "racing-games",
@@ -177,7 +205,11 @@
       "highway-outlaws"
     ],
     "category": "racing",
-    "browse": true
+    "browse": true,
+    "searchNames": [
+      "Free Racing and Driving Games",
+      "Juegos de carreras y conducción gratis"
+    ]
   },
   {
     "id": "sports",
@@ -199,7 +231,11 @@
       "air-hockey",
       "eight-ball-pool"
     ],
-    "browse": true
+    "browse": true,
+    "searchNames": [
+      "Sports and Skill Games Online",
+      "Juegos de deportes y habilidad online"
+    ]
   },
   {
     "id": "strategy-games",
@@ -212,7 +248,11 @@
       "Rodea la fortaleza rival mientras proteges tu castillo."
     ],
     "category": "strategy",
-    "browse": true
+    "browse": true,
+    "searchNames": [
+      "Online Strategy Games",
+      "Juegos de estrategia online"
+    ]
   },
   {
     "id": "cozy-relaxing",
@@ -236,7 +276,11 @@
       "mahjong-solitaire",
       "nonogram"
     ],
-    "browse": true
+    "browse": true,
+    "searchNames": [
+      "Relaxing Games to Play Online",
+      "Juegos relajantes para jugar online"
+    ]
   },
   {
     "id": "two-player-games",
@@ -282,7 +326,11 @@
       "singularity",
       "dark-matter"
     ],
-    "browse": true
+    "browse": true,
+    "searchNames": [
+      "Singularity Collection · Space Games",
+      "Universo Singularity · Juegos espaciales"
+    ]
   },
   {
     "id": "daily",
@@ -312,7 +360,11 @@
       "Boards, cards and puzzles. Play solo or pass the screen.",
       "Tableros, cartas e ingenio. Juega a solas o comparte la pantalla."
     ],
-    "classic": true
+    "classic": true,
+    "searchNames": [
+      "Classic Board, Card and Puzzle Games",
+      "Juegos clásicos de mesa, cartas y lógica"
+    ]
   },
   {
     "id": "offline-games",
@@ -351,6 +403,10 @@
       "voxel-golf",
       "honey-dash",
       "highway-outlaws"
+    ],
+    "searchNames": [
+      "Free Online Arcade Games",
+      "Juegos de arcade gratis online"
     ]
   }
 ]
