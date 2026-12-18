@@ -1,4 +1,5 @@
 import { arcadePath, pageData, siteName, homeCover, homeMetadata, collectionTitle, gameTitle } from "./metadata.mjs";
+import { tsImport } from "tsx/esm/api";
 import {design} from "./catalog/build.mjs";
 import { build } from "esbuild";
 import { indexEntries, indexPath } from "../worker/arcade-entries.mjs";
@@ -500,6 +501,7 @@ const hubs = collections.map(({ id, names, searchNames, copy, picks, members: cu
     searchNames,
     names,
     description: copy,
+    picks,
     cover: (members.find((g) => g.id === picks?.[0]) ?? members[0]).cover,
   };
 });
@@ -544,47 +546,18 @@ function alternates(g) {
     )
     .join("\n");
 }
-function staticCatalog(g, edition, description) {
-  const { path, index, code } = edition;
-  const studio = path + site.studioPath + "/";
-  const hub = hubs.includes(g);
-  const listing = g?.mode?.parent ? byId.get(g.mode.parent) : g;
-  const gamesHere = hub
-    ? catalog.filter((entry) => entry.hubs.includes(g.id))
-    : catalog;
-  const links = !g
-    ? hubs
-    : hub
-      ? []
-      : hubs.filter((h) => listing.hubs?.includes(h.id));
-  const link = (item) =>
-    `<a href="${arcadePath(item.id, code)}">${encode(nameOf(item, index))}</a>`;
-  const nav = [
-    `<a href="${path}">${siteName}</a>`,
-    `<a href="${studio}">${index ? "Estudio" : "Studio"}</a>`,
-    ...links.map(link),
-  ];
-  const section = (label, items) =>
-    items.length
-      ? `<h2>${label}</h2><ul>${items.map((item) => "<li>" + link(item) + "</li>").join("")}</ul>`
-      : "";
-  let body = "";
-  if (!g || hub) body = section(index ? "Juegos" : "Games", gamesHere);
-  else {
-    const related = [
-      ...new Set([
-        ...(listing.similar ?? []).map((id) => byId.get(id)),
-        ...catalog.filter((x) => x.category === listing.category),
-      ]),
-    ]
-      .filter((x) => x && x.id !== listing.id && visible.has(x.id))
-      .slice(0, 4);
-    body = `<h2>${index ? "Cómo jugar" : "How to play"}</h2><p>${encode(g.controls[index])}</p>`;
-    if (listing.tip) body += "<p>" + encode(listing.tip[index]) + "</p>";
-    body += section(index ? "Juegos relacionados" : "Related games", related);
-  }
-  return `<nav>${nav.join(" · ")}</nav><p>${encode(description)}</p>${body}`;
-}
+// Fetch static imports in parallel. Leave dynamic game code on demand.
+const preloads = files[entry("main")].imports
+  .filter(({ kind }) => kind === "import-statement")
+  .map(({ path }) => `<link rel="modulepreload" href="${url(path)}">`)
+  .join("\n");
+const { firstView } = await tsImport("./catalog/initial.ts", import.meta.url);
+const initialViews = new Map(
+  homeEditions.map((edition) => [
+    edition.code,
+    firstView(catalog, hubs, edition, site.studioPath, editions[0].date),
+  ]),
+);
 // The installed app still starts at /games/. Keep the first two path segments
 // stable for existing bookmarks, challenges and offline downloads.
 const pages = [
@@ -652,7 +625,14 @@ for (const { path, edition, g } of pages) {
     .replaceAll("$summary", encode(description))
     .replaceAll("$image", site.domain + "/games/art/" + cover)
     .replace("$main", url(entry("main")))
-    .replace("$browse", () => staticCatalog(g, edition, description))
+    .replace("$preloads", preloads)
+    .replace("$browse", () =>
+      initialViews.get(code)(
+        g?.mode?.parent ? byId.get(g.mode.parent) : g,
+        title,
+        description,
+      ),
+    )
     .replace(
       "Enable JavaScript to play.",
       index ? "Activa JavaScript para jugar." : "Enable JavaScript to play.",

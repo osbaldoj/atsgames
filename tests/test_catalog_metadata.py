@@ -39,6 +39,12 @@ class CatalogMetadataTests(unittest.TestCase):
         home = (DIST / 'index.html').read_text()
         catalog = json.loads(unescape(re.search(r"data-games='([^']+)'", home)[1]))
         self.assertIn(f'{len(catalog)} Free Browser Games', home)
+        for entry in (home, (DIST / 'es/index.html').read_text()):
+            initial = entry.split('<main>')[1].split('</main>')[0]
+            self.assertIn('class="cosmos"', initial)
+            self.assertNotIn('<ul>', initial)
+            self.assertEqual(initial.count('class="poster"'), len(catalog))
+            self.assertIn('rel="modulepreload"', entry)
         collections = json.loads((ROOT / 'arcade/collections.json').read_text())
         for item in catalog + collections:
             target = '/games/' + item['id'] + '/'

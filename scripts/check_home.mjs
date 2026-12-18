@@ -173,6 +173,59 @@ async function cache(upgrade) {
     await c.close();
   }
 }
+// Hold the module until the first screen is painted. Checking only after
+// DOMContentLoaded misses a flash of the text catalog on slow networks.
+async function verifyFirstPaint(context, path, engine) {
+  const page = await context.newPage();
+  audit(page);
+  let resume;
+  const gate = new Promise(resolve => { resume = resolve; });
+  await page.route("**/games/bin/main-*.js", async route => {
+    await gate;
+    await route.continue();
+  });
+  const snapshot = () => page.evaluate(() => {
+    const banner = document.querySelector(".cosmos");
+    const cover = document.querySelector(".highlights .poster img");
+
+    const rect = el => {
+      const { x, y, width, height } = el.getBoundingClientRect();
+      return [x, y, width, height];
+    };
+    return {
+      banner: rect(banner), cover: rect(cover),
+      href: cover.closest("a").getAttribute("href"),
+      overflow: document.documentElement.scrollWidth - innerWidth,
+    };
+  });
+  try {
+    await page.goto(base + path, { waitUntil: "commit" });
+    await page.waitForSelector(".initial-home .highlights .poster img");
+    assert.equal(await page.locator("main > ul, #search").count(), 0);
+    // WebKit can defer document.fonts.ready until the blocked module loads.
+    const waitForArt = () => page.waitForFunction(() => {
+      const cover = document.querySelector(".highlights .poster img");
+      return cover?.complete && cover.naturalWidth && document.querySelector(".cosmos").offsetHeight;
+    });
+    await waitForArt();
+    const initial = await snapshot();
+    assert.ok(initial.overflow <= 1 && initial.banner[3] > 0 && initial.cover[2] > 0);
+    if (engine === "chromium") await page.screenshot({path: join(out, engine + "-initial.jpg"),quality:85});
+    resume();
+    await page.waitForSelector("#search");
+    await waitForArt();
+    const ready = await snapshot();
+    assert.equal(initial.href, ready.href);
+    const delta = Math.max(...["banner","cover"].flatMap(key =>
+      ready[key].map((v,i) => Math.abs(v - initial[key][i]))
+    ));
+    assert.ok(delta <= 1, JSON.stringify({initial,ready}));
+    console.log(engine, path, "banner and first cover shift (px)", delta);
+  } finally {
+    resume();
+    await page.close();
+  }
+}
 async function verify(engine) {
   const mobile = engine === webkit;
   const b = await engine.launch(mobile ? {} : launch);
@@ -191,6 +244,7 @@ async function verify(engine) {
       extraHTTPHeaders: freshHeaders,
     });
     if (base.startsWith("https:")) await c.addInitScript(() => localStorage.setItem("ats.arcade.internal.v1", "1"));
+    await verifyFirstPaint(c, mobile ? '/es/' : '/', label);
     const p = await c.newPage();
     audit(p);
     if (!mobile) {

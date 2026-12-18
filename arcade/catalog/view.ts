@@ -1,6 +1,6 @@
 import collections from "../collections.json";
 import { type Copy } from "../kit/core";
-import { type Listing, art, modeUrl, avatar, hubPath } from "../kit/library";
+import { modeUrl, avatar, hubPath } from "../kit/library";
 import type { Profile } from "../kit/profile";
 import { isFavorite, href } from "../kit/discovery";
 import { lastPlayed } from "../kit/progress";
@@ -11,19 +11,10 @@ import {
   genreOrder,
   sorts,
   labels,
-  duration,
   type Row,
 } from "./model";
-import { ui, brand, icon, toy, badges, deviceIcons, esc } from "./ui";
-import { summary } from "./ratings";
-export function banner(
-  t: Copy,
-  variant: keyof typeof options.banners = "surprise",
-  target = "random",
-) {
-  const [en, es, pose] = options.banners[variant];
-  return `<section class="cosmos"><div><strong>${t(en, es)}</strong><button data-act="${target}">${icon("dice-5")}${target === "random" ? t("Surprise me", "Sorpréndeme") : t("Explore", "Explorar")}${icon("chevron-right")}</button></div>${pose === "controller" ? `<span class="mascot toy"><img src="${ui}${pose}.webp" alt=""></span>` : toy(pose)}</section>`;
-}
+import { brand, icon, toy, deviceIcons, esc } from "./ui";
+import { banner, posterImage, posterCaption } from "./poster";
 export function card(r: Row, p: Profile, t: Copy, n: number, resume = false) {
   const { g, saved } = r,
     on = isFavorite(g, p),
@@ -35,10 +26,9 @@ export function card(r: Row, p: Profile, t: Copy, n: number, resume = false) {
       : r.facets.has("new")
         ? t("New", "Nuevo")
         : "";
-  const info = labels(t).time[duration(g)];
   const title = esc(g.title),
     fav = t("Favorite", "Favorito");
-  return `<article class="poster" data-id="${g.id}" data-preview="${g.preview || ""}"><a class="game-link" href="${link}"><div class="film"><img ${n >= 10 ? 'loading="lazy"' : ""} src="${art(g.thumbnail || g.cover)}" ${g.small && navigator.onLine ? `srcset="${art(g.small)} 300w, ${art(g.thumbnail!)} 520w" sizes="(max-width:600px) 45vw, 330px"` : ""} width="520" height="260" alt="">${tag ? `<span class="release">${tag}</span>` : ""}${record ? `<span class="record">${icon("trophy")}${Number(record).toLocaleString(p.language)}</span>` : ""}</div><b>${title}</b><div class="facts">${summary(g.id, info)}${badges(g, t)}</div>${resume && saved ? `<small>${esc(saved.label)}${lastPlayed(p, saved.id, t) ? `<span class="last-played"> · ${lastPlayed(p, saved.id, t)}</span>` : ""}</small>` : ""}</a><button class="like" aria-label="${fav} · ${title}" title="${fav}" aria-pressed="${on}" data-save="${g.id}">${icon("heart")}</button><button class="instant${resume ? " resume" : ""}" data-quick="${link}" aria-label="${resume ? t("Continue", "Continuar") : t("Play", "Jugar")} ${title}">${icon("circle-play")}${resume ? t("Resume", "Continuar") : ""}</button></article>`;
+  return `<article class="poster" data-id="${g.id}" data-preview="${g.preview || ""}"><a class="game-link" href="${link}"><div class="film">${posterImage(g, n, navigator.onLine)}${tag ? `<span class="release">${tag}</span>` : ""}${record ? `<span class="record">${icon("trophy")}${Number(record).toLocaleString(p.language)}</span>` : ""}</div>${posterCaption(g, t)}${resume && saved ? `<small>${esc(saved.label)}${lastPlayed(p, saved.id, t) ? `<span class="last-played"> · ${lastPlayed(p, saved.id, t)}</span>` : ""}</small>` : ""}</a><button class="like" aria-label="${fav} · ${title}" title="${fav}" aria-pressed="${on}" data-save="${g.id}">${icon("heart")}</button><button class="instant${resume ? " resume" : ""}" data-quick="${link}" aria-label="${resume ? t("Continue", "Continuar") : t("Play", "Jugar")} ${title}">${icon("circle-play")}${resume ? t("Resume", "Continuar") : ""}</button></article>`;
 }
 export function shell(p: Profile, t: Copy, rows: Row[], installed: boolean) {
   const favorite = t("Favorites", "Favoritos"),

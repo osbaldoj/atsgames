@@ -1,3 +1,4 @@
+import { art } from "../catalog/poster";
 import { browsingPath } from "../metadata.mjs";
 import { isHome } from "./entry";
 import { prefersTouch } from "./input";
@@ -85,7 +86,7 @@ export const modeUrl = (g: Listing, id: string) => {
   const mode = g.modes?.find((m) => m.id === id);
   return url(g) + (mode && mode.id !== g.id ? "?mode=" + mode.key : "");
 };
-export const art = (src: string) => "/games/art/" + src;
+export { art };
 export const action = (id: string, label: string, primary = false) =>
   `<button id="${id}" class="${primary ? "primary" : ""}">${primary ? svg("play") : ""}${label}</button>`;
 const card = (g: Listing, p: Profile, t: Copy) =>

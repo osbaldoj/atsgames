@@ -148,11 +148,11 @@ export function indexGames(
   p: Profile,
   t: Copy,
   downloaded: Set<string>,
+  now = Date.now(),
 ) {
   const recent = ordered(catalog, p.recent),
     interests = ordered(catalog, [...p.favorites, ...p.recent]);
-  const now = Date.now(),
-    day = today(),
+  const day = today(now),
     daily = [
       ...schedule(day),
       ...extras(day),
