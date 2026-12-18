@@ -10,6 +10,10 @@ export const bestMoves = (ctx: GameContext, s: Stage) => {
 };
 export const slotFor = (s: Stage) => (s === standard ? 0 : s.id);
 export function stageTitle({ t }: GameContext, s: Stage) {
+  if (s.journey)
+    return (
+      t("Level ", "Nivel ") + s.journey + " · " + s.mode.name[+t("0", "1")]
+    );
   return (
     s.mode.name[+t("0", "1")] +
     " · " +
@@ -60,6 +64,7 @@ export function challengeMenu(
   active: Stage,
   choose: (s: Stage) => void,
   leave: () => void,
+  landscapes: string[],
 ) {
   const { hud, t, variant } = ctx,
     lang = +t("0", "1");
@@ -67,7 +72,11 @@ export function challengeMenu(
   sheet.className = "hn-menu";
   sheet.setAttribute("aria-labelledby", "hn-title");
   const done = stages.filter((s) => bestMoves(ctx, s) !== undefined).length;
-  const tabs = [t("Towers", "Torres"), t("Endgames", "Finales")];
+  const tabs = [
+    t("Towers", "Torres"),
+    t("Endgames", "Finales"),
+    t("Expedition", "Expedición"),
+  ];
   const title =
     variant === "daily"
       ? t("Daily challenge", "Reto diario")
@@ -79,30 +88,47 @@ export function challengeMenu(
  ${
    variant
      ? `<p>${active.mode.description[lang]}</p><button id="hn-leave">${t("Leave challenge", "Salir del reto")}</button>`
-     : `<div class="hn-tabs">${tabs.map((name, i) => `<button data-tab="${i}">${name}</button>`).join("")}</div><div class="hn-page"></div>${rateButton(t)}
+     : `<div class="hn-tabs">${[2, 0, 1].map((i) => `<button data-tab="${i}">${tabs[i]}</button>`).join("")}</div><div class="hn-page"></div>${rateButton(t)}
  <footer>${t("● Saved · ✓ Solved · ★ Optimal", "● Guardado · ✓ Resuelto · ★ Óptimo")}</footer>`
  }`;
   const primary = sheet.querySelector<HTMLButtonElement>("#hn-continue")!;
-  function page(ending: boolean) {
+  let chapter = active.mode.id;
+  function page(tab: number) {
+    const ending = tab === 1,
+      journey = tab === 2;
     if (variant) return;
     sheet
       .querySelectorAll<HTMLButtonElement>("[data-tab]")
-      .forEach((b, i) =>
-        b.setAttribute("aria-pressed", String(Boolean(i) === ending)),
+      .forEach((b) =>
+        b.setAttribute("aria-pressed", String(Number(b.dataset.tab) === tab)),
       );
-    const summary = ending
+    const summary = journey
       ? t(
-          "Start with split discs. Choose an endgame.",
-          "Empieza con los discos repartidos. Elige un final.",
+          "Match the model in as few moves as possible.",
+          "Copia el modelo en el mínimo de jugadas.",
         )
-      : t("Choose the number of discs.", "Elige el número de discos.");
+      : ending
+        ? t(
+            "Start with split discs. Choose an endgame.",
+            "Empieza con los discos repartidos. Elige un final.",
+          )
+        : t("Choose the number of discs.", "Elige el número de discos.");
     sheet.querySelector(".hn-page")!.innerHTML =
       `<p>${summary}</p>` +
+      (journey
+        ? `<div class="hn-chapters">${modes.map((mode, index) => `<button data-chapter="${mode.id}" aria-pressed="${mode.id === chapter}" style='--scene:${landscapes[index]}'><span>${mode.name[lang]}</span></button>`).join("")}</div>`
+        : "") +
       modes
+        .filter((mode) => !journey || mode.id === chapter)
         .map(
           (mode) =>
-            `<section><h3>${mode.name[lang]} <span>${mode.path[lang]}</span></h3><div class="${ending ? "hn-endings" : ""}">${stages
-              .filter((s) => s.mode === mode && !!s.ending === ending)
+            `<section><h3>${journey ? t("Chapter ", "Capítulo ") + chapter : mode.name[lang]} <span>${mode.path[lang]}</span></h3><div class="${journey ? "hn-route" : ending ? "hn-endings" : ""}">${stages
+              .filter(
+                (s) =>
+                  s.mode === mode &&
+                  !!s.ending === ending &&
+                  !!s.journey === journey,
+              )
               .map((s) => {
                 const best = bestMoves(ctx, s),
                   min = minimum(s),
@@ -118,7 +144,7 @@ export function challengeMenu(
                   saved || best === undefined
                     ? t("Min. ", "Mín. ") + min
                     : String(best);
-                return `<button data-stage="${s.id}" aria-pressed="${active.id === s.id}" aria-label="${stageTitle(ctx, s)} · ${saved ? t("Saved", "Guardado") + " · " : ""}${result}"><b>${s.ending ?? s.count}</b><small>${flag}${result}</small></button>`;
+                return `<button data-stage="${s.id}" aria-pressed="${active.id === s.id}" aria-label="${stageTitle(ctx, s)} · ${saved ? t("Saved", "Guardado") + " · " : ""}${result}"><b>${s.journey ?? s.ending ?? s.count}</b><small>${flag}${result}</small></button>`;
               })
               .join("")}</div></section>`,
         )
@@ -129,7 +155,15 @@ export function challengeMenu(
     const button = (e.target as Element).closest<HTMLButtonElement>("button");
     if (!button || button.id === "hn-leave") return;
     if (button.dataset.tab) {
-      page(button.dataset.tab === "1");
+      page(Number(button.dataset.tab));
+      return;
+    }
+    if (button.dataset.chapter) {
+      chapter = Number(button.dataset.chapter);
+      page(2);
+      sheet
+        .querySelector<HTMLButtonElement>('[data-chapter][aria-pressed="true"]')
+        ?.focus({ preventScroll: true });
       return;
     }
     const next = stages.find((s) => s.id === Number(button.dataset.stage));
@@ -141,7 +175,8 @@ export function challengeMenu(
     sheet,
     open(steps: number) {
       if (sheet.open) return;
-      page(!!active.ending);
+      chapter = active.mode.id;
+      page(active.journey ? 2 : Number(!!active.ending));
       primary.querySelector("small")!.textContent =
         stageTitle(ctx, active) + " · " + moveCount(ctx, steps);
       sheet.showModal();

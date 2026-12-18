@@ -1,3 +1,4 @@
+import { chapters } from "./expedition";
 // The mode id and disc count form a stable key for saves and invitations.
 export const modes = [
   {
@@ -45,6 +46,8 @@ export type Stage = {
   id: number;
   position?: number;
   ending?: number;
+  journey?: number;
+  target?: number;
 };
 export const towers: Stage[] = modes.flatMap((mode) =>
   mode.counts.map((count) => ({ mode, count, id: mode.id * 10 + count })),
@@ -86,9 +89,13 @@ export function decode(count: number, code: number) {
     pegs[Math.floor(code / 3 ** (disc - 1)) % 3].push(disc);
   return pegs;
 }
-const distances = new Map<number, Int16Array>();
+export const objective = (stage: Stage) => stage.target ?? 3 ** stage.count - 1;
+export const solved = (stage: Stage, pegs: Position) =>
+  encode(pegs) === objective(stage);
+const distances = new Map<string, Int16Array>();
 function search(stage: Stage) {
-  const key = stage.mode.id * 10 + stage.count;
+  const target = objective(stage);
+  const key = [stage.mode.id, stage.count, target].join("/");
   const known = distances.get(key);
   if (known) return known;
   const size = 3 ** stage.count;
@@ -96,7 +103,6 @@ function search(stage: Stage) {
     cost = new Int16Array(size).fill(-1);
   let head = 0,
     tail = 0;
-  const target = size - 1;
   cost[target] = 0;
   queue[tail++] = target;
   const tops = new Uint8Array(posts.length);
@@ -179,4 +185,15 @@ export const endings: Stage[] = endgames.flatMap((path) =>
     };
   }),
 );
-export const stages = [...towers, ...endings];
+export const expedition: Stage[] = chapters
+  .flatMap((chapter, index) =>
+    chapter.map(([id, count, position, target]) => ({
+      id,
+      count,
+      position,
+      target,
+      mode: modes[index],
+    })),
+  )
+  .map((stage, i) => ({ ...stage, journey: i + 1 }));
+export const stages = [...towers, ...endings, ...expedition];

@@ -12,12 +12,32 @@ import {
   allowed,
   opening,
   goal,
+  objective,
+  expedition,
+  modes,
 } from "./puzzle";
 import { towerRules } from "./board";
 const en = (text: string) => text;
 let states = 0,
   moves = 0;
 assert.equal(new Set(stages.map((s) => s.id)).size, stages.length);
+assert.equal(expedition.length, 36);
+for (const mode of modes) {
+  const route = expedition.filter((s) => s.mode === mode);
+  assert.equal(route.length, 12);
+  let previous = 0;
+  for (const stage of route) {
+    assert.equal(stageById(stage.id), stage);
+    assert(minimum(stage) > previous);
+    previous = minimum(stage);
+    assert.notEqual(
+      opening(stage).findIndex((p) => p.includes(stage.count)),
+      decode(stage.count, objective(stage)).findIndex((p) =>
+        p.includes(stage.count),
+      ),
+    );
+  }
+}
 assert.equal(towers.length, 13);
 assert.equal(endings.length, 18);
 assert.equal(stageById(0), standard);
@@ -30,11 +50,11 @@ for (const stage of endings) {
 for (const stage of stages) {
   const { count, mode } = stage;
   const rules = towerRules(stage);
-  if (!stage.ending && mode.id === 1)
+  if (!stage.ending && !stage.journey && mode.id === 1)
     assert.equal(minimum(stage), 2 ** count - 1);
-  if (!stage.ending && mode.id === 2)
+  if (!stage.ending && !stage.journey && mode.id === 2)
     assert.equal(minimum(stage), 3 ** count - 1);
-  if (!stage.ending && mode.id === 3)
+  if (!stage.ending && !stage.journey && mode.id === 3)
     assert.equal(minimum(stage), [7, 21, 59, 163][count - 2]);
   const s = rules.init(0);
   assert.deepEqual(s.pegs, opening(stage));
@@ -45,7 +65,7 @@ for (const stage of stages) {
     s.steps++;
   }
   assert.match(s.end!, /Perfect/);
-  assert.equal(s.pegs[goal].length, count);
+  assert.deepEqual(s.pegs, decode(count, objective(stage)));
   assert.equal(rules.play(s, goal, en), -1);
   if (stage.ending) continue; // Same state graph as the corresponding tower.
   for (let code = 0; code < 3 ** count; code++) {
@@ -53,7 +73,7 @@ for (const stage of stages) {
     const pegs = decode(count, code);
     const left = distance(stage, pegs);
     const hint = advice(stage, pegs);
-    if (pegs[goal].length === count) {
+    if (code === objective(stage)) {
       assert.equal(left, 0);
       assert.equal(hint, undefined);
       continue;

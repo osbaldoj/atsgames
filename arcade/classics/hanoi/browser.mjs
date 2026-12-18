@@ -49,7 +49,12 @@ for (const engine of [chromium, webkit]) {
   const choose = async (id) => {
     await tap("#hn-stages");
     const option = '[data-stage="' + id + '"]';
-    if (!(await page.locator(option).count()))
+    if (id >= 200) {
+      await tap(
+        '[data-tab="2"]',
+        '[data-chapter="' + stages.find((s) => s.id === id).mode.id + '"]',
+      );
+    } else if (!(await page.locator(option).count()))
       await tap('[data-tab="' + Number(id > 100) + '"]');
     await tap(option);
     await page.waitForSelector(".posts");
@@ -230,7 +235,11 @@ for (const engine of [chromium, webkit]) {
       await page.waitForSelector(".posts");
     }
     await tap("#hn-stages");
-    assert.match(await page.locator("#hn-title").innerText(), /31\/31/);
+    assert.ok(
+      (await page.locator("#hn-title").innerText()).endsWith(
+        stages.length + "/" + stages.length,
+      ),
+    );
     await shot("completados");
     await tap("[data-close]");
     await start("#duel=1.33.979.2");
@@ -256,7 +265,9 @@ for (const engine of [chromium, webkit]) {
     assert.deepEqual(errors, []);
     console.log(
       engine.name(),
-      "OK · all 31 boards, shortest hints, errors, touch, drag, keyboard, undo, redo, independent saves, layouts, daily and friend invitations",
+      "OK · all " +
+        stages.length +
+        " boards, shortest hints, errors, touch, drag, keyboard, undo, redo, independent saves, layouts, daily and friend invitations",
     );
   } catch (error) {
     console.error(

@@ -4,6 +4,8 @@ import type { Game, GameContext } from "../../kit/core";
 import { towerRules, type Tower } from "../hanoi/board";
 import {
   advice,
+  decode,
+  objective,
   minimum,
   distance,
   posts,
@@ -31,6 +33,7 @@ let showMenuOnLaunch = false;
 export async function create(ctx: GameContext): Promise<Game> {
   const { hud, t, variant } = ctx,
     lang = Number(t("0", "1"));
+  const { landscapes } = await import("../hanoi/scenery");
   const next = ctx.saved.hanoiNext;
   let stage = variant
     ? variant === "friend" && ctx.fixedLevel === challengeLevel
@@ -119,6 +122,7 @@ export async function create(ctx: GameContext): Promise<Game> {
     stage = selected;
     const slot = slotFor(stage);
     if (!variant) ctx.save({ classicSlot: slot, hanoiNext: 0 });
+    const model = decode(stage.count, objective(stage));
     const min = minimum(stage),
       best = bestMoves(ctx, stage);
     let lastSteps = -1;
@@ -130,19 +134,25 @@ export async function create(ctx: GameContext): Promise<Game> {
     const controller = await tabletop(towerRules(stage), {
       historyLimit: Math.max(80, 2 * min),
       slot,
+      feedback(s, post, outcome) {
+        const disc = s.pegs[post]?.at(-1) ?? 1;
+        const pitch =
+          outcome < 0 ? 152 : (outcome ? 310 : 445) * 2 ** (-disc / 12);
+        ctx.audio.tone(
+          pitch,
+          pitch * 0.92,
+          0.09,
+          outcome < 0 ? 0.045 : 0.055,
+          "sine",
+        );
+        if (outcome > 0)
+          ctx.audio.tone(pitch * 2.34, pitch * 2.2, 0.046, 0.024, "sine");
+      },
       painted(s, help) {
         state = s;
         if (lastSteps >= 0 && s.steps > lastSteps && !help) {
           const landed = s.pegs.findIndex((stack) => stack.at(-1) === held);
           if (landed >= 0) {
-            ctx.audio.tone(
-              740 - held * 46,
-              600 - held * 36,
-              0.135,
-              0.07,
-              "sine",
-              0.07,
-            );
             if (!ctx.reducedMotion)
               q(`[data-move="${landed}"] .hn-base`).animate(
                 [
@@ -164,6 +174,15 @@ export async function create(ctx: GameContext): Promise<Game> {
         board.classList.toggle("hn-error", !!s.error && !help);
         q<HTMLButtonElement>("#hn-hint").disabled = help || !!variant;
         q("#hn-left").textContent = String(distance(stage, s.pegs));
+        if (stage.journey)
+          model.forEach((stack, i) => {
+            const matched =
+              stack.length === s.pegs[i].length &&
+              stack.every((d, j) => s.pegs[i][j] === d);
+            const target = q(`[data-model="${i}"]`);
+            target.classList.toggle("hn-matched", matched);
+            target.querySelector("i")!.textContent = matched ? "✓" : "";
+          });
         if (help) {
           hint = undefined;
           held = -1;
@@ -211,12 +230,12 @@ export async function create(ctx: GameContext): Promise<Game> {
     table = controller;
     const wrap = q(".table-wrap");
     const title = stageTitle(ctx, stage);
-    q(".tabletop").dataset.path = String(stage.mode.id);
+    q(".tabletop").style.setProperty("--scene", landscapes[stage.mode.id - 1]);
     wrap.insertAdjacentHTML(
       "afterbegin",
       `<div class="hn-overview">
     <div class="hn-heading"><div><strong>${title}</strong><span>${stage.mode.path[lang]}</span></div>
-    ${variant ? "" : `<button id="hn-stages" aria-haspopup="dialog">${t("Menu", "Menú")} ▾</button>`}</div>
+    ${variant ? "" : `<button id="hn-stages" aria-haspopup="dialog">${t("Levels", "Niveles")} ▾</button>`}</div>
     <div class="hn-stats"><span>${t("Minimum", "Mínimo")} <b>${min}</b></span><span>${t("Left", "Faltan")} <b id="hn-left"></b></span><span>${t("Best", "Récord")} <b>${best ?? "—"}</b></span></div></div>`,
     );
     q("#rules").insertAdjacentHTML(
@@ -225,7 +244,9 @@ export async function create(ctx: GameContext): Promise<Game> {
     );
     q(".readout").insertAdjacentHTML(
       "beforebegin",
-      `<div class="hn-goal">${t("Build the tower on C", "Monta la torre en C")}<span>${t("Small discs on top of larger ones", "Los discos pequeños van encima de los grandes")}</span></div>`,
+      stage.journey
+        ? `<div class="hn-goal hn-model"><span>${t("Goal · bottom to top", "Meta · de abajo arriba")}</span><div>${model.map((stack, i) => `<div data-model="${i}">${posts[i]}<i></i>${stack.map((d) => `<b class="r${d}">${d}</b>`).join("") || "–"}</div>`).join("")}</div></div>`
+        : `<div class="hn-goal">${t("Build the tower on C", "Monta la torre en C")}<span>${t("Small discs on top of larger ones", "Los discos pequeños van encima de los grandes")}</span></div>`,
     );
     menu = challengeMenu(
       ctx,
@@ -234,6 +255,7 @@ export async function create(ctx: GameContext): Promise<Game> {
         void mount(s);
       },
       leave,
+      landscapes,
     );
     if (!variant) q("#hn-stages").onclick = openMenu;
     q("#hn-hint").onclick = () => {
@@ -245,7 +267,7 @@ export async function create(ctx: GameContext): Promise<Game> {
       if (state.pick >= 0 && state.pick !== step.from) select(state.pick);
       if (state.pick < 0) select(step.from);
       hint = step;
-      ctx.audio.tone(640, 920, 0.12, 0.065, "sine");
+      ctx.audio.tone(440, 523, 0.14, 0.045, "sine");
       q(".tabletop").classList.remove("hn-error");
       q(`[data-move="${step.to}"]`).classList.add("hn-tip");
       q(".readout strong").textContent =
@@ -273,6 +295,28 @@ export async function create(ctx: GameContext): Promise<Game> {
     },
     update(dt) {
       table.update(dt);
+      const { input } = ctx;
+      if (input.method !== "pad" || !input.edges.size) return;
+      if (input.tap("use") && !variant && !menu?.sheet.open) {
+        openMenu();
+        return;
+      }
+      const controls = menu?.sheet.open ? menu.sheet : q(".table-wrap");
+      const buttons = Array.from(
+        controls.querySelectorAll<HTMLButtonElement>("button:enabled"),
+      ).filter((b) => b.offsetWidth);
+      const current = buttons.indexOf(
+        document.activeElement as HTMLButtonElement,
+      );
+      const direction =
+        Number(input.tap("right") || input.tap("down")) -
+        Number(input.tap("left") || input.tap("up"));
+      const target =
+        current < 0
+          ? (buttons.find((b) => b.hasAttribute("data-move")) ?? buttons[0])
+          : buttons[(current + direction + buttons.length) % buttons.length];
+      target?.focus();
+      if (input.tap("boost")) target?.click();
     },
     resize(dpr) {
       table.resize(dpr);
@@ -317,7 +361,9 @@ export async function create(ctx: GameContext): Promise<Game> {
           stageTitle(ctx, stage),
           moves === minimum(stage)
             ? t("Perfect!", "¡Perfecto!")
-            : t("Tower complete", "Torre completa"),
+            : stage.journey
+              ? t("Pattern complete", "Figura completa")
+              : t("Tower complete", "Torre completa"),
           moves +
             t(" moves", " jugadas") +
             " · " +
