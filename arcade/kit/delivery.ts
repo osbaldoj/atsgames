@@ -1,4 +1,5 @@
 // One pending snapshot per run. Acknowledgements may arrive out of order.
+import { testing } from "./testing";
 const prefix = "ats.arcade.pending.";
 const lifetime = 24 * 60 * 60 * 1000;
 const retryDelay = 30000;
@@ -73,6 +74,7 @@ export function delivery(
     }
   }
   function flush() {
+    if (testing()) return;
     const queue = pending();
     if (!navigator.onLine || !queue.length) return;
     const [next] = queue;
@@ -88,7 +90,7 @@ export function delivery(
   return {
     flush,
     send(snapshot: Snapshot) {
-      if (snapshot.actor !== consent()) return;
+      if (testing() || snapshot.actor !== consent()) return;
       const key = prefix + snapshot.run;
       const item = {
         body: JSON.stringify(snapshot),

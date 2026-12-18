@@ -56,7 +56,7 @@ export function trusted(req, url) {
     !url.search &&
     req.headers.get("Sec-GPC") !== "1" &&
     req.headers.get("DNT") !== "1" &&
-    !/bot|crawler|spider|headless|playwright|curl|wget/i.test(
+    !/atsreleasecheck|ats-qa|bot|crawler|spider|headless|playwright|curl|wget/i.test(
       req.headers.get("User-Agent") || "",
     )
   );
@@ -145,6 +145,14 @@ export async function popular(env) {
 
 export async function expire(db) {
   await db.batch([
+    ...["sh_marks", "sh_discovery", "sh_audience_daily"].map((table) =>
+      db.prepare(
+        "DELETE FROM " + table + " WHERE day<date('now','+8 hours','-34 days')",
+      ),
+    ),
+    db.prepare(
+      "DELETE FROM sh_traffic WHERE day<date('now','+8 hours','-89 days')",
+    ),
     db.prepare("DELETE FROM audience_daily WHERE day<date('now','-34 days')"),
     db.prepare("DELETE FROM plays WHERE day<date('now','-34 days')"),
     db.prepare("DELETE FROM traffic WHERE day<date('now','-89 days')"),

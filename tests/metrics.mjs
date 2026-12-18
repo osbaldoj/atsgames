@@ -6,6 +6,8 @@ import { collect, popular } from "../worker/metrics/collector.mjs";
 const db = new DatabaseSync(":memory:");
 db.exec(readFileSync("worker/metrics/001.sql", "utf8"));
 db.exec(readFileSync("worker/metrics/003.sql", "utf8"));
+for (const file of ["002", "004", "004"])
+  db.exec(readFileSync("worker/metrics/" + file + ".sql", "utf8"));
 const limit = { limit: async () => ({ success: true }) };
 const env = {
   METRICS: {
@@ -154,6 +156,27 @@ for (const [kind, seconds] of [
 ])
   assert.equal((await basic({ ...start, kind, seconds })).status, 204);
 assert.equal(read().length, 1);
+const sh = db.prepare("SELECT * FROM sh_audience_daily").get();
+assert.equal(sh.seconds, 29);
+assert.equal(sh.starts, 2);
+assert.equal(
+  db.prepare("SELECT count(*) n FROM sh_plays").get().n,
+  db.prepare("SELECT count(*) n FROM plays").get().n,
+);
+const consent = { "X-ATS-Totals": "opt-in" };
+for (const kind of ["effective", "replay", "engaged", "early"]) {
+  assert.equal((await basic({ ...start, kind }, "XX", consent)).status, 204);
+  assert.equal(
+    (await basic({ ...start, kind }, "XX", { ...consent, DNT: "1" })).status,
+    403,
+  );
+  assert.equal(
+    (await basic({ ...start, kind }, "XX", { ...consent, "Sec-GPC": "1" }))
+      .status,
+    403,
+  );
+}
+assert.equal(db.prepare("SELECT sum(hits) n FROM sh_marks").get().n, 4);
 const [{ day, ...total }] = read();
 assert.deepEqual(total, {
   game: "snake",

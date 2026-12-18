@@ -4,6 +4,7 @@
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
+import { qaAgent } from "../arcade/qa/testing-agent.mjs";
 import { chromium, webkit } from "playwright";
 const base = new URL(process.env.BASE || "http://127.0.0.1:8787").origin;
 const out = join(
@@ -174,6 +175,7 @@ async function verify(engine) {
   const results = [];
   try {
     const c = await b.newContext({
+      ...(base.startsWith("https:")?await qaAgent(b):{}),
       viewport: mobile
         ? { width: 390, height: 844 }
         : { width: 1366, height: 768 },

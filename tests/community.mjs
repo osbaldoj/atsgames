@@ -3,7 +3,7 @@ import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 const db = new DatabaseSync(":memory:");
-for (const file of ["001", "002", "002"])
+for (const file of ["001", "002", "002", "003", "004"])
   db.exec(readFileSync("worker/metrics/" + file + ".sql", "utf8"));
 let allow = true;
 const limiter = { limit: () => ({ success: allow }) };
@@ -97,6 +97,12 @@ assert.equal(
 );
 assert.equal((await send(event, "discovery", { "Sec-GPC": "1" })).status, 403);
 assert.equal(db.prepare("select hits from discovery").get().hits, 2);
+assert.equal(db.prepare("select hits from sh_discovery").get().hits, 2);
+assert.equal(db.prepare("select count(*) n from sh_ratings").get().n, 2);
+assert.equal(
+  (await send({ ...event, name: "detail" }, "discovery")).status,
+  204,
+);
 const fromX = { ...event, name: "referral_start", source: "x" };
 for (const name of [
   "referral_start",

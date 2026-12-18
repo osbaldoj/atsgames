@@ -1,4 +1,5 @@
 import type { Copy } from "../kit/core";
+import { testing } from "../kit/testing";
 import { icon } from "./ui";
 import { device, token } from "../kit/measurement";
 export type Rating = {
@@ -133,6 +134,13 @@ export function rating(
   }
   buttons.forEach((button, i) => {
     button.onclick = () => {
+      if (testing()) {
+        status.textContent = t(
+          "Developer mode · Vote not sent",
+          "Modo desarrollador · Voto sin enviar",
+        );
+        return;
+      }
       if (pending.has(id) || Number(read(id)) === i + 1) return;
       const task = submit(id, i + 1, track).finally(() => pending.delete(id));
       pending.set(id, task);

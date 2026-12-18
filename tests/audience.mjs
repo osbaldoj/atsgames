@@ -41,6 +41,26 @@ assert.equal(
   output.reduce((n, row) => n + row.seconds, 0),
   43200,
 );
+for (const kind of ["effective", "engaged"])
+  assert.equal(output.filter((x) => x.kind === kind).length, 1);
+output.length = 0;
+active = 0;
+const repeat = anonymousRound("snake", () => active, true);
+repeat("game_start", true);
+active = 10;
+repeat("fps", true);
+navigator.onLine = false;
+active = 12;
+repeat("game_abandoned", true);
+active = 1000;
+navigator.onLine = true;
+repeat("game_resume", true);
+repeat("game_exit", true);
+assert.deepEqual(
+  output.map((x) => x.kind),
+  ["start", "replay", "effective", "early", "exit"],
+);
+assert.equal(output.at(-1).seconds, 12);
 console.log(
   "12 simulated hours, late policy, pauses, offline gap and terminal deduplication passed",
 );

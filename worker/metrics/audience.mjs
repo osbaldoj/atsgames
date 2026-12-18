@@ -11,13 +11,18 @@ function device(agent) {
   if (/ipad|tablet|android(?!.*mobile)/i.test(agent)) return "tablet";
   return /mobile|iphone|ipod/i.test(agent) ? "mobile" : "desktop";
 }
+const marks = new Set(["effective", "engaged", "early", "replay"]);
+const milestone = `INSERT INTO sh_marks(day,game,device,kind,hits)
+ SELECT date('now','+8 hours'),?,?,?,1 WHERE (SELECT value FROM settings WHERE key='enabled')='1'
+ ON CONFLICT DO UPDATE SET hits=hits+1`;
 function valid(data) {
   return (
     data &&
     Object.keys(data).length === 3 &&
     typeof data.game === "string" &&
     /^[a-z][a-z0-9-]{0,60}$/.test(data.game) &&
-    ["start", "time", "end", "exit"].includes(data.kind) &&
+    (["start", "time", "end", "exit"].includes(data.kind) ||
+      (marks.has(data.kind) && data.seconds === 0)) &&
     Number.isInteger(data.seconds) &&
     data.seconds >= 0 &&
     data.seconds <= 86400 &&
@@ -38,7 +43,12 @@ export async function audience(req, env) {
   );
   if (req.method === "GET") return Response.json({ automatic }, { headers });
   if (
-    !automatic ||
+    !(
+      automatic ||
+      (env.METRICS &&
+        trusted(req, url) &&
+        req.headers.get("X-ATS-Totals") === "opt-in")
+    ) ||
     req.method !== "POST" ||
     req.headers.get("Origin") !== url.origin ||
     req.headers.get("Content-Type") !== "application/json"
@@ -53,6 +63,12 @@ export async function audience(req, env) {
     if (!Object.hasOwn(await catalog(env, url), game)) return reply(400);
     if (!(await env.AUDIENCE_LIMIT.limit({ key: game })).success)
       return reply(429);
+    if (marks.has(kind)) {
+      await env.METRICS.prepare(milestone)
+        .bind(game, device(req.headers.get("User-Agent") || ""), kind)
+        .run();
+      return reply(204);
+    }
     await env.METRICS.prepare(add)
       .bind(
         game,

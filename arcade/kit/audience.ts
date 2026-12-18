@@ -1,5 +1,4 @@
 import type { EventName } from "./telemetry";
-
 const endpoint = "/games/audience";
 const options: RequestInit = {
   credentials: "omit",
@@ -19,43 +18,80 @@ export async function automaticAllowed() {
   }
 }
 
-// Only the active round lives in memory. An ambiguous response must never
-// be retried because daily counters have no per-player or per-run keys.
-export function anonymousRound(game: string, elapsed: () => number) {
+type Kind =
+  | "start"
+  | "time"
+  | "end"
+  | "exit"
+  | "effective"
+  | "engaged"
+  | "early"
+  | "replay";
+// Only buffer unsent anonymous increments in memory. Never retry an ambiguous POST.
+export function anonymousRound(
+  game: string,
+  elapsed: () => number,
+  restart = false,
+  explicit = false,
+) {
   let started = false,
     closed = false,
     reported = 0,
-    sentStart = false;
-  function send(kind: "start" | "time" | "end" | "exit", seconds: number) {
+    sentStart = false,
+    qualified = false,
+    long = false;
+  function send(kind: Kind, seconds = 0) {
     void fetch(endpoint, {
       ...options,
       method: "POST",
-      headers: { "Content-Type": "application/json" },
       keepalive: true,
+      headers: {
+        "Content-Type": "application/json",
+        ...(explicit ? { "X-ATS-Totals": "opt-in" } : {}),
+      },
       body: JSON.stringify({ game, kind, seconds }),
     }).catch(() => {});
   }
+  let final: { name: EventName; seconds: number } | undefined;
   return (name: EventName, allowed: boolean) => {
-    if (closed) return;
+    if (closed) return true;
     if (name === "game_start") started = true;
-    const terminal =
-      name === "game_end" ||
-      name === "game_abandoned" ||
-      name === "game_error" ||
-      name === "game_exit";
-    if (terminal) closed = true;
-    if (!allowed || !started || !navigator.onLine) return;
+    if (!started) return false;
+    const seconds = Math.max(0, Math.floor(elapsed()));
+    if (
+      !final &&
+      ["game_end", "game_abandoned", "game_error", "game_exit"].includes(name)
+    )
+      final = { name, seconds };
+    if (!allowed || !navigator.onLine) return false;
     if (!sentStart) {
-      send("start", 0);
+      send("start");
       sentStart = true;
+      if (restart) send("replay");
     }
-    if (!terminal && name !== "game_pause" && name !== "fps") return;
-    const delta = Math.min(86400, Math.floor(elapsed()) - reported);
-    if (!terminal && delta < (name === "game_pause" ? 1 : 20)) return;
-    reported += Math.max(0, delta);
-    send(
-      terminal ? (name === "game_end" ? "end" : "exit") : "time",
-      Math.max(0, delta),
-    );
+    const time = final?.seconds ?? seconds;
+    if (!qualified && time >= 10) {
+      send("effective");
+      qualified = true;
+    }
+    if (!long && time > 120) {
+      send("engaged");
+      long = true;
+    }
+    const delta = Math.max(0, Math.min(86400, time - reported));
+    if (final) {
+      closed = true;
+      if (final.name === "game_abandoned" && time < 30) send("early");
+      send(final.name === "game_end" ? "end" : "exit", delta);
+      return true;
+    }
+    if (
+      (name === "game_pause" && delta >= 1) ||
+      (name === "fps" && delta >= 20)
+    ) {
+      reported += delta;
+      send("time", delta);
+    }
+    return false;
   };
 }

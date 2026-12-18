@@ -1,4 +1,5 @@
 // Intercept every write. This suite never submits a real vote.
+import { qaAgent } from "./testing-agent.mjs";
 import { chromium, webkit } from "playwright";
 import { mkdir } from "node:fs/promises";
 import assert from "node:assert/strict";
@@ -46,6 +47,7 @@ const menus = {
 const failures = [];
 try {
   const ctx = await b.newContext({
+    ...(live ? await qaAgent(b) : {}),
     isMobile: mobile,
     hasTouch: true,
     viewport: mobile

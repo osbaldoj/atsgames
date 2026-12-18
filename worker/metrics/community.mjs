@@ -2,7 +2,7 @@ import channels from "../../arcade/referrals.json" with { type: "json" };
 import site from "../../content/site.json" with { type: "json" };
 const hosts = [site.domain, site.domain.replace("://", "://www.")];
 const events = new Set(
-  "impression click start banner surprise search zero category filter sort favorite unfavorite vote revote continue device pad nav".split(
+  "impression click detail start banner surprise search zero category filter sort favorite unfavorite vote revote continue device pad nav".split(
     " ",
   ),
 );
@@ -68,7 +68,7 @@ export async function community(req, env, ctx) {
       !hosts.includes(u.origin) ||
       req.headers.get("Origin") !== u.origin ||
       req.headers.get("Content-Type") !== "application/json" ||
-      /bot|crawler|headless|playwright|curl|wget|spider/i.test(
+      /atsreleasecheck|ats-qa|bot|crawler|headless|playwright|curl|wget|spider/i.test(
         req.headers.get("User-Agent") || "",
       )
     )

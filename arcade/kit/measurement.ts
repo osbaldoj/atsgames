@@ -1,4 +1,5 @@
 import { anonymousRound, automaticAllowed } from "./audience";
+import { testing } from "./testing";
 import { delivery } from "./delivery";
 import { referralChannel } from "./referral";
 import { domain } from "../../content/site.json";
@@ -13,7 +14,9 @@ export function token() {
     v.toString(16).padStart(2, "0"),
   ).join("");
 }
-function choice(): { actor: string; until: number } | undefined {
+function choice():
+  | { actor: string; until: number; basic?: boolean }
+  | undefined {
   try {
     const value = JSON.parse(localStorage.getItem(preference) || "null");
     if (value?.actor === "") return value;
@@ -55,6 +58,7 @@ export function measurement(
 ) {
   const enabled =
     production &&
+    !testing() &&
     origins.includes(location.origin) &&
     !navigator.webdriver &&
     !(navigator as Navigator & { globalPrivacyControl?: boolean })
@@ -67,17 +71,32 @@ export function measurement(
   let anonymous: ReturnType<typeof anonymousRound> | undefined;
   let automatic = false;
   let policy: Promise<void> | undefined;
+  const waiting = new Set<ReturnType<typeof anonymousRound>>();
+  function reconnect() {
+    const selection = choice();
+    if (disabledHere || testing() || (selection && !selection.basic)) return;
+    if (!selection?.basic && !automatic) return;
+    for (const finish of waiting)
+      if (finish("game_resume", true)) waiting.delete(finish);
+    anonymous?.("game_resume", true);
+  }
   function checkPolicy() {
     return (policy ??= automaticAllowed().then((allowed) => {
       automatic = allowed;
-      if (automatic && !disabledHere && !choice())
-        anonymous?.("game_resume", true);
+      reconnect();
     }));
   }
   if (enabled) {
     if (!choice()) void checkPolicy();
+    window.addEventListener("online", () => {
+      if (!choice() && !automatic) {
+        policy = undefined;
+        void checkPolicy();
+      } else reconnect();
+    });
     window.addEventListener("storage", (e) => {
-      if (e.key === preference || e.key === null) {
+      if (e.key === preference || e.key === null || testing()) {
+        waiting.clear();
         anonymous = undefined;
         play = undefined;
       }
@@ -120,11 +139,13 @@ export function measurement(
     queue?.send(play);
   }
   function begin(game: string, restart: boolean) {
-    if (!enabled) return;
+    if (!enabled || testing()) return;
     count = total = lastTime = 0;
     const selection = choice();
     anonymous =
-      !disabledHere && !selection ? anonymousRound(game, elapsed) : undefined;
+      !disabledHere && (!selection || selection.basic)
+        ? anonymousRound(game, elapsed, restart, !!selection?.basic)
+        : undefined;
     const actor = disabledHere ? undefined : selection?.actor;
     play = actor ? newPlay(game, actor, restart) : undefined;
   }
@@ -132,9 +153,25 @@ export function measurement(
     name: EventName,
     fields: Record<string, string | number | boolean>,
   ) {
+    if (!enabled || (!anonymous && !play) || testing()) return;
     if (anonymous) {
-      if (choice() || disabledHere) anonymous = undefined;
-      else anonymous(name, automatic);
+      const selection = choice();
+      if ((selection && !selection.basic) || disabledHere)
+        anonymous = undefined;
+      else {
+        const done = anonymous(name, automatic || !!selection?.basic);
+        if (done) anonymous = undefined;
+        else if (
+          ["game_end", "game_abandoned", "game_error", "game_exit"].includes(
+            name,
+          )
+        ) {
+          if (waiting.size >= 32)
+            waiting.delete(waiting.values().next().value!);
+          waiting.add(anonymous);
+          anonymous = undefined;
+        }
+      }
     }
     if (!play) return;
     if (name === "game_exit") {
@@ -189,14 +226,18 @@ export function measurement(
       });
       return;
     }
-    const basic = !current && automatic;
+    const basic = !!current?.basic || (!current && automatic);
     const note = document.createElement("aside");
     note.className = "measure-choice";
     const explanation = t(
-      "Optional detailed reports for adults include a 32-day browser code to measure return visits.",
-      "Los informes detallados opcionales para adultos usan un código de navegador durante 32 días para medir visitas recurrentes.",
+      "Daily totals count starts, active play, replays and outcomes without a player ID for 35 days. Optional detailed reports for adults include a 32-day browser code to measure return visits.",
+      "Los totales diarios suman inicios, actividad, repeticiones y resultados durante 35 días sin identificar al jugador. Los informes detallados opcionales para adultos usan un código de navegador durante 32 días para medir visitas recurrentes.",
     );
-    const compact = basic && !force && root.previousElementSibling?.classList.contains("game-more");
+    const compact =
+      automatic &&
+      basic &&
+      !force &&
+      root.previousElementSibling?.classList.contains("game-more");
     note.innerHTML = `<div><strong>${t("Game statistics", "Estadísticas de juego")}</strong>
  <p>${compact ? t("We count starts, results and active time daily by game and device type for 35 days without a player ID.", "Sumamos inicios, resultados y tiempo activo por día, juego y tipo de dispositivo durante 35 días, sin identificarte.") : automatic ? t("To improve the games we add up starts, outcomes and active time by game and device type each day for 35 days, without a player ID. You can turn this off in Settings.", "Para mejorar los juegos sumamos inicios, resultados y tiempo activo por día, juego y tipo de dispositivo durante 35 días, sin identificar al jugador. Puedes desactivarlo en Ajustes.") : ""} ${force || !automatic ? explanation : ""}</p>
  <details><summary>${t("Privacy and data", "Privacidad y datos")}</summary>
@@ -204,8 +245,8 @@ export function measurement(
     if (enabled) {
       const actions = document.createElement("div");
       const choices = [
-        ["deny", t("Turn off", "Desactivar"), current?.actor === ""],
-        ...(force && automatic
+        ["deny", t("Turn off", "Desactivar"), current?.actor === "" && !basic],
+        ...(force || !automatic
           ? [["basic", t("Daily totals", "Totales diarios"), basic] as const]
           : []),
         ...(force || !automatic
@@ -230,9 +271,14 @@ export function measurement(
         button.onclick = () => {
           play = undefined;
           anonymous = undefined;
+          waiting.clear();
           disabledHere = mode === "deny";
           try {
-            if (mode === "basic") localStorage.removeItem(preference);
+            if (mode === "basic")
+              localStorage.setItem(
+                preference,
+                JSON.stringify({ actor: "", until: 0, basic: true }),
+              );
             else
               localStorage.setItem(
                 preference,
@@ -271,7 +317,13 @@ export function measurement(
     filtered = false,
     returning = false,
   ) {
-    if (disabledHere || !enabled || !navigator.onLine || !choice()?.actor)
+    if (
+      disabledHere ||
+      !enabled ||
+      testing() ||
+      !navigator.onLine ||
+      !choice()?.actor
+    )
       return;
     if (name === "start" || name === "surprise") referral(name, game);
     postDiscovery(name, game, n, source, filtered, returning);
@@ -304,6 +356,11 @@ export function measurement(
     }).catch(() => {});
   }
   function status() {
+    if (testing())
+      return t(
+        "Developer mode · Reports off",
+        "Modo desarrollador · Informes desactivados",
+      );
     if (!enabled)
       return t(
         "Analytics disabled in this browser",
@@ -311,7 +368,7 @@ export function measurement(
       );
     const value = choice();
     if (disabledHere) return t("Sharing disabled", "Estadísticas desactivadas");
-    if (!value && automatic)
+    if (value?.basic || (!value && automatic))
       return t("Daily totals only", "Solo totales diarios");
     if (!value)
       return t(

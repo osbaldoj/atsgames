@@ -7,6 +7,7 @@ import {
 } from "./metadata.mjs";
 import { mountCatalog } from "./catalog/controller";
 import { rating } from "./catalog/ratings";
+import { testingControl } from "./kit/testing";
 import { rateButton } from "./kit/rate";
 import { badges as deviceBadges, brand } from "./catalog/ui";
 import { checkpoint } from "./kit/progress";
@@ -243,6 +244,7 @@ function settings() {
  <p>${t("Your scores and settings stay on this device.", "Tus récords y ajustes se guardan en este dispositivo.")}</p>`);
   dialog.insertAdjacentHTML("beforeend", action("activity", t("My play time", "Mi tiempo de juego")));
   q("#activity").onclick = myActivity;
+  testingControl(dialog, t);
   reports.preferences(dialog, true);
   const manager = q("#manage-downloads");
   if (manager)
@@ -636,6 +638,7 @@ function list(item: Listing, quick?: MouseEvent) {
     history.replaceState(null, "", query);
   }
   const g = mode ? { ...item, ...mode } : item;
+  if (!quick) track("detail", item.id);
   const special = challenge(g, query);
   const mission =
     special?.kind === "daily"

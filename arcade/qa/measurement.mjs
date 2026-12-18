@@ -157,6 +157,28 @@ for (const engine of [chromium, webkit]) {
     await page.goto(base + "/games/bin/titles.json");
     await page.evaluate(() => localStorage.clear());
     await page.goto(base + "/games/fruit-merge/");
+    await page.click('[data-measure="basic"]');
+    await openFruit();
+    assert.equal(anonymous.at(-2).kind, "start");
+    assert.equal(payloads.length, 0);
+    await page.goto(base + "/games/fruit-merge/");
+    await page.click("#settings");
+    await page.click("dialog #internal-testing >> xpath=../.. >> summary");
+    await page.click("#internal-testing");
+    await page.waitForFunction(
+      () => localStorage.getItem("ats.arcade.internal.v1") === "1",
+    );
+    await page.evaluate(() => {
+      for (const k of Object.keys(localStorage))
+        if (!["ats.arcade.internal.v1", "ats.arcade.measure.v1"].includes(k))
+          localStorage.removeItem(k);
+    });
+    const beforeQA = anonymous.length;
+    await openFruit();
+    assert.equal(anonymous.length, beforeQA);
+    await page.goto(base + "/games/bin/titles.json");
+    await page.evaluate(() => localStorage.clear());
+    await page.goto(base + "/games/fruit-merge/");
     await page.click('[data-measure="allow"]');
     automatic = true;
     await page.click("#play");
@@ -272,7 +294,7 @@ for (const engine of [chromium, webkit]) {
     await page.evaluate(() => window.dispatchEvent(new Event("online")));
     await play();
     assert.equal(payloads.length, count);
-    assert.equal(anonymous.length, last);
+    assert.equal(anonymous.length, beforeQA);
     assert.deepEqual(errors, []);
     console.log(
       engine.name(),

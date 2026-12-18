@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { qaAgent } from "./testing-agent.mjs";
 import { chromium, webkit } from "playwright";
 import { mkdir } from "node:fs/promises";
 const base = process.env.BASE ?? "http://localhost:8918";
@@ -12,6 +13,7 @@ for (const engine of [chromium, webkit]) {
   const mobile = engine === webkit;
   try {
     const page = await browser.newPage({
+      ...(live ? await qaAgent(browser) : {}),
       viewport: mobile
         ? { width: 390, height: 844 }
         : { width: 1348, height: 850 },

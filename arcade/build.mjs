@@ -376,7 +376,7 @@ if (visibility.closedCollections.some(id => seen.has(id) || !/^[a-z0-9-]+$/.test
   throw Error("Invalid collection redirect");
 await fs.writeFile(process.argv[2]+"/_redirects", visibility.closedCollections.flatMap(id =>
   ["/games/"+id+" /games/ 302", "/games/"+id+"/ /games/ 302"]).join("\n")+"\n");
-await fs.writeFile(root + "/bin/titles.json",JSON.stringify(Object.fromEntries(playable.map(g=>[g.id,{title:g.title,version:String(g.version ?? "1.0")}]))))
+await fs.writeFile(root + "/bin/titles.json",JSON.stringify(Object.fromEntries(playable.map(g=>[g.id,{title:g.title,version:String(g.version ?? "1.0"),listed:visible.has(g.id)}]))))
 for (const child of games.filter((g) => g.mode?.parent)) {
   const parent = catalog.find((g) => g.id === child.mode.parent);
   if (

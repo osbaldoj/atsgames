@@ -1,3 +1,4 @@
+import { qaAgent } from "./testing-agent.mjs";
 import { chromium, webkit } from "playwright";
 import assert from "node:assert/strict";
 import { readFile, mkdir } from "node:fs/promises";
@@ -69,6 +70,7 @@ for (const engine of [chromium, webkit]) {
     b = await engine.launch(mobile ? {} : { channel: "chromium" });
   try {
     const context = await b.newContext({
+      ...(live ? await qaAgent(b) : {}),
       locale: "es-MX",
       viewport: mobile
         ? { width: 390, height: 844 }
