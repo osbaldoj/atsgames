@@ -925,8 +925,10 @@ window.onpopstate = () => {
   stop();
   list(findListing(routes, location.pathname.split("/")[2]) ?? catalog[0]);
 };
-window.addEventListener("pagehide", () => {
+window.addEventListener("pagehide", ({ persisted }) => {
   if (phase === "running") pause();
+  // A background tab or a BFCache entry can resume the same round.
+  if (!persisted && session && !ended) event("game_abandoned", { id: session.id });
 });
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) pause();

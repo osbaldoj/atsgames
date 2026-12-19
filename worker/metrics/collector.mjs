@@ -161,6 +161,7 @@ export async function expire(db) {
     db.prepare(
       "DELETE FROM sh_traffic WHERE day<date('now','+8 hours','-89 days')",
     ),
+    db.prepare("DELETE FROM round_times WHERE day<date('now','-34 days')"),
     db.prepare("DELETE FROM audience_daily WHERE day<date('now','-34 days')"),
     db.prepare("DELETE FROM plays WHERE day<date('now','-34 days')"),
     db.prepare("DELETE FROM traffic WHERE day<date('now','-89 days')"),

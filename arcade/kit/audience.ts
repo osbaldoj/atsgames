@@ -48,7 +48,7 @@ export function anonymousRound(
     sentStart = false,
     qualified = false,
     long = false;
-  function send(kind: Kind, seconds = 0, retry = true) {
+  function send(kind: Kind, seconds = 0, retry = true, duration?: number) {
     void fetch(endpoint, {
       ...options,
       method: "POST",
@@ -57,7 +57,7 @@ export function anonymousRound(
         "Content-Type": "application/json",
         ...(explicit ? { "X-ATS-Totals": "opt-in" } : {}),
       },
-      body: JSON.stringify({ game, kind, seconds }),
+      body: JSON.stringify({ game, kind, seconds, duration }),
     })
       .then((response) => {
         if (kind !== "start") return;
@@ -107,7 +107,13 @@ export function anonymousRound(
     if (final) {
       closed = true;
       if (final.name === "game_abandoned" && time < 30) send("early");
-      send(final.name === "game_end" ? "end" : "exit", delta);
+      // The last increment belongs to daily totals. Only confirmed outcomes
+      // also supply the whole active duration for the per-round distribution.
+      const duration =
+        final.name === "game_end" || final.name === "game_abandoned"
+          ? Math.min(86400, time)
+          : undefined;
+      send(final.name === "game_end" ? "end" : "exit", delta, true, duration);
       return true;
     }
     if (

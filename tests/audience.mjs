@@ -11,7 +11,12 @@ globalThis.fetch = async (url, options) => {
   assert.equal(options.credentials, "omit");
   assert.equal(options.referrerPolicy, "no-referrer");
   const row = JSON.parse(options.body);
-  assert.deepEqual(Object.keys(row).sort(), ["game", "kind", "seconds"]);
+  assert.deepEqual(
+    Object.keys(row).sort(),
+    ["end", "exit"].includes(row.kind)
+      ? ["duration", "game", "kind", "seconds"]
+      : ["game", "kind", "seconds"],
+  );
   output.push(row);
   return new Response(null, { status: 204 });
 };
@@ -36,6 +41,8 @@ report("game_abandoned", true);
 report("game_exit", true);
 assert.equal(output.filter((x) => x.kind === "start").length, 1);
 assert.equal(output.filter((x) => x.kind === "end").length, 1);
+assert.equal(output.at(-1).duration, 43200);
+assert(output.at(-1).seconds < 20);
 assert.equal(output.filter((x) => x.kind === "exit").length, 0);
 assert.equal(
   output.reduce((n, row) => n + row.seconds, 0),
@@ -61,6 +68,7 @@ assert.deepEqual(
   ["start", "replay", "effective", "early", "exit"],
 );
 assert.equal(output.at(-1).seconds, 12);
+assert.equal(output.at(-1).duration, 12);
 console.log(
   "12 simulated hours, late policy, pauses, offline gap and terminal deduplication passed",
 );

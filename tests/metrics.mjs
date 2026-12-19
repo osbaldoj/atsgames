@@ -6,11 +6,14 @@ import { collect, popular } from "../worker/metrics/collector.mjs";
 const db = new DatabaseSync(":memory:");
 db.exec(readFileSync("worker/metrics/001.sql", "utf8"));
 db.exec(readFileSync("worker/metrics/003.sql", "utf8"));
-for (const file of ["002", "004", "004"])
+for (const file of ["002", "004", "004", "005", "005"])
   db.exec(readFileSync("worker/metrics/" + file + ".sql", "utf8"));
 const limit = { limit: async () => ({ success: true }) };
 const env = {
   METRICS: {
+    batch(statements) {
+      return statements.map((s) => s.run());
+    },
     prepare(sql) {
       return {
         bind(...args) {
@@ -155,6 +158,12 @@ for (const changes of [
   { seconds: 1 },
   { kind: "exit", seconds: -1 },
   { kind: "time", seconds: 0 },
+  { duration: 0 },
+  { kind: "time", seconds: 1, duration: 1 },
+  { kind: "end", seconds: 5, duration: 4 },
+  { kind: "exit", duration: 86401 },
+  { kind: "exit", duration: 1.5 },
+  { kind: "exit", duration: 1, actor: "x" },
 ])
   assert.equal((await basic({ ...start, ...changes })).status, 400);
 const read = () => db.prepare("SELECT * FROM audience_daily").all();
@@ -220,3 +229,43 @@ for (const table of ["audience_daily", "sh_audience_daily"]) {
   assert.equal(row.seconds, 35);
   assert.equal(row.device, "mobile");
 }
+const times = () =>
+  db.prepare("SELECT * FROM round_times ORDER BY lower_seconds").all();
+assert.equal(times().length, 0);
+const end = { ...fruit, kind: "end", seconds: 2, duration: 37 };
+db.exec("UPDATE settings SET value='0' WHERE key='enabled'");
+assert.equal((await basic(end)).headers.get("X-ATS-Recorded"), "0");
+assert.equal(times().length, 0);
+db.exec("UPDATE settings SET value='1' WHERE key='enabled'");
+assert.equal((await basic(end, "CN", consent)).status, 204);
+assert.equal(
+  db
+    .prepare("SELECT seconds FROM audience_daily WHERE game='fruit-merge'")
+    .get().seconds,
+  37,
+);
+for (const duration of [
+  0, 59, 60, 299, 300, 599, 600, 1799, 1800, 3599, 3600, 43200,
+]) {
+  assert.equal(
+    (await basic({ ...fruit, kind: "exit", duration, seconds: 0 })).status,
+    204,
+  );
+}
+assert.deepEqual(
+  times()
+    .filter((x) => x.outcome === "exit")
+    .map((x) => [x.lower_seconds, x.rounds, x.total_seconds]),
+  [
+    [0, 2, 59],
+    [60, 2, 359],
+    [300, 2, 899],
+    [600, 2, 2399],
+    [1800, 2, 5399],
+    [3600, 2, 46800],
+  ],
+);
+assert.equal(times().find((x) => x.outcome === "end").total_seconds, 37);
+console.log(
+  "Confirmed active durations, separate daily deltas, privacy and all boundaries passed",
+);

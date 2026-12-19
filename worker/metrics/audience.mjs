@@ -15,10 +15,21 @@ const marks = new Set(["effective", "engaged", "early", "replay"]);
 const milestone = `INSERT INTO sh_marks(day,game,device,kind,hits)
  SELECT date('now','+8 hours'),?,?,?,1 WHERE (SELECT value FROM settings WHERE key='enabled')='1'
  ON CONFLICT DO UPDATE SET hits=hits+1`;
+const closeRound = `INSERT INTO round_times(day,sh_day,game,device,outcome,lower_seconds,rounds,total_seconds)
+ SELECT date('now'),date('now','+8 hours'),?,?,?,
+ (SELECT max(lower_seconds) FROM duration_bands WHERE lower_seconds<=?),1,?
+ WHERE (SELECT value FROM settings WHERE key='enabled')='1'
+ ON CONFLICT DO UPDATE SET rounds=rounds+1,total_seconds=total_seconds+excluded.total_seconds`;
 function valid(data) {
   return (
     data &&
-    Object.keys(data).length === 3 &&
+    (Object.hasOwn(data, "duration")
+      ? Object.keys(data).length === 4 &&
+        ["end", "exit"].includes(data.kind) &&
+        Number.isInteger(data.duration) &&
+        data.duration >= data.seconds &&
+        data.duration <= 86400
+      : Object.keys(data).length === 3) &&
     typeof data.game === "string" &&
     /^[a-z][a-z0-9-]{0,60}$/.test(data.game) &&
     (["start", "time", "end", "exit"].includes(data.kind) ||
@@ -69,16 +80,25 @@ export async function audience(req, env) {
         .run();
       return reply(204);
     }
-    const result = await env.METRICS.prepare(add)
-      .bind(
-        game,
-        device(req.headers.get("User-Agent") || ""),
-        +(kind === "start"),
-        +(kind === "end"),
-        +(kind === "exit"),
-        seconds,
-      )
-      .run();
+    const category = device(req.headers.get("User-Agent") || "");
+    const increment = env.METRICS.prepare(add).bind(
+      game,
+      category,
+      +(kind === "start"),
+      +(kind === "end"),
+      +(kind === "exit"),
+      seconds,
+    );
+    // Old clients have only a delta. Never interpret it as a full duration.
+    if (data.duration === undefined) return recorded(await increment.run());
+    const summary = env.METRICS.prepare(closeRound).bind(
+      game,
+      category,
+      kind,
+      data.duration,
+      data.duration,
+    );
+    const [result] = await env.METRICS.batch([increment, summary]);
     return recorded(result);
   } catch {
     return reply(503);

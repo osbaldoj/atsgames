@@ -137,6 +137,21 @@ for (const engine of [chromium, webkit]) {
     assert.equal(anonymous[1].kind, "time");
     assert(anonymous[1].seconds >= 1);
     assert.equal(anonymous.length, 2);
+    await page.evaluate(() =>
+      window.dispatchEvent(
+        new PageTransitionEvent("pagehide", { persisted: true }),
+      ),
+    );
+    assert.equal(anonymous.length, 2);
+    await page.evaluate(() =>
+      window.dispatchEvent(
+        new PageTransitionEvent("pagehide", { persisted: false }),
+      ),
+    );
+    await page.waitForTimeout(250);
+    assert.equal(anonymous.at(-1).kind, "exit");
+    assert.equal(anonymous.at(-1).duration, anonymous[1].seconds);
+    assert.equal(anonymous.at(-1).seconds, 0);
     assert.deepEqual(await pending(), []);
     assert.equal(
       await page.evaluate(() => localStorage.getItem("ats.arcade.measure.v1")),

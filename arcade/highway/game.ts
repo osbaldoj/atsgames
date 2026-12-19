@@ -276,6 +276,7 @@ export async function create(ctx: GameContext): Promise<Game> {
     brakeTap = gasTap = 0;
     steer.reset();
     shop.hidden = !visible;
+    ctx.round?.(visible ? "pause" : "play");
     resetConfirm();
     garage.inert = visible;
     garage.setAttribute("aria-expanded", String(visible));
