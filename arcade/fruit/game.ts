@@ -145,6 +145,7 @@ export async function create(ctx: GameContext): Promise<Game> {
   const game = await mountGame(root, webBridge(ctx, scope.signal), {
     quit: () => ctx.quit?.(),
     rating: ctx.rate && [rateLabel(ctx.t), ctx.rate],
+    activity: ctx.activity && [ctx.t("Play time", "Mi tiempo"), ctx.activity, "plain"],
     round: ctx.round,
     fullscreen:
       full && document.fullscreenEnabled ? () => full.click() : undefined,

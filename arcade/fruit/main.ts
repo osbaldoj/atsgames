@@ -32,6 +32,7 @@ import {
 import { Rankings, boards, type Board, type Entry } from "./rankings";
 type WebHost = {
   rating?: [string, () => void];
+  activity?: [string, () => void, string];
   quit: () => void;
   round?: (state: "play" | "pause" | "end" | "reset") => void;
   fullscreen?: () => void;
@@ -690,6 +691,7 @@ export async function mountGame(
   function menu() {
     const b = board();
     const settingsAction: Action = [l.settings, settings];
+    const helpAction: Action = [l.how, help, "plain"];
     const list: (Action | Action[])[] = [
       [l.continue, resume, "green"],
       [
@@ -700,7 +702,7 @@ export async function mountGame(
       [l.tutorial, () => startTutorial(true)],
       trophy(menu),
       ...shareActions(menu),
-      [l.how, help, "plain"],
+      web?.activity ? [helpAction, web.activity] : helpAction,
     ];
     if (mayUndo()) list.splice(-1, 0, undoAction());
     if (web) {

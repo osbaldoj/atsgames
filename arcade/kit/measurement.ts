@@ -1,6 +1,6 @@
 import { anonymousRound, automaticAllowed } from "./audience";
 import { testing } from "./testing";
-import { delivery } from "./delivery";
+import { delivery, type Receipt } from "./delivery";
 import { referralChannel } from "./referral";
 import { domain } from "../../content/site.json";
 import type { Copy } from "./core";
@@ -65,12 +65,45 @@ export function measurement(
       .globalPrivacyControl &&
     navigator.doNotTrack !== "1";
   let disabledHere = false;
-  const queue = enabled
-    ? delivery(preference, () => (disabledHere ? undefined : choice()?.actor))
-    : undefined;
-  let anonymous: ReturnType<typeof anonymousRound> | undefined;
+  // Delivery feedback belongs to this open tab only. No history is uploaded.
+  let latest: { game: string; state: Receipt; run?: string } | undefined;
   let automatic = false;
   let policy: Promise<void> | undefined;
+  let policyResolved = false;
+  let unavailable = false;
+  let preferenceRevision = 0;
+  let retryAt = 0;
+  const retryMs = 15000;
+  let statusSlot: HTMLElement | undefined;
+  let activityButton: HTMLElement | undefined;
+  function refreshStatus() {
+    if (statusSlot?.isConnected) statusSlot.textContent = status();
+    if (activityButton?.isConnected) {
+      const local =
+        enabled && !testing() && !disabledHere && !automatic && !choice();
+      activityButton.textContent = local
+        ? t(
+            "Play time · Only on this device · Options",
+            "Tiempo de juego · Solo en este dispositivo · Opciones",
+          )
+        : t("My play time and statistics", "Mi tiempo de juego y estadísticas");
+    }
+  }
+  function receipt(current: typeof latest, state: Receipt) {
+    if (!current || latest !== current || current.state === "confirmed") return;
+    current.state = state;
+    refreshStatus();
+  }
+  const queue = enabled
+    ? delivery(
+        preference,
+        () => (disabledHere ? undefined : choice()?.actor),
+        (run, state) => {
+          if (latest?.run === run) receipt(latest, state);
+        },
+      )
+    : undefined;
+  let anonymous: ReturnType<typeof anonymousRound> | undefined;
   const waiting = new Set<ReturnType<typeof anonymousRound>>();
   function reconnect() {
     const selection = choice();
@@ -81,24 +114,41 @@ export function measurement(
     anonymous?.("game_resume", true);
   }
   function checkPolicy() {
+    if (choice() || disabledHere || testing() || Date.now() < retryAt)
+      return Promise.resolve();
     return (policy ??= automaticAllowed().then((allowed) => {
-      automatic = allowed;
+      policyResolved = allowed !== undefined;
+      unavailable = allowed === undefined;
+      automatic = allowed === true;
+      if (unavailable) {
+        policy = undefined;
+        retryAt = Date.now() + retryMs;
+      } else if (allowed === false && !choice()) {
+        waiting.clear();
+        anonymous = undefined;
+      }
       reconnect();
+      refreshStatus();
     }));
   }
   if (enabled) {
     if (!choice()) void checkPolicy();
-    window.addEventListener("online", () => {
-      if (!choice() && !automatic) {
-        policy = undefined;
+    const resumeDelivery = () => {
+      if (!choice() && unavailable) {
+        retryAt = 0;
         void checkPolicy();
       } else reconnect();
-    });
+    };
+    window.addEventListener("online", resumeDelivery);
+    window.addEventListener("pageshow", resumeDelivery);
     window.addEventListener("storage", (e) => {
       if (e.key === preference || e.key === null || testing()) {
+        preferenceRevision++;
         waiting.clear();
         anonymous = undefined;
         play = undefined;
+        latest = undefined;
+        refreshStatus();
       }
     });
   }
@@ -138,16 +188,35 @@ export function measurement(
     lastTime = play.seconds;
     queue?.send(play);
   }
-  function begin(game: string, restart: boolean) {
+  function begin(game: string, restart: boolean, label = game) {
     if (!enabled || testing()) return;
     count = total = lastTime = 0;
     const selection = choice();
-    anonymous =
-      !disabledHere && (!selection || selection.basic)
-        ? anonymousRound(game, elapsed, restart, !!selection?.basic)
-        : undefined;
+    if (!selection && unavailable) void checkPolicy();
     const actor = disabledHere ? undefined : selection?.actor;
     play = actor ? newPlay(game, actor, restart) : undefined;
+    const revision = preferenceRevision;
+    const current = (latest = {
+      game: label,
+      run: play?.run,
+      state: "pending" as Receipt,
+    });
+    anonymous =
+      !disabledHere &&
+      ((!selection && (!policyResolved || automatic)) || selection?.basic)
+        ? anonymousRound(
+            game,
+            elapsed,
+            restart,
+            !!selection?.basic,
+            (state) => receipt(current, state),
+            () =>
+              preferenceRevision === revision &&
+              !disabledHere &&
+              !testing() &&
+              (selection?.basic ? !!choice()?.basic : !choice() && automatic),
+          )
+        : undefined;
   }
   function handle(
     name: EventName,
@@ -155,6 +224,12 @@ export function measurement(
   ) {
     if (!enabled || (!anonymous && !play) || testing()) return;
     if (anonymous) {
+      if (
+        unavailable &&
+        navigator.onLine &&
+        (name === "fps" || name === "game_resume")
+      )
+        void checkPolicy();
       const selection = choice();
       if ((selection && !selection.basic) || disabledHere)
         anonymous = undefined;
@@ -174,6 +249,10 @@ export function measurement(
       }
     }
     if (!play) return;
+    if (name === "game_error" && play.state === "pending") {
+      latest = undefined;
+      refreshStatus();
+    }
     if (name === "game_exit") {
       play = undefined;
       return;
@@ -269,9 +348,12 @@ export function measurement(
         button.textContent = label;
         if (force) button.setAttribute("aria-pressed", String(selected));
         button.onclick = () => {
+          if (selected && current && !disabledHere) return;
+          preferenceRevision++;
           play = undefined;
           anonymous = undefined;
           waiting.clear();
+          latest = undefined;
           disabledHere = mode === "deny";
           try {
             if (mode === "basic")
@@ -296,6 +378,7 @@ export function measurement(
           } catch {
             disabledHere = true;
           }
+          refreshStatus();
           queue?.flush();
           if (mode === "allow" && !disabledHere) referral("landing");
           document
@@ -355,7 +438,7 @@ export function measurement(
       body,
     }).catch(() => {});
   }
-  function status() {
+  function modeLabel() {
     if (testing())
       return t(
         "Developer mode · Reports off",
@@ -368,13 +451,21 @@ export function measurement(
       );
     const value = choice();
     if (disabledHere) return t("Sharing disabled", "Estadísticas desactivadas");
+    if (!value && policy && !automatic && !unavailable && !policyResolved)
+      return t("Checking availability…", "Comprobando disponibilidad…");
     if (value?.basic || (!value && automatic))
       return t("Daily totals only", "Solo totales diarios");
-    if (!value)
+    if (!value) {
+      if (unavailable)
+        return t(
+          "Offline or connection error. Automatic reporting paused.",
+          "Sin conexión o error de red. Envío automático en pausa.",
+        );
       return t(
-        "Sharing not selected",
-        "Aún no has elegido si compartes estadísticas",
+        "Only saved on this device. Select Daily totals below to share future games without a player ID.",
+        "Solo se guarda aquí. Elige Totales diarios para compartir las próximas partidas sin identificador de jugador.",
       );
+    }
     return value.actor
       ? t(
           "Sharing enabled for new games",
@@ -382,5 +473,53 @@ export function measurement(
         )
       : t("Sharing disabled", "Estadísticas desactivadas");
   }
-  return { begin, handle, preferences, track, status };
+  function status() {
+    const mode = modeLabel();
+    if (!enabled || disabledHere || testing()) return mode;
+    const value = choice();
+    if (!(value?.basic || value?.actor || (!value && automatic))) return mode;
+    if (!latest)
+      return (
+        mode +
+        " · " +
+        t(
+          "Start a game to check delivery.",
+          "Inicia una partida para comprobar el envío.",
+        )
+      );
+    const result = {
+      pending: t("Waiting for confirmation", "Pendiente de confirmación"),
+      confirmed: t(
+        "Start recorded by the server",
+        "Inicio registrado por el servidor",
+      ),
+      blocked: t(
+        "Report rejected. Check your connection and privacy settings.",
+        "Envío rechazado. Revisa la conexión y los ajustes de privacidad.",
+      ),
+      unknown: t(
+        "Start not confirmed by the server",
+        "Inicio sin confirmar por el servidor",
+      ),
+    }[latest.state];
+    return mode + " · " + latest.game + " · " + result;
+  }
+  function showStatus(slot: HTMLElement) {
+    statusSlot = slot;
+    slot.setAttribute("role", "status");
+    refreshStatus();
+  }
+  function showActivity(button: HTMLElement) {
+    activityButton = button;
+    refreshStatus();
+  }
+  return {
+    begin,
+    handle,
+    preferences,
+    track,
+    status,
+    showStatus,
+    showActivity,
+  };
 }

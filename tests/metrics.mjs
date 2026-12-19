@@ -16,7 +16,7 @@ const env = {
         bind(...args) {
           return {
             run() {
-              db.prepare(sql).run(...args);
+              return { meta: db.prepare(sql).run(...args) };
             },
           };
         },
@@ -30,7 +30,13 @@ const env = {
   SITE_LIMIT: limit,
   AUDIENCE_LIMIT: limit,
   AUDIENCE_MARKETS: ["SG"],
-  ASSETS: { fetch: () => Response.json({ snake: { version: "1" } }) },
+  ASSETS: {
+    fetch: () =>
+      Response.json({
+        snake: { version: "1" },
+        "fruit-merge": { version: "1" },
+      }),
+  },
 };
 const sample = {
   actor: "b".repeat(32),
@@ -57,7 +63,15 @@ async function send(changes = {}, headers = {}) {
     },
     body,
   });
-  return (await collect(req, env)).status;
+  const response = await collect(req, env);
+  if (response.status === 204) {
+    const stored = db
+      .prepare("SELECT revision FROM plays WHERE run=?")
+      .get(changes.run ?? sample.run);
+    if (!stored || stored.revision > (changes.revision ?? sample.revision))
+      assert.equal(response.headers.get("X-ATS-Recorded"), "0");
+  }
+  return response.status;
 }
 for (const changes of [
   { game: "missing" },
@@ -144,7 +158,7 @@ for (const changes of [
 ])
   assert.equal((await basic({ ...start, ...changes })).status, 400);
 const read = () => db.prepare("SELECT * FROM audience_daily").all();
-await basic(start);
+assert.equal((await basic(start)).headers.get("X-ATS-Recorded"), "0");
 assert.deepEqual(read(), []);
 db.exec("UPDATE settings SET value='1'");
 for (const [kind, seconds] of [
@@ -153,8 +167,11 @@ for (const [kind, seconds] of [
   ["end", 3],
   ["start", 0],
   ["exit", 5],
-])
-  assert.equal((await basic({ ...start, kind, seconds })).status, 204);
+]) {
+  const response = await basic({ ...start, kind, seconds });
+  assert.equal(response.status, 204);
+  assert.equal(response.headers.get("X-ATS-Recorded"), "1");
+}
 assert.equal(read().length, 1);
 const sh = db.prepare("SELECT * FROM sh_audience_daily").get();
 assert.equal(sh.seconds, 29);
@@ -189,3 +206,17 @@ assert.deepEqual(total, {
 console.log(
   "Daily aggregate schema, regional policy, privacy preferences, stop switch and totals passed",
 );
+const fruit = { ...start, game: "fruit-merge" };
+assert.equal((await basic(fruit, "CN")).status, 403);
+for (const row of [fruit, { ...fruit, kind: "time", seconds: 35 }]) {
+  const response = await basic(row, "CN", consent);
+  assert.equal(response.headers.get("X-ATS-Recorded"), "1");
+}
+for (const table of ["audience_daily", "sh_audience_daily"]) {
+  const row = db
+    .prepare("SELECT * FROM " + table + " WHERE game='fruit-merge'")
+    .get();
+  assert.equal(row.starts, 1);
+  assert.equal(row.seconds, 35);
+  assert.equal(row.device, "mobile");
+}

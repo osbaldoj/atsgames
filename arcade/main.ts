@@ -248,8 +248,12 @@ function modal(body: string) {
 function myActivity() {
   modal(activity(catalog, state, t, selected?.id));
   const note = document.createElement("p");
-  note.textContent = reports.status();
   dialog.querySelector("h2")!.after(note);
+  reports.showStatus(note);
+  const options = document.createElement("div");
+  note.after(options);
+  reports.preferences(options, true);
+  if (phase !== "browse") return;
   dialog.insertAdjacentHTML("beforeend", action("activity-settings", t("Settings", "Ajustes")));
   q("#activity-settings").onclick = settings;
 }
@@ -703,6 +707,7 @@ function list(item: Listing, quick?: MouseEvent) {
  <div class="row">${action("play", special ? t("Play challenge", "Jugar reto") : checkpoint(item, state, t)?.id === g.id ? t("Continue", "Continuar") : t("Play now", "Jugar ahora"), true)}${btn("favorite", "heart", t("Favorite", "Favorito"))}</div>
  </div></section>
  <div class="below game-social"><div>${deviceBadges(g,t)}<small>${labels(t).time[duration(g)]}</small><span>${svg("pad")}${g.opponent ? t("1–2 players · Vs. computer or local", "1–2 jugadores · Contra la máquina o en local") : g.classic && g.players === 2 ? t("2 local players", "2 jugadores locales") : g.players === 1 || ((typeof __ROOMS__ === "undefined" || !__ROOMS__) && !g.local) ? t("1 player", "1 jugador") : t("1–2 players", "1–2 jugadores")}</span></div>${"serviceWorker" in navigator && g.offline ? '<button id="offline" disabled hidden></button>' : ""}</div>
+ <button id="game-activity" type="button"></button>
  <section class="media-gallery"><h2>${t("Gameplay", "En partida")}</h2>
  <div class="shots">${g.preview&&navigator.onLine?`<button class="watch" aria-label="${t("Play preview","Ver video")}"><img src="${art(g.thumbnail||g.cover)}" alt="">${svg("play")}</button>`:""}${g.shots.map((s, j) => `<button><img loading="lazy" src="${art(s)}" alt="${g.title} · ${j + 1}"></button>`).join("")}</div></section>
  <div class="game-meta"><div id="bindings"></div><div class="game-actions"><div class="row">${g.playPath ? "" : btn("game-options", "settings", t("Game settings", "Ajustes del juego"))}${action("share", t("Share", "Compartir"))}</div>
@@ -718,6 +723,9 @@ function list(item: Listing, quick?: MouseEvent) {
   detailScope=new AbortController();
   mountControls(q("#bindings"),g,t,detailScope.signal);
   q("#privacy-options").onclick=settings;
+  const activityButton = q("#game-activity");
+  reports.showActivity(activityButton);
+  activityButton.onclick = myActivity;
   if(!g.playPath)q("#view-achievements").onclick=()=>{
     profile(state,t,modal,store,catalog);
     dialog.querySelector("#achievements")?.scrollIntoView();
@@ -1068,7 +1076,7 @@ async function start(g: Listing, restart = false, gesture?: Event) {
     return;
   }
   stop(true);
-  reports.begin(findListing(routes, g.id)?.id ?? g.id, restart);
+  reports.begin(findListing(routes, g.id)?.id ?? g.id, restart, g.title);
   const token = generation,
     loadingAt = performance.now();
   selected = g;
@@ -1122,7 +1130,7 @@ async function start(g: Listing, restart = false, gesture?: Event) {
     replay = false;
   roundActive = true;
   function beginRound() {
-    if (replay) reports.begin(findListing(routes, g.id)?.id ?? g.id, true);
+    if (replay) reports.begin(findListing(routes, g.id)?.id ?? g.id, true, g.title);
     ended = false;
     if (!restart && !replay) track("start", findListing(routes, g.id)!.id);
     event("game_start", {
@@ -1330,6 +1338,7 @@ async function start(g: Listing, restart = false, gesture?: Event) {
       brain: g.brain,
       quit: home,
       rate: showRating,
+      activity: myActivity,
       round,
       openGameMenu: () => {
         if (token !== generation) return;

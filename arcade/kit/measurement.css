@@ -69,6 +69,19 @@ dialog:has(.my-activity) {
   max-height: 88svh;
   overflow-y: auto;
 }
+#game-activity {
+  display: block;
+  padding: 8px 0;
+  min-height: 44px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #ffab70;
+  text-align: left;
+  white-space: normal;
+}
+#game-activity::after { content: " ›"; }
+.my-activity .measure-choice { padding: 12px; margin: 12px 0; }
+.my-activity .measure-choice button { font-size: 14px; }
 .my-activity h2 { padding-right: 34px; }
 .my-activity h2 + p { color: #ffab6a; }
 .my-activity dl > div {

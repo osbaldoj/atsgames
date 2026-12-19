@@ -5,11 +5,13 @@ const lifetime = 24 * 60 * 60 * 1000;
 const retryDelay = 30000;
 const maxRuns = 100;
 type Snapshot = { run: string; actor: string; revision: number };
+export type Receipt = "confirmed" | "pending" | "unknown" | "blocked";
 type Pending = { body: string; until: number };
 
 export function delivery(
   preference: string,
   consent: () => string | undefined,
+  receipt?: (run: string, state: Receipt) => void,
 ) {
   let timer: number | undefined;
   const busy = new Set<string>();
@@ -50,7 +52,8 @@ export function delivery(
     return valid;
   }
   async function post(key: string, item: Pending) {
-    const stamp = key + ":" + JSON.parse(item.body).revision;
+    const { run, revision } = JSON.parse(item.body);
+    const stamp = key + ":" + revision;
     if (busy.has(stamp)) return;
     busy.add(stamp);
     try {
@@ -64,6 +67,10 @@ export function delivery(
         keepalive: true,
       });
       if (response.ok || [400, 403, 413].includes(response.status)) {
+        if (response.headers.get("X-ATS-Recorded") === "1")
+          receipt?.(run, "confirmed");
+        else if (!response.ok) receipt?.(run, "blocked");
+        else receipt?.(run, "unknown");
         if (localStorage.getItem(key) === JSON.stringify(item))
           localStorage.removeItem(key);
       } else schedule(retryDelay);

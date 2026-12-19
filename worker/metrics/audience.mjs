@@ -1,4 +1,4 @@
-import { trusted, catalog } from "./collector.mjs";
+import { trusted, catalog, recorded } from "./collector.mjs";
 
 // One atomic addition. No event log, token, geographic breakdown or joins to plays.
 const add = `INSERT INTO audience_daily(day,game,device,starts,ends,exits,seconds)
@@ -69,7 +69,7 @@ export async function audience(req, env) {
         .run();
       return reply(204);
     }
-    await env.METRICS.prepare(add)
+    const result = await env.METRICS.prepare(add)
       .bind(
         game,
         device(req.headers.get("User-Agent") || ""),
@@ -79,7 +79,7 @@ export async function audience(req, env) {
         seconds,
       )
       .run();
-    return reply(204);
+    return recorded(result);
   } catch {
     return reply(503);
   }

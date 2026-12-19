@@ -50,6 +50,7 @@ for (const engine of [chromium, webkit]) {
       locale: "es-MX",
       viewport: { width: 390, height: 844 },
     });
+    let policyDown = false;
     let unavailable = false,
       automatic = true;
     const anonymous = [];
@@ -66,14 +67,22 @@ for (const engine of [chromium, webkit]) {
       const file = u.pathname + (u.pathname.endsWith("/") ? "index.html" : "");
       if (file === "/games/audience") {
         if (request.method() === "GET")
-          return route.fulfill({ json: { automatic } });
+          return policyDown
+            ? route.fulfill({ status: 503 })
+            : route.fulfill({ json: { automatic } });
         anonymous.push(request.postDataJSON());
-        return route.fulfill({ status: 204 });
+        return route.fulfill({
+          status: 204,
+          headers: { "X-ATS-Recorded": "1" },
+        });
       }
       if (file === "/games/measure") {
         if (unavailable) return route.fulfill({ status: 503 });
         payloads.push(request.postDataJSON());
-        return route.fulfill({ status: 204 });
+        return route.fulfill({
+          status: 204,
+          headers: { "X-ATS-Recorded": "1" },
+        });
       }
       if (file === "/games/discovery") {
         discoveries.push(request.postDataJSON());
@@ -157,9 +166,25 @@ for (const engine of [chromium, webkit]) {
     await page.goto(base + "/games/bin/titles.json");
     await page.evaluate(() => localStorage.clear());
     await page.goto(base + "/games/fruit-merge/");
-    await page.click('[data-measure="basic"]');
+    await page.click("#game-activity");
+    await page.waitForSelector("dialog [data-measure=basic]");
+    assert.match(await page.innerText(".my-activity"), /Solo se guarda aquí/);
+    await page.click('dialog [data-measure="basic"]');
     await openFruit();
     assert.equal(anonymous.at(-2).kind, "start");
+    const activity = page
+      .locator("#fruit-merge #actions button")
+      .filter({ hasText: "Mi tiempo" });
+    await activity.click();
+    await page.waitForSelector("dialog .my-activity");
+    assert.match(
+      await page.innerText(".my-activity"),
+      /Inicio registrado por el servidor/,
+    );
+    await page.screenshot({
+      path: "arcade-results/" + engine.name() + "-fruit-report.png",
+    });
+    await page.click("dialog #close");
     assert.equal(payloads.length, 0);
     await page.goto(base + "/games/fruit-merge/");
     await page.click("#settings");
@@ -188,6 +213,12 @@ for (const engine of [chromium, webkit]) {
     await page.waitForTimeout(1800);
     await fruit.locator("#pause").click();
     await page.waitForTimeout(350);
+    await activity.click();
+    assert.match(
+      await page.innerText(".my-activity"),
+      /Inicio registrado por el servidor/,
+    );
+    await page.click("dialog #close");
     const first = payloads.at(-1);
     assert.equal(first.game, "fruit-merge");
     assert(first.seconds >= 1);
@@ -295,6 +326,25 @@ for (const engine of [chromium, webkit]) {
     await play();
     assert.equal(payloads.length, count);
     assert.equal(anonymous.length, beforeQA);
+    await page.goto(base + "/games/bin/titles.json");
+    await page.evaluate(() => localStorage.clear());
+    const prior = anonymous.length;
+    policyDown = true;
+    automatic = true;
+    await openFruit();
+    assert.equal(anonymous.length, prior);
+    policyDown = false;
+    await page.evaluate(() => window.dispatchEvent(new Event("online")));
+    await activity.click();
+    await page.waitForFunction(() =>
+      document
+        .querySelector(".my-activity")
+        ?.textContent.includes("Inicio registrado"),
+    );
+    assert.equal(
+      anonymous.slice(prior).filter((row) => row.kind === "start").length,
+      1,
+    );
     assert.deepEqual(errors, []);
     console.log(
       engine.name(),

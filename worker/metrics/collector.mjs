@@ -49,6 +49,14 @@ export async function catalog(env, url) {
   }
   return manifest;
 }
+// A successful HTTP response may be a no-op (stop switch or stale revision).
+// Confirm only a write that actually changed the destination row.
+export function recorded(result) {
+  return new Response(null, {
+    status: 204,
+    headers: { "Cache-Control": "no-store", "X-ATS-Recorded": result?.meta?.changes > 0 ? "1" : "0" },
+  });
+}
 export function trusted(req, url) {
   return (
     hosts.has(url.hostname) &&
@@ -103,7 +111,7 @@ export async function collect(req, env) {
       revision,
     } = data;
     const country = /^[A-Z]{2}$/.test(req.cf?.country) ? req.cf.country : "XX";
-    await env.METRICS.prepare(insert)
+    const result = await env.METRICS.prepare(insert)
       .bind(
         run,
         actor,
@@ -123,7 +131,7 @@ export async function collect(req, env) {
         revision,
       )
       .run();
-    return reply(204);
+    return recorded(result);
   } catch {
     return reply(503);
   }

@@ -1,3 +1,4 @@
+import type { Receipt } from "./delivery";
 import type { EventName } from "./telemetry";
 const endpoint = "/games/audience";
 const options: RequestInit = {
@@ -10,11 +11,16 @@ export async function automaticAllowed() {
   try {
     const res = await fetch(endpoint, {
       ...options,
-      signal: AbortSignal.timeout(5000),
+      signal:
+        typeof AbortSignal.timeout === "function"
+          ? AbortSignal.timeout(5000)
+          : undefined,
     });
-    return res.ok && (await res.json()).automatic === true;
+    if (!res.ok) return undefined;
+    const { automatic } = await res.json();
+    return typeof automatic === "boolean" ? automatic : undefined;
   } catch {
-    return false;
+    return undefined;
   }
 }
 
@@ -33,6 +39,8 @@ export function anonymousRound(
   elapsed: () => number,
   restart = false,
   explicit = false,
+  receipt?: (state: Receipt) => void,
+  permitted?: () => boolean,
 ) {
   let started = false,
     closed = false,
@@ -40,7 +48,7 @@ export function anonymousRound(
     sentStart = false,
     qualified = false,
     long = false;
-  function send(kind: Kind, seconds = 0) {
+  function send(kind: Kind, seconds = 0, retry = true) {
     void fetch(endpoint, {
       ...options,
       method: "POST",
@@ -50,7 +58,24 @@ export function anonymousRound(
         ...(explicit ? { "X-ATS-Totals": "opt-in" } : {}),
       },
       body: JSON.stringify({ game, kind, seconds }),
-    }).catch(() => {});
+    })
+      .then((response) => {
+        if (kind !== "start") return;
+        // Only a rate-limit rejection is guaranteed to precede the database write.
+        if (response.status === 429 && retry && permitted) {
+          window.setTimeout(() => {
+            if (permitted() && navigator.onLine) send(kind, seconds, false);
+            else receipt?.("unknown");
+          }, 60000);
+          return;
+        }
+        if (response.ok && response.headers.get("X-ATS-Recorded") === "1")
+          receipt?.("confirmed");
+        else receipt?.(response.status === 403 ? "blocked" : "unknown");
+      })
+      .catch(() => {
+        if (kind === "start") receipt?.("unknown");
+      });
   }
   let final: { name: EventName; seconds: number } | undefined;
   return (name: EventName, allowed: boolean) => {
@@ -86,7 +111,7 @@ export function anonymousRound(
       return true;
     }
     if (
-      (name === "game_pause" && delta >= 1) ||
+      ((name === "game_pause" || name === "game_resume") && delta >= 1) ||
       (name === "fps" && delta >= 20)
     ) {
       reported += delta;

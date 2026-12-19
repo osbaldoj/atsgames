@@ -15,6 +15,8 @@ export interface GameContext {
   quit?: () => void;
   /** Open the Arcade vote without navigating out of this menu. */
   rate?: () => void;
+  /** View local play time and delivery status while the game is paused. */
+  activity?: () => void;
   /** Games with their own menus can open several rounds in one mount. */
   round?: (state: "play" | "pause" | "end" | "reset") => void;
   /** Leave a special session and start the same title in its normal mode. */

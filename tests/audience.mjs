@@ -64,3 +64,53 @@ assert.equal(output.at(-1).seconds, 12);
 console.log(
   "12 simulated hours, late policy, pauses, offline gap and terminal deduplication passed",
 );
+
+// A lost response can already represent a committed increment. Retry only
+// a definite rejection, and only while the same permission is in force.
+const drain = () => new Promise((resolve) => setImmediate(resolve));
+for (const scenario of ["rate", "withdraw", "ambiguous", "blocked", "noop"]) {
+  const timers = [];
+  globalThis.window = { setTimeout: (fn) => timers.push(fn) };
+  let attempts = 0,
+    allowed = true;
+  const receipts = [];
+  globalThis.fetch = async () => {
+    attempts++;
+    if (scenario === "ambiguous") throw Error("connection lost");
+    if (scenario === "blocked") return new Response(null, { status: 403 });
+    if (scenario !== "noop" && attempts === 1)
+      return new Response(null, { status: 429 });
+    return new Response(null, {
+      status: 204,
+      headers: { "X-ATS-Recorded": scenario === "noop" ? "0" : "1" },
+    });
+  };
+  const start = anonymousRound(
+    "fruit-merge",
+    () => 0,
+    false,
+    true,
+    (s) => receipts.push(s),
+    () => allowed,
+  );
+  start("game_start", true);
+  await drain();
+  if (scenario === "withdraw") allowed = false;
+  timers.splice(0).forEach((fn) => fn());
+  await drain();
+  assert.equal(attempts, scenario === "rate" ? 2 : 1, scenario);
+  assert.deepEqual(
+    receipts,
+    [
+      scenario === "rate"
+        ? "confirmed"
+        : scenario === "blocked"
+          ? "blocked"
+          : "unknown",
+    ],
+    scenario,
+  );
+}
+console.log(
+  "Anonymous write receipt, bounded retry, withdrawal and ambiguous POST checks passed",
+);
